@@ -79,131 +79,207 @@ pub fn system_at(field: &geoforge_starfield::Starfield, id: &geoforge_core::gala
 /// # Errors
 /// When the system has no solid body to focus on.
 pub fn build(seed: Seed, ph: &Phenotype) -> Result<Generated, Barren> {
-    let mut d = Draw::new(seed.child(b"galactic-system"));
-    let mut keys = KeyAllocator::starting_at(0);
-    let root_key = keys.fresh();
-    let sys_name = geoforge_names::name(seed.0);
-    let (age, feh) = (ph.age_gyr, ph.metallicity_dex);
-    // The inner pair lives as a pair: close enough, one star's envelope goes to the other or
-    // swallows it ([`binary`]); the outer star of a triple lives as if alone.
-    let pair = ph.companions.first().map(|c| binary::evolve_pair(ph.primary_mass, c.initial_mass, c.a_au, c.e, age, feh));
-    let primary = pair.as_ref().map_or_else(|| evolve(ph.primary_mass, age, feh), |p| p.primary.clone());
-    // With its birth orbit, and today's separation and eccentricity.
-    let companion = pair.as_ref().zip(ph.companions.first()).and_then(|(p, c)| p.companion.clone().map(|s| (s, *c, (p.a_au, p.e))));
-    let outer = ph.companions.get(1).map(|c| (evolve(c.initial_mass, age, feh), *c));
-    let lettered = |l: &str| if ph.companions.is_empty() { sys_name.clone() } else { format!("{sys_name} {l}") };
-
-    // The inner pair, if it is still bound.
-    let pair_birth = ph.primary_mass + ph.companions.first().map_or(0.0, |c| c.initial_mass);
-    let pair_now = primary.mass_solar + companion.as_ref().map_or(0.0, |c| c.0.mass_solar);
-    // Planets formed around the pair as it was born.
-    let born_close = ph.companions.first().is_some_and(|c| c.a_au < CLOSE_PAIR_AU);
-    let exploded = |s: &Star| matches!(s.stage, StellarStage::NeutronStar | StellarStage::BlackHole);
-    let bound = |stars: &[&Star], birth: f64, now: f64| !(stars.iter().any(|s| exploded(s)) && birth - now > 0.5 * birth);
-    let companion = companion.filter(|(s, _, _)| bound(&[&primary, s], pair_birth, pair_now));
-    let close = companion.as_ref().is_some_and(|(_, _, (a, _))| *a < CLOSE_PAIR_AU);
-
-    let mut nodes = Vec::new();
-    let a_key = keys.fresh();
-    let host_key;
-    let mut b_key = None;
-    if let (true, Some((b, _, (a, e)))) = (close, &companion) {
-        // A barycentre with both stars around it.
-        host_key = keys.fresh();
-        nodes.push(OrbitalNode { key: host_key, name: sys_name.clone(), parent: None, node: NodeKind::Barycenter, elements: None, precession: None });
-        let share_b = b.mass_solar / pair_now;
-        // One orbit seen from the barycentre: B mirrors A, opposite it at every moment.
-        let orbit_a = orbit(&mut d, a * share_b, *e);
-        let orbit_b = Elements { a_au: a * (1.0 - share_b), argp_deg: (orbit_a.argp_deg + 180.0) % 360.0, ..orbit_a };
-        nodes.push(star_node(a_key, lettered("A"), Some(host_key), primary.clone(), Some(orbit_a)));
-        nodes.push(star_node(keys.fresh(), lettered("B"), Some(host_key), b.clone(), Some(orbit_b)));
-    } else {
-        host_key = a_key;
-        nodes.push(star_node(a_key, lettered("A"), None, primary.clone(), None));
-        if let Some((b, _, (a, e))) = &companion {
-            let key = keys.fresh();
-            b_key = Some(key);
-            nodes.push(star_node(key, lettered("B"), Some(a_key), b.clone(), Some(orbit(&mut d, *a, *e))));
-        }
-    }
-    let total_birth = pair_birth + ph.companions.get(1).map_or(0.0, |c| c.initial_mass);
-    let total_now = pair_now + outer.as_ref().map_or(0.0, |o| o.0.mass_solar);
-    let merged = pair.as_ref().is_some_and(|p| matches!(p.history, binary::History::Merged { .. }));
-    let outer = outer.filter(|(s, _)| (companion.is_some() || merged) && bound(&[&primary, s], total_birth, total_now));
-    if let Some((c_star, c)) = &outer {
-        nodes.push(star_node(keys.fresh(), lettered("C"), Some(host_key), c_star.clone(), Some(orbit(&mut d, c.a_au * total_birth / total_now, c.e))));
-    }
-
-    // Planets form around each host as it was born, then live through what its star became:
-    // the primary (or the close pair), and a wide companion in its own stable zone.
-    let disk = birth_disk(ph, born_close);
-    let host_now = if close { pair_now } else { primary.mass_solar };
-    let host_birth = if born_close { pair_birth } else { ph.primary_mass };
-    let formed = planets::form(&mut d, &disk);
-    let mut hosts = vec![Host { key: host_key, mass: host_now, arch: planets::fate(&mut d, formed, &primary, host_now, host_birth), prefix: sys_name.clone() }];
-    if let (Some(key), Some((b, c, _))) = (b_key, &companion) {
-        let mut db = Draw::new(seed.child(b"companion planets"));
-        let formed = planets::form(&mut db, &companion_disk(ph, c));
-        hosts.push(Host { key, mass: b.mass_solar, arch: planets::fate(&mut db, formed, b, b.mass_solar, c.initial_mass), prefix: format!("{sys_name} B") });
-    }
-
-    let mut planets = Vec::new();
-    for (h, host) in hosts.iter().enumerate() {
-        for (i, p) in host.arch.planets.iter().enumerate() {
-            let key = keys.fresh();
-            let nm = format!("{} {}", host.prefix, ROMAN.get(i).copied().unwrap_or("+"));
-            let ext = planet(&mut d, p, host.mass, age);
-            let el = Elements { a_au: p.a_au, e: p.e, i_deg: d.range(0.0, 3.5), lan_deg: d.range(0.0, 360.0), argp_deg: d.range(0.0, 360.0), m0_deg: d.range(0.0, 360.0) };
-            nodes.push(OrbitalNode { key, name: nm.clone(), parent: Some(host.key), node: NodeKind::Body(ext), elements: Some(el), precession: None });
-            planets.push(Placed { key, name: nm, ext, a_au: p.a_au, host_mass: host.mass, host: h });
-        }
-        nodes.extend(belts(&mut d, &mut keys, host.key, &host.prefix, &host.arch));
-    }
-    let mut spin_draw = Draw::new(seed.child(b"spin"));
-    for p in &planets {
-        let (ext, hill) = (&p.ext, hill_km(p.a_au, p.ext.mass_kg, p.host_mass));
-        let locked = p.a_au < tidal_lock_au(p.host_mass, age);
-        let belt_ratio = hosts[p.host].arch.asteroid_belt.map(|b| p.a_au / b.0);
-        let (moons, irregular) = moons::moons(&mut d, &mut keys, &moons::Host { key: p.key, name: &p.name, ext, hill_km: hill, locked, belt_ratio }, moons::BIG_MOON_CHANCE);
-        nodes.extend(irregular);
-        // Moons survive only well inside the planet's Hill sphere.
-        let moons: Vec<OrbitalNode> = moons.into_iter().filter(|m| m.elements.is_some_and(|e| e.a_au * AU_KM < MOON_HILL_SHARE * hill)).collect();
-        if ext.class == BodyClass::Terrestrial && !locked {
-            let steadied = moons.iter().any(|m| match (&m.node, m.elements) {
-                (NodeKind::Body(b), Some(e)) => spin::moon_steadies(b.mass_kg, e.a_au * AU_KM, p.host_mass * SOLAR_MASS_KG, p.a_au * AU_KM),
-                _ => false,
-            });
-            if !steadied {
-                set_body(&mut nodes, p.key, |b| b.obliquity_deg = spin::wandered_tilt(&mut spin_draw, b.obliquity_deg));
-            }
-        }
-        nodes.extend(moons);
-    }
+    let mut b = Builder { seed, ph, d: Draw::new(seed.child(b"galactic-system")), keys: KeyAllocator::starting_at(0), sys_name: geoforge_names::name(seed.0), nodes: Vec::new() };
+    let root_key = b.keys.fresh();
+    let stars = b.stars();
+    let hosts = b.hosts(&stars);
+    let planets = b.planets(&hosts);
+    b.moons(&planets, &hosts);
     for (h, host) in hosts.iter().enumerate() {
         let names: Vec<&str> = planets.iter().filter(|p| p.host == h).map(|p| p.name.as_str()).collect();
         for (i, belt) in dynamics::trojans(&host.arch.planets, host.mass) {
-            nodes.push(trojans(&mut d, keys.fresh(), host.key, names[i], belt));
+            b.nodes.push(trojans(&mut b.d, b.keys.fresh(), host.key, names[i], belt));
         }
     }
-
+    let Builder { sys_name, nodes, mut keys, .. } = b;
+    let age = ph.age_gyr;
     let root = SystemRoot { key: root_key, seed, name: sys_name.clone(), epoch: Epoch { system_age_gyr: age }, placement: None, site: Some(ph.site.clone()), present_jd_tt: None };
     let mut system = SolarSystem { root, nodes };
     // A locked rocky world with enough air may be held off one face by its thermal tide.
     let locked: Vec<(Key, f64)> = planets.iter().filter(|p| p.ext.class == BodyClass::Terrestrial && p.a_au < tidal_lock_au(p.host_mass, age)).map(|p| (p.key, p.host_mass)).collect();
     spin::thermal_tides(&mut system, &locked);
-    // Rings, by how cold each giant is.
+    add_rings(&mut system, &planets, &mut keys, seed);
+    match focus(&system) {
+        Some(focus) => Ok(Generated { system, focus }),
+        None => Err(Barren { reason: format!("{sys_name} is {} with nothing solid in orbit", describe_star(&stars.primary)), system: Box::new(system) }),
+    }
+}
+
+/// Rings, by how cold each giant is.
+fn add_rings(system: &mut SolarSystem, planets: &[Placed], keys: &mut KeyAllocator, seed: Seed) {
     let mut ring_draw = Draw::new(seed.child(b"rings"));
     for p in planets.iter().filter(|p| matches!(p.ext.class, BodyClass::GasGiant | BodyClass::IceGiant)) {
-        let Some(ctx) = body_context(&system, p.key) else { continue };
+        let Some(ctx) = body_context(system, p.key) else { continue };
         let teq = geoforge_body::derived::equilibrium_temperature_k(ctx.irradiance.flux_w_m2, 0.3);
         let host = moons::Host { key: p.key, name: &p.name, ext: &p.ext, hill_km: hill_km(p.a_au, p.ext.mass_kg, p.host_mass), locked: false, belt_ratio: None };
         let key = keys.fresh();
         system.nodes.extend(moons::rings(&mut ring_draw, key, &host, teq));
     }
-    match focus(&system) {
-        Some(focus) => Ok(Generated { system, focus }),
-        None => Err(Barren { reason: format!("{sys_name} is {} with nothing solid in orbit", describe_star(&primary)), system: Box::new(system) }),
+}
+
+/// A system of a phenotype being built, its nodes drawn in order from one stream.
+struct Builder<'a> {
+    seed: Seed,
+    ph: &'a Phenotype,
+    d: Draw,
+    keys: KeyAllocator,
+    sys_name: String,
+    nodes: Vec<OrbitalNode>,
+}
+
+/// The system's stars as they are now.
+struct Stars {
+    primary: Star,
+    /// The inner companion, if still bound: what it is, its birth orbit, and today's
+    /// separation and eccentricity.
+    companion: Option<(Star, Companion, (f64, f64))>,
+    /// Whether the pair is close (planets around both) now, and was at birth.
+    close: bool,
+    born_close: bool,
+    /// What the primary's planets orbit: the primary, or the close pair's barycentre.
+    host_key: Key,
+    /// The wide companion's key.
+    b_key: Option<Key>,
+    /// The inner pair's mass at birth and now, M☉.
+    pair_birth: f64,
+    pair_now: f64,
+}
+
+impl Builder<'_> {
+    fn lettered(&self, l: &str) -> String {
+        if self.ph.companions.is_empty() { self.sys_name.clone() } else { format!("{} {l}", self.sys_name) }
     }
+
+    /// The stars, as they lived: the inner pair lives as a pair (close enough, one star's
+    /// envelope goes to the other or swallows it; see `binary`); the outer star of a triple
+    /// lives as if alone. Companions a supernova unbound are gone.
+    fn stars(&mut self) -> Stars {
+        let ph = self.ph;
+        let (age, feh) = (ph.age_gyr, ph.metallicity_dex);
+        let pair = ph.companions.first().map(|c| binary::evolve_pair(ph.primary_mass, c.initial_mass, c.a_au, c.e, age, feh));
+        let primary = pair.as_ref().map_or_else(|| evolve(ph.primary_mass, age, feh), |p| p.primary.clone());
+        // With its birth orbit, and today's separation and eccentricity.
+        let companion = pair.as_ref().zip(ph.companions.first()).and_then(|(p, c)| p.companion.clone().map(|s| (s, *c, (p.a_au, p.e))));
+        let outer = ph.companions.get(1).map(|c| (evolve(c.initial_mass, age, feh), *c));
+        let pair_birth = ph.primary_mass + ph.companions.first().map_or(0.0, |c| c.initial_mass);
+        let pair_now = primary.mass_solar + companion.as_ref().map_or(0.0, |c| c.0.mass_solar);
+        // Planets formed around the pair as it was born.
+        let born_close = ph.companions.first().is_some_and(|c| c.a_au < CLOSE_PAIR_AU);
+        let companion = companion.filter(|(s, _, _)| bound(&[&primary, s], pair_birth, pair_now));
+        let close = companion.as_ref().is_some_and(|(_, _, (a, _))| *a < CLOSE_PAIR_AU);
+        let (host_key, b_key) = self.pair_nodes(&primary, companion.as_ref(), close, pair_now);
+        let total_birth = pair_birth + ph.companions.get(1).map_or(0.0, |c| c.initial_mass);
+        let total_now = pair_now + outer.as_ref().map_or(0.0, |o| o.0.mass_solar);
+        let merged = pair.as_ref().is_some_and(|p| matches!(p.history, binary::History::Merged { .. }));
+        let outer = outer.filter(|(s, _)| (companion.is_some() || merged) && bound(&[&primary, s], total_birth, total_now));
+        if let Some((c_star, c)) = &outer {
+            let el = orbit(&mut self.d, c.a_au * total_birth / total_now, c.e);
+            let node = star_node(self.keys.fresh(), self.lettered("C"), Some(host_key), c_star.clone(), Some(el));
+            self.nodes.push(node);
+        }
+        Stars { primary, companion, close, born_close, host_key, b_key, pair_birth, pair_now }
+    }
+
+    /// The primary and its inner companion: around a barycentre when close, else the
+    /// companion around the primary. Returns the planets' host and the wide companion's key.
+    fn pair_nodes(&mut self, primary: &Star, companion: Option<&(Star, Companion, (f64, f64))>, close: bool, pair_now: f64) -> (Key, Option<Key>) {
+        let a_key = self.keys.fresh();
+        match companion {
+            Some((b, _, (a, e))) if close => {
+                // A barycentre with both stars around it.
+                let host_key = self.keys.fresh();
+                self.nodes.push(OrbitalNode { key: host_key, name: self.sys_name.clone(), parent: None, node: NodeKind::Barycenter, elements: None, precession: None });
+                let share_b = b.mass_solar / pair_now;
+                // One orbit seen from the barycentre: B mirrors A, opposite it at every moment.
+                let orbit_a = orbit(&mut self.d, a * share_b, *e);
+                let orbit_b = Elements { a_au: a * (1.0 - share_b), argp_deg: (orbit_a.argp_deg + 180.0) % 360.0, ..orbit_a };
+                self.nodes.push(star_node(a_key, self.lettered("A"), Some(host_key), primary.clone(), Some(orbit_a)));
+                let node = star_node(self.keys.fresh(), self.lettered("B"), Some(host_key), b.clone(), Some(orbit_b));
+                self.nodes.push(node);
+                (host_key, None)
+            }
+            _ => {
+                self.nodes.push(star_node(a_key, self.lettered("A"), None, primary.clone(), None));
+                let mut b_key = None;
+                if let Some((b, _, (a, e))) = companion {
+                    let key = self.keys.fresh();
+                    b_key = Some(key);
+                    let el = orbit(&mut self.d, *a, *e);
+                    self.nodes.push(star_node(key, self.lettered("B"), Some(a_key), b.clone(), Some(el)));
+                }
+                (a_key, b_key)
+            }
+        }
+    }
+
+    /// Planets form around each host as it was born, then live through what its star became:
+    /// the primary (or the close pair), and a wide companion in its own stable zone.
+    fn hosts(&mut self, stars: &Stars) -> Vec<Host> {
+        let ph = self.ph;
+        let disk = birth_disk(ph, stars.born_close);
+        let host_now = if stars.close { stars.pair_now } else { stars.primary.mass_solar };
+        let host_birth = if stars.born_close { stars.pair_birth } else { ph.primary_mass };
+        let formed = planets::form(&mut self.d, &disk);
+        let mut hosts = vec![Host { key: stars.host_key, mass: host_now, arch: planets::fate(&mut self.d, formed, &stars.primary, host_now, host_birth), prefix: self.sys_name.clone() }];
+        if let (Some(key), Some((b, c, _))) = (stars.b_key, &stars.companion) {
+            let mut db = Draw::new(self.seed.child(b"companion planets"));
+            let formed = planets::form(&mut db, &companion_disk(ph, c));
+            hosts.push(Host { key, mass: b.mass_solar, arch: planets::fate(&mut db, formed, b, b.mass_solar, c.initial_mass), prefix: format!("{} B", self.sys_name) });
+        }
+        hosts
+    }
+
+    /// Each host's planets and belts as nodes.
+    fn planets(&mut self, hosts: &[Host]) -> Vec<Placed> {
+        let age = self.ph.age_gyr;
+        let mut planets = Vec::new();
+        for (h, host) in hosts.iter().enumerate() {
+            for (i, p) in host.arch.planets.iter().enumerate() {
+                let key = self.keys.fresh();
+                let nm = format!("{} {}", host.prefix, ROMAN.get(i).copied().unwrap_or("+"));
+                let d = &mut self.d;
+                let ext = planet(d, p, host.mass, age);
+                let el = Elements { a_au: p.a_au, e: p.e, i_deg: d.range(0.0, 3.5), lan_deg: d.range(0.0, 360.0), argp_deg: d.range(0.0, 360.0), m0_deg: d.range(0.0, 360.0) };
+                self.nodes.push(OrbitalNode { key, name: nm.clone(), parent: Some(host.key), node: NodeKind::Body(ext), elements: Some(el), precession: None });
+                planets.push(Placed { key, name: nm, ext, a_au: p.a_au, host_mass: host.mass, host: h });
+            }
+            let belt_nodes = belts(&mut self.d, &mut self.keys, host.key, &host.prefix, &host.arch);
+            self.nodes.extend(belt_nodes);
+        }
+        planets
+    }
+
+    /// Each planet's moons, kept only well inside its Hill sphere; a rocky world's tilt
+    /// wanders unless a big moon steadies it.
+    fn moons(&mut self, planets: &[Placed], hosts: &[Host]) {
+        let age = self.ph.age_gyr;
+        let mut spin_draw = Draw::new(self.seed.child(b"spin"));
+        for p in planets {
+            let (ext, hill) = (&p.ext, hill_km(p.a_au, p.ext.mass_kg, p.host_mass));
+            let locked = p.a_au < tidal_lock_au(p.host_mass, age);
+            let belt_ratio = hosts[p.host].arch.asteroid_belt.map(|b| p.a_au / b.0);
+            let (moons, irregular) = moons::moons(&mut self.d, &mut self.keys, &moons::Host { key: p.key, name: &p.name, ext, hill_km: hill, locked, belt_ratio }, moons::BIG_MOON_CHANCE);
+            self.nodes.extend(irregular);
+            let moons: Vec<OrbitalNode> = moons.into_iter().filter(|m| m.elements.is_some_and(|e| e.a_au * AU_KM < MOON_HILL_SHARE * hill)).collect();
+            if ext.class == BodyClass::Terrestrial && !locked {
+                let steadied = moons.iter().any(|m| match (&m.node, m.elements) {
+                    (NodeKind::Body(b), Some(e)) => spin::moon_steadies(b.mass_kg, e.a_au * AU_KM, p.host_mass * SOLAR_MASS_KG, p.a_au * AU_KM),
+                    _ => false,
+                });
+                if !steadied {
+                    set_body(&mut self.nodes, p.key, |b| b.obliquity_deg = spin::wandered_tilt(&mut spin_draw, b.obliquity_deg));
+                }
+            }
+            self.nodes.extend(moons);
+        }
+    }
+}
+
+/// Whether stars stay bound: not if a supernova among them blew off over half the mass
+/// (`birth` to `now`, M☉).
+fn bound(stars: &[&Star], birth: f64, now: f64) -> bool {
+    let exploded = |s: &Star| matches!(s.stage, StellarStage::NeutronStar | StellarStage::BlackHole);
+    !(stars.iter().any(|s| exploded(s)) && birth - now > 0.5 * birth)
 }
 
 /// "a red dwarf (M3V, 0.31 M☉)", "a black hole (12.3 M☉)".
