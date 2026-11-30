@@ -301,7 +301,7 @@ pub fn eclipses(system: &SolarSystem, world: Key, from_day: f64, days: f64) -> V
                     if prev.1 < prev.0 && prev.1 <= sep {
                         let (tm, (sep_m, db, ds)) = refine(|x| geometry(x, lunar), t - 2.0 * dt, t);
                         let (rb, rs) = ((radius_au(o) / db).asin(), (radius_au(star.key) / ds).asin());
-                        if let Some(e) = classify(lunar, sep_m, rb, rs, my_radius, db, ds, radius_au(star.key)) {
+                        if let Some(e) = (Alignment { sep: sep_m, rb, rs, my_radius, db, ds, star_r: radius_au(star.key) }).eclipse(lunar) {
                             if (from_day..=from_day + days).contains(&tm) {
                                 let name = system.node(o).map_or_else(String::new, |n| n.name.clone());
                                 out.push(Eclipse { kind: e.0, coverage: e.1, day: tm, body: name, star: star.name.clone(), magnitude: e.2 });
@@ -317,32 +317,51 @@ pub fn eclipses(system: &SolarSystem, world: Key, from_day: f64, days: f64) -> V
     out
 }
 
-/// Kind, coverage and magnitude of an eclipse at separation `sep` (radians), if any: `rb`
-/// and `rs` the angular radii of the body and the star, `my_radius`, `db` and `ds` the
-/// world's radius and the distances to the body and the star (AU), `star_r` the star's
+/// A body and a star nearly in line as seen from a world: their separation and angular radii
+/// (radians), the world's radius and the distances to the body and the star, and the star's
 /// radius (AU).
-#[allow(clippy::too_many_arguments)]
-fn classify(lunar: bool, sep: f64, rb: f64, rs: f64, my_radius: f64, db: f64, ds: f64, star_r: f64) -> Option<(EclipseKind, Coverage, f64)> {
-    if lunar {
+struct Alignment {
+    sep: f64,
+    rb: f64,
+    rs: f64,
+    my_radius: f64,
+    db: f64,
+    ds: f64,
+    star_r: f64,
+}
+
+impl Alignment {
+    /// Kind, coverage and magnitude of the eclipse, if any: of the body (`lunar`, in the
+    /// world's shadow) or of the star (by the body).
+    fn eclipse(&self, lunar: bool) -> Option<(EclipseKind, Coverage, f64)> {
+        if lunar { self.lunar() } else { self.solar() }
+    }
+
+    fn lunar(&self) -> Option<(EclipseKind, Coverage, f64)> {
+        let Self { sep, rb, my_radius, db, ds, star_r, .. } = *self;
         // The world's umbra at the moon's distance, as an angle from the world's centre.
         let umbra = ((my_radius - (star_r - my_radius) * db / ds) / db).atan();
         if umbra <= 0.0 || sep >= umbra + rb {
             return None;
         }
         let coverage = if sep + rb <= umbra { Coverage::Total } else { Coverage::Partial };
-        return Some((EclipseKind::Lunar, coverage, (umbra + rb - sep) / (2.0 * rb)));
+        Some((EclipseKind::Lunar, coverage, (umbra + rb - sep) / (2.0 * rb)))
     }
-    // Seen from somewhere on the world: the world's own radius shifts the body by up to this.
-    let parallax = (my_radius / db).min(1.0).asin();
-    if sep >= rb + rs + parallax {
-        return None;
+
+    fn solar(&self) -> Option<(EclipseKind, Coverage, f64)> {
+        let Self { sep, rb, rs, my_radius, db, .. } = *self;
+        // Seen from somewhere on the world: the world's own radius shifts the body by up to this.
+        let parallax = (my_radius / db).min(1.0).asin();
+        if sep >= rb + rs + parallax {
+            return None;
+        }
+        let coverage = if sep <= (rb - rs).abs() + parallax { if rb >= rs { Coverage::Total } else { Coverage::Annular } } else { Coverage::Partial };
+        // Magnitude where the eclipse is greatest on the world: the share of the star's diameter
+        // the body covers along the line through both centres (over 1 when total).
+        let s = (sep - parallax).max(0.0);
+        let magnitude = if rb >= rs { (rs + rb - s) / (2.0 * rs) } else { (rs.min(s + rb) - (-rs).max(s - rb)) / (2.0 * rs) };
+        Some((EclipseKind::Solar, coverage, magnitude))
     }
-    let coverage = if sep <= (rb - rs).abs() + parallax { if rb >= rs { Coverage::Total } else { Coverage::Annular } } else { Coverage::Partial };
-    // Magnitude where the eclipse is greatest on the world: the share of the star's diameter
-    // the body covers along the line through both centres (over 1 when total).
-    let s = (sep - parallax).max(0.0);
-    let magnitude = if rb >= rs { (rs + rb - s) / (2.0 * rs) } else { (rs.min(s + rb) - (-rs).max(s - rb)) / (2.0 * rs) };
-    Some((EclipseKind::Solar, coverage, magnitude))
 }
 
 /// Golden-section search for the minimum of `f`'s first value on [a, b].

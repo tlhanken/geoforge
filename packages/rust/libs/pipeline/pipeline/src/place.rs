@@ -99,7 +99,7 @@ pub fn report(world: &World, lat: f64, lon: f64, radius_km: f64, from_day: f64, 
         })
         .filter(|d| d.expected > 0.0)
         .collect();
-    let near = exposure::hazards_in(world, &w, &g, lat, lon, radius_km, from_day, days, true)?;
+    let near = exposure::hazards_in(world, &w, &g, &exposure::Near { lat, lon, radius_km, from_day, days }, true)?;
     let here = UnitVec3::from_lat_lon(lat, lon);
     let giants = w
         .products

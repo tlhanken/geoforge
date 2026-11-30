@@ -465,10 +465,21 @@ mod tests {
     /// `years` of calm daily weather (no storms) ending at day 0, under the slow factor.
     fn days(c: &Climate, w: &Wetness, years: usize, seed: u64) -> Vec<Drawn> {
         let n = (years as f64 * 365.25 + 31.0) as usize;
-        crate::weather::simulate(c, earth_season, 365.25, 1.0, -(n as f64), n, Seed(seed), &|_| crate::storms::Effect::default(), &crate::weather::Storminess::calm(), &[], &|t| w.factor(t))
-            .iter()
-            .map(|d| Drawn::of(d, 1.0))
-            .collect()
+        crate::weather::simulate(
+            &crate::weather::Weather {
+                climate: c,
+                season: &earth_season,
+                year: 365.25,
+                storms: &|_| crate::storms::Effect::default(),
+                place: &crate::weather::Storminess::calm(),
+                rates: &[],
+                slow: &|t| w.factor(t),
+            },
+            &crate::weather::Steps { step_days: 1.0, from_day: -(n as f64), count: n, seed: Seed(seed) },
+        )
+        .iter()
+        .map(|d| Drawn::of(d, 1.0))
+        .collect()
     }
 
     #[test]
@@ -541,7 +552,18 @@ mod tests {
     #[test]
     fn a_continental_winter_keeps_its_snow_until_spring() {
         let c = Climate { mean_c: 2.0, range_c: 30.0, ..climate(55.0, 500.0) };
-        let d = crate::weather::simulate(&c, earth_season, 365.25, 1.0, 0.0, 365 * 3, Seed(5), &|_| crate::storms::Effect::default(), &crate::weather::Storminess::calm(), &[], &|_| 1.0);
+        let d = crate::weather::simulate(
+            &crate::weather::Weather {
+                climate: &c,
+                season: &earth_season,
+                year: 365.25,
+                storms: &|_| crate::storms::Effect::default(),
+                place: &crate::weather::Storminess::calm(),
+                rates: &[],
+                slow: &|_| 1.0,
+            },
+            &crate::weather::Steps { step_days: 1.0, from_day: 0.0, count: 365 * 3, seed: Seed(5) },
+        );
         // `earth_season` has the solstice at day −11, so day 0 is New Year's: the snow of
         // February is gone by June, and the soil after the melt is wetter than at summer's end.
         let at = |day: usize| &d[365 + day];

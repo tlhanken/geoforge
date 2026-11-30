@@ -47,11 +47,22 @@ pub fn ground(w: &Snapshot) -> Result<Ground<'_>> {
     Ground::read(&w.products, &w.grid, w.body.exterior.radius_km, w.body.interior.has_surface_liquid_water()).ok_or_else(|| Error::Invalid("the world is not generated yet: run generate".into()))
 }
 
-/// Hazards within `radius_km` of (`lat`, `lon`) over `days` from `from_day`. Tropical
-/// cyclones are counted from the storm field's tracks, the same storms the daily weather
-/// has; the rest come from the hazard layer's rates.
-#[allow(clippy::too_many_arguments)]
-pub fn hazards_in(world: &World, w: &Snapshot, g: &Ground, lat: f64, lon: f64, radius_km: f64, from_day: f64, days: f64, count_cyclones: bool) -> Result<HazardsNear> {
+/// An area and a stretch of days: within `radius_km` of (`lat`, `lon`), over `days` from
+/// `from_day`.
+#[derive(Debug, Clone, Copy)]
+pub struct Near {
+    pub lat: f64,
+    pub lon: f64,
+    pub radius_km: f64,
+    pub from_day: f64,
+    pub days: f64,
+}
+
+/// Hazards in an area over a stretch of days. Tropical cyclones are counted from the storm
+/// field's tracks (with `count_cyclones`), the same storms the daily weather has; the rest
+/// come from the hazard layer's rates.
+pub fn hazards_in(world: &World, w: &Snapshot, g: &Ground, near: &Near, count_cyclones: bool) -> Result<HazardsNear> {
+    let Near { lat, lon, radius_km, from_day, days } = *near;
     let (grid, body) = (&w.grid, &w.body);
     let centre = grid.locate(UnitVec3::from_lat_lon(lat, lon));
     let area: Vec<Cell> = cells_within(grid, &[centre], radius_km / body.exterior.radius_km, |_| true);
@@ -112,7 +123,7 @@ pub fn hazards_near(world: &World, lat: f64, lon: f64, radius_km: f64) -> Result
     let w = world.snapshot()?;
     let g = ground(&w)?;
     let year = Calendar::new(&w.body, &[]).year_days;
-    hazards_in(world, &w, &g, lat, lon, radius_km, 0.0, year, false)
+    hazards_in(world, &w, &g, &Near { lat, lon, radius_km, from_day: 0.0, days: year }, false)
 }
 
 /// Version of the cached hazard fields: bump when a hazard formula changes.

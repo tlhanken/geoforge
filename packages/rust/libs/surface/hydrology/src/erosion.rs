@@ -90,12 +90,22 @@ pub fn hold_peak(h: f64, limit: f64) -> f64 {
     knee + (limit - knee) * ((h - knee) / (limit - knee)).tanh()
 }
 
-/// Erode `h` (m above sea level; cells below 0 are sea) in place. `erodibility` scales `k`
-/// per cell (1 = softest); `uplift` is total rock uplift over the run per cell (m); `water`
-/// weights each cell's share of drainage area (1 = the reference runoff; `None` = even
-/// rain); `jitter` breaks ties on flats (see `hydrology::flat_jitter`).
-#[allow(clippy::too_many_arguments)]
-pub fn erode(grid: &dyn Grid, h: &mut [f32], erodibility: &[f64], uplift: &[f64], water: Option<&[f64]>, jitter: &[f32], radius_km: f64, p: &ErosionParams) {
+/// What erosion works on, per cell.
+#[derive(Clone, Copy)]
+pub struct Terrain<'a> {
+    /// Scales `k` per cell (1 = softest).
+    pub erodibility: &'a [f64],
+    /// Total rock uplift over the run per cell, m.
+    pub uplift: &'a [f64],
+    /// Weights each cell's share of drainage area (1 = the reference runoff; `None` = even rain).
+    pub water: Option<&'a [f64]>,
+    /// Breaks ties on flats (see `hydrology::flat_jitter`).
+    pub jitter: &'a [f32],
+}
+
+/// Erode `h` (m above sea level; cells below 0 are sea) in place.
+pub fn erode(grid: &dyn Grid, h: &mut [f32], t: &Terrain<'_>, radius_km: f64, p: &ErosionParams) {
+    let Terrain { erodibility, uplift, water, jitter } = *t;
     if p.k <= 0.0 || p.steps == 0 || p.duration_myr <= 0.0 {
         return;
     }
@@ -241,7 +251,7 @@ impl Generator for Erosion {
                     .collect()
             });
             let jitter = crate::flat_jitter(grid, ctx.seed(ProductId::Elevation).value() ^ 0xE205);
-            erode(grid, &mut field, &erodibility, &uplift, water.as_deref(), &jitter, ctx.radius_km(), p);
+            erode(grid, &mut field, &Terrain { erodibility: &erodibility, uplift: &uplift, water: water.as_deref(), jitter: &jitter }, ctx.radius_km(), p);
             let limit = p.peak_limit_m * geoforge_surface_common::relief::relief_scale(ctx.body);
             for h in &mut field {
                 *h = hold_peak(f64::from(*h), limit) as f32;
@@ -304,7 +314,7 @@ mod tests {
             .collect();
         let before = h.clone();
         let jitter = vec![0.5f32; n];
-        erode(&g, &mut h, &vec![1.0; n], &vec![0.0; n], None, &jitter, 6371.0, &ErosionParams { hillslope: 0.0, ..ErosionParams::default() });
+        erode(&g, &mut h, &Terrain { erodibility: &vec![1.0; n], uplift: &vec![0.0; n], water: None, jitter: &jitter }, 6371.0, &ErosionParams { hillslope: 0.0, ..ErosionParams::default() });
         let mut lowered = 0;
         for c in 0..n {
             if before[c] < 0.0 {
