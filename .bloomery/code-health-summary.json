@@ -1,0 +1,456 @@
+{
+  "algorithm_version": 2,
+  "crates": [
+    {
+      "manifest_path": "packages/rust/bins/geoforge-cli/Cargo.toml",
+      "name": "geoforge-cli",
+      "overall_score": 88.7,
+      "sloc": 1977,
+      "subscores": {
+        "complexity": 0.81,
+        "crateSize": 9.54,
+        "duplication": 0.0,
+        "nesting": 0.0,
+        "size": 0.95
+      }
+    },
+    {
+      "manifest_path": "packages/rust/bins/geoforge-viewer/Cargo.toml",
+      "name": "geoforge-viewer",
+      "overall_score": 99.25,
+      "sloc": 1362,
+      "subscores": {
+        "complexity": 0.11,
+        "crateSize": 0.0,
+        "duplication": 0.0,
+        "nesting": 0.01,
+        "size": 0.62
+      }
+    },
+    {
+      "manifest_path": "packages/rust/libs/almanac/ephemeris/Cargo.toml",
+      "name": "geoforge-ephemeris",
+      "overall_score": 99.47,
+      "sloc": 1110,
+      "subscores": {
+        "complexity": 0.07,
+        "crateSize": 0.0,
+        "duplication": 0.0,
+        "nesting": 0.05,
+        "size": 0.41
+      }
+    },
+    {
+      "manifest_path": "packages/rust/libs/almanac/weather/Cargo.toml",
+      "name": "geoforge-weather",
+      "overall_score": 93.31,
+      "sloc": 1782,
+      "subscores": {
+        "complexity": 0.18,
+        "crateSize": 5.64,
+        "duplication": 0.0,
+        "nesting": 0.01,
+        "size": 0.87
+      }
+    },
+    {
+      "manifest_path": "packages/rust/libs/analysis/analysis/Cargo.toml",
+      "name": "geoforge-analysis",
+      "overall_score": 87.21,
+      "sloc": 2086,
+      "subscores": {
+        "complexity": 0.55,
+        "crateSize": 11.72,
+        "duplication": 0.0,
+        "nesting": 0.01,
+        "size": 0.52
+      }
+    },
+    {
+      "manifest_path": "packages/rust/libs/core/body/Cargo.toml",
+      "name": "geoforge-body",
+      "overall_score": 99.51,
+      "sloc": 1155,
+      "subscores": {
+        "complexity": 0.27,
+        "crateSize": 0.0,
+        "duplication": 0.0,
+        "nesting": 0.0,
+        "size": 0.22
+      }
+    },
+    {
+      "manifest_path": "packages/rust/libs/core/core/Cargo.toml",
+      "name": "geoforge-core",
+      "overall_score": 97.22,
+      "sloc": 1624,
+      "subscores": {
+        "complexity": 0.28,
+        "crateSize": 2.48,
+        "duplication": 0.0,
+        "nesting": 0.0,
+        "size": 0.02
+      }
+    },
+    {
+      "manifest_path": "packages/rust/libs/core/physics/Cargo.toml",
+      "name": "geoforge-physics",
+      "overall_score": 99.86,
+      "sloc": 857,
+      "subscores": {
+        "complexity": 0.0,
+        "crateSize": 0.0,
+        "duplication": 0.0,
+        "nesting": 0.0,
+        "size": 0.14
+      }
+    },
+    {
+      "manifest_path": "packages/rust/libs/core/products/Cargo.toml",
+      "name": "geoforge-products",
+      "overall_score": 96.64,
+      "sloc": 524,
+      "subscores": {
+        "complexity": 1.11,
+        "crateSize": 0.0,
+        "duplication": 1.93,
+        "nesting": 0.0,
+        "size": 0.31
+      }
+    },
+    {
+      "manifest_path": "packages/rust/libs/cosmos/bodies/Cargo.toml",
+      "name": "geoforge-bodies",
+      "overall_score": 98.89,
+      "sloc": 1406,
+      "subscores": {
+        "complexity": 0.23,
+        "crateSize": 0.0,
+        "duplication": 0.0,
+        "nesting": 0.0,
+        "size": 0.88
+      }
+    },
+    {
+      "manifest_path": "packages/rust/libs/cosmos/deep-sky/Cargo.toml",
+      "name": "geoforge-deep-sky",
+      "overall_score": 99.36,
+      "sloc": 682,
+      "subscores": {
+        "complexity": 0.11,
+        "crateSize": 0.0,
+        "duplication": 0.0,
+        "nesting": 0.0,
+        "size": 0.53
+      }
+    },
+    {
+      "manifest_path": "packages/rust/libs/cosmos/draw/Cargo.toml",
+      "name": "geoforge-draw",
+      "overall_score": 99.98,
+      "sloc": 73,
+      "subscores": {
+        "complexity": 0.0,
+        "crateSize": 0.0,
+        "duplication": 0.0,
+        "nesting": 0.0,
+        "size": 0.02
+      }
+    },
+    {
+      "manifest_path": "packages/rust/libs/cosmos/galaxy/Cargo.toml",
+      "name": "geoforge-galaxy",
+      "overall_score": 98.89,
+      "sloc": 1131,
+      "subscores": {
+        "complexity": 0.16,
+        "crateSize": 0.0,
+        "duplication": 0.0,
+        "nesting": 0.0,
+        "size": 0.95
+      }
+    },
+    {
+      "manifest_path": "packages/rust/libs/cosmos/starfield/Cargo.toml",
+      "name": "geoforge-starfield",
+      "overall_score": 95.07,
+      "sloc": 1723,
+      "subscores": {
+        "complexity": 0.0,
+        "crateSize": 4.46,
+        "duplication": 0.0,
+        "nesting": 0.0,
+        "size": 0.47
+      }
+    },
+    {
+      "manifest_path": "packages/rust/libs/cosmos/stars/Cargo.toml",
+      "name": "geoforge-stars",
+      "overall_score": 98.15,
+      "sloc": 591,
+      "subscores": {
+        "complexity": 0.69,
+        "crateSize": 0.0,
+        "duplication": 0.0,
+        "nesting": 0.0,
+        "size": 1.16
+      }
+    },
+    {
+      "manifest_path": "packages/rust/libs/cosmos/systems/Cargo.toml",
+      "name": "geoforge-systems",
+      "overall_score": 98.61,
+      "sloc": 1500,
+      "subscores": {
+        "complexity": 0.38,
+        "crateSize": 0.0,
+        "duplication": 0.0,
+        "nesting": 0.0,
+        "size": 1.01
+      }
+    },
+    {
+      "manifest_path": "packages/rust/libs/cosmos/universe/Cargo.toml",
+      "name": "geoforge-universe",
+      "overall_score": 99.43,
+      "sloc": 1167,
+      "subscores": {
+        "complexity": 0.22,
+        "crateSize": 0.0,
+        "duplication": 0.0,
+        "nesting": 0.02,
+        "size": 0.34
+      }
+    },
+    {
+      "manifest_path": "packages/rust/libs/names/names/Cargo.toml",
+      "name": "geoforge-names",
+      "overall_score": 100.0,
+      "sloc": 50,
+      "subscores": {
+        "complexity": 0.0,
+        "crateSize": 0.0,
+        "duplication": 0.0,
+        "nesting": 0.0,
+        "size": 0.0
+      }
+    },
+    {
+      "manifest_path": "packages/rust/libs/pipeline/pipeline/Cargo.toml",
+      "name": "geoforge-pipeline",
+      "overall_score": 97.17,
+      "sloc": 1299,
+      "subscores": {
+        "complexity": 1.52,
+        "crateSize": 0.0,
+        "duplication": 0.0,
+        "nesting": 0.0,
+        "size": 1.31
+      }
+    },
+    {
+      "manifest_path": "packages/rust/libs/pipeline/report/Cargo.toml",
+      "name": "geoforge-report",
+      "overall_score": 99.17,
+      "sloc": 1249,
+      "subscores": {
+        "complexity": 0.07,
+        "crateSize": 0.0,
+        "duplication": 0.0,
+        "nesting": 0.0,
+        "size": 0.76
+      }
+    },
+    {
+      "manifest_path": "packages/rust/libs/store/render/Cargo.toml",
+      "name": "geoforge-render",
+      "overall_score": 98.3,
+      "sloc": 922,
+      "subscores": {
+        "complexity": 0.61,
+        "crateSize": 0.0,
+        "duplication": 0.0,
+        "nesting": 0.04,
+        "size": 1.04
+      }
+    },
+    {
+      "manifest_path": "packages/rust/libs/store/store/Cargo.toml",
+      "name": "geoforge-store",
+      "overall_score": 91.08,
+      "sloc": 1857,
+      "subscores": {
+        "complexity": 0.9,
+        "crateSize": 7.14,
+        "duplication": 0.0,
+        "nesting": 0.0,
+        "size": 0.88
+      }
+    },
+    {
+      "manifest_path": "packages/rust/libs/surface/atmosphere/Cargo.toml",
+      "name": "geoforge-atmosphere",
+      "overall_score": 98.88,
+      "sloc": 1029,
+      "subscores": {
+        "complexity": 0.3,
+        "crateSize": 0.0,
+        "duplication": 0.05,
+        "nesting": 0.02,
+        "size": 0.75
+      }
+    },
+    {
+      "manifest_path": "packages/rust/libs/surface/bands/Cargo.toml",
+      "name": "geoforge-bands",
+      "overall_score": 99.04,
+      "sloc": 286,
+      "subscores": {
+        "complexity": 0.0,
+        "crateSize": 0.0,
+        "duplication": 0.0,
+        "nesting": 0.0,
+        "size": 0.96
+      }
+    },
+    {
+      "manifest_path": "packages/rust/libs/surface/biomes/Cargo.toml",
+      "name": "geoforge-biomes",
+      "overall_score": 96.85,
+      "sloc": 341,
+      "subscores": {
+        "complexity": 1.69,
+        "crateSize": 0.0,
+        "duplication": 0.0,
+        "nesting": 0.16,
+        "size": 1.3
+      }
+    },
+    {
+      "manifest_path": "packages/rust/libs/surface/climate/Cargo.toml",
+      "name": "geoforge-climate",
+      "overall_score": 98.43,
+      "sloc": 1511,
+      "subscores": {
+        "complexity": 0.1,
+        "crateSize": 0.22,
+        "duplication": 0.0,
+        "nesting": 0.01,
+        "size": 1.23
+      }
+    },
+    {
+      "manifest_path": "packages/rust/libs/surface/common/Cargo.toml",
+      "name": "geoforge-surface-common",
+      "overall_score": 99.66,
+      "sloc": 245,
+      "subscores": {
+        "complexity": 0.0,
+        "crateSize": 0.0,
+        "duplication": 0.0,
+        "nesting": 0.0,
+        "size": 0.34
+      }
+    },
+    {
+      "manifest_path": "packages/rust/libs/surface/elevation/Cargo.toml",
+      "name": "geoforge-elevation",
+      "overall_score": 99.29,
+      "sloc": 707,
+      "subscores": {
+        "complexity": 0.19,
+        "crateSize": 0.0,
+        "duplication": 0.0,
+        "nesting": 0.0,
+        "size": 0.52
+      }
+    },
+    {
+      "manifest_path": "packages/rust/libs/surface/geology/Cargo.toml",
+      "name": "geoforge-geology",
+      "overall_score": 97.2,
+      "sloc": 1551,
+      "subscores": {
+        "complexity": 0.42,
+        "crateSize": 1.02,
+        "duplication": 0.24,
+        "nesting": 0.0,
+        "size": 1.13
+      }
+    },
+    {
+      "manifest_path": "packages/rust/libs/surface/hydrology/Cargo.toml",
+      "name": "geoforge-hydrology",
+      "overall_score": 98.55,
+      "sloc": 953,
+      "subscores": {
+        "complexity": 0.37,
+        "crateSize": 0.0,
+        "duplication": 0.27,
+        "nesting": 0.0,
+        "size": 0.82
+      }
+    },
+    {
+      "manifest_path": "packages/rust/libs/surface/lid/Cargo.toml",
+      "name": "geoforge-lid",
+      "overall_score": 96.68,
+      "sloc": 1172,
+      "subscores": {
+        "complexity": 0.17,
+        "crateSize": 0.0,
+        "duplication": 2.15,
+        "nesting": 0.0,
+        "size": 0.99
+      }
+    },
+    {
+      "manifest_path": "packages/rust/libs/surface/tectonics/Cargo.toml",
+      "name": "geoforge-tectonics",
+      "overall_score": 97.83,
+      "sloc": 1035,
+      "subscores": {
+        "complexity": 0.58,
+        "crateSize": 0.0,
+        "duplication": 0.17,
+        "nesting": 0.1,
+        "size": 1.33
+      }
+    }
+  ],
+  "input_digest": "96a4af75493f7b58907d087bf25f7a0084381e94c5cd0cb506114e33b52437bc",
+  "policy": {
+    "scoring": {
+      "crateSlocLimit": 1500,
+      "cyclomaticLimit": 10,
+      "duplicateMinTokens": 64,
+      "duplicationFreeRatio": 0.02,
+      "functionTokensLimit": 250,
+      "nestingLimit": 4,
+      "weights": {
+        "complexity": 25.0,
+        "crateSize": 30.0,
+        "duplication": 15.0,
+        "nesting": 10.0,
+        "size": 20.0
+      }
+    },
+    "selection": {
+      "manifest": "Cargo.toml",
+      "members": null
+    }
+  },
+  "schema_version": 4,
+  "workspace": {
+    "crate_count": 32,
+    "overall_score": 96.42,
+    "sloc": 34957,
+    "subscores": {
+      "complexity": 0.39,
+      "crateSize": 2.3,
+      "duplication": 0.13,
+      "nesting": 0.01,
+      "size": 0.76
+    }
+  }
+}

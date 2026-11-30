@@ -233,179 +233,215 @@ fn image_of(grid: GridSpec, px: impl Fn(usize) -> [u8; 3]) -> Result<RgbImage> {
 /// dry world elevation is relative to the mean radius and every cell is land.
 /// `class` picks the cloud palette of a giant.
 pub fn render(p: ProductId, ctx: &Products, grid: &AnyGrid, radius_km: f64, sea: bool, class: BodyClass) -> Result<Option<RgbImage>> {
-    let spec = grid.spec();
     // The rough heightmap is shaded by itself; everything else by the final heightmap.
     let elev = if p == ProductId::RoughElevation { ctx.rough_elevation() } else { ctx.elevation().or(ctx.rough_elevation()) }.map(|f| f.values.as_slice());
-    let shade_f = elev.map(|e| hillshade(grid, e, radius_km, 12.0));
-    let is_sea = |i: usize| sea && elev.is_some_and(|e| e[i] < 0.0);
-    let lit = |i: usize, c: [u8; 3]| match &shade_f {
-        Some(s) if !is_sea(i) => shade(c, s[i]),
-        _ => c,
-    };
+    let canvas = Canvas { grid, elev, shade: elev.map(|e| hillshade(grid, e, radius_km, 12.0)), sea };
     let Some(data) = ctx.get(p) else { return Ok(None) };
-    let mut img = match data {
-        ProductData::Elevation(f) | ProductData::RoughElevation(f) if sea => image_of(spec, |i| lit(i, elevation_color(f64::from(f.values[i]))))?,
-        ProductData::Elevation(f) | ProductData::RoughElevation(f) => {
-            let k = dry_relief_scale(&f.values);
-            image_of(spec, |i| lit(i, dry_elevation_color(f64::from(f.values[i]) / k)))?
-        }
-        ProductData::CrustAge(f) => {
-            let ct = ctx.crust_type();
-            image_of(spec, |i| {
-                let c = age_color(f64::from(f.values[i]));
-                match ct {
-                    Some(ct) if ct.values[i].to_u8() == 1 => blend(c, [128, 128, 128], 0.55),
-                    _ => c,
-                }
-            })?
-        }
-        ProductData::Temperature(f) => image_of(spec, |i| lit(i, temperature_color(f64::from(f.values[i]))))?,
-        ProductData::TemperatureRange(f) => image_of(spec, |i| lit(i, ramp(&TEMPERATURE_RANGE, f64::from(f.values[i]))))?,
-        ProductData::Precipitation(f) => image_of(spec, |i| {
-            let c = precip_color(f64::from(f.values[i]));
-            if is_sea(i) { blend(c, [30, 40, 70], 0.55) } else { lit(i, c) }
-        })?,
-        ProductData::CrustType(f) => image_of(spec, |i| f.values[i].color())?,
-        ProductData::Lithology(pt) => image_of(spec, |i| lit(i, pt.row_at(i as u32).map_or([30, 30, 30], |r| r.color)))?,
-        ProductData::RockAge(f) => image_of(spec, |i| {
-            let a = f64::from(f.values[i]);
-            ramp(&ROCK_AGE, a)
-        })?,
-        ProductData::SstAnomaly(f) => image_of(spec, |i| match is_sea(i) {
-            false => [215, 210, 200],
-            true => ramp(&SST_ANOMALY, f64::from(f.values[i])),
-        })?,
-        ProductData::PrecipitationWarmShare(f) => image_of(spec, |i| match is_sea(i) {
-            true => [40, 50, 75],
-            false => lit(i, ramp(&WARM_SHARE, f64::from(f.values[i]))),
-        })?,
-        ProductData::WindJan(f) | ProductData::WindJul(f) | ProductData::OceanCurrents(f) => {
-            let ocean = p == ProductId::OceanCurrents;
-            let top = if ocean { 1.0 } else { 15.0 };
-            let mut img = image_of(spec, |i| {
-                let v = f.values[i];
-                let sp = f64::from(v[0]).hypot(f64::from(v[1]));
-                let base = if ocean { ramp(&CURRENT_SPEED, sp) } else { ramp(&speed_stops(top), sp) };
-                match is_sea(i) {
-                    false => {
-                        if ocean {
-                            [200, 195, 180]
-                        } else {
-                            blend(base, [180, 170, 150], 0.35)
-                        }
-                    }
-                    true => base,
-                }
-            })?;
-            arrows(&mut img, grid, &f.values, top);
-            img
-        }
-        ProductData::Biome(pt) => image_of(spec, |i| lit(i, pt.row_at(i as u32).map_or([30, 30, 30], |r| r.color)))?,
-        ProductData::Plates(pt) => image_of(spec, |i| key_color(pt.owner.values[i]))?,
-        ProductData::Provinces(pt) => image_of(spec, |i| match pt.row_at(i as u32) {
-            Some(prov) => prov.kind.color(),
-            None => [30, 30, 30],
-        })?,
-        ProductData::Watersheds(pt) => image_of(spec, |i| match pt.owner.values[i] {
-            0 => [20, 30, 60],
-            k => lit(i, key_color(k)),
-        })?,
-        ProductData::Lakes(_) | ProductData::Rivers(_) => {
-            // Drawn as an overlay on the elevation map.
-            match elev {
-                Some(e) => image_of(spec, |i| {
-                    let v = f64::from(e[i]);
-                    // On a dry world ground under the datum is land too (Titan's lowlands).
-                    let c = if is_sea(i) { [190, 205, 220] } else { blend(elevation_color(v.max(0.0)), [235, 235, 235], 0.6) };
-                    lit(i, c)
-                })?,
-                None => image_of(spec, |_| [235, 235, 235])?,
-            }
-        }
-        ProductData::CloudBands(f) => {
-            let stops: &[(f64, [u8; 3])] = if class == BodyClass::IceGiant {
-                &[(0.0, [60, 110, 175]), (0.5, [130, 190, 225]), (1.0, [215, 240, 250])]
-            } else {
-                &[(0.0, [120, 70, 45]), (0.35, [175, 120, 80]), (0.6, [220, 195, 160]), (1.0, [250, 245, 232])]
-            };
-            image_of(spec, |i| ramp(stops, f64::from(f.values[i])))?
-        }
-        ProductData::ZonalWind(f) => {
-            let top = f.values.iter().fold(1.0_f32, |m, v| m.max(v.abs()));
-            image_of(spec, |i| ramp(&[(-1.0, [40, 70, 170]), (0.0, [240, 240, 240]), (1.0, [180, 40, 40])], f64::from(f.values[i] / top)))?
-        }
-        ProductData::Deposits(t) => {
-            // Markers over the land, coloured by what they yield.
-            let mut img = match elev {
-                Some(e) => image_of(spec, |i| {
-                    let v = f64::from(e[i]);
-                    let c = if is_sea(i) { [200, 212, 225] } else { blend(dry_elevation_color(v.max(0.0)), [235, 235, 235], 0.5) };
-                    lit(i, c)
-                })?,
-                None => image_of(spec, |_| [235, 235, 235])?,
-            };
-            let (w, h) = (img.width() as i64, img.height() as i64);
-            let r = (w / 400).max(2);
-            for d in t.rows.values() {
-                let x0 = ((d.lon_deg + 180.0) / 360.0 * w as f64) as i64;
-                let y0 = ((90.0 - d.lat_deg) / 180.0 * h as f64) as i64;
-                for dy in -r - 1..=r + 1 {
-                    for dx in -r - 1..=r + 1 {
-                        let d2 = dx * dx + dy * dy;
-                        let y = y0 + dy;
-                        if d2 > (r + 1) * (r + 1) || !(0..h).contains(&y) {
-                            continue;
-                        }
-                        let col = if d2 > r * r { [30, 30, 30] } else { deposit_color(&d.kind) };
-                        img.put_pixel((x0 + dx).rem_euclid(w) as u32, y as u32, Rgb(col));
-                    }
-                }
-            }
-            img
-        }
-        ProductData::TectonicEvents(_) | ProductData::GeologyEvents(_) => return Ok(None),
-    };
+    let Some(mut img) = canvas.base(p, data, ctx, class)? else { return Ok(None) };
     // Overlays.
-    let plates_outline = matches!(p, ProductId::Plates | ProductId::CrustAge | ProductId::Provinces);
-    if plates_outline {
+    if matches!(p, ProductId::Plates | ProductId::CrustAge | ProductId::Provinces) {
         if let Some(pt) = ctx.plates() {
-            for c in grid.cells() {
-                let o = pt.owner.values[c as usize];
-                if grid.neighbors(c).iter().any(|nb| pt.owner.values[nb as usize] != o && nb > c) {
-                    put(&mut img, grid, c, [20, 20, 20]);
-                }
-            }
+            plate_outlines(&mut img, grid, &pt.owner.values);
         }
     }
     if matches!(p, ProductId::Biome | ProductId::Rivers | ProductId::Lakes | ProductId::Elevation | ProductId::Watersheds | ProductId::Precipitation) {
-        if let Some(lk) = ctx.lakes() {
-            for (c, &o) in lk.owner.values.iter().enumerate() {
-                if o != 0 {
-                    let col = match lk.table.get(geoforge_core::key::Key(u64::from(o))) {
-                        Some(l) if l.endorheic => SALT_LAKE,
-                        _ => LAKE,
-                    };
-                    put(&mut img, grid, c as u32, col);
-                }
-            }
+        water_overlay(&mut img, grid, ctx, if p == ProductId::Rivers { 1 } else { 3 });
+    }
+    Ok(Some(img))
+}
+
+/// A map being drawn: its grid, its heights and their hillshade, and whether low ground is sea.
+struct Canvas<'a> {
+    grid: &'a AnyGrid,
+    elev: Option<&'a [f32]>,
+    shade: Option<Vec<f64>>,
+    sea: bool,
+}
+
+impl Canvas<'_> {
+    fn is_sea(&self, i: usize) -> bool {
+        self.sea && self.elev.is_some_and(|e| e[i] < 0.0)
+    }
+
+    /// Colour `c` hillshaded, on land.
+    fn lit(&self, i: usize, c: [u8; 3]) -> [u8; 3] {
+        match &self.shade {
+            Some(s) if !self.is_sea(i) => shade(c, s[i]),
+            _ => c,
         }
-        if let Some(rv) = ctx.rivers() {
-            let min_order = if p == ProductId::Rivers { 1 } else { 3 };
-            for e in &rv.edges {
-                if e.attrs.strahler_order < min_order {
+    }
+
+    /// The product's own picture, before overlays; `None` for products with no raster.
+    fn base(&self, p: ProductId, data: &ProductData, ctx: &Products, class: BodyClass) -> Result<Option<RgbImage>> {
+        let spec = self.grid.spec();
+        let img = match data {
+            ProductData::Elevation(f) | ProductData::RoughElevation(f) => self.elevation(&f.values)?,
+            ProductData::CrustAge(f) => crust_age(spec, &f.values, ctx)?,
+            ProductData::Temperature(f) => image_of(spec, |i| self.lit(i, temperature_color(f64::from(f.values[i]))))?,
+            ProductData::TemperatureRange(f) => image_of(spec, |i| self.lit(i, ramp(&TEMPERATURE_RANGE, f64::from(f.values[i]))))?,
+            ProductData::Precipitation(f) => image_of(spec, |i| {
+                let c = precip_color(f64::from(f.values[i]));
+                if self.is_sea(i) { blend(c, [30, 40, 70], 0.55) } else { self.lit(i, c) }
+            })?,
+            ProductData::CrustType(f) => image_of(spec, |i| f.values[i].color())?,
+            ProductData::Lithology(pt) => image_of(spec, |i| self.lit(i, pt.row_at(i as u32).map_or([30, 30, 30], |r| r.color)))?,
+            ProductData::RockAge(f) => image_of(spec, |i| ramp(&ROCK_AGE, f64::from(f.values[i])))?,
+            ProductData::SstAnomaly(f) => image_of(spec, |i| if self.is_sea(i) { ramp(&SST_ANOMALY, f64::from(f.values[i])) } else { [215, 210, 200] })?,
+            ProductData::PrecipitationWarmShare(f) => image_of(spec, |i| if self.is_sea(i) { [40, 50, 75] } else { self.lit(i, ramp(&WARM_SHARE, f64::from(f.values[i]))) })?,
+            ProductData::WindJan(f) | ProductData::WindJul(f) | ProductData::OceanCurrents(f) => self.flow(&f.values, p == ProductId::OceanCurrents)?,
+            ProductData::Biome(pt) => image_of(spec, |i| self.lit(i, pt.row_at(i as u32).map_or([30, 30, 30], |r| r.color)))?,
+            ProductData::Plates(pt) => image_of(spec, |i| key_color(pt.owner.values[i]))?,
+            ProductData::Provinces(pt) => image_of(spec, |i| pt.row_at(i as u32).map_or([30, 30, 30], |prov| prov.kind.color()))?,
+            ProductData::Watersheds(pt) => image_of(spec, |i| match pt.owner.values[i] {
+                0 => [20, 30, 60],
+                k => self.lit(i, key_color(k)),
+            })?,
+            // Drawn as an overlay on the elevation map. On a dry world ground under the
+            // datum is land too (Titan's lowlands).
+            ProductData::Lakes(_) | ProductData::Rivers(_) => self.backdrop([190, 205, 220], |v| blend(elevation_color(v), [235, 235, 235], 0.6))?,
+            ProductData::CloudBands(f) => cloud_bands(spec, &f.values, class)?,
+            ProductData::ZonalWind(f) => zonal_wind(spec, &f.values)?,
+            ProductData::Deposits(t) => {
+                // Markers over the land, coloured by what they yield.
+                let mut img = self.backdrop([200, 212, 225], |v| blend(dry_elevation_color(v), [235, 235, 235], 0.5))?;
+                deposit_markers(&mut img, t);
+                img
+            }
+            ProductData::TectonicEvents(_) | ProductData::GeologyEvents(_) => return Ok(None),
+        };
+        Ok(Some(img))
+    }
+
+    /// Heights: by the sea's palette on a wet world, else relative to the world's own relief.
+    fn elevation(&self, values: &[f32]) -> Result<RgbImage> {
+        let spec = self.grid.spec();
+        if self.sea {
+            image_of(spec, |i| self.lit(i, elevation_color(f64::from(values[i]))))
+        } else {
+            let k = dry_relief_scale(values);
+            image_of(spec, |i| self.lit(i, dry_elevation_color(f64::from(values[i]) / k)))
+        }
+    }
+
+    /// A pale backdrop for markers and overlays: `sea` on the sea, the land as `land(height)`,
+    /// hillshaded; plain pale grey without heights.
+    fn backdrop(&self, sea: [u8; 3], land: impl Fn(f64) -> [u8; 3]) -> Result<RgbImage> {
+        let spec = self.grid.spec();
+        match self.elev {
+            Some(e) => image_of(spec, |i| {
+                let v = f64::from(e[i]);
+                let c = if self.is_sea(i) { sea } else { land(v.max(0.0)) };
+                self.lit(i, c)
+            }),
+            None => image_of(spec, |_| [235, 235, 235]),
+        }
+    }
+
+    /// Winds or ocean currents: speed by colour (land muted), with arrows.
+    fn flow(&self, values: &[[f32; 2]], ocean: bool) -> Result<RgbImage> {
+        let top = if ocean { 1.0 } else { 15.0 };
+        let mut img = image_of(self.grid.spec(), |i| {
+            let v = values[i];
+            let sp = f64::from(v[0]).hypot(f64::from(v[1]));
+            let base = if ocean { ramp(&CURRENT_SPEED, sp) } else { ramp(&speed_stops(top), sp) };
+            match (self.is_sea(i), ocean) {
+                (true, _) => base,
+                (false, true) => [200, 195, 180],
+                (false, false) => blend(base, [180, 170, 150], 0.35),
+            }
+        })?;
+        arrows(&mut img, self.grid, values, top);
+        Ok(img)
+    }
+}
+
+/// Crust age, continental crust greyed.
+fn crust_age(spec: GridSpec, age: &[f32], ctx: &Products) -> Result<RgbImage> {
+    let ct = ctx.crust_type();
+    image_of(spec, |i| {
+        let c = age_color(f64::from(age[i]));
+        match ct {
+            Some(ct) if ct.values[i].to_u8() == 1 => blend(c, [128, 128, 128], 0.55),
+            _ => c,
+        }
+    })
+}
+
+/// A giant's cloud bands, in an ice giant's blues or a gas giant's browns.
+fn cloud_bands(spec: GridSpec, bands: &[f32], class: BodyClass) -> Result<RgbImage> {
+    let stops: &[(f64, [u8; 3])] = if class == BodyClass::IceGiant {
+        &[(0.0, [60, 110, 175]), (0.5, [130, 190, 225]), (1.0, [215, 240, 250])]
+    } else {
+        &[(0.0, [120, 70, 45]), (0.35, [175, 120, 80]), (0.6, [220, 195, 160]), (1.0, [250, 245, 232])]
+    };
+    image_of(spec, |i| ramp(stops, f64::from(bands[i])))
+}
+
+/// Zonal wind, westward blue to eastward red, scaled to the fastest.
+fn zonal_wind(spec: GridSpec, wind: &[f32]) -> Result<RgbImage> {
+    let top = wind.iter().fold(1.0_f32, |m, v| m.max(v.abs()));
+    image_of(spec, |i| ramp(&[(-1.0, [40, 70, 170]), (0.0, [240, 240, 240]), (1.0, [180, 40, 40])], f64::from(wind[i] / top)))
+}
+
+/// A marker at each deposit, coloured by what it yields, ringed in dark grey.
+fn deposit_markers(img: &mut RgbImage, t: &geoforge_core::shapes::Table<geoforge_products::surface::GiantDeposit>) {
+    let (w, h) = (img.width() as i64, img.height() as i64);
+    let r = (w / 400).max(2);
+    for d in t.rows.values() {
+        let x0 = ((d.lon_deg + 180.0) / 360.0 * w as f64) as i64;
+        let y0 = ((90.0 - d.lat_deg) / 180.0 * h as f64) as i64;
+        for dy in -r - 1..=r + 1 {
+            for dx in -r - 1..=r + 1 {
+                let d2 = dx * dx + dy * dy;
+                let y = y0 + dy;
+                if d2 > (r + 1) * (r + 1) || !(0..h).contains(&y) {
                     continue;
                 }
-                let t = (f64::from(e.attrs.strahler_order) - f64::from(min_order)) / 6.0;
-                let col = blend(STREAM, GREAT_RIVER, t.clamp(0.0, 1.0));
-                for k in [e.from, e.to] {
-                    if let Some(n) = rv.nodes.get(k) {
-                        put(&mut img, grid, n.cell, col);
-                    }
+                let col = if d2 > r * r { [30, 30, 30] } else { deposit_color(&d.kind) };
+                img.put_pixel((x0 + dx).rem_euclid(w) as u32, y as u32, Rgb(col));
+            }
+        }
+    }
+}
+
+/// Plate boundaries, drawn dark.
+fn plate_outlines(img: &mut RgbImage, grid: &AnyGrid, owner: &[u32]) {
+    for c in grid.cells() {
+        let o = owner[c as usize];
+        if grid.neighbors(c).iter().any(|nb| owner[nb as usize] != o && nb > c) {
+            put(img, grid, c, [20, 20, 20]);
+        }
+    }
+}
+
+/// Lakes (salt lakes apart) and rivers of Strahler order `min_order` and up, larger ones
+/// darker.
+fn water_overlay(img: &mut RgbImage, grid: &AnyGrid, ctx: &Products, min_order: u8) {
+    if let Some(lk) = ctx.lakes() {
+        for (c, &o) in lk.owner.values.iter().enumerate() {
+            if o != 0 {
+                let col = match lk.table.get(geoforge_core::key::Key(u64::from(o))) {
+                    Some(l) if l.endorheic => SALT_LAKE,
+                    _ => LAKE,
+                };
+                put(img, grid, c as u32, col);
+            }
+        }
+    }
+    if let Some(rv) = ctx.rivers() {
+        for e in &rv.edges {
+            if e.attrs.strahler_order < min_order {
+                continue;
+            }
+            let t = (f64::from(e.attrs.strahler_order) - f64::from(min_order)) / 6.0;
+            let col = blend(STREAM, GREAT_RIVER, t.clamp(0.0, 1.0));
+            for k in [e.from, e.to] {
+                if let Some(n) = rv.nodes.get(k) {
+                    put(img, grid, n.cell, col);
                 }
             }
         }
     }
-    Ok(Some(img))
 }
 
 /// Marker colour of a deposit kind.

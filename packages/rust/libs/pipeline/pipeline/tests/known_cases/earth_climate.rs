@@ -41,46 +41,49 @@ struct Station {
     biomes: &'static [&'static str],
 }
 
-#[allow(clippy::too_many_arguments)]
-const fn st(name: &'static str, lat: f64, lon: f64, elev_m: f64, t: f64, range: f64, precip: f64, warm_share: f64, koppen: &'static str, biomes: &'static [&'static str]) -> Station {
+/// A station: where it is (`[lat, lon, elev_m]`), its normals (`[t, range, precip,
+/// warm_share]`), its Köppen class and its biomes.
+const fn st(name: &'static str, place: [f64; 3], normals: [f64; 4], koppen: &'static str, biomes: &'static [&'static str]) -> Station {
+    let [lat, lon, elev_m] = place;
+    let [t, range, precip, warm_share] = normals;
     Station { name, lat, lon, elev_m, t, range, precip, warm_share, koppen, biomes }
 }
 
 const TF: &str = "temperate_deciduous_forest";
 #[rustfmt::skip]
 const STATIONS: &[Station] = &[
-    st("London", 51.5, -0.1, 25.0, 11.3, 13.5, 620.0, 0.48, "Cfb", &[TF]),
-    st("Moscow", 55.75, 37.6, 156.0, 5.8, 25.7, 700.0, 0.62, "Dfb", &[TF, "boreal_forest"]),
-    st("Yakutsk", 62.0, 129.7, 98.0, -8.8, 58.0, 240.0, 0.72, "Dfd", &["boreal_forest"]),
-    st("Chicago", 41.9, -87.6, 180.0, 10.0, 27.9, 950.0, 0.6, "Dfa", &[TF, "temperate_grassland"]),
-    st("Beijing", 39.9, 116.4, 44.0, 12.9, 30.0, 570.0, 0.85, "Dwa", &[TF, "temperate_grassland"]),
-    st("Vancouver", 49.25, -123.1, 70.0, 10.5, 14.5, 1450.0, 0.28, "Cfb", &["temperate_rainforest"]),
-    st("Reykjavik", 64.1, -21.9, 50.0, 4.7, 11.0, 850.0, 0.42, "Cfc", &["tundra", "boreal_forest"]),
-    st("Los Angeles", 34.05, -118.25, 70.0, 18.6, 9.0, 380.0, 0.08, "Csb", &["mediterranean_woodland"]),
-    st("Perth", -31.95, 115.85, 20.0, 18.7, 11.0, 730.0, 0.12, "Csa", &["mediterranean_woodland"]),
-    st("Cape Town", -33.9, 18.45, 40.0, 17.0, 8.5, 515.0, 0.2, "Csb", &["mediterranean_woodland"]),
-    st("Buenos Aires", -34.6, -58.4, 25.0, 17.9, 13.5, 1200.0, 0.58, "Cfa", &["temperate_grassland", TF]),
-    st("Cairo", 30.05, 31.25, 75.0, 22.0, 14.5, 25.0, 0.15, "BWh", &["hot_desert"]),
-    st("Riyadh", 24.7, 46.7, 610.0, 26.5, 22.0, 100.0, 0.15, "BWh", &["hot_desert"]),
-    st("In Salah", 27.2, 2.5, 270.0, 25.5, 25.0, 15.0, 0.3, "BWh", &["hot_desert"]),
-    st("Timbuktu", 16.8, -3.0, 260.0, 29.0, 12.0, 200.0, 0.95, "BWh", &["hot_desert", "savanna"]),
-    st("Phoenix", 33.45, -112.07, 340.0, 24.0, 21.0, 200.0, 0.45, "BWh", &["hot_desert"]),
-    st("Alice Springs", -23.7, 133.9, 545.0, 21.0, 16.0, 285.0, 0.68, "BWh", &["hot_desert"]),
-    st("Lima", -12.05, -77.05, 150.0, 19.4, 7.0, 15.0, 0.6, "BWh", &["hot_desert"]),
-    st("Tehran", 35.7, 51.4, 1190.0, 18.5, 27.0, 230.0, 0.15, "BSk", &["temperate_grassland", "cold_desert", "hot_desert"]),
-    st("Dodge City", 37.75, -100.0, 790.0, 13.0, 26.0, 560.0, 0.75, "BSk", &["temperate_grassland"]),
-    st("Ulaanbaatar", 47.9, 106.9, 1350.0, -0.4, 40.0, 270.0, 0.88, "Dwc", &["temperate_grassland", "cold_desert"]),
-    st("Astana", 51.15, 71.45, 350.0, 3.5, 37.0, 330.0, 0.6, "Dfb", &["temperate_grassland"]),
-    st("Manaus", -3.1, -60.0, 70.0, 27.0, 1.8, 2300.0, 0.4, "Af", &["tropical_rainforest"]),
-    st("Singapore", 1.35, 103.8, 15.0, 27.5, 1.8, 2500.0, 0.45, "Af", &["tropical_rainforest"]),
-    st("Kinshasa", -4.3, 15.3, 310.0, 25.3, 4.0, 1400.0, 0.6, "Aw", &["tropical_seasonal_forest", "savanna"]),
-    st("Mumbai", 19.1, 72.9, 10.0, 27.2, 6.0, 2200.0, 0.97, "Am", &["tropical_seasonal_forest"]),
-    st("Nairobi", -1.3, 36.8, 1660.0, 17.8, 4.0, 870.0, 0.45, "Cwb", &["savanna", "tropical_seasonal_forest"]),
+    st("London", [51.5, -0.1, 25.0], [11.3, 13.5, 620.0, 0.48], "Cfb", &[TF]),
+    st("Moscow", [55.75, 37.6, 156.0], [5.8, 25.7, 700.0, 0.62], "Dfb", &[TF, "boreal_forest"]),
+    st("Yakutsk", [62.0, 129.7, 98.0], [-8.8, 58.0, 240.0, 0.72], "Dfd", &["boreal_forest"]),
+    st("Chicago", [41.9, -87.6, 180.0], [10.0, 27.9, 950.0, 0.6], "Dfa", &[TF, "temperate_grassland"]),
+    st("Beijing", [39.9, 116.4, 44.0], [12.9, 30.0, 570.0, 0.85], "Dwa", &[TF, "temperate_grassland"]),
+    st("Vancouver", [49.25, -123.1, 70.0], [10.5, 14.5, 1450.0, 0.28], "Cfb", &["temperate_rainforest"]),
+    st("Reykjavik", [64.1, -21.9, 50.0], [4.7, 11.0, 850.0, 0.42], "Cfc", &["tundra", "boreal_forest"]),
+    st("Los Angeles", [34.05, -118.25, 70.0], [18.6, 9.0, 380.0, 0.08], "Csb", &["mediterranean_woodland"]),
+    st("Perth", [-31.95, 115.85, 20.0], [18.7, 11.0, 730.0, 0.12], "Csa", &["mediterranean_woodland"]),
+    st("Cape Town", [-33.9, 18.45, 40.0], [17.0, 8.5, 515.0, 0.2], "Csb", &["mediterranean_woodland"]),
+    st("Buenos Aires", [-34.6, -58.4, 25.0], [17.9, 13.5, 1200.0, 0.58], "Cfa", &["temperate_grassland", TF]),
+    st("Cairo", [30.05, 31.25, 75.0], [22.0, 14.5, 25.0, 0.15], "BWh", &["hot_desert"]),
+    st("Riyadh", [24.7, 46.7, 610.0], [26.5, 22.0, 100.0, 0.15], "BWh", &["hot_desert"]),
+    st("In Salah", [27.2, 2.5, 270.0], [25.5, 25.0, 15.0, 0.3], "BWh", &["hot_desert"]),
+    st("Timbuktu", [16.8, -3.0, 260.0], [29.0, 12.0, 200.0, 0.95], "BWh", &["hot_desert", "savanna"]),
+    st("Phoenix", [33.45, -112.07, 340.0], [24.0, 21.0, 200.0, 0.45], "BWh", &["hot_desert"]),
+    st("Alice Springs", [-23.7, 133.9, 545.0], [21.0, 16.0, 285.0, 0.68], "BWh", &["hot_desert"]),
+    st("Lima", [-12.05, -77.05, 150.0], [19.4, 7.0, 15.0, 0.6], "BWh", &["hot_desert"]),
+    st("Tehran", [35.7, 51.4, 1190.0], [18.5, 27.0, 230.0, 0.15], "BSk", &["temperate_grassland", "cold_desert", "hot_desert"]),
+    st("Dodge City", [37.75, -100.0, 790.0], [13.0, 26.0, 560.0, 0.75], "BSk", &["temperate_grassland"]),
+    st("Ulaanbaatar", [47.9, 106.9, 1350.0], [-0.4, 40.0, 270.0, 0.88], "Dwc", &["temperate_grassland", "cold_desert"]),
+    st("Astana", [51.15, 71.45, 350.0], [3.5, 37.0, 330.0, 0.6], "Dfb", &["temperate_grassland"]),
+    st("Manaus", [-3.1, -60.0, 70.0], [27.0, 1.8, 2300.0, 0.4], "Af", &["tropical_rainforest"]),
+    st("Singapore", [1.35, 103.8, 15.0], [27.5, 1.8, 2500.0, 0.45], "Af", &["tropical_rainforest"]),
+    st("Kinshasa", [-4.3, 15.3, 310.0], [25.3, 4.0, 1400.0, 0.6], "Aw", &["tropical_seasonal_forest", "savanna"]),
+    st("Mumbai", [19.1, 72.9, 10.0], [27.2, 6.0, 2200.0, 0.97], "Am", &["tropical_seasonal_forest"]),
+    st("Nairobi", [-1.3, 36.8, 1660.0], [17.8, 4.0, 870.0, 0.45], "Cwb", &["savanna", "tropical_seasonal_forest"]),
     // Lhasa's valley is steppe, below the treeline; the plateau above is alpine.
-    st("Lhasa", 29.65, 91.1, 3650.0, 8.0, 17.0, 430.0, 0.92, "Cwb", &["temperate_grassland", "alpine"]),
-    st("Utqiagvik", 71.3, -156.8, 10.0, -11.0, 31.0, 140.0, 0.65, "ET", &["tundra"]),
-    st("Summit, Greenland", 72.6, -38.5, 3200.0, -30.0, 30.0, 250.0, 0.5, "EF", &["ice_sheet"]),
-    st("Vostok", -78.45, 106.8, 3490.0, -55.0, 35.0, 20.0, 0.5, "EF", &["ice_sheet"]),
+    st("Lhasa", [29.65, 91.1, 3650.0], [8.0, 17.0, 430.0, 0.92], "Cwb", &["temperate_grassland", "alpine"]),
+    st("Utqiagvik", [71.3, -156.8, 10.0], [-11.0, 31.0, 140.0, 0.65], "ET", &["tundra"]),
+    st("Summit, Greenland", [72.6, -38.5, 3200.0], [-30.0, 30.0, 250.0, 0.5], "EF", &["ice_sheet"]),
+    st("Vostok", [-78.45, 106.8, 3490.0], [-55.0, 35.0, 20.0, 0.5], "EF", &["ice_sheet"]),
 ];
 
 // Known gaps, by station or place: what the model gets wrong there.

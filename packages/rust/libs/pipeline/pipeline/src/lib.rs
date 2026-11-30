@@ -24,7 +24,7 @@ use geoforge_core::grid::{AnyGrid, Cell, Grid, GridSpec};
 use geoforge_core::key::Key;
 use geoforge_core::product::{Hash, LayerId, ProductId, Source};
 use geoforge_core::seed::Seed;
-use geoforge_products::{Products, RunContext};
+use geoforge_products::{ProductData, Products, RunContext};
 use geoforge_store::edit::{self, BodyRef, Patch};
 use geoforge_store::{Manifest, World, codec, hash_parts};
 use serde::{Deserialize, Serialize};
@@ -401,38 +401,78 @@ pub fn generate(world: &mut World, opts: &GenerateOptions, mut log: impl FnMut(&
     for lp in &plan.layers {
         let l = lp.layer;
         let mut notes = Vec::new();
-        if let Some(reason) = &lp.not_applicable {
-            world.manifest.not_applicable.insert(l.name().into(), reason.clone());
-            for p in l.products() {
-                world.remove_product(p)?;
-                world.manifest.provenance.remove(p.name());
-            }
-            let r = LayerReport { layer: l, action: LayerAction::NotApplicable { reason: reason.clone() }, notes };
-            log(&r);
-            reports.push(r);
-            continue;
-        }
-        let rebuild = opts.force || opts.from.is_some_and(|f| l >= f) || lp.needs_run();
-        if !rebuild {
+        let action = if let Some(reason) = &lp.not_applicable {
+            drop_layer(world, l, reason)?;
+            LayerAction::NotApplicable { reason: reason.clone() }
+        } else if opts.force || opts.from.is_some_and(|f| l >= f) || lp.needs_run() {
+            let t0 = Instant::now();
+            let out = LayerRun { world, lp, body: &body, grid: &grid, products: &products }.outputs(&mut status, &mut notes)?;
+            save_layer(world, lp, &out)?;
+            products.extend(out);
+            LayerAction::Ran { seconds: t0.elapsed().as_secs_f64() }
+        } else {
             for pp in &lp.products {
                 if let Some(d) = world.load_product(pp.product)? {
                     products.insert(d);
                 }
             }
-            let r = LayerReport { layer: l, action: LayerAction::Reused, notes };
-            log(&r);
-            reports.push(r);
-            if opts.until == Some(l) {
-                break;
-            }
-            continue;
-        }
-        let t0 = Instant::now();
-        let run = |inputs: &Products| -> Result<Products> {
-            let i = lp.implementation.ok_or_else(|| PipelineError::Invalid(format!("no generator fills {}", l.name())))?;
-            i.run(&RunContext { root_seed: world.manifest.root_seed, body: &body, grid: &grid }, inputs, &params_of(world, i)?)
+            LayerAction::Reused
         };
-        let mut inputs = products.clone();
+        let stop = !matches!(action, LayerAction::NotApplicable { .. }) && opts.until == Some(l);
+        let r = LayerReport { layer: l, action, notes };
+        log(&r);
+        reports.push(r);
+        if stop {
+            break;
+        }
+    }
+    world.save_manifest()?;
+    std::fs::create_dir_all(world.root.join("cache"))?;
+    std::fs::write(status_path(world), serde_json::to_string_pretty(&status)?)?;
+    Ok((products, reports))
+}
+
+/// Layer `l` does not apply (`reason`): its stored products go.
+fn drop_layer(world: &mut World, l: LayerId, reason: &str) -> Result<()> {
+    world.manifest.not_applicable.insert(l.name().into(), reason.to_string());
+    for p in l.products() {
+        world.remove_product(p)?;
+        world.manifest.provenance.remove(p.name());
+    }
+    Ok(())
+}
+
+/// Store a layer's products with their provenance.
+fn save_layer(world: &mut World, lp: &LayerPlan, out: &Products) -> Result<()> {
+    for pp in &lp.products {
+        let d = out.get(pp.product).ok_or_else(|| PipelineError::Invalid(format!("layer {} did not produce {}", lp.layer.name(), pp.product)))?;
+        world.save_product(d, pp.provenance)?;
+        world.manifest.provenance.insert(pp.product.name().into(), pp.provenance);
+    }
+    Ok(())
+}
+
+/// One layer being run over the products before it.
+struct LayerRun<'a> {
+    world: &'a World,
+    lp: &'a LayerPlan,
+    body: &'a BodyContext,
+    grid: &'a AnyGrid,
+    products: &'a Products,
+}
+
+impl LayerRun<'_> {
+    fn run(&self, inputs: &Products) -> Result<Products> {
+        let world = self.world;
+        let i = self.lp.implementation.ok_or_else(|| PipelineError::Invalid(format!("no generator fills {}", self.lp.layer.name())))?;
+        i.run(&RunContext { root_seed: world.manifest.root_seed, body: self.body, grid: self.grid }, inputs, &params_of(world, i)?)
+    }
+
+    /// The layer's products: generated, with authored ones read in place of the generator's
+    /// and patched ones patched, the rest of the layer then rebuilt to agree with them.
+    fn outputs(&self, status: &mut BTreeMap<String, EditStatus>, notes: &mut Vec<String>) -> Result<Products> {
+        let (world, lp) = (self.world, self.lp);
+        let mut inputs = self.products.clone();
         let mut patched = Vec::new();
         for pp in &lp.products {
             match world.manifest.source(pp.product) {
@@ -445,28 +485,15 @@ pub fn generate(world: &mut World, opts: &GenerateOptions, mut log: impl FnMut(&
             }
         }
         let all_user = lp.products.iter().all(|pp| inputs.contains(pp.product));
-        let mut out = if all_user { Products::new() } else { run(&inputs)? };
+        let mut out = if all_user { Products::new() } else { self.run(&inputs)? };
         if !patched.is_empty() {
             for (p, rel) in &patched {
-                let mut d = out.remove(*p).ok_or_else(|| PipelineError::Invalid(format!("{p}: the layer did not produce a base to patch")))?;
-                // Store the generated base so later imports can be diffed against it.
-                codec::write_canonical(&world.root.join("cache").join("bases"), &d, Hash([0; 32]))?;
-                let patch = load_patch(world, rel)?;
-                let fill = filler(world.manifest.root_seed, &body, &grid, &products);
-                let a = edit::apply(&mut d, &patch, &fill)?;
-                codec::validate(&d)?;
-                if a.rebased {
-                    notes.push(format!("{p}: base changed since the edit was made; edits re-applied on top"));
-                }
-                if a.orphaned > 0 {
-                    notes.push(format!("{p}: {} edited cells could not be applied", a.orphaned));
-                }
-                status.insert(p.name().into(), EditStatus { rebased: a.rebased, orphaned: a.orphaned });
-                inputs.insert(d);
+                let base = out.remove(*p).ok_or_else(|| PipelineError::Invalid(format!("{p}: the layer did not produce a base to patch")))?;
+                inputs.insert(self.patch(*p, rel, base, status, notes)?);
             }
             // Rebuild the rest of the layer so it agrees with the edited products.
             let siblings_generated = lp.products.iter().any(|pp| !inputs.contains(pp.product));
-            out = if siblings_generated { run(&inputs)? } else { Products::new() };
+            out = if siblings_generated { self.run(&inputs)? } else { Products::new() };
         }
         for pp in &lp.products {
             if !out.contains(pp.product) {
@@ -478,23 +505,28 @@ pub fn generate(world: &mut World, opts: &GenerateOptions, mut log: impl FnMut(&
                 status.remove(pp.product.name());
             }
         }
-        for pp in &lp.products {
-            let d = out.get(pp.product).ok_or_else(|| PipelineError::Invalid(format!("layer {} did not produce {}", l.name(), pp.product)))?;
-            world.save_product(d, pp.provenance)?;
-            world.manifest.provenance.insert(pp.product.name().into(), pp.provenance);
-        }
-        products.extend(out);
-        let r = LayerReport { layer: l, action: LayerAction::Ran { seconds: t0.elapsed().as_secs_f64() }, notes };
-        log(&r);
-        reports.push(r);
-        if opts.until == Some(l) {
-            break;
-        }
+        Ok(out)
     }
-    world.save_manifest()?;
-    std::fs::create_dir_all(world.root.join("cache"))?;
-    std::fs::write(status_path(world), serde_json::to_string_pretty(&status)?)?;
-    Ok((products, reports))
+
+    /// Product `p` generated as `base`, with the stored patch `rel` applied; how it went is
+    /// noted and kept in `status`.
+    fn patch(&self, p: ProductId, rel: &str, mut d: ProductData, status: &mut BTreeMap<String, EditStatus>, notes: &mut Vec<String>) -> Result<ProductData> {
+        let world = self.world;
+        // Store the generated base so later imports can be diffed against it.
+        codec::write_canonical(&world.root.join("cache").join("bases"), &d, Hash([0; 32]))?;
+        let patch = load_patch(world, rel)?;
+        let fill = filler(world.manifest.root_seed, self.body, self.grid, self.products);
+        let a = edit::apply(&mut d, &patch, &fill)?;
+        codec::validate(&d)?;
+        if a.rebased {
+            notes.push(format!("{p}: base changed since the edit was made; edits re-applied on top"));
+        }
+        if a.orphaned > 0 {
+            notes.push(format!("{p}: {} edited cells could not be applied", a.orphaned));
+        }
+        status.insert(p.name().into(), EditStatus { rebased: a.rebased, orphaned: a.orphaned });
+        Ok(d)
+    }
 }
 
 // ---------------------------------------------------------------- edit views

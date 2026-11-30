@@ -194,93 +194,29 @@ pub fn build(reference: &World, models: &[Model], opts: &Options) -> Result<Comp
     let real = Side::open(reference)?;
     let sides: Vec<Side> = models.iter().map(|m| Side::open(m.world)).collect::<Result<_>>()?;
     let observed: Vec<ProductId> = ProductId::ALL.into_iter().filter(|&p| matches!(reference.manifest.source(p), Source::Authored { .. }) && real.products.get(p).is_some()).collect();
-    let real_height = real.height();
+    let page = Page { reference, models, opts, real_height: real.height(), real, sides, observed };
     let mut sections = Vec::new();
     let mut images = Vec::new();
     let mut body_html = String::new();
     let mut nav = Vec::new();
-
     for (anchor, heading, names) in GROUPS {
         let mut group = String::new();
         for &name in names {
-            let section = if name == "koppen" {
-                // Köppen read from the observed climate, when the reference holds one.
-                let climate = [ProductId::Temperature, ProductId::TemperatureRange, ProductId::Precipitation].iter().all(|p| observed.contains(p));
-                if !climate {
-                    continue;
-                }
-                let Some(real_k) = real.koppen() else { continue };
-                let results: Vec<(usize, Metrics)> = sides
-                    .iter()
-                    .enumerate()
-                    .filter_map(|(i, s)| s.koppen().map(|k| (i, classes(&Values::Classes(real_k.clone()).pick(&real.cells_under(&s.grid)), &k, &s.grid, None, true))))
-                    .collect();
-                Some(("koppen", "Köppen–Geiger climates; observed: read from the observed temperature and rain".to_string(), results))
-            } else {
-                let Some(p) = ProductId::from_name(name) else { continue };
-                if !observed.contains(&p) {
-                    continue;
-                }
-                let Some(real_v) = Values::of(p, &real.products) else { continue };
-                let real_hash = codec::read_content_hash(&reference.edits_dir(), p);
-                let mut results = Vec::new();
-                for (i, s) in sides.iter().enumerate() {
-                    let input = matches!(s.world.manifest.source(p), Source::Authored { .. }) && codec::read_content_hash(&s.world.edits_dir(), p) == real_hash;
-                    let Some(model_v) = Values::of(p, &s.products) else { continue };
-                    if input {
-                        continue;
-                    }
-                    let under = real.cells_under(&s.grid);
-                    let height: Option<Vec<f64>> = real_height.as_ref().map(|h| under.iter().map(|&c| h[c]).collect());
-                    let r = real_v.pick(&under);
-                    let m = match (&r, &model_v) {
-                        (Values::Scalar(r), Values::Scalar(m)) => scalar(p, r, m, &s.grid, height.as_deref()),
-                        (Values::Vector(r), Values::Vector(m)) => vector(r, m, &s.grid, height.as_deref()),
-                        (Values::Classes(_), Values::Classes(m)) => classes(&r, m, &s.grid, height.as_deref(), false),
-                        _ => continue,
-                    };
-                    results.push((i, m));
-                }
-                Some((name, caption(name), results))
-            };
-            let Some((name, title, results)) = section else { continue };
+            let scored = if name == "koppen" { page.koppen() } else { page.scored(name) };
+            let Some((name, title, results)) = scored else { continue };
             if results.is_empty() {
                 continue;
             }
-            // Maps: observed, then each compared model, with the observed map's key.
-            let Some((img, key)) = real.render(name)? else { continue };
-            let source = opts.sources.iter().find(|(p, _)| p == name).map_or(String::new(), |(_, s)| s.clone());
-            let mut figs = figure(&format!("observed_{name}"), "Observed", &source);
-            images.push((format!("observed_{name}"), fit(&img, opts.width)));
-            for (i, _) in &results {
-                if let Some((img, _)) = sides[*i].render(name)? {
-                    let id = format!("{}_{name}", slug(&models[*i].label));
-                    figs += &figure(&id, &format!("Model: {}", models[*i].label), "");
-                    images.push((id, fit(&img, opts.width)));
-                }
-            }
-            let probes = probe_rows(name, &real, &sides, &results, &opts.probes);
-            let labels: Vec<&str> = results.iter().map(|(i, _)| models[*i].label.as_str()).collect();
-            let _ = write!(
-                group,
-                r#"<h3>{}</h3><div class="pair">{figs}</div>{}<div class="cols">{}{}</div>"#,
-                esc(&title),
-                key.as_ref().map_or(String::new(), |k| format!(r#"<div class="card keycard">{}</div>"#, key_html(k))),
-                metrics_card(&labels, &results.iter().map(|(_, m)| m).collect::<Vec<_>>()),
-                probes_card(name, &labels, &probes, &opts.probes)
-            );
-            sections.push(Section {
-                name: name.to_string(),
-                title,
-                models: results.into_iter().map(|(i, m)| (models[i].label.clone(), m)).collect(),
-                probes: opts.probes.iter().map(|p| p.name.clone()).zip(probes).filter(|(_, v)| v.iter().any(Option::is_some)).collect(),
-            });
+            let Some((html, section)) = page.section(name, title, results, &mut images)? else { continue };
+            group += &html;
+            sections.push(section);
         }
         if !group.is_empty() {
             nav.push((anchor, heading));
             let _ = write!(body_html, r#"<section class="band" id="{anchor}"><div class="wrap"><h2>{}</h2>{group}</div></section>"#, esc(heading));
         }
     }
+    let (real, sides) = (page.real, page.sides);
     if sections.is_empty() {
         return Err(PipelineError::Invalid(format!("{} holds no observed (authored) product that a model world also has", real.body.name)));
     }
@@ -302,6 +238,101 @@ pub fn build(reference: &World, models: &[Model], opts: &Options) -> Result<Comp
         t = esc(&title),
     );
     Ok(Comparison { title, html, images, sections })
+}
+
+/// Each model's metrics for one map, by the model's index.
+type Results = Vec<(usize, Metrics)>;
+
+/// What the comparison page is drawn from.
+struct Page<'a> {
+    reference: &'a World,
+    models: &'a [Model<'a>],
+    opts: &'a Options,
+    real: Side<'a>,
+    real_height: Option<Vec<f64>>,
+    sides: Vec<Side<'a>>,
+    /// The products the reference holds as observed data.
+    observed: Vec<ProductId>,
+}
+
+impl Page<'_> {
+    /// Köppen read from the observed climate, when the reference holds one.
+    fn koppen(&self) -> Option<(&'static str, String, Results)> {
+        let climate = [ProductId::Temperature, ProductId::TemperatureRange, ProductId::Precipitation].iter().all(|p| self.observed.contains(p));
+        if !climate {
+            return None;
+        }
+        let real_k = self.real.koppen()?;
+        let results: Results = self
+            .sides
+            .iter()
+            .enumerate()
+            .filter_map(|(i, s)| s.koppen().map(|k| (i, classes(&Values::Classes(real_k.clone()).pick(&self.real.cells_under(&s.grid)), &k, &s.grid, None, true))))
+            .collect();
+        Some(("koppen", "Köppen–Geiger climates; observed: read from the observed temperature and rain".to_string(), results))
+    }
+
+    /// Product `name` scored in each model that made it (not those fed the same data).
+    fn scored<'n>(&self, name: &'n str) -> Option<(&'n str, String, Results)> {
+        let p = ProductId::from_name(name)?;
+        if !self.observed.contains(&p) {
+            return None;
+        }
+        let real_v = Values::of(p, &self.real.products)?;
+        let real_hash = codec::read_content_hash(&self.reference.edits_dir(), p);
+        let mut results = Vec::new();
+        for (i, s) in self.sides.iter().enumerate() {
+            let input = matches!(s.world.manifest.source(p), Source::Authored { .. }) && codec::read_content_hash(&s.world.edits_dir(), p) == real_hash;
+            let Some(model_v) = Values::of(p, &s.products) else { continue };
+            if input {
+                continue;
+            }
+            let under = self.real.cells_under(&s.grid);
+            let height: Option<Vec<f64>> = self.real_height.as_ref().map(|h| under.iter().map(|&c| h[c]).collect());
+            let r = real_v.pick(&under);
+            let m = match (&r, &model_v) {
+                (Values::Scalar(r), Values::Scalar(m)) => scalar(p, r, m, &s.grid, height.as_deref()),
+                (Values::Vector(r), Values::Vector(m)) => vector(r, m, &s.grid, height.as_deref()),
+                (Values::Classes(_), Values::Classes(m)) => classes(&r, m, &s.grid, height.as_deref(), false),
+                _ => continue,
+            };
+            results.push((i, m));
+        }
+        Some((name, caption(name), results))
+    }
+
+    /// A map's section: the observed map, then each compared model's, with the observed map's
+    /// key, the metrics and the probes. `None` if the reference has no map of it.
+    fn section(&self, name: &str, title: String, results: Results, images: &mut Vec<(String, RgbImage)>) -> Result<Option<(String, Section)>> {
+        let (models, opts) = (self.models, self.opts);
+        let Some((img, key)) = self.real.render(name)? else { return Ok(None) };
+        let source = opts.sources.iter().find(|(p, _)| p == name).map_or(String::new(), |(_, s)| s.clone());
+        let mut figs = figure(&format!("observed_{name}"), "Observed", &source);
+        images.push((format!("observed_{name}"), fit(&img, opts.width)));
+        for (i, _) in &results {
+            if let Some((img, _)) = self.sides[*i].render(name)? {
+                let id = format!("{}_{name}", slug(&models[*i].label));
+                figs += &figure(&id, &format!("Model: {}", models[*i].label), "");
+                images.push((id, fit(&img, opts.width)));
+            }
+        }
+        let probes = probe_rows(name, &self.real, &self.sides, &results, &opts.probes);
+        let labels: Vec<&str> = results.iter().map(|(i, _)| models[*i].label.as_str()).collect();
+        let html = format!(
+            r#"<h3>{}</h3><div class="pair">{figs}</div>{}<div class="cols">{}{}</div>"#,
+            esc(&title),
+            key.as_ref().map_or(String::new(), |k| format!(r#"<div class="card keycard">{}</div>"#, key_html(k))),
+            metrics_card(&labels, &results.iter().map(|(_, m)| m).collect::<Vec<_>>()),
+            probes_card(name, &labels, &probes, &opts.probes)
+        );
+        let section = Section {
+            name: name.to_string(),
+            title,
+            models: results.into_iter().map(|(i, m)| (models[i].label.clone(), m)).collect(),
+            probes: opts.probes.iter().map(|p| p.name.clone()).zip(probes).filter(|(_, v)| v.iter().any(Option::is_some)).collect(),
+        };
+        Ok(Some((html, section)))
+    }
 }
 
 fn slug(s: &str) -> String {

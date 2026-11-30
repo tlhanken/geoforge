@@ -73,52 +73,55 @@ pub(crate) const GROUPS: [(&str, &str, &[&str]); 11] = [
     ("space", "Space weather", &["auroras"]),
 ];
 
+/// Each map's caption, by name.
+const CAPTIONS: [(&str, &str); 40] = [
+    ("appearance", "True colour from space, without clouds: seas by depth, sea ice, land by what covers it, snow"),
+    ("rough_elevation", "Elevation from the plates, before erosion"),
+    ("elevation", "Elevation after erosion"),
+    ("plates", "Tectonic plates"),
+    ("provinces", "Geologic provinces"),
+    ("lithology", "Surface rock"),
+    ("rock_age", "Age of surface rock"),
+    ("temperature", "Annual mean temperature"),
+    ("temperature_range", "Seasonal range, warmest to coldest month"),
+    ("precipitation", "Annual precipitation"),
+    ("koppen", "Köppen–Geiger climates"),
+    ("wind_jan", "Surface winds, January"),
+    ("wind_jul", "Surface winds, July"),
+    ("ocean_currents", "Ocean currents"),
+    ("sst_anomaly", "Sea-surface temperature anomaly"),
+    ("pressure_jan", "Sea-level pressure, January"),
+    ("pressure_jul", "Sea-level pressure, July"),
+    ("sea_ice", "Sea ice, seasonal and perennial"),
+    ("reefs", "Coral reefs and atolls"),
+    ("productivity", "Ocean productivity"),
+    ("biome", "Biomes"),
+    ("rivers", "Rivers by size"),
+    ("lakes", "Lakes"),
+    ("dunes", "Sand seas by their dunes' form"),
+    ("soil", "Soil groups"),
+    ("fertility", "Soil fertility"),
+    ("timber", "Timber"),
+    ("deposits", "Giant ore deposits"),
+    ("earthquakes", "Earthquakes M6+ in 10 years"),
+    ("volcanoes", "Eruptions in 10 years"),
+    ("tsunamis", "Damaging tsunamis in 100 years"),
+    ("cyclones", "Tropical cyclones in a year"),
+    ("tornadoes", "Tornadoes in a year"),
+    ("floods", "River floods in 10 years"),
+    ("wildfire", "Large wildfires in 10 years"),
+    ("blizzards", "Blizzard days"),
+    ("dust_storms", "Dust storm days"),
+    ("fog", "Days of thick fog"),
+    ("lightning", "Lightning"),
+    ("auroras", "Nights with auroras overhead"),
+];
+
 pub(crate) fn caption(name: &str) -> String {
-    let c = match name {
-        "appearance" => "True colour from space, without clouds: seas by depth, sea ice, land by what covers it, snow",
-        "rough_elevation" => "Elevation from the plates, before erosion",
-        "elevation" => "Elevation after erosion",
-        "plates" => "Tectonic plates",
-        "provinces" => "Geologic provinces",
-        "lithology" => "Surface rock",
-        "rock_age" => "Age of surface rock",
-        "temperature" => "Annual mean temperature",
-        "temperature_range" => "Seasonal range, warmest to coldest month",
-        "precipitation" => "Annual precipitation",
-        "koppen" => "Köppen–Geiger climates",
-        "wind_jan" => "Surface winds, January",
-        "wind_jul" => "Surface winds, July",
-        "ocean_currents" => "Ocean currents",
-        "sst_anomaly" => "Sea-surface temperature anomaly",
-        "pressure_jan" => "Sea-level pressure, January",
-        "pressure_jul" => "Sea-level pressure, July",
-        "sea_ice" => "Sea ice, seasonal and perennial",
-        "reefs" => "Coral reefs and atolls",
-        "productivity" => "Ocean productivity",
-        "biome" => "Biomes",
-        "rivers" => "Rivers by size",
-        "lakes" => "Lakes",
-        "dunes" => "Sand seas by their dunes' form",
-        "soil" => "Soil groups",
-        "fertility" => "Soil fertility",
-        "timber" => "Timber",
-        "deposits" => "Giant ore deposits",
-        "iron" | "copper" | "gold" | "coal" | "salt" => return format!("{}: chance of a deposit per 10,000 km²", upper_first(name)),
-        "earthquakes" => "Earthquakes M6+ in 10 years",
-        "volcanoes" => "Eruptions in 10 years",
-        "tsunamis" => "Damaging tsunamis in 100 years",
-        "cyclones" => "Tropical cyclones in a year",
-        "tornadoes" => "Tornadoes in a year",
-        "floods" => "River floods in 10 years",
-        "wildfire" => "Large wildfires in 10 years",
-        "blizzards" => "Blizzard days",
-        "dust_storms" => "Dust storm days",
-        "fog" => "Days of thick fog",
-        "lightning" => "Lightning",
-        "auroras" => "Nights with auroras overhead",
-        other => other,
-    };
-    c.to_string()
+    if matches!(name, "iron" | "copper" | "gold" | "coal" | "salt") {
+        return format!("{}: chance of a deposit per 10,000 km²", upper_first(name));
+    }
+    CAPTIONS.iter().find(|(n, _)| *n == name).map_or(name, |(_, c)| c).to_string()
 }
 
 /// Build the report of `world` (its layers generated).
@@ -142,50 +145,9 @@ pub fn build(world: &World, opts: &Options) -> Result<Report> {
         source = source.with_storms(a);
     }
     let sea_cells = source.sea();
-    let mut images: Vec<(String, RgbImage)> = Vec::new();
-    let mut groups_html = String::new();
-    let mut nav = Vec::new();
-    // The lite report's few maps run in one section in `LITE`'s order; the full report's by
-    // layer.
-    let mut lite_figs: Vec<(usize, String)> = Vec::new();
-    for (anchor, heading, names) in GROUPS {
-        let mut figs = String::new();
-        for &name in names.iter().filter(|n| opts.full || LITE.contains(n)) {
-            let Some((img, key)) = map(name, &products, &grid, &body, &source, &sea_cells)? else { continue };
-            let fig = figure(name, &caption(name), key.as_ref());
-            if let Some(k) = LITE.iter().position(|n| *n == name).filter(|_| !opts.full) {
-                lite_figs.push((k, fig));
-            } else {
-                figs += &fig;
-            }
-            images.push((name.to_string(), fit(&img, opts.width)));
-        }
-        if !figs.is_empty() {
-            nav.push((anchor, heading));
-            let _ = write!(groups_html, r#"<section class="band" id="{anchor}"><div class="wrap"><h2>{}</h2><div class="plates">{figs}</div></div></section>"#, esc(heading));
-        }
-    }
-
-    if !lite_figs.is_empty() {
-        lite_figs.sort_by_key(|(k, _)| *k);
-        let figs: String = lite_figs.into_iter().map(|(_, f)| f).collect();
-        groups_html = format!(r#"<section class="band" id="maps"><div class="wrap"><h2>Maps</h2><div class="plates">{figs}</div></div></section>"#);
-    }
-
-    // The world whole, as the viewer's globe shows it: centred on the longitude with the
-    // most land.
-    let globe = map("appearance", &products, &grid, &body, &source, &sea_cells)?.map(|(flat, _)| {
-        let mut land = [0usize; 36];
-        for (c, sea) in sea_cells.iter().enumerate() {
-            if !sea {
-                let lon = grid.center(c as geoforge_core::grid::Cell).to_lat_lon().lon_deg;
-                land[((lon + 180.0) / 10.0).clamp(0.0, 35.0) as usize] += 1;
-            }
-        }
-        let best = (0..36).max_by_key(|&k| (0..9).map(|d| land[(k + d) % 36]).sum::<usize>()).unwrap_or(0);
-        render::render_globe(&flat, opts.width.min(900), 18.0, best as f64 * 10.0 + 45.0 - 180.0, [15, 43, 51])
-    });
-    if let Some(g) = globe {
+    let maps = Maps { products: &products, grid: &grid, body: &body, source: &source, sea_cells: &sea_cells };
+    let (groups_html, nav, mut images) = maps.sections(opts)?;
+    if let Some(g) = maps.globe(opts.width)? {
         images.push(("globe".into(), g));
     }
 
@@ -221,19 +183,7 @@ pub fn build(world: &World, opts: &Options) -> Result<Report> {
     let lede = format!("{at} · {w} × {h} grid, {:.0} km cells · geoforge {}.{present}", std::f64::consts::TAU * radius / f64::from(w.max(1)), world.manifest.code_version);
     let cover_img = if images.iter().any(|(n, _)| n == "globe") { format!(r#"<img class="globe" src="img/globe.jpg" alt="{} in true colour">"#, esc(&body.name)) } else { String::new() };
     let rows = stats_rows(&summary);
-
-    // The full report adds its links and the system's bodies; the lite one is short enough
-    // to scroll.
-    let (nav_html, system_html) = if opts.full {
-        let mut items: Vec<(&str, &str)> = vec![("system", "System")];
-        items.extend(nav.iter().copied());
-        items.push(("numbers", "Numbers"));
-        let links: String = items.iter().map(|(a, t)| format!(r##"<a href="#{a}">{}</a>"##, esc(t))).collect();
-        let text = opts.system_text.as_deref().map_or(String::new(), |t| format!("<pre>{}</pre>", esc(t)));
-        (format!(r#"<nav class="nav">{links}</nav>"#), format!(r#"<section class="band" id="system"><div class="wrap"><h2>The system</h2>{text}</div></section>"#))
-    } else {
-        (String::new(), String::new())
-    };
+    let (nav_html, system_html) = full_parts(opts, &nav);
     let open = if opts.full { " open" } else { "" };
     let html = format!(
         r#"<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{t}</title>
@@ -251,6 +201,86 @@ pub fn build(world: &World, opts: &Options) -> Result<Report> {
         name = esc(&body.name),
     );
     Ok(Report { title, html, images })
+}
+
+/// The full report adds its links and the system's bodies; the lite one is short enough to
+/// scroll.
+fn full_parts(opts: &Options, nav: &[(&str, &str)]) -> (String, String) {
+    if !opts.full {
+        return (String::new(), String::new());
+    }
+    let mut items: Vec<(&str, &str)> = vec![("system", "System")];
+    items.extend(nav.iter().copied());
+    items.push(("numbers", "Numbers"));
+    let links: String = items.iter().map(|(a, t)| format!(r##"<a href="#{a}">{}</a>"##, esc(t))).collect();
+    let text = opts.system_text.as_deref().map_or(String::new(), |t| format!("<pre>{}</pre>", esc(t)));
+    (format!(r#"<nav class="nav">{links}</nav>"#), format!(r#"<section class="band" id="system"><div class="wrap"><h2>The system</h2>{text}</div></section>"#))
+}
+
+/// What a report's maps are drawn from.
+struct Maps<'a> {
+    products: &'a Products,
+    grid: &'a AnyGrid,
+    body: &'a BodyContext,
+    source: &'a views::Source<'a>,
+    sea_cells: &'a [bool],
+}
+
+/// A report's map sections as HTML, the sections linked, and the maps' images.
+type Sections = (String, Vec<(&'static str, &'static str)>, Vec<(String, RgbImage)>);
+
+impl Maps<'_> {
+    fn map(&self, name: &str) -> Result<Option<(RgbImage, Option<Legend>)>> {
+        map(name, self.products, self.grid, self.body, self.source, self.sea_cells)
+    }
+
+    /// The maps, each with its key: the full report's by layer; the lite report's few in one
+    /// section, in `LITE`'s order.
+    fn sections(&self, opts: &Options) -> Result<Sections> {
+        let mut images: Vec<(String, RgbImage)> = Vec::new();
+        let mut groups_html = String::new();
+        let mut nav = Vec::new();
+        let mut lite_figs: Vec<(usize, String)> = Vec::new();
+        for (anchor, heading, names) in GROUPS {
+            let mut figs = String::new();
+            for &name in names.iter().filter(|n| opts.full || LITE.contains(n)) {
+                let Some((img, key)) = self.map(name)? else { continue };
+                let fig = figure(name, &caption(name), key.as_ref());
+                if let Some(k) = LITE.iter().position(|n| *n == name).filter(|_| !opts.full) {
+                    lite_figs.push((k, fig));
+                } else {
+                    figs += &fig;
+                }
+                images.push((name.to_string(), fit(&img, opts.width)));
+            }
+            if !figs.is_empty() {
+                nav.push((anchor, heading));
+                let _ = write!(groups_html, r#"<section class="band" id="{anchor}"><div class="wrap"><h2>{}</h2><div class="plates">{figs}</div></div></section>"#, esc(heading));
+            }
+        }
+        if !lite_figs.is_empty() {
+            lite_figs.sort_by_key(|(k, _)| *k);
+            let figs: String = lite_figs.into_iter().map(|(_, f)| f).collect();
+            groups_html = format!(r#"<section class="band" id="maps"><div class="wrap"><h2>Maps</h2><div class="plates">{figs}</div></div></section>"#);
+        }
+        Ok((groups_html, nav, images))
+    }
+
+    /// The world whole, as the viewer's globe shows it: centred on the longitude with the
+    /// most land.
+    fn globe(&self, width: u32) -> Result<Option<RgbImage>> {
+        Ok(self.map("appearance")?.map(|(flat, _)| {
+            let mut land = [0usize; 36];
+            for (c, sea) in self.sea_cells.iter().enumerate() {
+                if !sea {
+                    let lon = self.grid.center(c as geoforge_core::grid::Cell).to_lat_lon().lon_deg;
+                    land[((lon + 180.0) / 10.0).clamp(0.0, 35.0) as usize] += 1;
+                }
+            }
+            let best = (0..36).max_by_key(|&k| (0..9).map(|d| land[(k + d) % 36]).sum::<usize>()).unwrap_or(0);
+            render::render_globe(&flat, width.min(900), 18.0, best as f64 * 10.0 + 45.0 - 180.0, [15, 43, 51])
+        }))
+    }
 }
 
 /// A map by name (a product or a view) and its key; `None` if the world lacks it.

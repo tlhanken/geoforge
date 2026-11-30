@@ -62,16 +62,7 @@ pub fn read_view(dir: &Path, p: ProductId, grid: GridSpec, baseline: Option<&Pro
         return Ok(blank(ViewValues::Doc(doc)));
     }
     let (w, h) = equirect(grid)?;
-    let side_path = dir.join(format!("{name}.edit.json"));
-    let encoding = if side_path.exists() {
-        let s: Sidecar = serde_json::from_str(&std::fs::read_to_string(&side_path)?)?;
-        if s.product != p {
-            return Err(StoreError::Invalid(format!("{} describes {}, not {name}", side_path.display(), s.product)));
-        }
-        s.encoding
-    } else {
-        default_encoding(p)?
-    };
+    let encoding = sidecar_encoding(dir, p)?;
     let depth = match encoding {
         Encoding::Gray16 { .. } => Depth::Gray16,
         Encoding::Vector16 { .. } => Depth::Rgb16,
@@ -87,6 +78,38 @@ pub fn read_view(dir: &Path, p: ProductId, grid: GridSpec, baseline: Option<&Pro
         pixels = pixels.resample((iw, ih), (w, h));
         view.resampled_from = Some((iw, ih));
     }
+    view.cap_cells = merge_caps(dir, p, baseline, depth, &mut pixels, (w, h))?;
+    let (values, snapped) = match (encoding, pixels) {
+        (Encoding::Gray16 { offset, scale, .. }, Pixels::Gray16(g)) => (ViewValues::F32(g.into_iter().map(|v| (offset + scale * f64::from(v)) as f32).collect()), 0),
+        (Encoding::Vector16 { offset, scale, .. }, Pixels::Rgb16(g)) => {
+            (ViewValues::V2(g.into_iter().map(|px| [(offset + scale * f64::from(px[0])) as f32, (offset + scale * f64::from(px[1])) as f32]).collect()), 0)
+        }
+        (Encoding::Palette { entries }, Pixels::Rgb8(rgb)) => palette_values(dir, p, entries, rgb, &mut view.table)?,
+        _ => unreachable!("pixels are loaded at the encoding's depth"),
+    };
+    view.values = values;
+    view.snapped = snapped;
+    Ok(view)
+}
+
+/// How product `p`'s view in `dir` is encoded: as its sidecar says, else the default.
+fn sidecar_encoding(dir: &Path, p: ProductId) -> Result<Encoding> {
+    let side_path = dir.join(format!("{}.edit.json", p.name()));
+    if !side_path.exists() {
+        return default_encoding(p);
+    }
+    let s: Sidecar = serde_json::from_str(&std::fs::read_to_string(&side_path)?)?;
+    if s.product != p {
+        return Err(StoreError::Invalid(format!("{} describes {}, not {}", side_path.display(), s.product, p.name())));
+    }
+    Ok(s.encoding)
+}
+
+/// Edited polar caps beside the view, merged into `pixels` (a `w`×`h` grid) where they
+/// differ from the export's `baseline`. Returns how many cells they set.
+fn merge_caps(dir: &Path, p: ProductId, baseline: Option<&ProductData>, depth: Depth, pixels: &mut Pixels, (w, h): (u32, u32)) -> Result<usize> {
+    let name = p.name();
+    let mut cells = 0;
     for north in [true, false] {
         let path = dir.join(format!("{name}.{}.png", if north { "north" } else { "south" }));
         if !path.exists() {
@@ -99,53 +122,49 @@ pub fn read_view(dir: &Path, p: ProductId, grid: GridSpec, baseline: Option<&Pro
             return Err(StoreError::Invalid(format!("{} is {cw}x{ch}; a cap view is square", path.display())));
         }
         let cap = Cap { north, side: cw };
-        view.cap_cells += cap.merge(&edited, &cap.render(&exported, w, h), &mut pixels, w, h)?;
+        cells += cap.merge(&edited, &cap.render(&exported, w, h), pixels, w, h)?;
     }
-    let (values, snapped) = match (encoding, pixels) {
-        (Encoding::Gray16 { offset, scale, .. }, Pixels::Gray16(g)) => (ViewValues::F32(g.into_iter().map(|v| (offset + scale * f64::from(v)) as f32).collect()), 0),
-        (Encoding::Vector16 { offset, scale, .. }, Pixels::Rgb16(g)) => {
-            (ViewValues::V2(g.into_iter().map(|px| [(offset + scale * f64::from(px[0])) as f32, (offset + scale * f64::from(px[1])) as f32]).collect()), 0)
-        }
-        (Encoding::Palette { mut entries }, Pixels::Rgb8(rgb)) => {
-            if p.shape() == Shape::Partition {
-                let rows: Vec<TableRow> = serde_json::from_str(&std::fs::read_to_string(dir.join(format!("{name}.table.json")))?)?;
-                // A catalog row's own colour is its palette colour.
-                let color = |r: &TableRow| {
-                    let own = r.row.as_ref().filter(|_| p.is_catalog()).and_then(|v| v.get("color")).and_then(|c| c.as_str());
-                    own.unwrap_or(&r.color).to_string()
-                };
-                entries = rows.iter().map(|r| PaletteEntry { value: r.key.0 as u32, color: color(r), name: String::new() }).collect();
-                for r in rows {
-                    if r.key.0 == 0 || r.key.0 > u64::from(u32::MAX) {
-                        return Err(StoreError::Invalid(format!("{name}: key {} is out of range (1..=4294967295)", r.key)));
-                    }
-                    view.table.insert(r.key, r.row);
-                }
+    Ok(cells)
+}
+
+/// A palette view's values: each colour its entry's value, snapped to the nearest entry when
+/// no entry has it exactly (counted). A partition's entries and rows come from its table file
+/// (rows into `table`); its key 0 is black.
+fn palette_values(dir: &Path, p: ProductId, mut entries: Vec<PaletteEntry>, rgb: Vec<[u8; 3]>, table: &mut BTreeMap<Key, Option<serde_json::Value>>) -> Result<(ViewValues, usize)> {
+    let name = p.name();
+    if p.shape() == Shape::Partition {
+        let rows: Vec<TableRow> = serde_json::from_str(&std::fs::read_to_string(dir.join(format!("{name}.table.json")))?)?;
+        // A catalog row's own colour is its palette colour.
+        let color = |r: &TableRow| {
+            let own = r.row.as_ref().filter(|_| p.is_catalog()).and_then(|v| v.get("color")).and_then(|c| c.as_str());
+            own.unwrap_or(&r.color).to_string()
+        };
+        entries = rows.iter().map(|r| PaletteEntry { value: r.key.0 as u32, color: color(r), name: String::new() }).collect();
+        for r in rows {
+            if r.key.0 == 0 || r.key.0 > u64::from(u32::MAX) {
+                return Err(StoreError::Invalid(format!("{name}: key {} is out of range (1..=4294967295)", r.key)));
             }
-            let mut pal: Vec<([u8; 3], u32)> = entries.iter().map(|e| Ok((parse_hex(&e.color)?, e.value))).collect::<Result<_>>()?;
-            if p.shape() == Shape::Partition {
-                pal.push(([0, 0, 0], 0));
-            }
-            let exact: BTreeMap<[u8; 3], u32> = pal.iter().copied().collect();
-            let mut snapped = 0;
-            let mut cache: BTreeMap<[u8; 3], u32> = BTreeMap::new();
-            let vals: Vec<u32> = rgb
-                .into_iter()
-                .map(|c| {
-                    if let Some(&v) = exact.get(&c) {
-                        return v;
-                    }
-                    snapped += 1;
-                    *cache.entry(c).or_insert_with(|| pal.iter().min_by_key(|(q, _)| (0..3).map(|i| (i32::from(c[i]) - i32::from(q[i])).pow(2)).sum::<i32>()).map_or(0, |(_, v)| *v))
-                })
-                .collect();
-            if p.shape() == Shape::Partition { (ViewValues::U32(vals), snapped) } else { (ViewValues::U8(vals.into_iter().map(|v| v as u8).collect()), snapped) }
+            table.insert(r.key, r.row);
         }
-        _ => unreachable!("pixels are loaded at the encoding's depth"),
-    };
-    view.values = values;
-    view.snapped = snapped;
-    Ok(view)
+    }
+    let mut pal: Vec<([u8; 3], u32)> = entries.iter().map(|e| Ok((parse_hex(&e.color)?, e.value))).collect::<Result<_>>()?;
+    if p.shape() == Shape::Partition {
+        pal.push(([0, 0, 0], 0));
+    }
+    let exact: BTreeMap<[u8; 3], u32> = pal.iter().copied().collect();
+    let mut snapped = 0;
+    let mut cache: BTreeMap<[u8; 3], u32> = BTreeMap::new();
+    let vals: Vec<u32> = rgb
+        .into_iter()
+        .map(|c| {
+            if let Some(&v) = exact.get(&c) {
+                return v;
+            }
+            snapped += 1;
+            *cache.entry(c).or_insert_with(|| pal.iter().min_by_key(|(q, _)| (0..3).map(|i| (i32::from(c[i]) - i32::from(q[i])).pow(2)).sum::<i32>()).map_or(0, |(_, v)| *v))
+        })
+        .collect();
+    Ok(if p.shape() == Shape::Partition { (ViewValues::U32(vals), snapped) } else { (ViewValues::U8(vals.into_iter().map(|v| v as u8).collect()), snapped) })
 }
 
 /// Attributes for a partition key an edit introduced without a table row: `(product, key,
