@@ -1,0 +1,23 @@
+group = "PRODUCTS"
+
+[[requirements]]
+id = "CORE-PRODUCTS-PRODUCTS-001"
+title = "One product per kind"
+manual = false
+design = "design/products.md#bags"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-products"
+action = "hold at most one product of each kind in a bag, read it by kind and remove it"
+
+[[requirements]]
+id = "CORE-PRODUCTS-PRODUCTS-002"
+title = "Each product has its own seed"
+manual = false
+design = "design/products.md#generation-context"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-products"
+action = "derive each product's seed from the world seed, the product and its owner"

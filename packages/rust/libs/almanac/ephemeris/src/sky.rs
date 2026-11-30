@@ -657,6 +657,7 @@ mod tests {
     /// The Sun, Earth, Moon and Jupiter at opposition: Jupiter near −2.7, the full Moon near
     /// −12.7, the Sun −26.7, all in the right places.
     #[test]
+    #[cfg_attr(any(), bloomery("ALMANAC-EPHEMERIS-SKY-001"))]
     fn the_solar_system_seen_from_earth() {
         let earth = Archetype::Earth.context(Key(1), "Earth").exterior;
         let (mut moon, mut jupiter) = (earth, earth);
@@ -702,6 +703,7 @@ mod tests {
     /// Sagittarius and Cygnus, faint at the galactic poles; and the sky holds about the Sun's
     /// 9,110 naked-eye stars.
     #[test]
+    #[cfg_attr(any(), bloomery("ALMANAC-EPHEMERIS-SKY-002"))]
     fn the_milky_way_crosses_the_real_sky() {
         let (sys, body) = geoforge_bodies::sol::archetype(geoforge_core::seed::Seed(1), Archetype::Earth);
         let field = Starfield::of_system(&sys, None, geoforge_core::galactic::StarEdits::default());
@@ -734,6 +736,7 @@ mod tests {
     /// Sun's path toward it, gone near the Sun and far off the path, with a gegenschein
     /// opposite; a system without belts has none.
     #[test]
+    #[cfg_attr(any(), bloomery("ALMANAC-EPHEMERIS-SKY-003"))]
     fn the_zodiacal_light_lies_along_the_suns_path() {
         let (sys, body) = geoforge_bodies::sol::archetype(geoforge_core::seed::Seed(1), Archetype::Earth);
         assert!((zodiacal_dust(&sys) - 1.0).abs() < 1e-9);

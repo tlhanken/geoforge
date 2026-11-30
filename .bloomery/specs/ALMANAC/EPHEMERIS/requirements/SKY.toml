@@ -1,0 +1,56 @@
+group = "SKY"
+
+[[requirements]]
+id = "ALMANAC-EPHEMERIS-SKY-001"
+title = "The Solar System seen from Earth"
+manual = false
+design = "design/sky.md#sky"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-ephemeris"
+action = "place and brighten the Sun, Moon and planets in the sky with their magnitudes, elongations and phases"
+
+[[requirements]]
+id = "ALMANAC-EPHEMERIS-SKY-002"
+title = "The Milky Way crosses the real sky"
+manual = false
+design = "design/sky.md#sky"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-ephemeris"
+action = "show the real Earth's naked-eye stars, glow and galaxies where they are"
+
+[[requirements]]
+id = "ALMANAC-EPHEMERIS-SKY-003"
+title = "Zodiacal light"
+manual = false
+design = "design/sky.md#zodiacal-light"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-ephemeris"
+action = "lay the zodiacal light along the star's path, scaled by the system's belts, with a gegenschein"
+
+[[requirements]]
+id = "ALMANAC-EPHEMERIS-SKY-004"
+title = "Calendar choices"
+manual = false
+design = "design/sky.md#calendars"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-ephemeris"
+action = "parse a calendar choice of the world's, twelfths or a named moon's lunations"
+
+[[requirements]]
+id = "ALMANAC-EPHEMERIS-SKY-005"
+title = "Lunar months follow new moons"
+manual = false
+design = "design/sky.md#calendars"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-ephemeris"
+action = "find a moon's new moons from the ephemeris and refuse a moon the world does not have"

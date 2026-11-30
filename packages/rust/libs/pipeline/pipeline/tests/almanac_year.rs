@@ -7,6 +7,7 @@ use geoforge_core::seed::Seed;
 use geoforge_pipeline::{self as pipe, GenerateOptions, NewWorld};
 
 #[test]
+#[cfg_attr(any(), bloomery("PIPELINE-GENERATION-RESULTS-006"))]
 fn a_year_at_a_place_day_by_day() {
     let dir = std::env::temp_dir().join(format!("geoforge-almanac-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);

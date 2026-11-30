@@ -123,6 +123,7 @@ mod tests {
     use super::*;
 
     #[test]
+    #[cfg_attr(any(), bloomery("CORE-BODY-INTERIOR-001"))]
     fn presence_from_shells() {
         let earth = Archetype::Earth.interior();
         assert!(earth.has_solid_surface() && earth.has_lithosphere() && earth.has_atmosphere());
@@ -145,6 +146,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("CORE-BODY-INTERIOR-002"))]
     fn partial_pressures() {
         let venus = Archetype::Venus.interior();
         let co2 = venus.partial_pressure_bar(Species::CarbonDioxide);

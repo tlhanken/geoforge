@@ -218,6 +218,7 @@ mod tests {
     use geoforge_core::key::Key;
 
     #[test]
+    #[cfg_attr(any(), bloomery("PIPELINE-GENERATION-REGISTRY-001"))]
     fn names_are_unique_and_match_serde() {
         let mut seen = std::collections::BTreeSet::new();
         for i in Implementation::ALL {
@@ -227,6 +228,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("PIPELINE-GENERATION-REGISTRY-002"))]
     fn every_layer_has_an_implementation() {
         for l in LayerId::ALL {
             assert!(candidates(l).next().is_some(), "{} has no implementation", l.name());
@@ -234,6 +236,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("PIPELINE-GENERATION-REGISTRY-003"))]
     fn selection_follows_the_body() {
         let earth = Archetype::Earth.context(Key(1), "Earth");
         for l in LayerId::ALL {

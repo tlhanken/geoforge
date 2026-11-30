@@ -1,0 +1,46 @@
+group = "WATER"
+
+[[requirements]]
+id = "SURFACE-HYDROLOGY-WATER-001"
+title = "Runoff by Budyko"
+manual = false
+design = "design/water.md#runoff"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-hydrology"
+action = "yield nearly all rain as runoff on wet land and almost none on arid land"
+
+[[requirements]]
+id = "SURFACE-HYDROLOGY-WATER-002"
+title = "Incision is bounded"
+manual = false
+design = "design/water.md#erosion"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-hydrology"
+action = "cut valleys without cutting below sea level, raising land or touching the sea"
+
+[[requirements]]
+id = "SURFACE-HYDROLOGY-WATER-003"
+title = "Peaks held by rock strength"
+manual = false
+design = "design/water.md#peak-limit"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-hydrology"
+action = "bend peaks over three-quarters of the gravity-scaled limit toward it, keeping their order"
+
+[[requirements]]
+id = "SURFACE-HYDROLOGY-WATER-004"
+title = "The cold trap wets the coldest ground"
+manual = false
+design = "design/water.md#methane"
+
+[requirements.ears]
+type = "state"
+state = "a world's rain is methane"
+system = "geoforge-hydrology"
+action = "rain more and demand less on ground colder than the mean"

@@ -1,0 +1,101 @@
+group = "PLANETS"
+
+[[requirements]]
+id = "COSMOS-SYSTEMS-PLANETS-001"
+title = "Inner systems are Kepler-like"
+manual = false
+design = "design/planets.md#formation"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-systems"
+action = "form small inner planets in chains whose period ratios peak near 1.6 and whose sizes are alike"
+
+[[requirements]]
+id = "COSMOS-SYSTEMS-PLANETS-002"
+title = "Giants follow metals and mass"
+manual = false
+design = "design/planets.md#formation"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-systems"
+action = "form giants more often round metal-rich and heavier stars"
+
+[[requirements]]
+id = "COSMOS-SYSTEMS-PLANETS-003"
+title = "Giants are eccentric"
+manual = false
+design = "design/planets.md#formation"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-systems"
+action = "draw giant eccentricities by Kipping's Beta law"
+
+[[requirements]]
+id = "COSMOS-SYSTEMS-PLANETS-004"
+title = "Hot Jupiters are lonely"
+manual = false
+design = "design/planets.md#formation"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-systems"
+action = "leave hot Jupiters fewer close neighbours than warm Jupiters"
+
+[[requirements]]
+id = "COSMOS-SYSTEMS-PLANETS-005"
+title = "Red dwarfs have small planets"
+manual = false
+design = "design/planets.md#formation"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-systems"
+action = "give red dwarfs many small planets and few giants"
+
+[[requirements]]
+id = "COSMOS-SYSTEMS-PLANETS-006"
+title = "Brown dwarfs have few small planets"
+manual = false
+design = "design/planets.md#formation"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-systems"
+action = "give brown dwarfs few planets, nearly all small"
+
+[[requirements]]
+id = "COSMOS-SYSTEMS-PLANETS-007"
+title = "Binaries bound their planets"
+manual = false
+design = "design/planets.md#multiples"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-systems"
+action = "keep planets of binaries inside their stable zones"
+
+[[requirements]]
+id = "COSMOS-SYSTEMS-PLANETS-008"
+title = "A companion's light"
+manual = false
+design = "design/planets.md#multiples"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-systems"
+action = "add the light of a system's other stars to each planet's flux, averaged over their orbit"
+
+[[requirements]]
+id = "COSMOS-SYSTEMS-PLANETS-009"
+title = "Dead stars keep little"
+manual = false
+design = "design/planets.md#dead-stars"
+
+[requirements.ears]
+type = "event"
+trigger = "a star swells into a giant or dies"
+system = "geoforge-systems"
+action = "remove planets inside about 2 AU and widen the rest's orbits"

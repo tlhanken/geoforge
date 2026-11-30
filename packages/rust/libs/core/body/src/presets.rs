@@ -233,6 +233,7 @@ mod tests {
     use crate::interior::{Shell, ShellKind};
 
     #[test]
+    #[cfg_attr(any(), bloomery("CORE-BODY-PRESETS-001"))]
     fn shells_fill_the_radius() {
         for a in Archetype::ALL {
             let ctx = a.context(Key(1), a.slug());
@@ -245,6 +246,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("CORE-BODY-PRESETS-002"))]
     fn real_values() {
         let g = |a: Archetype| a.context(Key(1), "x").gravity_m_s2();
         assert!((g(Archetype::Earth) - 9.81).abs() < 0.05);
@@ -259,6 +261,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("CORE-BODY-PRESETS-003"))]
     fn names_parse() {
         for a in Archetype::ALL {
             assert_eq!(a.slug().parse::<Archetype>().unwrap(), a);
@@ -268,6 +271,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("CORE-BODY-PRESETS-004"))]
     fn serde_round_trip() {
         for a in Archetype::ALL {
             let ctx = a.context(Key(7), a.slug());

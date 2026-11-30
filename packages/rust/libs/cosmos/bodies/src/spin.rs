@@ -126,6 +126,7 @@ mod tests {
     use geoforge_core::seed::Seed;
 
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-BODIES-SPIN-001"))]
     fn the_moon_steadies_earth() {
         assert!(moon_steadies(0.0123 * EARTH_MASS_KG, 384_400.0, SOLAR_MASS_KG, AU_KM));
         // A Moon a third as heavy and half again as far would not.
@@ -133,6 +134,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-BODIES-SPIN-002"))]
     fn moonless_tilts_wander_but_stay_prograde() {
         let mut d = Draw::new(Seed(4));
         let tilts: Vec<f64> = (0..2000).map(|_| wandered_tilt(&mut d, 23.4)).collect();
@@ -142,6 +144,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-BODIES-SPIN-003"))]
     fn thermal_tides_free_k_dwarf_worlds() {
         // An Earth twin around a 0.82 M☉ star at 0.62 AU turns once a day (Valente et al. 2024).
         let year_h = 0.62f64.powf(1.5) / 0.82f64.sqrt() * 8766.0;
@@ -162,6 +165,7 @@ mod tests {
     /// Venus: 92 bar at 0.72 AU gives its 117-day solar day, and turning backward, its
     /// 243-day sidereal day; air past 5 bar lengthens the day.
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-BODIES-SPIN-003"))]
     fn thick_air_gives_venus_its_day() {
         let solar = thermal_tide_solar_day_h(0.7233, 0.0068, 1.0, 92.0).unwrap() / 24.0;
         assert!((100.0..135.0).contains(&solar), "solar day {solar} d");

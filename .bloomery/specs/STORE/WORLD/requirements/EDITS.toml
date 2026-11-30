@@ -1,0 +1,104 @@
+group = "EDITS"
+
+[[requirements]]
+id = "STORE-WORLD-EDITS-001"
+title = "Untouched exports import as empty patches"
+manual = false
+design = "design/edits.md#views"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-store"
+action = "import an untouched export of any product as an empty patch, its world file and projection beside it"
+
+[[requirements]]
+id = "STORE-WORLD-EDITS-002"
+title = "Painted edits become rebasing patches"
+manual = false
+design = "design/edits.md#patches"
+
+[requirements.ears]
+type = "event"
+trigger = "an edited view is imported"
+system = "geoforge-store"
+action = "store only the changed cells as a patch that rebases onto a regenerated layer"
+
+[[requirements]]
+id = "STORE-WORLD-EDITS-003"
+title = "New partition keys"
+manual = false
+design = "design/edits.md#patches"
+
+[requirements.ears]
+type = "event"
+trigger = "a new key is painted in a partition view"
+system = "geoforge-store"
+action = "add it to the partition"
+
+[[requirements]]
+id = "STORE-WORLD-EDITS-004"
+title = "New catalogue kinds"
+manual = false
+design = "design/edits.md#patches"
+
+[requirements.ears]
+type = "event"
+trigger = "a catalogue view gains rows"
+system = "geoforge-store"
+action = "paint rows in their own colours, keep unused rows and add the new kinds"
+
+[[requirements]]
+id = "STORE-WORLD-EDITS-005"
+title = "Views import at any 2:1 size"
+manual = false
+design = "design/edits.md#sizes"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-store"
+action = "import views exported larger than the grid or resized to any 2:1 size and refuse other shapes"
+
+[[requirements]]
+id = "STORE-WORLD-EDITS-006"
+title = "Enlarging then shrinking is exact"
+manual = false
+design = "design/edits.md#sizes"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-store"
+action = "return the original exactly after enlarging a view by repetition and shrinking it back"
+
+[[requirements]]
+id = "STORE-WORLD-EDITS-007"
+title = "Shrinking averages and keeps colours"
+manual = false
+design = "design/edits.md#sizes"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-store"
+action = "average continuous values and keep the commonest colour when shrinking a view"
+
+[[requirements]]
+id = "STORE-WORLD-EDITS-008"
+title = "Cap projections round-trip"
+manual = false
+design = "design/edits.md#polar-caps"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-store"
+action = "project polar caps so that every point poleward of 60° maps back to itself"
+
+[[requirements]]
+id = "STORE-WORLD-EDITS-009"
+title = "Paint in a cap patches the pole"
+manual = false
+design = "design/edits.md#polar-caps"
+
+[requirements.ears]
+type = "event"
+trigger = "a polar cap view is painted"
+system = "geoforge-store"
+action = "patch only the cells near the pole, and nothing when the cap is untouched"

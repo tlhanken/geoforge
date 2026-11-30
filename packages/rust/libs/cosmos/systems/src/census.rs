@@ -130,6 +130,7 @@ mod tests {
     use super::*;
 
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-SYSTEMS-SYSTEMS-005"))]
     fn milky_way_systems() {
         let c = census(&Galaxy::milky_way(), 0..3000);
         let n = c.systems() as f64;

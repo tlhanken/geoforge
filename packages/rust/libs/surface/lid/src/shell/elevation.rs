@@ -149,6 +149,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-LID-SHELLS-003"))]
     fn ice_shells_have_low_relief() {
         // Europa: most of it within a few hundred metres, nothing as high as rock's mountains.
         let (lo, hi, within) = relief(Archetype::Europa);

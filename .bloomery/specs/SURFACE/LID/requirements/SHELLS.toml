@@ -1,0 +1,34 @@
+group = "SHELLS"
+
+[[requirements]]
+id = "SURFACE-LID-SHELLS-001"
+title = "Thin shells are young"
+manual = false
+design = "design/shells.md#thin-shells"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-lid"
+action = "make thin shells young and a third renewed and thick ones old"
+
+[[requirements]]
+id = "SURFACE-LID-SHELLS-002"
+title = "Shell terrain by thickness"
+manual = false
+design = "design/shells.md#thick-shells"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-lid"
+action = "paint thin shells with chaos, bands and ridges and no basins, and thick shells with cratered and grooved terrain"
+
+[[requirements]]
+id = "SURFACE-LID-SHELLS-003"
+title = "Ice shells have low relief"
+manual = false
+design = "design/shells.md#relief"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-lid"
+action = "keep ice-shell relief low, thick shells more varied than thin ones"

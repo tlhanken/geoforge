@@ -368,6 +368,7 @@ fn scorecard() -> &'static Scorecard {
 }
 
 #[test]
+#[cfg_attr(any(), bloomery("PIPELINE-GENERATION-KNOWN_CASES-001"))]
 fn tectonics_known_cases() {
     let s = scorecard();
     println!("{}", s.report());
@@ -376,6 +377,7 @@ fn tectonics_known_cases() {
 
 #[test]
 #[ignore = "known gaps: run with --ignored"]
+#[cfg_attr(any(), bloomery("PIPELINE-GENERATION-KNOWN_CASES-002"))]
 fn tectonics_known_gaps() {
     scorecard().assert_gaps();
 }

@@ -1,0 +1,23 @@
+group = "SHAPES"
+
+[[requirements]]
+id = "COSMOS-GALAXY-SHAPES-001"
+title = "Boxes hold the mass"
+manual = false
+design = "design/galaxies.md#shapes"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-galaxy"
+action = "give a box the mass of the shape inside it, split exactly between its halves"
+
+[[requirements]]
+id = "COSMOS-GALAXY-SHAPES-002"
+title = "Draws follow the density"
+manual = false
+design = "design/galaxies.md#shapes"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-galaxy"
+action = "draw positions whose share in any box matches its mass"

@@ -558,3 +558,39 @@ fn run(cli: Cli) -> R<()> {
         Cmd::Compare { real, models, labels, probes, sources, to, width } => world::compare(&real, &models, &labels, &probes, &sources, to, width),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{Cli, Cmd};
+    use clap::error::ErrorKind;
+    use clap::{CommandFactory, Parser};
+
+    /// Every argument, default, alias and conflict is well formed, as clap checks them.
+    #[test]
+    #[cfg_attr(any(), bloomery("CLI-COMMANDS-COMMANDS-001"))]
+    fn the_command_line_is_well_formed() {
+        Cli::command().debug_assert();
+    }
+
+    /// Every command is offered, under its name.
+    #[test]
+    #[cfg_attr(any(), bloomery("CLI-COMMANDS-COMMANDS-002"))]
+    fn every_command_is_offered() {
+        let names: Vec<String> = Cli::command().get_subcommands().map(|c| c.get_name().to_owned()).collect();
+        let want =
+            "new focus generate plan status export import reset render show place positions sky weather almanac weather-map seed stats compare report star stars constellation universe visit census";
+        assert_eq!(names.join(" "), want);
+    }
+
+    /// A new world is universe 42's on a 2048-cell grid unless told otherwise; a body file and a
+    /// real body exclude each other, a usage error that exits with 2.
+    #[test]
+    #[cfg_attr(any(), bloomery("CLI-COMMANDS-COMMANDS-003"))]
+    #[cfg_attr(any(), bloomery("CLI-COMMANDS-COMMANDS-004"))]
+    fn a_new_world_has_defaults_and_refuses_conflicts() {
+        let Cmd::New { seed, width, at, .. } = Cli::parse_from(["geoforge", "new", "w"]).cmd else { panic!("not new") };
+        assert_eq!((seed, width, at), (42, 2048, None));
+        let Err(err) = Cli::try_parse_from(["geoforge", "new", "w", "--body", "b.toml", "--archetype", "mars"]) else { panic!("accepted") };
+        assert_eq!((err.kind(), err.exit_code()), (ErrorKind::ArgumentConflict, 2));
+    }
+}

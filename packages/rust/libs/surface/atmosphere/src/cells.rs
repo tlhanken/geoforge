@@ -478,6 +478,7 @@ mod tests {
     use crate::AtmoGrid;
 
     #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-ATMOSPHERE-CELLS-001"))]
     fn hadley_cell_scales_with_rotation() {
         let earth = Cells::for_body(24.0, 6371.0, 23.0, 0.0);
         let slow = Cells::for_body(240.0, 6371.0, 23.0, 0.0);
@@ -495,6 +496,7 @@ mod tests {
     /// Hadley cell and a polar cap), a world spinning four times faster seven, with
     /// alternating surface westerlies and easterlies, and a storm track under each jet.
     #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-ATMOSPHERE-CELLS-002"))]
     fn more_jets_on_faster_and_bigger_worlds() {
         assert_eq!(jets_for(24.6, 3390.0), 1, "Mars");
         assert_eq!(jets_for(5832.0, 6052.0), 0, "Venus");
@@ -517,6 +519,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-ATMOSPHERE-CELLS-004"))]
     fn locked_worlds_flow_to_the_substellar_point() {
         let s = Substellar { lon: 0.0, superrotation: 0.0 };
         let east_of = s.wind(0.0, 60.0);
@@ -529,6 +532,7 @@ mod tests {
     /// A continent filling the northern subtropics of half the globe pulls July's ITCZ north
     /// over it, and the trades that cross the equator to reach it blow from the west.
     #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-ATMOSPHERE-CELLS-003"))]
     fn monsoon_itcz_follows_land() {
         let g = AtmoGrid::new(2.0);
         let land: Vec<f64> = (0..g.len()).map(|i| if i % g.w < g.w / 2 && g.lat(i / g.w) > 5.0 && g.lat(i / g.w) < 40.0 { 1.0 } else { 0.0 }).collect();

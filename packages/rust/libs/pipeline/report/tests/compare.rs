@@ -29,6 +29,7 @@ fn copy(from: &Path, to: &Path) {
 }
 
 #[test]
+#[cfg_attr(any(), bloomery("PIPELINE-REPORT-COMPARE-005"))]
 fn observed_products_are_compared_and_copied_inputs_are_not() {
     let model_dir = tmp("model");
     let mut model = pipe::create_world(

@@ -219,6 +219,7 @@ mod tests {
 
     /// Asteroid types are named the same in the list as in the generator.
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-UNIVERSE-EXOTICS-002"))]
     fn kinds_agree() {
         assert!(Taxon::ALL.iter().map(|t| t.code()).eq(geoforge_body::exotics::ASTEROID_KINDS));
     }
@@ -227,6 +228,7 @@ mod tests {
     /// share, examples are M-types holding it; the same list finds the same; another
     /// material leaves the first where it was; a rule for other stars finds nothing.
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-UNIVERSE-EXOTICS-001"))]
     fn found_in_belts_and_on_worlds() {
         let sol = geoforge_bodies::sol::at(Seed(1), 2_451_545.0);
         let ex = list(vec![Found { host: Host::Asteroid, kinds: vec!["M".into()], stars: vec![], chance: 0.01 }]);
@@ -251,6 +253,7 @@ mod tests {
 
     /// Earth is both rocky and an ocean world, a giant a giant.
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-UNIVERSE-EXOTICS-002"))]
     fn kinds_of_worlds() {
         let sol = geoforge_bodies::sol::at(Seed(1), 2_451_545.0);
         let kinds = |name: &str| world_kinds(&geoforge_bodies::sol::known_context(&sol, sol.by_name(name).unwrap().key).unwrap());
@@ -261,6 +264,7 @@ mod tests {
 
     /// Nebulae hold a material by kind and by the stage of their star.
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-UNIVERSE-EXOTICS-002"))]
     fn found_in_nebulae() {
         let sectors = geoforge_starfield::sectors::Sectors::new(&geoforge_galaxy::Galaxy::milky_way(), Seed(5));
         let sun = [sectors.galaxy().reference_kpc * 1000.0, 0.0, 20.0];

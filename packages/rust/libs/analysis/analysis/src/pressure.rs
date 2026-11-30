@@ -220,6 +220,7 @@ mod tests {
     /// Winds circling a point anticlockwise (northern hemisphere) and spiralling in: a low
     /// there, about as deep as the geostrophic balance says.
     #[test]
+    #[cfg_attr(any(), bloomery("ANALYSIS-VIEWS-PRESSURE-001"))]
     fn a_cyclone_is_a_low() {
         let grid = GridSpec::Equirect { width: 360, height: 180 }.build().unwrap();
         let centre = geoforge_core::geom::UnitVec3::from_lat_lon(45.0, 0.0);

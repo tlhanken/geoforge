@@ -1,0 +1,58 @@
+group = "BALANCE"
+
+[[requirements]]
+id = "CORE-PHYSICS-BALANCE-001"
+title = "Earth's zonal means"
+manual = false
+design = "design/climate.md#energy-balance"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-physics"
+action = "give Earth's global, equatorial and mid-latitude annual mean temperatures within observed ranges"
+
+[[requirements]]
+id = "CORE-PHYSICS-BALANCE-002"
+title = "Thick and thin air"
+manual = false
+design = "design/climate.md#energy-balance"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-physics"
+action = "give Venus a uniform hot surface and Mars a cold one with strong gradients"
+
+[[requirements]]
+id = "CORE-PHYSICS-BALANCE-003"
+title = "No ice cliff"
+manual = false
+design = "design/climate.md#energy-balance"
+
+[requirements.ears]
+type = "state"
+state = "a world transports heat weakly"
+system = "geoforge-physics"
+action = "bring its ice edge in over latitudes without a jump between neighbouring bands"
+
+[[requirements]]
+id = "CORE-PHYSICS-BALANCE-004"
+title = "Seasons follow latitude"
+manual = false
+design = "design/climate.md#seasons"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-physics"
+action = "swing seasonal flux with latitude, obliquity and eccentricity, with none at zero obliquity"
+
+[[requirements]]
+id = "CORE-PHYSICS-BALANCE-005"
+title = "Locked worlds balance by longitude"
+manual = false
+design = "design/climate.md#locked-worlds"
+
+[requirements.ears]
+type = "state"
+state = "a world is locked to its star"
+system = "geoforge-physics"
+action = "warm the substellar point, freeze the night side and run cooler on average than a spinning twin"

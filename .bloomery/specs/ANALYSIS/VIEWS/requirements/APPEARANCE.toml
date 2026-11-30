@@ -1,0 +1,34 @@
+group = "APPEARANCE"
+
+[[requirements]]
+id = "ANALYSIS-VIEWS-APPEARANCE-001"
+title = "A surface in true colour"
+manual = false
+design = "design/views.md#appearance"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-analysis"
+action = "colour a surface by depth, snow and biome and an unmade planet the same for the same seed"
+
+[[requirements]]
+id = "ANALYSIS-VIEWS-APPEARANCE-002"
+title = "Giants are banded"
+manual = false
+design = "design/views.md#appearance"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-analysis"
+action = "change a giant's colour far more down the latitudes than along them"
+
+[[requirements]]
+id = "ANALYSIS-VIEWS-APPEARANCE-003"
+title = "Stars by colour"
+manual = false
+design = "design/views.md#appearance"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-analysis"
+action = "colour stars from orange red dwarfs through the white Sun to blue-white A stars"

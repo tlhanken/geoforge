@@ -263,6 +263,7 @@ mod tests {
 
     /// Universes' default bodies are temperate worlds of Sun-like stars.
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-UNIVERSE-RESOLVE-003"))]
     fn default_bodies_are_temperate() {
         for seed in [1, 2, 3, 42, 257, 525, 820, 12345] {
             let a = default_address(Seed(seed));
@@ -276,6 +277,8 @@ mod tests {
     /// Every level resolves from the address alone, the same every time; the default body
     /// is a wet world of a Sun-like star in a galaxy like the Milky Way.
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-UNIVERSE-RESOLVE-001"))]
+    #[cfg_attr(any(), bloomery("COSMOS-UNIVERSE-RESOLVE-003"))]
     fn a_universe_resolves_down_to_a_body() {
         let a = default_address(Seed(7));
         assert_eq!(a.level(), Level::Body);
@@ -312,6 +315,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-UNIVERSE-RESOLVE-004"))]
     fn the_real_universe_has_the_sun() {
         let a = Address::sol();
         let g = galaxy(&a).unwrap();

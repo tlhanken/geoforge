@@ -348,6 +348,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-LID-LIDS-002"))]
     fn mars_moon_and_venus_differ() {
         let mars = run(Archetype::Mars);
         let k = kinds(&mars);

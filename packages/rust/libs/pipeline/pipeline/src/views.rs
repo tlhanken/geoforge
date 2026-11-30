@@ -302,6 +302,7 @@ mod tests {
     use geoforge_core::grid::GridSpec;
 
     #[test]
+    #[cfg_attr(any(), bloomery("PIPELINE-GENERATION-RESULTS-004"))]
     fn names_round_trip() {
         let all = View::all();
         for v in &all {
@@ -314,6 +315,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("PIPELINE-GENERATION-RESULTS-005"))]
     fn tally_shares_land_by_area() {
         let grid = GridSpec::Equirect { width: 4, height: 2 }.build().unwrap();
         // North row: two of one class, one of another, one sea; south row all the first class.

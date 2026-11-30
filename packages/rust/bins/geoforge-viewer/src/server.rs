@@ -157,6 +157,7 @@ fn decode(v: &str) -> String {
 #[cfg(test)]
 mod tests {
     #[test]
+    #[cfg_attr(any(), bloomery("VIEWER-SCENES-SERVER-003"))]
     fn queries_decode() {
         assert_eq!(super::decode("7%2Fh5%3A0%2C-1%2C0%3A37.0+x"), "7/h5:0,-1,0:37.0 x");
         assert_eq!(super::decode("100%"), "100%");

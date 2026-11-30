@@ -1,0 +1,45 @@
+group = "SOL"
+
+[[requirements]]
+id = "COSMOS-BODIES-SOL-001"
+title = "Real periods and planes"
+manual = false
+design = "design/small-bodies.md#the-real-solar-system"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-bodies"
+action = "give the Solar System's bodies their published periods and orbital planes"
+
+[[requirements]]
+id = "COSMOS-BODIES-SOL-002"
+title = "Earth's equinox at the published moment"
+manual = false
+design = "design/small-bodies.md#the-real-solar-system"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-bodies"
+action = "set the Solar System at the published moment of Earth's 2026 March equinox"
+
+[[requirements]]
+id = "COSMOS-BODIES-SOL-003"
+title = "Mars years from their published starts"
+manual = false
+design = "design/small-bodies.md#the-real-solar-system"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-bodies"
+action = "begin Mars years on their published dates"
+
+[[requirements]]
+id = "COSMOS-BODIES-SOL-004"
+title = "Archetypes land on their bodies"
+manual = false
+design = "design/small-bodies.md#the-real-solar-system"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-bodies"
+action = "resolve every real archetype to its real body, orbit and exterior"

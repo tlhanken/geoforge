@@ -280,6 +280,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-SYSTEMS-PLANETS-005"))]
     fn red_dwarfs_have_many_small_planets_and_few_giants() {
         let set = sample(0.35, 0.0, 4000);
         let n = set.len() as f64;
@@ -292,6 +293,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-SYSTEMS-PLANETS-002"))]
     fn giants_follow_metals_and_mass() {
         let rate = |m: f64, feh: f64| sample(m, feh, 4000).iter().filter(|a| a.planets.iter().any(|p| p.class == BodyClass::GasGiant)).count() as f64 / 4000.0;
         let sun = rate(1.0, 0.0);
@@ -312,6 +314,7 @@ mod tests {
     /// et al. 2014), sizes alike within a system (Weiss et al. 2018), ~1 small planet per
     /// Sun-like star within 200 days, a third or so of them sub-Neptunes.
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-SYSTEMS-PLANETS-001"))]
     fn inner_systems_are_kepler_like() {
         let set = sample(1.0, 0.0, 6000);
         let chains = inner_chains(&set, 1.0);
@@ -339,6 +342,8 @@ mod tests {
     /// Giants from radial velocities: eccentric by Kipping's (2013) Beta law (median 0.17, 18%
     /// over 0.4); hot Jupiters lonely, warm ones often with neighbours (Huang et al. 2016).
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-SYSTEMS-PLANETS-003"))]
+    #[cfg_attr(any(), bloomery("COSMOS-SYSTEMS-PLANETS-004"))]
     fn giants_are_eccentric_and_hot_jupiters_lonely() {
         let set = sample(1.0, 0.2, 12_000);
         let mut e: Vec<f64> = set.iter().flat_map(|a| &a.planets).filter(|p| p.class == BodyClass::GasGiant && (0.1..5.0).contains(&p.a_au)).map(|p| p.e).collect();
@@ -358,6 +363,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-SYSTEMS-PLANETS-006"))]
     fn brown_dwarfs_have_few_small_planets() {
         let set = sample(0.04, 0.0, 3000);
         let n = set.iter().flat_map(|a| &a.planets).filter(|p| p.class != BodyClass::SmallBody).count() as f64 / 3000.0;
@@ -367,6 +373,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-SYSTEMS-PLANETS-009"))]
     fn dead_stars_keep_little() {
         let mut d = Draw::new(Seed(3));
         let arch = Architecture { planets: [0.5, 1.0, 1.5, 3.0, 6.0].iter().map(|&a| Formed { a_au: a, e: 0.0, class: BodyClass::Terrestrial, mass_earth: 1.0 }).collect(), ..Default::default() };
@@ -383,6 +390,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-SYSTEMS-PLANETS-007"))]
     fn binaries() {
         assert!(s_type_limit(0.5, 0.0) < 0.3 && s_type_limit(0.1, 0.0) > 0.4);
         assert!((2.0..3.5).contains(&p_type_limit(0.3, 0.1)));

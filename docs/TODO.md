@@ -16,33 +16,30 @@ largest remaining gaps in the model's own circulation. In order:
 3. **Temperatures that follow** (item 4): dry subtropical land 5–9 °C cold, tropical
    highlands' seasons too wide, Lima warm, Reykjavik cold on the model's winds.
 4. **Inland mountains** (item 10) and **river routing** (item 11).
-5. **Bloomery all the way** (item 18), after `nix flake lock` and a first `bloomery check`.
+5. **Bloomery all the way** (item 18) is done; lock the flake and run `bloomery check` in full.
 Items further down that say "done" are kept as history.
 
-## 18. Bloomery all the way [proposal 0002]
-The flake is a Bloomery workspace (a33f6a1), but with its opinions turned down. Take them all:
-- **Specifications**: move the OpenSpec changes (15 of them, ~150 requirements, never merged
-  into a living spec) into `.bloomery/specs/`, as areas → features → requirement TOML in
-  EARS form with design notes; tie the ~300 tests to requirement IDs with
-  `#[cfg_attr(any(), bloomery("ID"))]`; map every crate to the feature it owns; turn on
-  `checks.specifications` with `requireCrateOwnership` and untied tests denied. Retire
-  OpenSpec and rewrite the workflow in `CLAUDE.md` and `AGENTS.md` around `bloomery spec`
-  and `bloomery review`.
-- **Layout**: `crates/{bins,libs}` → `packages/rust/{bins,libs}`, as Bloomery scaffolds it.
-- **Code health**: no crate over 5000 production lines (`geoforge-cosmos` and
-  `geoforge-surface` are ~8000 each; split them by layer), then work the soft limits
-  (1500-line crates, cyclomatic 10, 250-token functions, duplication) down and commit the
-  baseline.
-- **Clippy**: no suppressions. Rework the functions behind `too_many_arguments` and
-  `too_many_lines` (parameter structs, smaller steps) and empty the allow list.
-- **Features**: `default-features = false` on every dependency, features named where used;
-  turn `noDefaultFeatures` back on. Dependencies declared once in `[workspace.dependencies]`.
-- **Toolchain and formatting**: nixpkgs' `rustc` only (drop `rust-toolchain.toml`); `nix fmt`
-  (Bloomery's treefmt set) instead of `cargo fmt` and `rustfmt.toml`'s long lines.
-- **Commands**: `bloomery check` is the gate (vulnerabilities, licences, bans, unused
-  dependencies, lock freshness, per-crate tests); `just test`/`just check` call it.
-- First: lock the flake (`nix flake lock`) and run `bloomery check` once as it stands, to see
-  what each of these costs.
+## 18. Bloomery all the way [proposal 0002] — done
+Bloomery's opinions, all taken:
+- **Specifications**: `.bloomery/specs/` holds 10 areas, 32 features and 303 EARS
+  requirements with their design documents, written from the 15 OpenSpec changes and the
+  code as it stands (the changes are in git history before this commit). All 302 tests are
+  tied to requirement IDs; every crate is mapped to the features it owns
+  (`requireCrateOwnership`); untied tests are denied. OpenSpec, its skills and Node are gone;
+  `CLAUDE.md`, `AGENTS.md` and `docs/ADDING_A_LAYER.md` work through `bloomery spec`.
+- **Layout**: `packages/rust/{bins,libs}`, 32 crates by group; the name generator is its own
+  crate (`geoforge-names`).
+- **Code health**: 96.4, every crate at 87 or more and under the hard limits, baseline
+  committed in `.bloomery/code-health-summary.json`.
+- **Clippy**: no suppressions, inline or in the config.
+- **Dependencies**: each declared once in `[workspace.dependencies]` with
+  `default-features = false` and its features named; `noDefaultFeatures` on; no unused ones.
+- **Toolchain and formatting**: nixpkgs' `rustc` (no `rust-toolchain.toml`); Bloomery's
+  treefmt set (`nix fmt`), rustfmt keeping `rustfmt.toml`'s long lines.
+- **Commands**: `bloomery check` is the gate; `just check` and `just test` call it.
+- Still to do on a machine with Nix and the network: `nix flake lock` (or `bloomery sync
+  --update=nix`), commit `flake.lock`, and run `bloomery check` in full. Only the static
+  checks have run here.
 
 ## 17. A visualization tool
 An interactive viewer for a world:

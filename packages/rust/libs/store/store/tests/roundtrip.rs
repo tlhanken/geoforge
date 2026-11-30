@@ -50,6 +50,7 @@ fn biomes() -> ProductData {
 }
 
 #[test]
+#[cfg_attr(any(), bloomery("STORE-WORLD-PRODUCTS-001"))]
 fn canonical_roundtrip_is_lossless() {
     let d = tmp("canon");
     for data in [elevation(), lakes(), biomes()] {
@@ -64,6 +65,7 @@ fn canonical_roundtrip_is_lossless() {
 }
 
 #[test]
+#[cfg_attr(any(), bloomery("STORE-WORLD-EDITS-001"))]
 fn untouched_export_imports_as_empty_patch() {
     let d = tmp("noop");
     let body = BodyRef { name: "Test".into(), radius_km: 6371.0 };
@@ -78,6 +80,7 @@ fn untouched_export_imports_as_empty_patch() {
 }
 
 #[test]
+#[cfg_attr(any(), bloomery("STORE-WORLD-EDITS-002"))]
 fn painted_edits_become_a_patch_that_rebases() {
     let d = tmp("paint");
     let body = BodyRef { name: "Test".into(), radius_km: 6371.0 };
@@ -118,6 +121,7 @@ fn painted_edits_become_a_patch_that_rebases() {
 }
 
 #[test]
+#[cfg_attr(any(), bloomery("STORE-WORLD-EDITS-003"))]
 fn partition_paint_with_new_key() {
     let d = tmp("part");
     let body = BodyRef { name: "Test".into(), radius_km: 6371.0 };
@@ -154,6 +158,7 @@ fn partition_paint_with_new_key() {
 }
 
 #[test]
+#[cfg_attr(any(), bloomery("STORE-WORLD-EDITS-002"))]
 fn vector_field_views_round_trip() {
     let d = tmp("vec");
     let body = BodyRef { name: "Test".into(), radius_km: 6371.0 };
@@ -185,6 +190,7 @@ fn vector_field_views_round_trip() {
 /// Catalog views paint in each row's own colour, keep unused rows, and take new kinds from
 /// added rows.
 #[test]
+#[cfg_attr(any(), bloomery("STORE-WORLD-EDITS-004"))]
 fn catalog_views_keep_and_add_kinds() {
     let d = tmp("catalog");
     let body = BodyRef { name: "Test".into(), radius_km: 6371.0 };
@@ -225,6 +231,7 @@ fn catalog_views_keep_and_add_kinds() {
 /// Views exported larger than the grid and with polar caps come back unchanged when left
 /// alone; a view resized to any 2:1 size still imports; other shapes are refused.
 #[test]
+#[cfg_attr(any(), bloomery("STORE-WORLD-EDITS-005"))]
 fn scaled_views_and_caps_round_trip() {
     let d = tmp("scaled");
     let body = BodyRef { name: "Test".into(), radius_km: 6371.0 };
@@ -252,6 +259,7 @@ fn scaled_views_and_caps_round_trip() {
 
 /// Painting a new kind around the north pole in its cap view patches only the cells there.
 #[test]
+#[cfg_attr(any(), bloomery("STORE-WORLD-EDITS-009"))]
 fn painting_the_pole_in_a_cap() {
     let d = tmp("cap");
     let body = BodyRef { name: "Test".into(), radius_km: 6371.0 };
@@ -290,6 +298,8 @@ fn painting_the_pole_in_a_cap() {
 /// A new universe's exotics.toml is a commented template that lists nothing; written, it is
 /// read and checked; a fault is named.
 #[test]
+#[cfg_attr(any(), bloomery("STORE-WORLD-PRODUCTS-002"))]
+#[cfg_attr(any(), bloomery("STORE-WORLD-PRODUCTS-003"))]
 fn fictional_materials_are_read_and_checked() {
     let dir = tmp("exotics");
     let u = geoforge_store::UniverseDir::create(&dir, geoforge_core::address::Address::universe(geoforge_core::seed::Seed(3))).unwrap();

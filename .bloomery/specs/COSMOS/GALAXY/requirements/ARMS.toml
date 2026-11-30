@@ -1,0 +1,34 @@
+group = "ARMS"
+
+[[requirements]]
+id = "COSMOS-GALAXY-ARMS-001"
+title = "Arms keep each ring's mass"
+manual = false
+design = "design/galaxies.md#spiral-arms"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-galaxy"
+action = "raise density along arms and lower it between them while keeping each ring's mass"
+
+[[requirements]]
+id = "COSMOS-GALAXY-ARMS-002"
+title = "The Sun between arms"
+manual = false
+design = "design/galaxies.md#spiral-arms"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-galaxy"
+action = "phase the Milky Way's arms so the Sun lies between two of them"
+
+[[requirements]]
+id = "COSMOS-GALAXY-ARMS-003"
+title = "Arms gather young stars"
+manual = false
+design = "design/galaxies.md#spiral-arms"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-galaxy"
+action = "apply arm contrast to young thin-disk stars and not to old stars or the bulge"

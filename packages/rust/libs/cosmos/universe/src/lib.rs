@@ -147,6 +147,7 @@ mod tests {
     use super::*;
 
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-UNIVERSE-RESOLVE-002"))]
     fn a_milky_way_finds_its_place() {
         let u = Universe::new(Seed(21));
         let home = u.home(&Galaxy::milky_way());

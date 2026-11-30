@@ -144,6 +144,7 @@ mod tests {
     use super::*;
 
     #[test]
+    #[cfg_attr(any(), bloomery("ANALYSIS-VIEWS-DUNES-001"))]
     fn the_winds_shape_the_dunes() {
         // One wind all year: transverse; the same wind at half strength the other season too.
         assert_eq!(Dunes::of_winds([3.0, 0.0], [3.0, 0.0]), Dunes::Transverse);
@@ -156,6 +157,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("ANALYSIS-VIEWS-DUNES-002"))]
     fn nearness_spreads_from_sources() {
         let grid = geoforge_core::grid::GridSpec::Equirect { width: 72, height: 36 }.build().unwrap();
         let mut source = vec![false; grid.len()];

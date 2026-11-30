@@ -1,0 +1,81 @@
+group = "RUNS"
+
+[[requirements]]
+id = "PIPELINE-GENERATION-RUNS-001"
+title = "Fresh products are reused"
+manual = false
+design = "design/generation.md#provenance"
+
+[requirements.ears]
+type = "event"
+trigger = "generation runs on a world whose stored provenance matches"
+system = "geoforge-pipeline"
+action = "rebuild nothing and reopen the same products from disk"
+
+[[requirements]]
+id = "PIPELINE-GENERATION-RUNS-002"
+title = "Exactly the dependents go stale"
+manual = false
+design = "design/generation.md#provenance"
+
+[requirements.ears]
+type = "event"
+trigger = "an input, edit or parameter changes"
+system = "geoforge-pipeline"
+action = "rebuild exactly the layers that depend on it"
+
+[[requirements]]
+id = "PIPELINE-GENERATION-RUNS-003"
+title = "Edits reach every later layer"
+manual = false
+design = "design/generation.md#edits"
+
+[requirements.ears]
+type = "event"
+trigger = "a product is patched or authored"
+system = "geoforge-pipeline"
+action = "carry the edit into its layer and every later one and keep patches over regenerated layers"
+
+[[requirements]]
+id = "PIPELINE-GENERATION-RUNS-004"
+title = "Generation is deterministic"
+manual = false
+design = "design/generation.md#determinism"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-pipeline"
+action = "make the same products from the same seed for every kind of world"
+
+[[requirements]]
+id = "PIPELINE-GENERATION-RUNS-005"
+title = "A seed is the same world at any resolution"
+manual = false
+design = "design/generation.md#determinism"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-pipeline"
+action = "make land and heights on a coarse grid that agree with a fine grid averaged down to it"
+
+[[requirements]]
+id = "PIPELINE-GENERATION-RUNS-006"
+title = "Any body can be the focus"
+manual = false
+design = "design/generation.md#worlds-and-universes"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-pipeline"
+action = "make a world of any named body of a system and refuse an unknown one"
+
+[[requirements]]
+id = "PIPELINE-GENERATION-RUNS-007"
+title = "Bodies of one universe share its galaxy"
+manual = false
+design = "design/generation.md#worlds-and-universes"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-pipeline"
+action = "make bodies of one universe directory in its galaxy and open the directory at its newest focus"

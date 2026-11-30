@@ -1,0 +1,23 @@
+group = "SKY"
+
+[[requirements]]
+id = "COSMOS-UNIVERSE-SKY-001"
+title = "The Sun sees the real galaxies"
+manual = false
+design = "design/sky.md#other-galaxies"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-universe"
+action = "show the Sun the real galaxies brighter than magnitude 8 where they are, with size and surface brightness"
+
+[[requirements]]
+id = "COSMOS-UNIVERSE-SKY-002"
+title = "Generated skies hold a few galaxies"
+manual = false
+design = "design/sky.md#other-galaxies"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-universe"
+action = "show a generated Milky Way a few naked-eye galaxies, rarely brighter than the LMC"

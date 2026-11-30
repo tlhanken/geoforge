@@ -7,6 +7,7 @@ use geoforge_pipeline::{self as pipe, GenerateOptions, NewWorld};
 use geoforge_report as report;
 
 #[test]
+#[cfg_attr(any(), bloomery("PIPELINE-REPORT-REPORT-001"))]
 fn a_report_shows_every_map_with_its_key() {
     let dir = std::env::temp_dir().join(format!("geoforge-report-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);

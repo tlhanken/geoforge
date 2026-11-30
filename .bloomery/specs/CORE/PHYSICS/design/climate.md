@@ -1,0 +1,27 @@
+# Radiation and energy balance
+
+A body's temperature comes from its own radiative properties, fitted to the Solar System.
+
+## Radiation
+
+Outgoing longwave is σT⁴/(1 + ¾τ). The optical depth sums CO₂ bands, collision-induced
+absorption of dense gas and water vapour over surface water. The constants are fitted so
+that Earth emits 231 W/m² at 15 °C with a slope of 2.09 W/m²/K, and Mars, Venus and Titan
+reach their observed temperatures. More CO₂ is warmer.
+
+## Energy balance
+
+Absorbed starlight by latitude balances outgoing longwave and poleward transport C·(T − T̄),
+carried by ocean and by air in proportion to its mass. Frost brightens cold ground.
+Transport weakens as a world spins faster, yet the ice edge still comes in over latitudes
+with no cliff. Earth's zonal means match observation; Venus is uniform and hot, Mars cold.
+
+## Seasons
+
+Seasons swing with latitude, obliquity and eccentricity: none at zero obliquity, and a mass
+of air damps them.
+
+## Locked worlds
+
+A world locked to its star balances by longitude from the substellar point: warm under its
+star, frozen on the night side, cooler on average than a spinning twin.

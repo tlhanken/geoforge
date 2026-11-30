@@ -1,0 +1,35 @@
+group = "PRODUCTS"
+
+[[requirements]]
+id = "STORE-WORLD-PRODUCTS-001"
+title = "Canonical storage is lossless"
+manual = false
+design = "design/directories.md#canonical-products"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-store"
+action = "read back every stored product unchanged with its content hash and provenance and refuse it on the wrong grid"
+
+[[requirements]]
+id = "STORE-WORLD-PRODUCTS-002"
+title = "A new universe lists no fictional materials"
+manual = false
+design = "design/directories.md#fictional-materials"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-store"
+action = "give a new universe a commented exotics template that lists nothing"
+
+[[requirements]]
+id = "STORE-WORLD-PRODUCTS-003"
+title = "Fictional material lists are checked"
+manual = false
+design = "design/directories.md#fictional-materials"
+
+[requirements.ears]
+type = "event"
+trigger = "a universe's exotics list is read"
+system = "geoforge-store"
+action = "check it and name any fault"

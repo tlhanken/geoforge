@@ -79,3 +79,33 @@ impl Draw {
         self.normal(0.0, 1.0)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-DRAW-DRAWS-001"))]
+    fn the_same_seed_draws_the_same_numbers() {
+        let take = |seed| {
+            let mut d = Draw::new(Seed(seed));
+            (0..50).map(|_| d.u()).collect::<Vec<f64>>()
+        };
+        assert_eq!(take(7), take(7));
+        assert_ne!(take(7), take(8));
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-DRAW-DRAWS-002"))]
+    fn draws_keep_their_ranges_and_means() {
+        let mut d = Draw::new(Seed(3));
+        let n = 20_000;
+        assert!((0..n).all(|_| (2.0..5.0).contains(&d.range(2.0, 5.0))));
+        let ints: Vec<u32> = (0..n).map(|_| d.int(1, 6)).collect();
+        assert!(ints.iter().all(|i| (1..=6).contains(i)) && ints.contains(&1) && ints.contains(&6));
+        let mean = (0..n).map(|_| d.poisson(4.0) as f64).sum::<f64>() / f64::from(n);
+        assert!((mean - 4.0).abs() < 0.1, "{mean}");
+        let v = d.direction();
+        assert!((v[0] * v[0] + v[1] * v[1] + v[2] * v[2] - 1.0).abs() < 1e-12);
+    }
+}

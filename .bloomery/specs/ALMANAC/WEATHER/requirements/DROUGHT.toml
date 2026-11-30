@@ -1,0 +1,68 @@
+group = "DROUGHT"
+
+[[requirements]]
+id = "ALMANAC-WEATHER-DROUGHT-001"
+title = "The slow factor"
+manual = false
+design = "design/drought.md#slow-anomaly"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-weather"
+action = "scale rain by a slow factor that keeps the mean, has wet and dry years and is shared by neighbours"
+
+[[requirements]]
+id = "ALMANAC-WEATHER-DROUGHT-002"
+title = "The widest equatorial sea"
+manual = false
+design = "design/drought.md#slow-anomaly"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-weather"
+action = "find the widest equatorial sea and scale the ENSO-like cycle by its width"
+
+[[requirements]]
+id = "ALMANAC-WEATHER-DROUGHT-003"
+title = "Drought index"
+manual = false
+design = "design/drought.md#drought-index"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-weather"
+action = "read about a sixth of months as moderate drought or worse"
+
+[[requirements]]
+id = "ALMANAC-WEATHER-DROUGHT-004"
+title = "A desert is too dry to read"
+manual = false
+design = "design/drought.md#drought-index"
+
+[requirements.ears]
+type = "state"
+state = "a place is too dry for the drought index"
+system = "geoforge-weather"
+action = "give no index and report its dry soil"
+
+[[requirements]]
+id = "ALMANAC-WEATHER-DROUGHT-005"
+title = "The soil bucket"
+manual = false
+design = "design/drought.md#soil-water"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-weather"
+action = "fill the soil bucket with rain, dry it by evaporation and hold snow in a pack"
+
+[[requirements]]
+id = "ALMANAC-WEATHER-DROUGHT-006"
+title = "Snow lasts until spring"
+manual = false
+design = "design/drought.md#soil-water"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-weather"
+action = "keep a continental winter's snow until the spring melt wets the soil"

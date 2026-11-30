@@ -284,6 +284,7 @@ mod tests {
     /// a tenth of a per cent: Bland-Hawthorn & Gerhard's halo mass and slope give that, under
     /// the 0.5% of star-count fits (Jurić et al. 2008), a tension in the literature.
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-STARFIELD-SECTORS-003"))]
     fn densities_at_the_sun() {
         let s = mw();
         let sun = [8200.0, 0.0, 25.0];
@@ -301,6 +302,7 @@ mod tests {
     /// The same stars from anywhere, a deeper look adds only fainter ones, and identities
     /// regenerate their stars.
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-STARFIELD-SECTORS-002"))]
     fn stars_are_where_they_are() {
         let s = mw();
         let (a, b) = ([8200.0, 0.0, 25.0], [8203.0, 1.0, 24.0]);
@@ -321,6 +323,7 @@ mod tests {
 
     /// An elliptical's stars are all old: no blue ones in a big volume.
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-STARFIELD-SECTORS-004"))]
     fn an_elliptical_has_no_young_stars() {
         let g = GalaxyPreset::Elliptical.galaxy();
         let s = Sectors::new(&g, Seed(1));

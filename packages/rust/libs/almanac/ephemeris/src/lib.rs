@@ -468,6 +468,7 @@ pub type Result<T> = std::result::Result<T, Error>;
 #[cfg(test)]
 mod tests {
     #[test]
+    #[cfg_attr(any(), bloomery("ALMANAC-EPHEMERIS-ORBITS-008"))]
     fn julian_dates_read_as_calendar_dates() {
         assert_eq!(utc_date(2_451_545.0 + TT_MINUS_UTC_DAYS), "2000-01-01 12:00 UTC");
         assert_eq!(utc_date(2_461_120.116_08), "2026-03-20 14:46 UTC");
@@ -482,6 +483,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("ALMANAC-EPHEMERIS-ORBITS-003"))]
     fn solar_days_and_months() {
         let earth = days(Archetype::Earth);
         assert!((earth.solar_day_h.unwrap() - 24.0).abs() < 0.01 && (earth.months[0].1 - 29.53).abs() < 0.01, "{earth:?}");
@@ -494,6 +496,8 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("ALMANAC-EPHEMERIS-ORBITS-001"))]
+    #[cfg_attr(any(), bloomery("ALMANAC-EPHEMERIS-ORBITS-002"))]
     fn kepler_orbits() {
         let e = Elements { a_au: 2.0, e: 0.5, i_deg: 30.0, lan_deg: 40.0, argp_deg: 50.0, m0_deg: 0.0 };
         // At periapsis now, apoapsis half a period on, back after one.
@@ -511,6 +515,7 @@ mod tests {
     /// eclipses a year (NASA's five-millennium catalogues: 2.38 and 1.45), both total and
     /// annular solar eclipses, and none outside the eclipse seasons.
     #[test]
+    #[cfg_attr(any(), bloomery("ALMANAC-EPHEMERIS-ORBITS-004"))]
     fn earths_eclipses() {
         let earth = Archetype::Earth.context(Key(1), "Earth").exterior;
         let mut moon = earth;
@@ -555,6 +560,7 @@ mod tests {
         }
     }
     #[test]
+    #[cfg_attr(any(), bloomery("ALMANAC-EPHEMERIS-ORBITS-001"))]
     fn a_system_moves() {
         let sys: SolarSystem = serde_json::from_str(include_str!("../tests/fixtures/system_binary.json")).expect("fixture");
         let now = positions(&sys, 0.0);

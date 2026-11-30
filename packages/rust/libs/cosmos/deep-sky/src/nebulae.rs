@@ -382,6 +382,7 @@ mod tests {
     /// 1 kpc (the local rates: ~600 white dwarfs and ~25 core collapses per kpc² per Myr); each
     /// the size and age its kind allows, its star the kind that makes it; the same again.
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-DEEP_SKY-DEEP_SKY-001"))]
     fn nebulae_round_the_sun() {
         let s = Sectors::new(&Galaxy::milky_way(), Seed(5));
         let sun = [s.galaxy().reference_kpc * 1000.0, 0.0, 20.0];
@@ -415,6 +416,7 @@ mod tests {
     /// Orion-like numbers: 10⁴⁹ photons a second light 3 pc at once and some 16 pc after
     /// 3 Myr; a remnant is 5 pc across at a thousand years, 31 pc at a hundred thousand.
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-DEEP_SKY-DEEP_SKY-002"))]
     fn sizes() {
         assert!((h_ii_radius_pc(1e49, 0.0) - 3.15).abs() < 0.01);
         assert!((14.0..18.0).contains(&h_ii_radius_pc(1e49, 3.0)));

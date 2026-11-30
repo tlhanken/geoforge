@@ -105,6 +105,7 @@ mod tests {
     use super::*;
 
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-STARFIELD-SECTORS-001"))]
     fn bins_and_cubes() {
         assert_eq!(bin_of(4.83), 16);
         assert_eq!(bin_of(-40.0), 0);

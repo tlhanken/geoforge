@@ -17,10 +17,13 @@ sub-flake), and no crate uses GDAL, so §3 and §4 fell away. What landed:
   code allows (`too_many_arguments`, `too_many_lines`); `noDefaultFeatures` off (the
   manifests predate it) and Bloomery's specification checks off (the project's specs are
   OpenSpec); the dev shell adds `just` and `nodejs` (for `npx openspec`).
+  Since then (TODO 18) every one of those is turned the other way: no allowed lints,
+  `noDefaultFeatures` on, the specification checks on with the specs in `.bloomery/specs/`,
+  and the dev shell adds only `just`.
 - `crates/bins/geoforge-viewer/overrides.nix` (now `packages/rust/bins/geoforge-viewer/overrides.nix`) adds `web/` to the viewer's source.
 - `bloomery.lock` from `bloomery sync`; `Cargo.lock` unchanged.
 - Toolchain (open question 1): nixpkgs' `rustc`, pinned through `flake.lock`;
-  `rust-toolchain.toml` stays for rustup users.
+  `rust-toolchain.toml` has since been removed (TODO 18).
 
 Checked: the flake evaluates and instantiates all 83 checks, both binaries and the dev
 shell against Bloomery's pinned inputs. Not yet run: the builds themselves and

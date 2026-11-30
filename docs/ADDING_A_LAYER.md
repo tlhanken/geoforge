@@ -2,7 +2,7 @@
 
 A checklist for anyone adding to geoforge, so a new piece reaches every place it should:
 the pipeline, the renders, the report, the Earth A/B page and the tests. Follow the
-workflow in `CLAUDE.md` (API first, then tests, then code).
+workflow in `CLAUDE.md` (specify, then the API, then tests, then code).
 
 ## 1. Decide what it is
 
@@ -50,11 +50,11 @@ Paths below are under `packages/rust/libs/`.
 
 - Seed every draw from the world (`root_seed.child(b"…")`) and the step or month index,
   never from the query, so the same date gives the same answer however it is asked.
-- Time is `geoforge_core::time` (`Instant`, `Span`, a world's `Clock`); the older APIs
-  still take Earth days from the present (the focus's northern spring equinox) until the
-  `time-and-calendars` change's tasks 3.x land. Show dates through a `Calendar`
-  (`geoforge_ephemeris::calendar::of_world`), and keep statistics over months that follow
-  the seasons on twelfths of the year (see the `time` spec).
+- Time is `geoforge_physics::time` (`Instant`, `Span`, a world's `Clock`); the ephemeris
+  still takes Earth days from the present (the focus's northern spring equinox). Show dates
+  through a `Calendar` (`geoforge_ephemeris::calendar::of_world`), and keep statistics over
+  months that follow the seasons on twelfths of the year (`.bloomery/specs/CORE/PHYSICS`,
+  `design/time.md`).
 - Reach it from a command in `geoforge-cli/src/almanac.rs` and from `place` when it is a
   fact about a place.
 
@@ -70,12 +70,17 @@ Paths below are under `packages/rust/libs/`.
    what was lost as well as gained. On the A/B page each layer runs on observed inputs, so
    a miss there belongs to that layer.
 
-## 6. Tests and finish
+## 6. Specify, test and finish
 
+- Describe the desired state in the owning feature's design document under
+  `.bloomery/specs/` and add its requirements (`bloomery spec add`), one story each.
 - Unit tests for the new functions; a determinism test (same seed, same output); an
-  integration test that generates a small world and reads the product.
+  integration test that generates a small world and reads the product. Tie each test to the
+  requirements it checks with `#[cfg_attr(any(), bloomery("ID"))]`.
+- A new crate is mapped to the features it owns in `.bloomery/config.toml`
+  (`checks.specifications.crates`); then `bloomery sync`.
 - Physical constants carry units in their names (`_km`, `_m_s`, `_days`, `_ma`) and a doc
   comment with what they mean and where the value comes from.
-- `cargo fmt --all`, `cargo clippy --workspace --all-targets -- -D warnings`,
-  `cargo test --release --workspace`.
+- `bloomery check` green: formatting, code health, Clippy, unused dependencies, the spec's
+  structure and traceability, and every crate's tests.
 - Update `docs/TODO.md` (done and still needed) and `docs/V2_ROADMAP.md`.

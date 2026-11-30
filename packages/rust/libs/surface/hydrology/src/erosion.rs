@@ -292,6 +292,7 @@ mod tests {
     /// Peaks under three-quarters of the limit stand as they are; taller ones bend toward the
     /// limit, keep their order and never pass it; no limit leaves them alone.
     #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-HYDROLOGY-WATER-003"))]
     fn peaks_are_held() {
         assert_eq!(hold_peak(6000.0, 9000.0), 6000.0);
         assert_eq!(hold_peak(12_000.0, 0.0), 12_000.0);
@@ -303,6 +304,7 @@ mod tests {
     /// A tilted plateau draining to a sea strip: erosion cuts valleys but never below sea
     /// level, never raises land, and leaves the sea alone.
     #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-HYDROLOGY-WATER-002"))]
     fn incision_is_bounded() {
         let g = EquirectGrid::new(128, 64).unwrap();
         let n = g.len();

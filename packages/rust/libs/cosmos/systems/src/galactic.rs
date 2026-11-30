@@ -490,6 +490,8 @@ mod tests {
     use geoforge_body::derived::flux_w_m2;
 
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-SYSTEMS-SYSTEMS-003"))]
+    #[cfg_attr(any(), bloomery("COSMOS-SYSTEMS-SYSTEMS-004"))]
     fn deterministic_and_complete() {
         let g = Galaxy::milky_way();
         let mut barren = 0;
@@ -515,6 +517,7 @@ mod tests {
     /// An Alpha Centauri: each star's planets get the other star's light as well, at the pair's
     /// separation (1.5 L☉ at 23.4 AU, e 0.52, gives B's ~1/300 of what Earth gets).
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-SYSTEMS-PLANETS-008"))]
     fn a_companion_lights_the_other_stars_planets() {
         let g = Galaxy::milky_way();
         let mut checked = 0;
@@ -541,6 +544,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-SYSTEMS-DYNAMICS-008"))]
     fn red_dwarf_worlds_are_locked() {
         let g = Galaxy::milky_way();
         let mut checked = 0;

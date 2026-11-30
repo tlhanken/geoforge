@@ -303,6 +303,11 @@ mod tests {
     /// Every level of universe 7 around its default body: the scenes, a map, the way down,
     /// search, and an address given without its universe.
     #[test]
+    #[cfg_attr(any(), bloomery("VIEWER-SCENES-SCENES-001"))]
+    #[cfg_attr(any(), bloomery("VIEWER-SCENES-SCENES-002"))]
+    #[cfg_attr(any(), bloomery("VIEWER-SCENES-SCENES-003"))]
+    #[cfg_attr(any(), bloomery("VIEWER-SCENES-SERVER-001"))]
+    #[cfg_attr(any(), bloomery("VIEWER-SCENES-SERVER-002"))]
     fn a_universe_seen_level_by_level() {
         let dir = std::env::temp_dir().join(format!("geoforge-viewer-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
@@ -369,6 +374,7 @@ mod every_kind {
     /// neutron stars and black holes about one in a thousand), and each one's system opens,
     /// a lone remnant's too, with its spin or horizon told.
     #[test]
+    #[cfg_attr(any(), bloomery("VIEWER-SCENES-SCENES-004"))]
     fn every_kind_of_star_opens() {
         let dir = std::env::temp_dir().join(format!("geoforge-viewer-kinds-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
@@ -416,6 +422,7 @@ mod fictional {
     /// told in its facts, finds listed in its system, flags on the stars around, search
     /// finding the systems; a faulty list is reported, not fatal.
     #[test]
+    #[cfg_attr(any(), bloomery("VIEWER-SCENES-SCENES-006"))]
     fn fictional_materials_show_where_they_are() {
         let dir = std::env::temp_dir().join(format!("geoforge-viewer-exotics-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
@@ -451,6 +458,7 @@ mod nebulae_seen {
     /// clouds aside); search finds one by name; a fictional material in emission nebulae shows
     /// in their facts.
     #[test]
+    #[cfg_attr(any(), bloomery("VIEWER-SCENES-SCENES-005"))]
     fn nebulae_round_home() {
         let dir = std::env::temp_dir().join(format!("geoforge-viewer-nebulae-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);

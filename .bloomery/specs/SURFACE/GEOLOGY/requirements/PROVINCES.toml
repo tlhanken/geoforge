@@ -1,0 +1,47 @@
+group = "PROVINCES"
+
+[[requirements]]
+id = "SURFACE-GEOLOGY-PROVINCES-001"
+title = "Faster collisions build bigger"
+manual = false
+design = "design/provinces.md#collisions"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-geology"
+action = "raise collision ranges and plateaus with convergence rate"
+
+[[requirements]]
+id = "SURFACE-GEOLOGY-PROVINCES-002"
+title = "Rock mixes cover their draws"
+manual = false
+design = "design/provinces.md#lithology"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-geology"
+action = "give every province a positive rock mix whose draws cover it end to end"
+
+[[requirements]]
+id = "SURFACE-GEOLOGY-PROVINCES-003"
+title = "Extra rocks join their settings"
+manual = false
+design = "design/provinces.md#lithology"
+
+[requirements.ears]
+type = "optional"
+feature = "a world lists extra rocks"
+system = "geoforge-geology"
+action = "add them only to the settings they name and refuse duplicate slugs"
+
+[[requirements]]
+id = "SURFACE-GEOLOGY-PROVINCES-004"
+title = "Extra rocks parse from TOML"
+manual = false
+design = "design/provinces.md#lithology"
+
+[requirements.ears]
+type = "optional"
+feature = "a world lists extra rocks"
+system = "geoforge-geology"
+action = "parse each rock and where it occurs from TOML"

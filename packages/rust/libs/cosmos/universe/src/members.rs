@@ -267,6 +267,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-UNIVERSE-HALOS-005"))]
     fn stellar_masses_follow_moster() {
         let mw = stellar_mass(1.3e12);
         assert!((3e10..6e10).contains(&mw), "Milky Way {mw:e}");
@@ -278,6 +279,7 @@ mod tests {
     /// spheroidals within ~100 kpc and hardly any within 20 kpc (the Milky Way: only the
     /// Sagittarius dwarf, being torn apart); one halo in six to ten with an LMC.
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-UNIVERSE-HALOS-006"))]
     fn a_milky_way_has_a_dozen_satellites() {
         let (mut bright, mut lmcs, mut distances) = (0.0, 0.0, Vec::new());
         let n = 400;
@@ -302,6 +304,7 @@ mod tests {
     /// A galaxy's model is its type's preset grown or shrunk to it: a Milky Way-like one
     /// near the Milky Way's mass, and lengths following its size.
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-UNIVERSE-HALOS-008"))]
     fn models_follow_their_galaxies() {
         let gs: Vec<UniverseGalaxy> = (0..200).flat_map(|k| of_halo(Seed(5), &milky_way_halo(k))).collect();
         for g in gs.iter().filter(|g| g.stellar_msun > 1e6).take(60) {
@@ -321,6 +324,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-UNIVERSE-HALOS-007"))]
     fn heavy_galaxies_are_early_types() {
         let share = |m: f64| {
             let halo = |n| Halo { bin: 10, cube: [0, 0, 1], n, mass_msun: m, position_mpc: [0.0; 3] };

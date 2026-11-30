@@ -1,0 +1,35 @@
+group = "RADIATION"
+
+[[requirements]]
+id = "CORE-PHYSICS-RADIATION-001"
+title = "Earth calibration"
+manual = false
+design = "design/climate.md#radiation"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-physics"
+action = "emit 231 W/m² at 15 °C with a slope near 2.09 W/m²/K for Earth's atmosphere"
+
+[[requirements]]
+id = "CORE-PHYSICS-RADIATION-002"
+title = "Other worlds' temperatures"
+manual = false
+design = "design/climate.md#radiation"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-physics"
+action = "balance Venus, Mars, Titan and the Moon at their observed mean temperatures"
+
+[[requirements]]
+id = "CORE-PHYSICS-RADIATION-003"
+title = "More CO₂ is warmer"
+manual = false
+design = "design/climate.md#radiation"
+
+[requirements.ears]
+type = "event"
+trigger = "a body's CO₂ rises"
+system = "geoforge-physics"
+action = "raise its balance temperature"

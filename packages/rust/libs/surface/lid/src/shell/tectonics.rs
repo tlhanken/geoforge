@@ -167,6 +167,7 @@ mod tests {
     use geoforge_core::grid::{Grid, GridSpec};
 
     #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-LID-SHELLS-001"))]
     fn europa_is_young_and_a_third_renewed() {
         let body = Archetype::Europa.context(Key(1), "Europa");
         let style = ShellStyle::of(&body, &IceShellTectonicsParams::default());

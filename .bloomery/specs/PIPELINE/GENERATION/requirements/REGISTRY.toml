@@ -1,0 +1,46 @@
+group = "REGISTRY"
+
+[[requirements]]
+id = "PIPELINE-GENERATION-REGISTRY-001"
+title = "Names are unique"
+manual = false
+design = "design/generation.md#layer-selection"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-pipeline"
+action = "give every layer and implementation a unique name matching its serialised form"
+
+[[requirements]]
+id = "PIPELINE-GENERATION-REGISTRY-002"
+title = "Every layer has an implementation"
+manual = false
+design = "design/generation.md#layer-selection"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-pipeline"
+action = "register at least one implementation for every layer"
+
+[[requirements]]
+id = "PIPELINE-GENERATION-REGISTRY-003"
+title = "Selection follows the body"
+manual = false
+design = "design/generation.md#layer-selection"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-pipeline"
+action = "fill each layer with the first implementation whose preconditions hold for the body"
+
+[[requirements]]
+id = "PIPELINE-GENERATION-REGISTRY-004"
+title = "Non-applicable layers skip with a reason"
+manual = false
+design = "design/generation.md#applicability"
+
+[requirements.ears]
+type = "state"
+state = "no implementation of a layer applies to the body"
+system = "geoforge-pipeline"
+action = "skip the layer without error and record why"

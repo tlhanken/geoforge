@@ -19,6 +19,9 @@ fn ran(reports: &[pipe::LayerReport]) -> Vec<LayerId> {
 }
 
 #[test]
+#[cfg_attr(any(), bloomery("PIPELINE-GENERATION-RUNS-001"))]
+#[cfg_attr(any(), bloomery("PIPELINE-GENERATION-RUNS-002"))]
+#[cfg_attr(any(), bloomery("PIPELINE-GENERATION-RUNS-003"))]
 fn generate_edit_regenerate() {
     let dir = tmp("cycle");
     let mut w =

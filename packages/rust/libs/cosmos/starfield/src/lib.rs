@@ -147,6 +147,7 @@ mod tests {
     use geoforge_core::galactic::StarRecord;
 
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-STARFIELD-SECTORS-008"))]
     fn edits_apply_to_every_query() {
         let g = Galaxy::milky_way();
         let sun = [8200.0, 0.0, 25.0];

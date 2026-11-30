@@ -1,0 +1,23 @@
+group = "FLOW"
+
+[[requirements]]
+id = "SURFACE-ATMOSPHERE-FLOW-001"
+title = "Flows conserve mass"
+manual = false
+design = "design/flow.md#mass-conservation"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-atmosphere"
+action = "adjust flow fields so nothing piles up in a cell and nothing crosses a coast"
+
+[[requirements]]
+id = "SURFACE-ATMOSPHERE-FLOW-002"
+title = "Wind goes round high ground"
+manual = false
+design = "design/flow.md#high-ground"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-atmosphere"
+action = "turn wind round high ground while keeping the large-scale divergence"

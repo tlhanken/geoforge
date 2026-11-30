@@ -1,0 +1,23 @@
+group = "PLATES"
+
+[[requirements]]
+id = "SURFACE-TECTONICS-PLATES-001"
+title = "Poles reproduce seed velocities"
+manual = false
+design = "design/plates.md#motion"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-tectonics"
+action = "give each plate an Euler pole that reproduces its seed speed and direction at its centre"
+
+[[requirements]]
+id = "SURFACE-TECTONICS-PLATES-002"
+title = "Boundaries by relative motion"
+manual = false
+design = "design/plates.md#boundaries"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-tectonics"
+action = "class boundaries by relative plate motion with geodesic lengths and derived rates"

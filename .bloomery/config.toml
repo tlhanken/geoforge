@@ -86,12 +86,108 @@ enable = true # Require default features to be disabled on workspace dependencie
 enable = true # Include binary and library build checks.
 
 [checks.specifications]
-enable = true                 # Enable static specification validation checks.
-maxRequirementsPerTest = 5    # Maximum distinct automated requirement IDs per authored validating site.
-maxTestsPerRequirement = 5    # Maximum distinct authored validating sites per automated requirement.
-maxUntiedTests = 0            # Maximum nonexempt untied sites in deny mode.
-requireCrateOwnership = false # Require an ownership mapping or exclusion for every selected workspace crate.
-untiedTests = "report"        # Untied-test policy: off, advisory reporting, or a failing budget.
+enable = true                # Enable static specification validation checks.
+maxRequirementsPerTest = 5   # Maximum distinct automated requirement IDs per authored validating site.
+maxTestsPerRequirement = 5   # Maximum distinct authored validating sites per automated requirement.
+maxUntiedTests = 0           # Maximum nonexempt untied sites in deny mode.
+requireCrateOwnership = true # Require an ownership mapping or exclusion for every selected workspace crate.
+untiedTests = "deny"         # Untied-test policy: off, advisory reporting, or a failing budget.
+
+[checks.specifications.crates."packages/rust/bins/geoforge-cli/Cargo.toml"]
+features = ["CLI/COMMANDS"] # Feature identifiers owned by this crate.
+
+[checks.specifications.crates."packages/rust/bins/geoforge-viewer/Cargo.toml"]
+features = ["VIEWER/SCENES"] # Feature identifiers owned by this crate.
+
+[checks.specifications.crates."packages/rust/libs/almanac/ephemeris/Cargo.toml"]
+features = ["ALMANAC/EPHEMERIS"] # Feature identifiers owned by this crate.
+
+[checks.specifications.crates."packages/rust/libs/almanac/weather/Cargo.toml"]
+features = ["ALMANAC/WEATHER"] # Feature identifiers owned by this crate.
+
+[checks.specifications.crates."packages/rust/libs/analysis/analysis/Cargo.toml"]
+features = ["ANALYSIS/VIEWS"] # Feature identifiers owned by this crate.
+
+[checks.specifications.crates."packages/rust/libs/core/body/Cargo.toml"]
+features = ["CORE/BODY"] # Feature identifiers owned by this crate.
+
+[checks.specifications.crates."packages/rust/libs/core/core/Cargo.toml"]
+features = ["CORE/FOUNDATION"] # Feature identifiers owned by this crate.
+
+[checks.specifications.crates."packages/rust/libs/core/physics/Cargo.toml"]
+features = ["CORE/PHYSICS"] # Feature identifiers owned by this crate.
+
+[checks.specifications.crates."packages/rust/libs/core/products/Cargo.toml"]
+features = ["CORE/PRODUCTS"] # Feature identifiers owned by this crate.
+
+[checks.specifications.crates."packages/rust/libs/cosmos/bodies/Cargo.toml"]
+features = ["COSMOS/BODIES"] # Feature identifiers owned by this crate.
+
+[checks.specifications.crates."packages/rust/libs/cosmos/deep-sky/Cargo.toml"]
+features = ["COSMOS/DEEP_SKY"] # Feature identifiers owned by this crate.
+
+[checks.specifications.crates."packages/rust/libs/cosmos/draw/Cargo.toml"]
+features = ["COSMOS/DRAW"] # Feature identifiers owned by this crate.
+
+[checks.specifications.crates."packages/rust/libs/cosmos/galaxy/Cargo.toml"]
+features = ["COSMOS/GALAXY"] # Feature identifiers owned by this crate.
+
+[checks.specifications.crates."packages/rust/libs/cosmos/starfield/Cargo.toml"]
+features = ["COSMOS/STARFIELD"] # Feature identifiers owned by this crate.
+
+[checks.specifications.crates."packages/rust/libs/cosmos/stars/Cargo.toml"]
+features = ["COSMOS/STARS"] # Feature identifiers owned by this crate.
+
+[checks.specifications.crates."packages/rust/libs/cosmos/systems/Cargo.toml"]
+features = ["COSMOS/SYSTEMS"] # Feature identifiers owned by this crate.
+
+[checks.specifications.crates."packages/rust/libs/cosmos/universe/Cargo.toml"]
+features = ["COSMOS/UNIVERSE"] # Feature identifiers owned by this crate.
+
+[checks.specifications.crates."packages/rust/libs/names/names/Cargo.toml"]
+features = ["NAMES/GENERATOR"] # Feature identifiers owned by this crate.
+
+[checks.specifications.crates."packages/rust/libs/pipeline/pipeline/Cargo.toml"]
+features = ["PIPELINE/GENERATION"] # Feature identifiers owned by this crate.
+
+[checks.specifications.crates."packages/rust/libs/pipeline/report/Cargo.toml"]
+features = ["PIPELINE/REPORT"] # Feature identifiers owned by this crate.
+
+[checks.specifications.crates."packages/rust/libs/store/render/Cargo.toml"]
+features = ["STORE/RENDER"] # Feature identifiers owned by this crate.
+
+[checks.specifications.crates."packages/rust/libs/store/store/Cargo.toml"]
+features = ["STORE/WORLD"] # Feature identifiers owned by this crate.
+
+[checks.specifications.crates."packages/rust/libs/surface/atmosphere/Cargo.toml"]
+features = ["SURFACE/ATMOSPHERE"] # Feature identifiers owned by this crate.
+
+[checks.specifications.crates."packages/rust/libs/surface/bands/Cargo.toml"]
+features = ["SURFACE/BANDS"] # Feature identifiers owned by this crate.
+
+[checks.specifications.crates."packages/rust/libs/surface/biomes/Cargo.toml"]
+features = ["SURFACE/BIOMES"] # Feature identifiers owned by this crate.
+
+[checks.specifications.crates."packages/rust/libs/surface/climate/Cargo.toml"]
+features = ["SURFACE/CLIMATE"] # Feature identifiers owned by this crate.
+
+[checks.specifications.crates."packages/rust/libs/surface/common/Cargo.toml"]
+features = ["SURFACE/COMMON"] # Feature identifiers owned by this crate.
+
+[checks.specifications.crates."packages/rust/libs/surface/elevation/Cargo.toml"]
+features = ["SURFACE/ELEVATION"] # Feature identifiers owned by this crate.
+
+[checks.specifications.crates."packages/rust/libs/surface/geology/Cargo.toml"]
+features = ["SURFACE/GEOLOGY"] # Feature identifiers owned by this crate.
+
+[checks.specifications.crates."packages/rust/libs/surface/hydrology/Cargo.toml"]
+features = ["SURFACE/HYDROLOGY"] # Feature identifiers owned by this crate.
+
+[checks.specifications.crates."packages/rust/libs/surface/lid/Cargo.toml"]
+features = ["SURFACE/LID"] # Feature identifiers owned by this crate.
+
+[checks.specifications.crates."packages/rust/libs/surface/tectonics/Cargo.toml"]
+features = ["SURFACE/TECTONICS"] # Feature identifiers owned by this crate.
 
 [checks.unusedDependencies]
 compiler = true # Generate per-crate Nix checks that confirm dependency use with rustc.
@@ -113,12 +209,9 @@ unsound = "warn"      # Outcome for unsoundness advisories.
 enable = true # Validate workspace dependency declarations.
 
 [devShell]
-enable = true # Generate the default development shell.
-packages = [
-  "just",
-  "nodejs",
-] # Additional nixpkgs packages in the development shell.
-shellHook = "" # Shell hook run when entering the development shell.
+enable = true       # Generate the default development shell.
+packages = ["just"] # Additional nixpkgs packages in the development shell.
+shellHook = ""      # Shell hook run when entering the development shell.
 
 [formatters]
 

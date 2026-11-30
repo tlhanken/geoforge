@@ -248,6 +248,7 @@ mod tests {
     /// Young stars clump: the brightest come in groups, their counts in 100 pc squares
     /// scattered far more than a Poisson spread's.
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-STARFIELD-SECTORS-005"))]
     fn young_stars_come_in_groups() {
         let s = Sectors::new(&Galaxy::milky_way(), Seed(9));
         let p = [8200.0, 0.0, 25.0];
@@ -265,6 +266,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-STARFIELD-SECTORS-006"))]
     fn event_masses_follow_the_cluster_mass_function() {
         assert!((mean_event_mass() - 691.0).abs() < 2.0, "{}", mean_event_mass());
         let share = (EVENT_MASS.0 / 10.0f64).ln() / (EVENT_MASS.1 / 10.0f64).ln();

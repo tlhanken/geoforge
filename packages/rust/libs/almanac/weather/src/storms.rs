@@ -661,6 +661,7 @@ pub(crate) mod tests {
 
     /// A range turns lows aside: far fewer cross it still deep, and more form in its lee.
     #[test]
+    #[cfg_attr(any(), bloomery("ALMANAC-WEATHER-STORMS-002"))]
     fn mountains_steer_storms() {
         let crossing = |atm: &Atmosphere| {
             let storms = atm.storms(0.0, 365.0);
@@ -676,6 +677,7 @@ pub(crate) mod tests {
     /// About 5 lows a day across both hemispheres and tens of tropical cyclones a year;
     /// lows drift east, tropical cyclones start west.
     #[test]
+    #[cfg_attr(any(), bloomery("ALMANAC-WEATHER-STORMS-001"))]
     fn storms_are_born_and_move() {
         let atm = earthlike(5);
         let storms = atm.storms(0.0, 365.0);
@@ -696,6 +698,7 @@ pub(crate) mod tests {
     /// Storms make neighbours' rain alike and distant places' rain unrelated; a deep low
     /// brings strong cyclonic winds.
     #[test]
+    #[cfg_attr(any(), bloomery("ALMANAC-WEATHER-STORMS-003"))]
     fn storms_are_shared_by_neighbours() {
         let atm = earthlike(8);
         let storms = atm.storms(0.0, 200.0);
@@ -714,6 +717,7 @@ pub(crate) mod tests {
     /// Cyclone rates come out where the storms go: none in high latitudes, some in the
     /// tropics; fast enough for ten years.
     #[test]
+    #[cfg_attr(any(), bloomery("ALMANAC-WEATHER-STORMS-004"))]
     fn cyclone_rates_follow_tracks() {
         let atm = earthlike(6);
         let start = std::time::Instant::now();
@@ -727,6 +731,7 @@ pub(crate) mod tests {
     /// A coarse field read between its cells: exact at their centres, halfway between two
     /// halfway in value, and across the date line too.
     #[test]
+    #[cfg_attr(any(), bloomery("ALMANAC-WEATHER-STORMS-005"))]
     fn coarse_fields_are_read_between_cells() {
         let atm = earthlike(6);
         let f: Vec<f64> = (0..atm.rows * atm.cols).map(|i| (i % atm.cols) as f64 + 100.0 * (i / atm.cols) as f64).collect();

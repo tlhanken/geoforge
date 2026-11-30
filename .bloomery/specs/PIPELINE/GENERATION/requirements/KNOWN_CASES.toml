@@ -1,0 +1,23 @@
+group = "KNOWN_CASES"
+
+[[requirements]]
+id = "PIPELINE-GENERATION-KNOWN_CASES-001"
+title = "Checked against real bodies"
+manual = false
+design = "design/results.md#known-cases"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-pipeline"
+action = "feed layers real inputs and match the real Earth's, Mars's and the Moon's known cases"
+
+[[requirements]]
+id = "PIPELINE-GENERATION-KNOWN_CASES-002"
+title = "Known gaps are recorded"
+manual = false
+design = "design/results.md#known-cases"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-pipeline"
+action = "record the cases a layer misses as gaps asserted by ignored tests"

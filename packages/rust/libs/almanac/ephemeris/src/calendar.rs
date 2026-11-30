@@ -99,6 +99,7 @@ mod tests {
     use super::*;
 
     #[test]
+    #[cfg_attr(any(), bloomery("ALMANAC-EPHEMERIS-SKY-004"))]
     fn choices_parse() {
         assert_eq!("world".parse(), Ok(Choice::World));
         assert_eq!("twelfths".parse(), Ok(Choice::Twelfths));
@@ -108,6 +109,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("ALMANAC-EPHEMERIS-SKY-005"))]
     fn the_moons_months_follow_its_new_moons() {
         let (system, body) = geoforge_bodies::sol::archetype(geoforge_core::seed::Seed::new(1), geoforge_body::Archetype::Earth);
         let earth = system.by_name("Earth").unwrap().key;

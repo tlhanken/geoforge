@@ -601,6 +601,7 @@ mod tests {
     /// A continental interior at 62°N: a much colder winter than the sea's, and a summer only
     /// somewhat warmer (the winter high).
     #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-CLIMATE-CLIMATE-001"))]
     fn a_high_latitude_interior_has_its_winter_high() {
         let (sea_s, sea_w) = summer_winter(-2.0, 46.0, 62.0, 0.0, 0.05, 0.05, true);
         let (land_s, land_w) = summer_winter(-2.0, 46.0, 62.0, 1.0, 0.9, 0.9, true);
@@ -613,6 +614,7 @@ mod tests {
     /// Maritime winters and continental summers (Europe under its westerlies) make a warmer
     /// year than continental winters and maritime summers.
     #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-CLIMATE-CLIMATE-002"))]
     fn maritime_winters_warm_the_year() {
         let (es, ew) = summer_winter(5.0, 43.0, 55.0, 1.0, 0.7, 0.4, true);
         let (ms, mw) = summer_winter(5.0, 43.0, 55.0, 1.0, 0.4, 0.7, true);
@@ -621,6 +623,7 @@ mod tests {
 
     /// Without seasons nothing swings.
     #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-CLIMATE-CLIMATE-003"))]
     fn a_locked_world_has_no_seasons() {
         assert_eq!(summer_winter(10.0, 0.0, 60.0, 1.0, 0.9, 0.9, false), (10.0, 10.0));
     }

@@ -383,6 +383,7 @@ mod tests {
     /// over 1000 km; ranks and counts agree, the law is continuous at the knee, and steepening
     /// lowers the mean square.
     #[test]
+    #[cfg_attr(any(), bloomery("CORE-BODY-SYSTEM-001"))]
     fn a_knee_steepens_the_largest() {
         let plain = PowerLaw::new(1.0, 2400.0, 3.0);
         let kuiper = plain.with_knee(100.0, 5.0);
@@ -398,6 +399,7 @@ mod tests {
 
     /// Saturn's rings, as the Solar System gives them: an optical depth of ~0.4 on average.
     #[test]
+    #[cfg_attr(any(), bloomery("CORE-BODY-SYSTEM-002"))]
     fn saturns_rings_are_opaque_enough() {
         let rings = Population {
             inner_au: 74_658.0 / AU_KM,

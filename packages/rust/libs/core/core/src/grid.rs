@@ -400,6 +400,7 @@ mod tests {
     use std::f64::consts::PI;
 
     #[test]
+    #[cfg_attr(any(), bloomery("CORE-FOUNDATION-SPHERE-005"))]
     fn areas_sum_to_sphere() {
         let g = EquirectGrid::new(360, 180).unwrap();
         let total: f64 = g.cells().map(|c| g.area_sr(c)).sum();
@@ -409,6 +410,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("CORE-FOUNDATION-SPHERE-006"))]
     fn seam_and_pole_neighbours() {
         let g = EquirectGrid::new(36, 18).unwrap();
         let west_edge = g.cell(0, 9);
@@ -428,6 +430,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("CORE-FOUNDATION-SPHERE-007"))]
     fn locate_inverts_center() {
         let g = EquirectGrid::new(360, 180).unwrap();
         for c in (0..g.len() as Cell).step_by(97) {
@@ -436,6 +439,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("CORE-FOUNDATION-SPHERE-008"))]
     fn distance_field_is_geodesic() {
         let g = EquirectGrid::new(360, 180).unwrap();
         let src = g.locate(UnitVec3::from_lat_lon(0.0, 0.0));

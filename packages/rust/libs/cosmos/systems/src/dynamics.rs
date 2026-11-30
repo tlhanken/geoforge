@@ -221,6 +221,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-SYSTEMS-DYNAMICS-006"))]
     fn solar_system_numbers() {
         let (jupiter, saturn) = (planet(5.20, 317.8), planet(9.58, 95.2));
         let gap = hill_separation(&jupiter, &saturn, 1.0);
@@ -232,6 +233,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-SYSTEMS-DYNAMICS-001"))]
     fn crowded_giants_space_out_or_scatter() {
         let mut d = Draw::new(geoforge_core::seed::Seed(1));
         // Two Jupiters at a distance ratio of 1.7: pushed apart. At 1.3: one is thrown out.
@@ -247,6 +249,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-SYSTEMS-DYNAMICS-002"))]
     fn eccentric_neighbours_need_room() {
         // Jupiter and Saturn as they are pass Petrovich's test; Saturn at e 0.5 does not.
         let (jupiter, saturn) = (Formed { e: 0.048, ..planet(5.20, 317.8) }, Formed { e: 0.054, ..planet(9.58, 95.2) });
@@ -259,6 +262,7 @@ mod tests {
     /// One giant scattering in fourteen makes a hot Jupiter of 1–5 days, which clears what it
     /// crossed; the rest leave an eccentric giant.
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-SYSTEMS-DYNAMICS-004"))]
     fn scattered_giants_go_hot_or_eccentric() {
         let (mut hot, mut e, n) = (0, Vec::new(), 4000);
         for s in 0..n {
@@ -282,6 +286,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-SYSTEMS-DYNAMICS-003"))]
     fn close_rocky_planets_merge() {
         let (earth, jupiter) = (planet(1.0, 1.0), planet(5.2, 317.8));
         assert!(safronov(&earth, 1.0) < 0.1 && (5.0..15.0).contains(&safronov(&jupiter, 1.0)));
@@ -292,6 +297,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-SYSTEMS-DYNAMICS-007"))]
     fn trojans_where_the_solar_system_has_them() {
         let ice = |a, m| Formed { class: BodyClass::IceGiant, ..planet(a, m) };
         let giants = [planet(5.20, 317.8), planet(9.58, 95.2), ice(19.2, 14.5), ice(30.1, 17.1)];
@@ -304,6 +310,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-SYSTEMS-DYNAMICS-005"))]
     fn the_fixed_planet_stays() {
         let mut d = Draw::new(geoforge_core::seed::Seed(2));
         // An Earth with a Jupiter just outside and another just inside: they give way.

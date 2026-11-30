@@ -40,6 +40,7 @@ mod tests {
     use geoforge_products::surface::Plate;
 
     #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-TECTONICS-PLATES-001"))]
     fn pole_reproduces_seed_velocity() {
         let p = UnitVec3::from_lat_lon(20.0, 40.0);
         let (axis, rate) = euler_pole_for(p, 30.0, 5.0, 6371.0);

@@ -1,0 +1,69 @@
+group = "CURRENTS"
+
+[[requirements]]
+id = "SURFACE-CLIMATE-CURRENTS-001"
+title = "Western intensification"
+manual = false
+design = "design/currents.md#gyres"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-climate"
+action = "drive subtropical gyres by the wind stress curl with a fast warm poleward western boundary current"
+
+[[requirements]]
+id = "SURFACE-CLIMATE-CURRENTS-002"
+title = "Gyres close"
+manual = false
+design = "design/currents.md#gyres"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-climate"
+action = "close gyres by equatorward eastern legs and cold currents poleward of where the western current separates"
+
+[[requirements]]
+id = "SURFACE-CLIMATE-CURRENTS-003"
+title = "The equator upwells"
+manual = false
+design = "design/currents.md#gyres"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-climate"
+action = "upwell cold water along the equator"
+
+[[requirements]]
+id = "SURFACE-CLIMATE-CURRENTS-004"
+title = "Stacked gyres"
+manual = false
+design = "design/currents.md#stacked-gyres"
+
+[requirements.ears]
+type = "state"
+state = "a world has more than one eddy-driven jet per hemisphere"
+system = "geoforge-climate"
+action = "put a gyre front under each band of westerlies"
+
+[[requirements]]
+id = "SURFACE-CLIMATE-CURRENTS-005"
+title = "Overturning needs an open polar sea"
+manual = false
+design = "design/currents.md#overturning"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-climate"
+action = "draw warm water poleward only along basins open onto their polar sea"
+
+[[requirements]]
+id = "SURFACE-CLIMATE-CURRENTS-006"
+title = "Locked oceans carry heat"
+manual = false
+design = "design/currents.md#locked-oceans"
+
+[requirements.ears]
+type = "state"
+state = "a world with an ocean is locked to its star"
+system = "geoforge-climate"
+action = "carry the day side's heat across the terminators onto the night side"

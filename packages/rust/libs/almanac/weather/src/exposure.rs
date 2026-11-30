@@ -155,6 +155,7 @@ mod tests {
     use geoforge_core::key::Key;
 
     #[test]
+    #[cfg_attr(any(), bloomery("ALMANAC-WEATHER-DAYS-005"))]
     fn seasons_split_the_year() {
         let c = Calendar::new(&Archetype::Earth.context(Key(1), "Earth"), &[]);
         let year = c.year_days;

@@ -234,6 +234,7 @@ mod tests {
     use geoforge_galaxy::Galaxy;
 
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-STARFIELD-SECTORS-007"))]
     fn a_cloud_dims_what_is_behind_it() {
         let c = Cloud { centre: [100.0, 0.0, 0.0], mass_msun: 1e5, sigma_pc: 3.0 * 10f64.sqrt() };
         let through = c.along([0.0; 3], [1.0, 0.0, 0.0], 1000.0);
@@ -248,6 +249,7 @@ mod tests {
     /// In the Sun's neighbourhood the dust dims by about a magnitude per kiloparsec in the
     /// plane, patchily, and little toward the poles.
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-STARFIELD-SECTORS-007"))]
     fn dust_near_the_sun() {
         let s = Sectors::new(&Galaxy::milky_way(), Seed(4));
         let sun = [8200.0, 0.0, 25.0];

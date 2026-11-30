@@ -77,6 +77,7 @@ mod tests {
     use super::*;
 
     #[test]
+    #[cfg_attr(any(), bloomery("CORE-FOUNDATION-SEEDS-001"))]
     fn golden_mix() {
         // Frozen: changing these values is a breaking change to every world.
         assert_eq!(mix(0), 0xE220_A839_7B1D_CDAF);
@@ -84,6 +85,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("CORE-FOUNDATION-SEEDS-002"))]
     fn golden_child_and_product() {
         let root = Seed(42);
         assert_eq!(root.child(b"plates"), root.child(b"plates"));
@@ -97,6 +99,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("CORE-FOUNDATION-SEEDS-003"))]
     fn unit_in_range() {
         for i in 0..1000 {
             let u = unit(Seed(i));

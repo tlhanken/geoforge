@@ -259,6 +259,7 @@ mod tests {
     use super::*;
 
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-STARS-EVOLUTION-001"))]
     fn the_sun_through_its_life() {
         let now = evolve(1.0, 4.6, 0.0);
         assert_eq!(now.stage, StellarStage::MainSequence);
@@ -276,6 +277,8 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-STARS-EVOLUTION-002"))]
+    #[cfg_attr(any(), bloomery("COSMOS-STARS-EVOLUTION-003"))]
     fn lifetimes_and_remnants() {
         // Main-sequence lifetimes against stellar models: 2 M☉ ~1.2 Gyr, 5 ~0.1, 20 ~0.01.
         for (m, t) in [(2.0, 1.2), (5.0, 0.1), (20.0, 0.0095), (60.0, 0.0037)] {
@@ -297,6 +300,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-STARS-EVOLUTION-004"))]
     fn habitable_classes_are_unchanged() {
         assert_eq!(spectral_class(5772.0), "G2V");
         assert_eq!(spectral_class(4500.0), "K4V");

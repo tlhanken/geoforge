@@ -1,0 +1,32 @@
+# Derived views
+
+What a generated surface means, derived and never stored.
+
+## Köppen climates
+
+The thirty Köppen-Geiger classes follow Peel's rules: arid first by a temperature-scaled
+threshold, then polar, tropical, and temperate or continental either side of a coldest-month
+boundary (0 °C by default, −3 °C as Köppen set it). Codes read back. Monthly figures rebuilt
+from annual ones keep their totals and warm-half share.
+
+## Appearance
+
+True colour without clouds: seas darken with depth, cold ground snows over, land takes its
+biome's colour, giants are banded, an unmade planet's face is the same for the same seed.
+Stars run from orange red dwarfs to blue-white A stars.
+
+## Dunes
+
+Sand seas lie on dry, flat ground away from lakes and rivers on worlds with rivers:
+transverse where the seasons' winds agree, linear where they cross, star where they oppose.
+
+## Pressure
+
+Sea-level pressure is fitted to the surface winds by the damped geostrophic balance, its
+mean the world's surface pressure: winds circling anticlockwise in the north make a low.
+
+## Resources
+
+Each deposit kind has an expected count per 10,000 km² by setting; a region draws its
+deposits as a Poisson process seeded by place. Kinds read back. The tree line falls with
+latitude: 4000 m in the tropics, about 2000 m in the Alps, none at the poles.

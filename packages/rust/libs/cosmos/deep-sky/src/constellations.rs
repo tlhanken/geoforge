@@ -163,6 +163,7 @@ mod tests {
     use geoforge_starfield::sky::{NAKED_EYE, Observer, neighbourhood};
 
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-DEEP_SKY-DEEP_SKY-006"))]
     fn a_sun_like_sky_gets_figures_like_ours() {
         let field = Starfield::new(&Galaxy::milky_way(), Seed(7), StarEdits::default());
         let o = Observer { position_pc: [8200.0, 0.0, 25.0], to_system: [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]], exclude: None, clear_pc: 0.5 };

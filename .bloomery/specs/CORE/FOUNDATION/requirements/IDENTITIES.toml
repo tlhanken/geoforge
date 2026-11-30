@@ -1,0 +1,45 @@
+group = "IDENTITIES"
+
+[[requirements]]
+id = "CORE-FOUNDATION-IDENTITIES-001"
+title = "Star identities read back"
+manual = false
+design = "design/identity.md#star-identities"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-core"
+action = "write every star identity as text and JSON that parse back to it and refuse malformed text"
+
+[[requirements]]
+id = "CORE-FOUNDATION-IDENTITIES-002"
+title = "Galaxy identities read back"
+manual = false
+design = "design/identity.md#star-identities"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-core"
+action = "write galaxy identities as text and JSON that parse back to them and refuse malformed text"
+
+[[requirements]]
+id = "CORE-FOUNDATION-IDENTITIES-003"
+title = "Galaxy identities seed their galaxies"
+manual = false
+design = "design/identity.md#star-identities"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-core"
+action = "derive a distinct seed from each galaxy identity"
+
+[[requirements]]
+id = "CORE-FOUNDATION-IDENTITIES-004"
+title = "One edit record per star"
+manual = false
+design = "design/identity.md#star-edits"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-core"
+action = "keep at most one record per star in a world's star edits and number added stars in sequence"

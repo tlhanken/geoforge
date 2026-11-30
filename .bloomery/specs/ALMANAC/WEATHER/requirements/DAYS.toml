@@ -1,0 +1,56 @@
+group = "DAYS"
+
+[[requirements]]
+id = "ALMANAC-WEATHER-DAYS-001"
+title = "A date has one weather"
+manual = false
+design = "design/days.md#days"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-weather"
+action = "give a date the same weather whatever window asks for it and repeat it from the same seed"
+
+[[requirements]]
+id = "ALMANAC-WEATHER-DAYS-002"
+title = "Weather adds up to climate"
+manual = false
+design = "design/days.md#days"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-weather"
+action = "draw years of weather that add up to the climate's mean, rain and seasons, with storms passing"
+
+[[requirements]]
+id = "ALMANAC-WEATHER-DAYS-003"
+title = "Phenomena keep their rates"
+manual = false
+design = "design/days.md#phenomena"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-weather"
+action = "give phenomena their yearly rates on the days that favour them"
+
+[[requirements]]
+id = "ALMANAC-WEATHER-DAYS-004"
+title = "Sunrise and sunset"
+manual = false
+design = "design/days.md#sun-and-seasons"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-weather"
+action = "give sunrise and sunset by latitude and season, none in polar night"
+
+[[requirements]]
+id = "ALMANAC-WEATHER-DAYS-005"
+title = "Seasons split the year"
+manual = false
+design = "design/days.md#sun-and-seasons"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-weather"
+action = "split the year into hemispheric halves for seasonal hazards"

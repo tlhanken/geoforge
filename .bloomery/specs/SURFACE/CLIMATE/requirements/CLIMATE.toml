@@ -1,0 +1,46 @@
+group = "CLIMATE"
+
+[[requirements]]
+id = "SURFACE-CLIMATE-CLIMATE-001"
+title = "Continental interiors have winter highs"
+manual = false
+design = "design/climate.md#continentality"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-climate"
+action = "give high-latitude interiors much colder winters and somewhat warmer summers than the sea"
+
+[[requirements]]
+id = "SURFACE-CLIMATE-CLIMATE-002"
+title = "Maritime winters warm the year"
+manual = false
+design = "design/climate.md#continentality"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-climate"
+action = "make maritime winters with continental summers warmer over the year than the reverse"
+
+[[requirements]]
+id = "SURFACE-CLIMATE-CLIMATE-003"
+title = "No seasons, no swing"
+manual = false
+design = "design/climate.md#continentality"
+
+[requirements.ears]
+type = "state"
+state = "a world has no seasons"
+system = "geoforge-climate"
+action = "give summer and winter the same temperature"
+
+[[requirements]]
+id = "SURFACE-CLIMATE-CLIMATE-004"
+title = "Land evaporates by Budyko"
+manual = false
+design = "design/climate.md#evaporation"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-climate"
+action = "evaporate from land the Budyko share of rain and demand, spread over the seasons by their demand"

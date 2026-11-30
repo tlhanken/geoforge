@@ -1,0 +1,24 @@
+group = "MATTER"
+
+[[requirements]]
+id = "CORE-BODY-MATTER-001"
+title = "Compositions are checked"
+manual = false
+design = "design/bodies.md#matter"
+
+[requirements.ears]
+type = "unwanted_behavior"
+trigger = "a composition's fractions do not sum to one or name a species twice"
+system = "geoforge-body"
+action = "refuse the composition"
+
+[[requirements]]
+id = "CORE-BODY-MATTER-002"
+title = "Mass and mole fractions convert"
+manual = false
+design = "design/bodies.md#matter"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-body"
+action = "convert between mass and mole fractions of a composition"

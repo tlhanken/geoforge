@@ -1,0 +1,46 @@
+group = "KOPPEN"
+
+[[requirements]]
+id = "ANALYSIS-VIEWS-KOPPEN-001"
+title = "Köppen classes like the stations'"
+manual = false
+design = "design/views.md#köppen-climates"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-analysis"
+action = "classify climates like reference stations' as their observed Köppen classes"
+
+[[requirements]]
+id = "ANALYSIS-VIEWS-KOPPEN-002"
+title = "The cold boundary is a rule"
+manual = false
+design = "design/views.md#köppen-climates"
+
+[requirements.ears]
+type = "optional"
+feature = "the Köppen cold boundary is set"
+system = "geoforge-analysis"
+action = "split temperate from continental climates at that coldest-month temperature"
+
+[[requirements]]
+id = "ANALYSIS-VIEWS-KOPPEN-003"
+title = "Codes read back"
+manual = false
+design = "design/views.md#köppen-climates"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-analysis"
+action = "read every Köppen class back from its code"
+
+[[requirements]]
+id = "ANALYSIS-VIEWS-KOPPEN-004"
+title = "Months keep the figures"
+manual = false
+design = "design/views.md#köppen-climates"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-analysis"
+action = "rebuild monthly figures that keep the annual total and warm-half share"

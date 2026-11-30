@@ -193,6 +193,7 @@ mod tests {
     use super::*;
 
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-UNIVERSE-HALOS-001"))]
     fn the_mass_function_matches_the_abundances() {
         assert!((above(1.43e12) / 8.6e-4 - 1.0).abs() < 0.05);
         assert!((above(1.43e14) / 6.9e-6 - 1.0).abs() < 0.1);
@@ -204,6 +205,9 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-UNIVERSE-HALOS-002"))]
+    #[cfg_attr(any(), bloomery("COSMOS-UNIVERSE-HALOS-003"))]
+    #[cfg_attr(any(), bloomery("COSMOS-UNIVERSE-HALOS-004"))]
     fn halos_are_as_many_as_the_mass_function_and_clustered() {
         let seed = Seed(9);
         let field = DensityField::new(seed);

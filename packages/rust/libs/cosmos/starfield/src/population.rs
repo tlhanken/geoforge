@@ -223,6 +223,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-STARFIELD-POPULATION-001"))]
     fn deterministic() {
         let g = Galaxy::milky_way();
         assert_eq!(draw(&g, Seed(9)), draw(&g, Seed(9)));
@@ -235,6 +236,7 @@ mod tests {
     /// white dwarfs (4.8×10⁻³ pc⁻³ of ~0.08), giants and blue stars rare, neutron stars
     /// ~0.5% and black holes ~0.2% of stars ever born (10⁸–10⁹ of each in the Galaxy).
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-STARFIELD-POPULATION-003"))]
     fn milky_way_census() {
         let near_sun = |p: &Phenotype| (6.5..10.0).contains(&p.site.radius_kpc) && p.site.position_pc.is_some_and(|q| q[2].abs() < 600.0);
         let ph: Vec<Phenotype> = sample(&Galaxy::milky_way(), 600_000).into_iter().filter(near_sun).collect();
@@ -273,6 +275,7 @@ mod tests {
     /// Systems are drawn from every component by mass: the bulge's share of the Milky Way's
     /// stars, and each with a place, a frame and its world's galaxy seed.
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-STARFIELD-POPULATION-002"))]
     fn systems_have_places() {
         let ph = sample(&Galaxy::milky_way(), 4000);
         let inner = ph.iter().filter(|p| p.site.radius_kpc < 2.0).count() as f64 / 4000.0;
@@ -282,6 +285,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-STARFIELD-POPULATION-005"))]
     fn galaxies_differ() {
         let old = sample(&geoforge_galaxy::GalaxyPreset::Elliptical.galaxy(), 5_000);
         let young = sample(&geoforge_galaxy::GalaxyPreset::Starburst.galaxy(), 5_000);
@@ -296,6 +300,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-STARFIELD-POPULATION-004"))]
     fn imf_inverts() {
         // Kroupa: 76% of stars from 0.08 to 150 M☉ are under 0.5 M☉.
         let mut d = Draw::new(Seed(1));

@@ -50,6 +50,8 @@ mod tests {
     use geoforge_physics::radiation::balance_temperature_c;
 
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-SYSTEMS-SYSTEMS-001"))]
+    #[cfg_attr(any(), bloomery("COSMOS-SYSTEMS-SYSTEMS-002"))]
     fn systems_are_plausible_and_deterministic() {
         for s in 0..40u64 {
             let g = generate_system(Seed(s));
@@ -74,6 +76,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-SYSTEMS-MOONS-004"))]
     fn giants_have_moons_and_moons_share_the_year() {
         let mut found = false;
         for s in 0..20u64 {
@@ -100,6 +103,7 @@ mod tests {
     /// scattering aside), moons between the Roche limit and 0.4 of the Hill radius, and an
     /// asteroid belt inside its giant's 2:1 resonance, in both recipes.
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-SYSTEMS-MOONS-005"))]
     fn orbits_are_spaced_and_moons_held() {
         use geoforge_body::{EARTH_MASS_KG, SOLAR_MASS_KG};
         let galaxy = Galaxy::milky_way();
@@ -144,6 +148,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-SYSTEMS-MOONS-007"))]
     fn belt_members_on_demand() {
         let g = generate_system(Seed(3));
         let belt = g.system.nodes.iter().find(|n| n.name.ends_with("Outer Belt")).unwrap();

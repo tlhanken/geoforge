@@ -1,0 +1,46 @@
+group = "CELLS"
+
+[[requirements]]
+id = "SURFACE-ATMOSPHERE-CELLS-001"
+title = "Hadley cells scale with rotation"
+manual = false
+design = "design/circulation.md#cells-and-jets"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-atmosphere"
+action = "narrow the Hadley cell as rotation quickens, 30° for Earth, with easterly trades"
+
+[[requirements]]
+id = "SURFACE-ATMOSPHERE-CELLS-002"
+title = "More jets on faster and bigger worlds"
+manual = false
+design = "design/circulation.md#cells-and-jets"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-atmosphere"
+action = "space eddy-driven jets by the Rhines scale so faster and bigger worlds have more"
+
+[[requirements]]
+id = "SURFACE-ATMOSPHERE-CELLS-003"
+title = "The ITCZ follows land"
+manual = false
+design = "design/circulation.md#monsoons"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-atmosphere"
+action = "pull the summer ITCZ over large heated land with westerly cross-equatorial monsoon flow"
+
+[[requirements]]
+id = "SURFACE-ATMOSPHERE-CELLS-004"
+title = "Locked worlds flow to the substellar point"
+manual = false
+design = "design/circulation.md#locked-worlds"
+
+[requirements.ears]
+type = "state"
+state = "a world is locked to its star"
+system = "geoforge-atmosphere"
+action = "converge surface air on the substellar point and calm it at the antistellar point"

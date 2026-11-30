@@ -105,6 +105,7 @@ mod tests {
     use super::*;
 
     #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-HYDROLOGY-WATER-004"))]
     fn the_cold_trap_wets_the_coldest_ground() {
         let p = MethaneCycleParams::default();
         let (pole, eq, mid) = (rain_and_demand(-182.0, -180.0, 2.0, &p), rain_and_demand(-178.0, -180.0, 2.0, &p), rain_and_demand(-180.0, -180.0, 2.0, &p));

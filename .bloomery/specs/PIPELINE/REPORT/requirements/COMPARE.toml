@@ -1,0 +1,56 @@
+group = "COMPARE"
+
+[[requirements]]
+id = "PIPELINE-REPORT-COMPARE-001"
+title = "Bias, error and correlation"
+manual = false
+design = "design/reports.md#comparisons"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-report"
+action = "give a map against itself no error and an offset as bias"
+
+[[requirements]]
+id = "PIPELINE-REPORT-COMPARE-002"
+title = "Land and sea from observed heights"
+manual = false
+design = "design/reports.md#comparisons"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-report"
+action = "split comparisons over land and sea by the observed heights"
+
+[[requirements]]
+id = "PIPELINE-REPORT-COMPARE-003"
+title = "Winds compare by direction and speed"
+manual = false
+design = "design/reports.md#comparisons"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-report"
+action = "agree winds by direction and compare them by speed"
+
+[[requirements]]
+id = "PIPELINE-REPORT-COMPARE-004"
+title = "Köppen classes agree in full and by group"
+manual = false
+design = "design/reports.md#comparisons"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-report"
+action = "agree Köppen classes in full and by group and share them by area"
+
+[[requirements]]
+id = "PIPELINE-REPORT-COMPARE-005"
+title = "Copied inputs are not compared"
+manual = false
+design = "design/reports.md#comparisons"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-report"
+action = "compare the observed products a model made and leave out its copies of observed inputs"

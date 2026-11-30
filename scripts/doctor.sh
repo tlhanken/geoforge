@@ -2,7 +2,7 @@
 # Diagnose why geoforge commands fail locally.
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-cd "$ROOT"
+cd "$ROOT" || exit 1
 
 echo "Branch: $(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo '?')"
 if [[ ! -d "$ROOT/packages/rust/bins/geoforge-cli" ]]; then

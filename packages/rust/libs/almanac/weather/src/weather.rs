@@ -634,6 +634,7 @@ mod tests {
 
     /// Ten years of weather add back up to the climate: its mean, its rain, its seasons.
     #[test]
+    #[cfg_attr(any(), bloomery("ALMANAC-WEATHER-DAYS-002"))]
     fn weather_adds_up_to_climate() {
         let c = temperate();
         let days = simulate(
@@ -659,6 +660,7 @@ mod tests {
 
     /// A date's weather is the same whatever the window, and the same seed repeats it.
     #[test]
+    #[cfg_attr(any(), bloomery("ALMANAC-WEATHER-DAYS-001"))]
     fn a_date_has_one_weather() {
         let c = temperate();
         let a = simulate(
@@ -684,6 +686,7 @@ mod tests {
     /// With storms passing, the years still add up to the climate, and two nearby places
     /// get rain on the same days while distant ones do not.
     #[test]
+    #[cfg_attr(any(), bloomery("ALMANAC-WEATHER-DAYS-002"))]
     fn storms_keep_the_climate_and_are_shared() {
         let atm = crate::storms::tests::earthlike(4);
         let c = temperate();
@@ -710,6 +713,7 @@ mod tests {
     /// Phenomena come at their yearly rates, on the days that favour them: thunder and
     /// tornadoes in the warm season and under storms, blizzards in winter.
     #[test]
+    #[cfg_attr(any(), bloomery("ALMANAC-WEATHER-DAYS-003"))]
     fn phenomena_keep_their_rates() {
         let atm = crate::storms::tests::earthlike(11);
         let c = Climate { lat: 45.0, ..temperate() };

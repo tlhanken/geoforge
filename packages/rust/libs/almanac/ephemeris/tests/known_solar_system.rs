@@ -21,6 +21,7 @@ fn day(jd_tt: f64) -> f64 {
 }
 
 #[test]
+#[cfg_attr(any(), bloomery("ALMANAC-EPHEMERIS-ORBITS-005"))]
 fn the_present_is_the_march_equinox() {
     let (s, e) = earth();
     let sun = s.by_name("Sun").unwrap().key;
@@ -34,6 +35,7 @@ fn the_present_is_the_march_equinox() {
 }
 
 #[test]
+#[cfg_attr(any(), bloomery("ALMANAC-EPHEMERIS-ORBITS-006"))]
 fn eclipses_of_2026_and_2027() {
     let (s, e) = earth();
     let found = eclipses(&s, e, -40.0, 400.0);
@@ -64,6 +66,7 @@ fn from_sun(s: &SolarSystem, earth: Key, name: &str, t: f64) -> f64 {
 }
 
 #[test]
+#[cfg_attr(any(), bloomery("ALMANAC-EPHEMERIS-ORBITS-007"))]
 fn conjunctions_and_oppositions_of_2026() {
     let (s, e) = earth();
     // NAOJ's table is in Japan time.

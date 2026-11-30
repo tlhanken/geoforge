@@ -218,6 +218,7 @@ mod tests {
     /// planet (the Galileans: 2.1×10⁻⁴), sometimes one dominant (Titan's 96%), sometimes
     /// shared; lettered outward; irregulars as a population.
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-SYSTEMS-MOONS-001"))]
     fn gas_giants_have_moon_systems() {
         let jupiter = giant(BodyClass::GasGiant, JUPITER_MASS_KG, 69_911.0);
         let (mut dominant, mut shared) = (0, 0);
@@ -242,6 +243,7 @@ mod tests {
     /// A third of ice giants hold a captured moon on a backward orbit with one small moon
     /// inside it (Neptune); the rest 3–5 regular moons and 1–2 small ones (Uranus).
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-SYSTEMS-MOONS-002"))]
     fn ice_giants_regular_or_captured() {
         let neptune = giant(BodyClass::IceGiant, 1.02e26, 24_622.0);
         let mut captured = 0;
@@ -260,6 +262,7 @@ mod tests {
     /// Every giant has rings: faint dust, or bright ice on a quarter of cold ones, never on
     /// warm ones; bright rings lie inside the Roche limit for ice, as dense as Saturn's.
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-SYSTEMS-MOONS-006"))]
     fn giants_have_rings() {
         let saturn = giant(BodyClass::GasGiant, 5.68e26, 58_232.0);
         let host = Host { key: Key(1), name: "S", ext: &saturn, hill_km: 6e7, locked: false, belt_ratio: None };
@@ -286,6 +289,7 @@ mod tests {
     /// A rocky planet just inside an asteroid belt may hold captured specks (Mars); far from
     /// one, only a big moon now and then (Earth).
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-SYSTEMS-MOONS-003"))]
     fn rocky_planets_by_a_belt_catch_specks() {
         let mars = BodyExterior { class: BodyClass::Terrestrial, mass_kg: 6.4e23, radius_km: 3390.0, rotation_h: 24.6, obliquity_deg: 25.0 };
         let near: usize = (0..200).map(|s| draw(&mars, s, Some(0.7)).0.len()).sum();

@@ -214,6 +214,7 @@ mod tests {
 
     /// Dry land gives back nearly all its rain, wet land nearly its demand, and neither more.
     #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-CLIMATE-CLIMATE-004"))]
     fn budyko_limits() {
         let dry = budyko_evaporation(50.0, 2000.0);
         assert!(dry > 48.0 && dry <= 50.0, "{dry}");
@@ -230,6 +231,7 @@ mod tests {
     /// A season with all the demand gets all the evaporation, and the two seasons add up to
     /// the year's.
     #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-CLIMATE-CLIMATE-004"))]
     fn soil_water_follows_demand() {
         let spy = 1000.0;
         let [summer, winter] = soil_evaporation(&[600.0, 600.0], &[[1200.0, 0.0], [600.0, 600.0]], spy);

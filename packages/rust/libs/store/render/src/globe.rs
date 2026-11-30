@@ -54,6 +54,7 @@ mod tests {
     /// The map's point under the centre is the one asked for, the corners are background, and
     /// the lit side is brighter than the shaded one.
     #[test]
+    #[cfg_attr(any(), bloomery("STORE-RENDER-GLOBES-001"))]
     fn a_globe_shows_the_map_where_asked() {
         // Left half red (west), right half blue (east).
         let map = RgbImage::from_fn(360, 180, |x, _| if x < 180 { Rgb([200, 0, 0]) } else { Rgb([0, 0, 200]) });

@@ -365,6 +365,7 @@ mod tests {
 
     /// One closed basin (x 40–120 open) and a flow that runs into its walls and piles up.
     #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-ATMOSPHERE-FLOW-001"))]
     fn a_current_ends_with_nothing_piling_up_and_nothing_through_the_coast() {
         let g = AtmoGrid::new(2.0);
         let open: Vec<bool> = (0..g.len()).map(|i| (20..60).contains(&(i % g.w)) && (10..80).contains(&(i / g.w))).collect();
@@ -388,6 +389,7 @@ mod tests {
     /// Air flowing east over flat ground keeps going; a high block in its way is flowed round
     /// (north and south of it the wind turns), while the large-scale divergence stays.
     #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-ATMOSPHERE-FLOW-002"))]
     fn wind_goes_round_high_ground() {
         let g = AtmoGrid::new(2.0);
         let open = vec![true; g.len()];
@@ -410,6 +412,7 @@ mod tests {
     /// A gyre drawn from a streamfunction: what flows into every cell flows out, and nothing
     /// flows through a coast, however the coast runs.
     #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-ATMOSPHERE-FLOW-001"))]
     fn a_streamfunction_gyre_closes_and_keeps_off_the_coasts() {
         let g = AtmoGrid { w: 90, h: 45, res: 4.0 };
         let r = 6371.0;

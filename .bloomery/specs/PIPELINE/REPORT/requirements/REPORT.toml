@@ -1,0 +1,23 @@
+group = "REPORT"
+
+[[requirements]]
+id = "PIPELINE-REPORT-REPORT-001"
+title = "Every map with its key"
+manual = false
+design = "design/reports.md#report-pages"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-report"
+action = "show every map a report lists, made and keyed"
+
+[[requirements]]
+id = "PIPELINE-REPORT-REPORT-002"
+title = "Earth-like worlds measure like Earth"
+manual = false
+design = "design/reports.md#earth-like-statistics"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-report"
+action = "measure an Earth-like world's heights, basins and endorheic share within Earth's ranges"

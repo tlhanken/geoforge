@@ -21,7 +21,7 @@ Thumbs.db
 # Logs
 *.log
 
-# Node (openspec dev dependency)
+# Node modules (none are used; any left behind stay out of git)
 node_modules/
 
 # Real-Earth check data (scripts/real-earth/fetch.sh)

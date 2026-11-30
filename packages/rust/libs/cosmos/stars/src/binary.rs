@@ -204,6 +204,7 @@ mod tests {
     use super::*;
 
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-STARS-BINARIES-001"))]
     fn roche_lobes() {
         // Equal masses: 0.38 of the separation; the Earth–Sun (q = 3×10⁻⁶): 0.49·q^⅓.
         assert!((roche_lobe_share(1.0) - 0.379).abs() < 0.002);
@@ -212,6 +213,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-STARS-BINARIES-002"))]
     fn the_suns_core_at_its_tip() {
         assert!((core_mass(2500.0, 1.0) - 0.47).abs() < 0.02);
         assert!(core_mass(3.0, 1.0) < 0.16);
@@ -219,6 +221,7 @@ mod tests {
 
     /// Pairs too far apart to touch live as if alone; their orbit widens as they lose mass.
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-STARS-BINARIES-003"))]
     fn wide_pairs_stay_detached() {
         let p = evolve_pair(1.0, 0.8, 50.0, 0.3, 12.0, 0.0);
         assert_eq!(p.history, History::Detached);
@@ -232,6 +235,7 @@ mod tests {
     /// envelope round its companion: a white dwarf and a red dwarf days apart (post-common-
     /// envelope binaries such as V471 Tau and the Hyades' pairs: 0.01–0.1 AU).
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-STARS-BINARIES-005"))]
     fn a_giant_swallows_its_companion() {
         let p = evolve_pair(1.0, 0.4, 0.7, 0.0, 12.0, 0.0);
         assert!(matches!(p.history, History::CommonEnvelope { .. }), "{:?}", p.history);
@@ -246,6 +250,7 @@ mod tests {
     /// and the orbit widens (a blue straggler with a helium white dwarf, as in the old cluster
     /// NGC 188).
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-STARS-BINARIES-004"))]
     fn stable_transfer_makes_a_blue_straggler() {
         let p = evolve_pair(1.3, 1.25, 0.025, 0.0, 4.7, 0.0);
         assert!(matches!(p.history, History::Stable { .. }), "{:?}", p.history);
@@ -258,6 +263,7 @@ mod tests {
     /// A star far heavier than its main-sequence partner that touches it while both burn
     /// hydrogen merges; a giant that would leave its partner inside its own lobe merges too.
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-STARS-BINARIES-006"))]
     fn close_unequal_pairs_merge() {
         let p = evolve_pair(4.0, 0.9, 0.025, 0.0, 0.2, 0.0);
         assert!(matches!(p.history, History::Merged { .. }), "{:?}", p.history);
@@ -268,6 +274,7 @@ mod tests {
 
     /// The donor is the heavier star whichever is named first; the names keep their stars.
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-STARS-BINARIES-007"))]
     fn the_heavier_star_gives() {
         let (a, b) = (evolve_pair(1.0, 0.4, 0.7, 0.0, 12.0, 0.0), evolve_pair(0.4, 1.0, 0.7, 0.0, 12.0, 0.0));
         assert_eq!(a.primary, b.companion.clone().unwrap());

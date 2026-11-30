@@ -252,6 +252,7 @@ mod tests {
     use super::*;
 
     #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-ELEVATION-HEIGHTS-001"))]
     fn gdh1_matches_published_values() {
         assert!((gdh1_depth_m(0.0) - 2600.0).abs() < 1.0);
         assert!((gdh1_depth_m(10.0) - 3754.0).abs() < 5.0);
@@ -260,6 +261,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-ELEVATION-HEIGHTS-002"))]
     fn sea_level_holds_volume() {
         let e = vec![-4000.0, -2000.0, 0.0, 1000.0];
         let a = vec![1.0; 4];

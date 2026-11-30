@@ -281,6 +281,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("ANALYSIS-VIEWS-APPEARANCE-003"))]
     fn stars_run_from_orange_to_blue() {
         let (m, sun, a) = (star_rgb(3200.0), star_rgb(5772.0), star_rgb(10000.0));
         assert!(m[0] == 255 && m[1] < 200 && m[2] < 140, "red dwarf {m:?} (Charity: 255, 180, 107)");
@@ -291,6 +292,7 @@ mod tests {
     /// Sea darkens with depth, the ground snows over when cold, land takes its biome's
     /// colour, and an unknown planet's face is the same for the same seed.
     #[test]
+    #[cfg_attr(any(), bloomery("ANALYSIS-VIEWS-APPEARANCE-001"))]
     fn a_surface_in_true_colour() {
         let spec = GridSpec::Equirect { width: 4, height: 2 };
         let grid = spec.build().unwrap();
@@ -311,6 +313,7 @@ mod tests {
 
     /// A gas giant is banded: colour changes far more down the latitudes than along them.
     #[test]
+    #[cfg_attr(any(), bloomery("ANALYSIS-VIEWS-APPEARANCE-002"))]
     fn giants_are_banded() {
         let jupiter = Archetype::GasGiant.context(Key(3), "Jupiter");
         let (w, h) = (128, 64);

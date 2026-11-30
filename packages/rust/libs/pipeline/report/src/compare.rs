@@ -604,6 +604,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("PIPELINE-REPORT-COMPARE-001"))]
     fn a_map_against_itself_is_exact_and_an_offset_shows_as_bias() {
         let g = grid();
         let r: Vec<f64> = (0..g.len()).map(|c| g.center(c as Cell).to_lat_lon().lat_deg.to_radians().cos() * 30.0).collect();
@@ -615,6 +616,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("PIPELINE-REPORT-COMPARE-002"))]
     fn sea_and_land_are_read_from_the_observed_heights() {
         let g = grid();
         // Sea west of the meridian, land east; the model is 5 °C off over the sea only.
@@ -628,6 +630,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("PIPELINE-REPORT-COMPARE-003"))]
     fn winds_agree_by_direction_and_compare_by_speed() {
         let g = grid();
         let height = vec![-100.0; g.len()];
@@ -639,6 +642,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("PIPELINE-REPORT-COMPARE-004"))]
     fn koppen_classes_agree_in_full_and_share_by_group() {
         let g = grid();
         let r: Vec<Option<String>> = (0..g.len()).map(|c| Some(if c % 2 == 0 { "BWh" } else { "Cfb" }.to_string())).collect();

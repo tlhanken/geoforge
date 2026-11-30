@@ -388,6 +388,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-BIOMES-BIOMES-001"))]
     fn earth_stations() {
         assert_eq!(at(26.5, 2.0, 2300.0, -3.0), Earth::TropicalRainforest, "Manaus");
         assert_eq!(at(30.0, 18.0, 25.0, 25.0), Earth::HotDesert, "Sahara");
@@ -412,6 +413,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-BIOMES-BIOMES-002"))]
     fn extras_extend_the_catalog() {
         let cat = Catalog::new(&[glowcap(0.3, &["boreal_forest", "temperate_rainforest"])]).unwrap();
         let t = cat.table();
@@ -431,6 +433,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-BIOMES-BIOMES-003"))]
     fn extras_parse_from_toml() {
         let d: BiomeDef = toml::from_str(
             r##"

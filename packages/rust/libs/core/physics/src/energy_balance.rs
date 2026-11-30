@@ -252,6 +252,7 @@ mod tests {
     /// A world spinning three times faster than Earth carries less heat poleward; its ice edge
     /// must still come in over latitudes, not jump from open ground to ice between two bands.
     #[test]
+    #[cfg_attr(any(), bloomery("CORE-PHYSICS-BALANCE-003"))]
     fn a_fast_spinner_has_no_ice_cliff() {
         let mut b = geoforge_body::Archetype::Earth.context(geoforge_core::key::Key(1), "e");
         b.exterior.rotation_h = 8.0;
@@ -276,6 +277,7 @@ mod tests {
     #[test]
     /// Earth locked to the Sun: ~30 °C under the star and ~−40 °C opposite (locked aquaplanet
     /// GCMs: 300–310 K and 230–250 K), cooler overall than turning (Yang et al. 2013).
+    #[cfg_attr(any(), bloomery("CORE-PHYSICS-BALANCE-005"))]
     fn earth_locked() {
         let (_, mean_z, r) = zonal(Archetype::Earth);
         let lats: Vec<f64> = (0..180).map(|i| -89.5 + f64::from(i)).collect();
@@ -285,6 +287,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("CORE-PHYSICS-BALANCE-001"))]
     fn earth_zonal_means() {
         let (t, mean, _) = zonal(Archetype::Earth);
         let at = |l: f64| t[(89.5 - l) as usize];
@@ -298,6 +301,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("CORE-PHYSICS-BALANCE-002"))]
     fn other_worlds() {
         let span = |t: &[f64]| t.iter().copied().fold(f64::NEG_INFINITY, f64::max) - t.iter().copied().fold(f64::INFINITY, f64::min);
         // Venus: hot and nearly uniform, with no seasons.
@@ -317,6 +321,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("CORE-PHYSICS-BALANCE-004"))]
     fn seasons_follow_latitude() {
         let s0 = seasonal_swing(1361.0, 0.0, 23.44, 0.0).abs();
         let s60 = seasonal_swing(1361.0, 60.0, 23.44, 0.0);

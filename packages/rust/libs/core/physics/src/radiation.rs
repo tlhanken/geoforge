@@ -107,6 +107,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("CORE-PHYSICS-RADIATION-001"))]
     fn earth_calibration() {
         let g = Greenhouse::of(&body(Archetype::Earth));
         assert!((g.olr_w_m2(15.0) - 231.4).abs() < 2.0, "OLR {}", g.olr_w_m2(15.0));
@@ -114,6 +115,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("CORE-PHYSICS-RADIATION-002"))]
     fn other_worlds() {
         let t = |a| balance_temperature_c(&body(a));
         assert!((t(Archetype::Venus) - 464.0).abs() < 30.0, "Venus {}", t(Archetype::Venus));
@@ -126,6 +128,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("CORE-PHYSICS-RADIATION-003"))]
     fn more_co2_is_warmer() {
         let mut b = body(Archetype::Mars);
         let t0 = balance_temperature_c(&b);

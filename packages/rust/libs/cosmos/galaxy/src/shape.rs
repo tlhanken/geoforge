@@ -425,6 +425,7 @@ mod tests {
     /// The cells of a box holding the whole shape add up to its whole mass, and a box's
     /// mass splits between its halves.
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-GALAXY-SHAPES-001"))]
     fn boxes_hold_the_mass() {
         for shape in shapes() {
             let p = Prepared::new(&shape, 5.0, 1000.0);
@@ -440,6 +441,7 @@ mod tests {
 
     /// Draws follow the density: the share drawn into a box matches its mass.
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-GALAXY-SHAPES-002"))]
     fn draws_follow_the_density() {
         for shape in shapes() {
             let p = Prepared::new(&shape, 5.0, 1000.0);
@@ -457,6 +459,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-GALAXY-MODEL-002"))]
     fn heights_grow_with_age() {
         let h = Height::Aging { young_pc: 50.0, old_pc: 350.0, tau_gyr: 3.0 };
         assert!(h.at(0.0) == 50.0 && h.at(3.0) > 200.0 && h.at(11.0) < 350.0);

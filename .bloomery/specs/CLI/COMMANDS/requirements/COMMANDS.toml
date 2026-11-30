@@ -1,0 +1,57 @@
+group = "COMMANDS"
+
+[[requirements]]
+id = "CLI-COMMANDS-COMMANDS-001"
+title = "The command line is well formed"
+manual = false
+design = "design/commands.md#arguments"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge"
+action = "define every argument, default and conflict so that clap's checks pass"
+
+[[requirements]]
+id = "CLI-COMMANDS-COMMANDS-002"
+title = "Command surface"
+manual = false
+design = "design/commands.md#surface"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge"
+action = "offer every command under its name"
+
+[[requirements]]
+id = "CLI-COMMANDS-COMMANDS-003"
+title = "New worlds have defaults"
+manual = false
+design = "design/commands.md#arguments"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge new"
+action = "make universe 42's default body on a 2048-cell grid unless told otherwise"
+
+[[requirements]]
+id = "CLI-COMMANDS-COMMANDS-004"
+title = "Usage errors exit 2"
+manual = false
+design = "design/commands.md#exit-codes"
+
+[requirements.ears]
+type = "unwanted_behavior"
+trigger = "arguments conflict or are malformed"
+system = "geoforge"
+action = "refuse them with a usage error that exits 2"
+
+[[requirements]]
+id = "CLI-COMMANDS-COMMANDS-005"
+title = "Star lists quote their fields"
+manual = false
+design = "design/commands.md#star-lists"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge stars"
+action = "quote CSV fields that hold commas or quotes and read them back"

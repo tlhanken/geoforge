@@ -10,6 +10,7 @@ use geoforge_store::{UniverseDir, World};
 use geoforge_universe::resolve;
 
 #[test]
+#[cfg_attr(any(), bloomery("PIPELINE-GENERATION-RUNS-007"))]
 fn bodies_of_one_universe_share_its_galaxy() {
     let dir = std::env::temp_dir().join(format!("geoforge-universe-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);

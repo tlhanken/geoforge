@@ -268,6 +268,7 @@ mod tests {
     /// A disk population like the Sun's neighbourhood: about two systems per M☉, most of them
     /// red dwarfs too faint to see, a few per thousand brighter than the Sun.
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-STARFIELD-SECTORS-003"))]
     fn a_neighbourhood_population() {
         let imf = Imf::kroupa();
         let h = StarFormation::between(11.0, 0.3);

@@ -175,6 +175,7 @@ pub(crate) mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-LID-SHELLS-002"))]
     fn europa_and_titan_differ() {
         let europa = run(Archetype::Europa);
         let pv = europa.provinces().unwrap();

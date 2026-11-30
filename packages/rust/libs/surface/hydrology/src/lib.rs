@@ -645,6 +645,7 @@ mod tests {
     use super::*;
 
     #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-HYDROLOGY-WATER-001"))]
     fn budyko_limits() {
         // Energy-limited (wet, cold): most rain runs off. Water-limited (hot, dry): almost none.
         assert!(runoff_mm(2000.0, 300.0, 2.6) > 1650.0);

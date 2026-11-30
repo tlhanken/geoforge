@@ -234,6 +234,7 @@ mod tests {
     /// The real galaxies come out where they are: the LMC in Dorado near the south
     /// galactic pole's side, Andromeda 21° below the plane toward l = 121°.
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-UNIVERSE-SKY-001"))]
     fn the_sun_sees_the_real_neighbours() {
         let (site, seed, observer) = sun();
         let g = seen(&site, None, seed, &Galaxy::milky_way(), &observer, 6.5);
@@ -260,6 +261,7 @@ mod tests {
     /// A generated Milky Way: a naked-eye galaxy or a few (its satellites, a neighbour), the
     /// brightest seldom brighter than the LMC.
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-UNIVERSE-SKY-002"))]
     fn generated_skies_hold_a_few_galaxies() {
         let mut counts = Vec::new();
         for k in 0..24 {

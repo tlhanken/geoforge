@@ -1,0 +1,56 @@
+group = "SYSTEMS"
+
+[[requirements]]
+id = "COSMOS-SYSTEMS-SYSTEMS-001"
+title = "Habitable systems are deterministic"
+manual = false
+design = "design/census.md#determinism"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-systems"
+action = "make the same habitable system from the same seed"
+
+[[requirements]]
+id = "COSMOS-SYSTEMS-SYSTEMS-002"
+title = "Habitable systems have an Earth-like focus"
+manual = false
+design = "design/census.md#determinism"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-systems"
+action = "give a habitable system a plate-tectonic wet focus under about Earth's light"
+
+[[requirements]]
+id = "COSMOS-SYSTEMS-SYSTEMS-003"
+title = "Galactic systems are deterministic"
+manual = false
+design = "design/census.md#determinism"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-systems"
+action = "make the same system from the same seed and galaxy"
+
+[[requirements]]
+id = "COSMOS-SYSTEMS-SYSTEMS-004"
+title = "Galactic systems resolve their focus"
+manual = false
+design = "design/census.md#determinism"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-systems"
+action = "give a drawn system's focus a context with finite irradiance, and something solid to most systems"
+
+[[requirements]]
+id = "COSMOS-SYSTEMS-SYSTEMS-005"
+title = "Census"
+manual = false
+design = "design/census.md#census"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-systems"
+action = "count a galaxy's systems by their stars, what orbits them and how often the focus is wet"

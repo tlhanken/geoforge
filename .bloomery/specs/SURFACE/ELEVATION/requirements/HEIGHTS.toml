@@ -1,0 +1,23 @@
+group = "HEIGHTS"
+
+[[requirements]]
+id = "SURFACE-ELEVATION-HEIGHTS-001"
+title = "Ocean floor follows GDH1"
+manual = false
+design = "design/heights.md#ocean-floor"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-elevation"
+action = "deepen ocean floor with crust age by GDH1"
+
+[[requirements]]
+id = "SURFACE-ELEVATION-HEIGHTS-002"
+title = "Sea level holds the ocean"
+manual = false
+design = "design/heights.md#sea-level"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-elevation"
+action = "set sea level so the ocean holds the body's water volume"

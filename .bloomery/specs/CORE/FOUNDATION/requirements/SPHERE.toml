@@ -1,0 +1,89 @@
+group = "SPHERE"
+
+[[requirements]]
+id = "CORE-FOUNDATION-SPHERE-001"
+title = "Positions round-trip"
+manual = false
+design = "design/sphere.md#positions"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-core"
+action = "convert between unit vectors and latitude and longitude without loss"
+
+[[requirements]]
+id = "CORE-FOUNDATION-SPHERE-002"
+title = "Angles and rotations are exact"
+manual = false
+design = "design/sphere.md#positions"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-core"
+action = "measure angles and rotate positions on the unit sphere exactly to rounding"
+
+[[requirements]]
+id = "CORE-FOUNDATION-SPHERE-003"
+title = "Local frames"
+manual = false
+design = "design/sphere.md#positions"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-core"
+action = "give each position orthogonal local east and north directions, north toward the pole"
+
+[[requirements]]
+id = "CORE-FOUNDATION-SPHERE-004"
+title = "Travel along a bearing"
+manual = false
+design = "design/sphere.md#positions"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-core"
+action = "move a position along a bearing by an angle on the unit sphere"
+
+[[requirements]]
+id = "CORE-FOUNDATION-SPHERE-005"
+title = "Cell areas cover the sphere"
+manual = false
+design = "design/sphere.md#grids"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-core"
+action = "give grid cell areas that sum to the sphere's 4π steradians"
+
+[[requirements]]
+id = "CORE-FOUNDATION-SPHERE-006"
+title = "Neighbours wrap seam and poles"
+manual = false
+design = "design/sphere.md#grids"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-core"
+action = "give every cell eight neighbours, wrapping across the seam and over the poles"
+
+[[requirements]]
+id = "CORE-FOUNDATION-SPHERE-007"
+title = "Locating a centre returns its cell"
+manual = false
+design = "design/sphere.md#grids"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-core"
+action = "locate a cell's centre position as that cell"
+
+[[requirements]]
+id = "CORE-FOUNDATION-SPHERE-008"
+title = "Distance fields are geodesic"
+manual = false
+design = "design/sphere.md#distance-fields"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-core"
+action = "grow distance fields that stay within a few percent above great-circle distance"

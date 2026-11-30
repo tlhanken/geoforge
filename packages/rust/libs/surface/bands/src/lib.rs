@@ -325,6 +325,7 @@ mod tests {
     use geoforge_core::key::Key;
 
     #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-BANDS-BANDS-001"))]
     fn jets_of_the_solar_system_giants() {
         assert_eq!(giant_jets(9.93, 69_911.0, 60.0), 6, "Jupiter");
         assert_eq!(giant_jets(10.7, 58_232.0, 60.0), 5, "Saturn");
@@ -333,6 +334,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-BANDS-BANDS-002"))]
     fn profiles() {
         let jupiter = Profile { jets: 6, speed: 60.0, ice: false };
         assert!(jupiter.wind(0.0) > 80.0, "equatorial superrotation");
@@ -346,6 +348,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-BANDS-BANDS-003"))]
     fn great_storms_are_a_coin_toss() {
         let profile = Profile { jets: 6, speed: 60.0, ice: false };
         let p = BandsParams::default();
@@ -354,6 +357,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-BANDS-BANDS-004"))]
     fn poles_hold_cyclone_rings_or_polygons() {
         let gas = Profile { jets: 6, speed: 60.0, ice: false };
         let (mut rings, mut polygons, mut round) = (0, 0, 0);
@@ -382,6 +386,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-BANDS-BANDS-005"))]
     fn applies_to_giants_only() {
         assert!(GiantBands::applies(&Archetype::GasGiant.context(Key(1), "j")).is_ok());
         assert!(GiantBands::applies(&Archetype::IceGiant.context(Key(1), "n")).is_ok());

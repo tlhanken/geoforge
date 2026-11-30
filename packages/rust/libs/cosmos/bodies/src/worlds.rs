@@ -313,6 +313,7 @@ mod tests {
     /// water; an Earth with ~half its sunlight, carbon cycle and all, is cold but keeps its
     /// tropics open (Nevai V of universe 12345: −4 °C in its climate layer).
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-BODIES-WORLDS-006"))]
     fn habitability_of_known_worlds() {
         let earth = Archetype::Earth.context(Key(1), "Earth");
         let c = climate_estimate(&earth).unwrap();
@@ -331,6 +332,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-BODIES-WORLDS-001"))]
     fn rocky_worlds_by_mass_and_light() {
         let earth = rocky(1.0, 1.0);
         assert_eq!(earth.regime, TectonicRegime::Plates);
@@ -348,6 +350,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-BODIES-WORLDS-002"))]
     fn icy_worlds() {
         let icy = |m: f64, heated: bool, seed: u64| interior_for(Seed(seed), &ext(m), &Setting { flux_w_m2: 15.0, icy: true, tidally_heated: heated });
         let europa = icy(0.008, true, 1);
@@ -361,6 +364,8 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-BODIES-WORLDS-004"))]
+    #[cfg_attr(any(), bloomery("COSMOS-BODIES-WORLDS-005"))]
     fn thermostat_by_spin_and_lock() {
         let world = |rot: Option<f64>, flux: f64| {
             let mut b = Archetype::Earth.context(Key(1), "x");
@@ -388,6 +393,7 @@ mod tests {
     /// Dim worlds thaw: on the fine bands the climate layer uses, the regulated world is not
     /// left frozen over, even near the ice-albedo tipping point.
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-BODIES-WORLDS-003"))]
     fn thermostat_thaws_dim_worlds() {
         let lats: Vec<f64> = (0..180).map(|i| -89.5 + f64::from(i)).collect();
         for flux in [0.8, 0.85, 0.88, 0.9, 0.95, 1.05, 1.1] {
@@ -401,6 +407,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-BODIES-WORLDS-003"))]
     fn thermostat_compensates_starlight() {
         let mut dim = Archetype::Earth.context(Key(1), "Dim");
         dim.irradiance.flux_w_m2 = 0.9 * 1361.0;

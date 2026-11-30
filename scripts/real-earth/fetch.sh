@@ -8,7 +8,10 @@ set -euo pipefail
 DATA=${1:-real-earth-data}
 mkdir -p "$DATA"
 cd "$DATA"
-get() { [ -s "$2" ] || curl -sSfL -o "$2" "$1"; echo "  $2"; }
+get() {
+  [ -s "$2" ] || curl -sSfL -o "$2" "$1"
+  echo "  $2"
+}
 get https://github.com/fatiando-data/earth-topography-10arcmin/releases/download/v1/earth-topography-10arcmin.nc earth-topography-10arcmin.nc
 get https://raw.githubusercontent.com/pydata/xarray-data/master/eraint_uvz.nc eraint_uvz.nc
 get https://raw.githubusercontent.com/pydata/xarray-data/master/ersstv5.nc ersstv5.nc

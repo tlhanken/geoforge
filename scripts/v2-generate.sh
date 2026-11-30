@@ -25,14 +25,14 @@ BIN="$ROOT/target/release/geoforge"
 
 mkdir -p "$OUT_DIR"
 if [[ ! -f "$WORLD/world.toml" ]]; then
-  if [[ "${EARTH:-}" == "1" ]]; then
+  if [[ ${EARTH:-} == "1" ]]; then
     "$BIN" new "$WORLD" --seed "$SEED" --earth-like
   else
     "$BIN" new "$WORLD" --seed "$SEED"
   fi
 fi
 "$BIN" generate "$WORLD" --render
-"$BIN" stats "$WORLD" > "$WORLD/stats.json"
+"$BIN" stats "$WORLD" >"$WORLD/stats.json"
 echo
 echo "World:   $WORLD"
 echo "Renders: $WORLD/renders"

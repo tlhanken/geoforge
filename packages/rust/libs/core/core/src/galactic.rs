@@ -261,6 +261,8 @@ mod tests {
     use super::*;
 
     #[test]
+    #[cfg_attr(any(), bloomery("CORE-FOUNDATION-IDENTITIES-002"))]
+    #[cfg_attr(any(), bloomery("CORE-FOUNDATION-IDENTITIES-003"))]
     fn galaxy_ids_read_back() {
         let id = GalaxyId { bin: 6, cube: [-3, 0, 12], n: 2, member: 17 };
         assert_eq!(id.to_string().parse::<GalaxyId>(), Ok(id));
@@ -270,6 +272,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("CORE-FOUNDATION-IDENTITIES-001"))]
     fn identities_round_trip_as_text() {
         let ids = [StarId::Field { bin: 17, cube: [1025, -3, 0], n: 4 }, StarId::Group { bin: 5, cube: [-2, 0, 14], event: 9, n: 3 }, StarId::Added { n: 12 }, StarId::Cluster { cluster: 2, n: 15 }];
         for id in ids {
@@ -285,6 +288,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("CORE-FOUNDATION-IDENTITIES-004"))]
     fn edits_keep_one_record_per_star() {
         let kind = StarKind { initial_mass: 1.0, age_gyr: 4.6, metallicity_dex: 0.0, companion_mass: None };
         let field = StarId::Field { bin: 9, cube: [0, 0, 0], n: 1 };

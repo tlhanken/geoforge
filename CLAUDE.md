@@ -15,16 +15,19 @@ daily weather) are worked out from the stored world. Everything is deterministic
 - Each layer is checked against real Earth (and Mars, the Moon) in the `known_cases` test
   (`earth_tectonics`, `earth_climate`, `planets`); scorecards and open gaps are in `docs/V2_REALISM.md`.
 - What comes next: `docs/TODO.md` (the ordered queue) and `docs/V2_ROADMAP.md` (the detail).
-- Specs and changes are in `openspec/` (agent-agnostic entry: `AGENTS.md`). Adding a
-  product, a view or an almanac feature: follow `docs/ADDING_A_LAYER.md` and the
-  `layer-integration` spec, so it reaches the renders, the report, the Earth A/B page
-  (`geoforge compare`) and the tests.
+- The specification is Bloomery's, in `.bloomery/specs/`: areas, features, design documents
+  and EARS requirements, every test tied to the requirements it checks and every crate mapped
+  to the features it owns (agent-agnostic entry: `AGENTS.md`). Adding a product, a view or an
+  almanac feature: follow `docs/ADDING_A_LAYER.md`, so it reaches the renders, the report,
+  the Earth A/B page (`geoforge compare`) and the tests.
 
 ## Development Workflow
 
 **IMPORTANT:** When implementing new features, always follow this workflow:
 
 ### 1. API Design First
+- **Specify first** - Write the desired state into the feature's design document and add its
+  requirements (`bloomery spec add`) before the code; see *Specifications* below
 - **Start with interface design** - Define public APIs and function signatures first
 - **Review and proposal** - Present the API design for review before implementation
 - **Consider ergonomics** - Ensure APIs are intuitive and follow Rust best practices
@@ -37,6 +40,8 @@ daily weather) are worked out from the stored world. Everything is deterministic
   - Unit tests: `#[cfg(test)] mod tests` in source files
   - Integration tests: `/tests/stageN_*_integration.rs` for pipeline stages
   - Examples: `/examples/` for user-facing demonstrations
+- **Tie every test to its requirements** - `#[cfg_attr(any(), bloomery("ID"))]` above the
+  `fn`, one ID per attribute; no test stays untied
 - **Test before implementation** - Tests should fail initially (Red-Green-Refactor)
 
 ### 3. Implementation
@@ -51,8 +56,8 @@ daily weather) are worked out from the stored world. Everything is deterministic
 
 ### 5. Workflow Summary
 ```
-1. Design API → Review → Approve
-2. Write Tests → Review
+1. Specify → Design API → Review → Approve
+2. Write Tests, tied to requirements → Review
 3. Implement → Tests Pass → Done
 4. Code Review
 ```
@@ -64,7 +69,32 @@ daily weather) are worked out from the stored world. Everything is deterministic
 - **Error handling** - All error paths and failure modes
 - **Determinism** - Verify the same seed reproduces the same output every time.
 
-### 7. Ideas and Proposals Convention
+### 7. Specifications
+Bloomery's rules, as its own repository keeps them:
+- Reflect every change in the `.bloomery/specs` design and requirement files, in the same
+  commit as the code. Prefer the CLI: `bloomery spec add`, `spec set`, `spec remove`; look
+  with `spec list`, `spec show`, `spec trace ID…` and `spec candidates` (tests tied to
+  nothing); `bloomery review` lists the requirements that need a person.
+- Design documents capture the desired state only, in terse prose. Never describe the current
+  state, the path to the desired state, or missing implementation.
+- Red-green spec design: `MissingAutomatedTest` is expected at the end of a design phase, and
+  gone before the work is done.
+- Each requirement covers one story. Prefer several similar requirements over one that
+  validates several things. EARS types: `ubiquitous`, `event` (`trigger`), `state`
+  (`state`), `unwanted_behavior` (`trigger`), `optional` (`feature`) and `complex`.
+- Mark a requirement manual only when it cannot possibly be tested automatically.
+- A test carries at most 5 requirements and a requirement at most 5 tests; split tests rather
+  than adding `testExceptions`. Untied tests fail the check.
+- Every crate is mapped to the features it owns (`checks.specifications.crates` in
+  `.bloomery/config.toml`) and needs at least one automated requirement with a test.
+- Process rules that no test can check stay in `docs/ADDING_A_LAYER.md`: bump a generator's
+  `VERSION` when its output changes for the same inputs; seed every draw from the world and
+  the step, month or cell, never the query or the clock; keep stored results products,
+  on-demand readings derived views and date-dependent results almanac features; run a layer's
+  known cases before and after a change, and record a case it loses as a gap that states
+  what was measured.
+
+### 8. Ideas and Proposals Convention
 
 Unscheduled ideas and committed design proposals live in `docs/` under a two-stage lifecycle:
 
@@ -100,18 +130,28 @@ See `docs/V2_ROADMAP.md`. Layers and products: `docs/V2_PIPELINE.md`.
 ```bash
 just build        # target/release/geoforge and target/release/geoforge-viewer
 just view worlds/world-42   # the viewer at http://127.0.0.1:8137/
-just test         # cargo test --release --workspace
-just check        # clippy + rustfmt --check
 just world 42     # make worlds/world-42 and generate it with previews
-bloomery check    # the Nix checks: each crate's test, clippy, doc and doctest, licences, formatting
+just check        # bloomery check: the gate (below)
+just test         # bloomery check --check '*:test': every crate's tests
+bloomery check    # formats, then the static checks (code health, Clippy suppressions, unused
+                  # dependencies, spec structure and traceability) and every Nix check: each
+                  # crate's check, clippy, doc, doctest and tests, licences, bans, vulnerabilities
+bloomery check details F --run R   # a failure's detail, by the IDs a run prints
 bloomery sync     # after changing dependencies or crates: reconcile Cargo.lock and bloomery.lock
+nix fmt           # Bloomery's formatters (treefmt: rustfmt, taplo, toml-sort, alejandra, …)
+cargo test --release --workspace   # quick iteration in the dev shell (`nix develop`)
 ```
 The flake is a Bloomery workspace (`flake.nix`, `.bloomery/config.toml`, `bloomery.lock`;
-proposal 0002): every crate is its own Nix derivation built with `rustc`, and each check its
-own derivation. A crate that needs files beyond `src/` and `tests/` says so in an
-`overrides.nix` beside its `Cargo.toml` (the viewer's `web/`).
-Getting started with the command: `docs/GETTING_STARTED.md`. Formatting follows
-`rustfmt.toml` (long lines); run `cargo fmt --all`.
+proposal 0002): every crate is its own Nix derivation built with nixpkgs' `rustc`, and each
+check its own derivation. `bloomery check` is the gate: when it is green the work is ready.
+Every dependency is declared once in `[workspace.dependencies]` with `default-features =
+false` and the features it needs; members take it with `workspace = true`. No Clippy lint is
+allowed inline or in the config; code health holds every crate at 80 or more and under 5000
+production lines, against the reviewed baseline in `.bloomery/code-health-summary.json`. A
+crate that needs files beyond `src/` and `tests/` says so in an `overrides.nix` beside its
+`Cargo.toml` (the viewer's `web/`).
+Getting started with the command: `docs/GETTING_STARTED.md`. Formatting is Bloomery's
+treefmt set (`nix fmt`); rustfmt keeps `rustfmt.toml`'s long lines.
 
 ## Architecture
 Crates live in `packages/rust/libs/<group>/<crate>` (programs in `packages/rust/bins/`), in

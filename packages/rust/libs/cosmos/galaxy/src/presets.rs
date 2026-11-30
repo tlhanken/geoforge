@@ -373,6 +373,7 @@ mod tests {
     use super::*;
 
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-GALAXY-MODEL-003"))]
     fn presets_by_name() {
         for p in GalaxyPreset::ALL {
             assert_eq!(GalaxyPreset::from_name(p.name()), Some(p));

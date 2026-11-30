@@ -1,0 +1,21 @@
+# Reports
+
+A world's pulse at a glance, and how close a model is to what is observed.
+
+## Report pages
+
+A report shows the world whole in true colour, its main maps by layer in pipeline order each
+with a key, and its numbers against Earth's; the full report adds every other map.
+
+## Comparisons
+
+The A/B page sets each model's maps beside the observed ones with the same renderer and key,
+and gives bias, RMSE and correlation, split over land and sea by the observed heights. Winds
+agree by direction and compare by speed; Köppen classes agree in full and by group. A
+model's copy of an observed input is not compared.
+
+## Earth-like statistics
+
+An Earth-like world stands and drains like Earth: its share of land above 1000 m, its
+highest peak, its largest basin no more than twice Earth's largest share, and its endorheic
+share of land.

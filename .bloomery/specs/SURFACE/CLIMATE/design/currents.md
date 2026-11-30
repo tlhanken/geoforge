@@ -1,0 +1,25 @@
+# Ocean currents
+
+Wind-driven gyres and overturning.
+
+## Gyres
+
+Gyres follow the Sverdrup balance, integrated westward from each basin's eastern shore and
+closed by a fast poleward western boundary current with warm water beside it. Eastern legs
+run equatorward; poleward of where the western current leaves the coast a cold current runs;
+the equator upwells.
+
+## Stacked gyres
+
+A world with more than one eddy-driven jet per hemisphere has a gyre front under each band
+of westerlies, so its basins hold a stack of gyres.
+
+## Overturning
+
+A basin open wide onto its polar sea draws warm water poleward along its eastern side; one
+closed by a strait does not.
+
+## Locked oceans
+
+A locked world's ocean carries the day side's heat across the terminators onto the night
+side, more to the east.

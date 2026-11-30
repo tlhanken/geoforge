@@ -1,0 +1,45 @@
+group = "EVOLUTION"
+
+[[requirements]]
+id = "COSMOS-STARS-EVOLUTION-001"
+title = "The Sun through its life"
+manual = false
+design = "design/evolution.md#single-stars"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-stars"
+action = "give the Sun its present luminosity, radius and G V class and 0.72 of that luminosity at birth"
+
+[[requirements]]
+id = "COSMOS-STARS-EVOLUTION-002"
+title = "Main-sequence lifetimes"
+manual = false
+design = "design/evolution.md#single-stars"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-stars"
+action = "set main-sequence lifetimes by mass, red dwarfs outliving the universe"
+
+[[requirements]]
+id = "COSMOS-STARS-EVOLUTION-003"
+title = "Remnants by initial mass"
+manual = false
+design = "design/evolution.md#single-stars"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-stars"
+action = "end stars as white dwarfs, neutron stars or black holes by initial mass"
+
+[[requirements]]
+id = "COSMOS-STARS-EVOLUTION-004"
+title = "Spectral classes by temperature"
+manual = false
+design = "design/evolution.md#single-stars"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-stars"
+action = "name spectral classes by effective temperature"

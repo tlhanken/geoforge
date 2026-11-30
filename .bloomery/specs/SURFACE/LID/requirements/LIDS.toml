@@ -1,0 +1,78 @@
+group = "LIDS"
+
+[[requirements]]
+id = "SURFACE-LID-LIDS-001"
+title = "A hemispheric dichotomy"
+manual = false
+design = "design/lids.md#tectonics"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-lid"
+action = "give Mars a northern lowland of about a third of its surface with higher continental crust"
+
+[[requirements]]
+id = "SURFACE-LID-LIDS-002"
+title = "Provinces by body"
+manual = false
+design = "design/lids.md#geology"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-lid"
+action = "paint each rigid-lid world its own provinces, Mars two volcanic rises and old ground its basins"
+
+[[requirements]]
+id = "SURFACE-LID-LIDS-003"
+title = "Crater production"
+manual = false
+design = "design/lids.md#craters"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-lid"
+action = "front-load crater production in time and saturate the oldest ground"
+
+[[requirements]]
+id = "SURFACE-LID-LIDS-004"
+title = "Craters follow surface age"
+manual = false
+design = "design/lids.md#craters"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-lid"
+action = "place craters by surface age, largest first, the same every time"
+
+[[requirements]]
+id = "SURFACE-LID-LIDS-005"
+title = "Landform profiles"
+manual = false
+design = "design/lids.md#craters"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-lid"
+action = "shape craters, basins, domes and shields by their profiles, shields with summit calderas"
+
+[[requirements]]
+id = "SURFACE-LID-LIDS-006"
+title = "Gravity scales relief"
+manual = false
+design = "design/lids.md#craters"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-lid"
+action = "scale landform relief inversely with surface gravity, capped for the smallest bodies"
+
+[[requirements]]
+id = "SURFACE-LID-LIDS-007"
+title = "Relief matches real bodies"
+manual = false
+design = "design/lids.md#relief"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-lid"
+action = "give rigid-lid worlds relief about their mean radius within real bodies' ranges"

@@ -219,6 +219,8 @@ mod tests {
     /// spiral's millions (Sgr A* inside the scatter), many dwarfs without; activity mostly
     /// quiet, a few per cent Seyferts among big galaxies, quasars rarer.
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-DEEP_SKY-DEEP_SKY-003"))]
+    #[cfg_attr(any(), bloomery("COSMOS-DEEP_SKY-DEEP_SKY-004"))]
     fn black_holes_and_activity() {
         let (mut big, mut mw) = (Vec::new(), Vec::new());
         let elliptical = GalaxyPreset::Elliptical.galaxy();
@@ -246,6 +248,7 @@ mod tests {
     /// half within ~5 kpc and most within 30 kpc, the metal-rich nearer; a dwarf's halo a
     /// handful or none.
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-DEEP_SKY-DEEP_SKY-005"))]
     fn globular_systems() {
         let mw = globulars(&Galaxy::milky_way(), MILKY_WAY_HALO_MSUN, Seed(3));
         assert!((120..260).contains(&mw.len()), "{}", mw.len());

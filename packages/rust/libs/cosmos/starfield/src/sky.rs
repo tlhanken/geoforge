@@ -343,6 +343,7 @@ mod tests {
     use geoforge_galaxy::Galaxy;
 
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-STARFIELD-SKY-004"))]
     fn bolometric_corrections() {
         for (t, bc) in [(5772.0, -0.07), (3500.0, -1.75), (10_000.0, -0.4), (30_000.0, -2.9)] {
             assert!((bolometric_correction(t) - bc).abs() < 0.35, "{t} K: {}", bolometric_correction(t));
@@ -364,6 +365,7 @@ mod tests {
     /// A sky like the Sun's: about 9,000 naked-eye stars, about 20 of the first magnitude,
     /// giants the commonest, and the glow brightest along a band and toward the centre.
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-STARFIELD-SKY-001"))]
     fn a_sky_like_ours() {
         let field = Starfield::new(&Galaxy::milky_way(), Seed(7), StarEdits::default());
         let o = sun(7);
@@ -401,6 +403,7 @@ mod tests {
     /// Inside the bulge the sky is listed to a brighter limit, its count held near four
     /// Suns'.
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-STARFIELD-SKY-003"))]
     fn a_crowded_sky_is_cut() {
         let field = Starfield::new(&Galaxy::milky_way(), Seed(7), StarEdits::default());
         let o = Observer { position_pc: [600.0, 200.0, 50.0], ..sun(3) };
@@ -411,6 +414,7 @@ mod tests {
 
     /// Two systems a few parsecs apart see the same stars, each other among them.
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-STARFIELD-SKY-002"))]
     fn neighbours_see_each_other() {
         let field = Starfield::new(&Galaxy::milky_way(), Seed(7), StarEdits::default());
         let a = field.near([8200.0, 0.0, 25.0], 12.0, 4.0);

@@ -158,6 +158,7 @@ mod tests {
     use super::*;
 
     #[test]
+    #[cfg_attr(any(), bloomery("CORE-BODY-MATTER-001"))]
     fn composition_checks() {
         assert!(Composition::new(vec![(Species::Water, 0.5), (Species::Ice, 0.5)]).is_ok());
         assert!(Composition::new(vec![(Species::Water, 0.5)]).is_err());
@@ -165,6 +166,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("CORE-BODY-MATTER-002"))]
     fn moles_round_trip() {
         // Earth's air by volume: 78.1% N₂, 20.9% O₂, 0.93% Ar, 0.04% CO₂.
         let air = Composition::from_moles(&[(Species::Nitrogen, 0.781), (Species::Oxygen, 0.209), (Species::Argon, 0.0093), (Species::CarbonDioxide, 0.0004)]);

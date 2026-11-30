@@ -75,6 +75,7 @@ mod tests {
     use geoforge_core::key::Key;
 
     #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-COMMON-PRECONDITIONS-001"))]
     fn regimes_pick_one_tectonic_model() {
         for a in Archetype::ALL {
             let b = a.context(Key(1), a.slug());

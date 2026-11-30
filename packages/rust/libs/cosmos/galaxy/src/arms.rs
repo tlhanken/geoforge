@@ -88,6 +88,7 @@ mod tests {
     /// A ring keeps its mass, the arms hold more of it than the gaps, and inside their start
     /// there are none.
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-GALAXY-ARMS-001"))]
     fn arms_move_mass_around_a_ring() {
         let a = milky_way();
         for r in [8200.0, 12_000.0] {
@@ -112,6 +113,7 @@ mod tests {
 
     /// The Milky Way's phase puts the Sun (8.2 kpc on the x axis) between two arms.
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-GALAXY-ARMS-002"))]
     fn the_sun_lies_between_arms() {
         let a = milky_way();
         let gap = PI / 4.0 * 8.2 * 13.1f64.to_radians().sin();

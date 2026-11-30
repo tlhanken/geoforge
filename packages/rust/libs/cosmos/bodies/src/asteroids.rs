@@ -474,6 +474,7 @@ mod tests {
     /// The Sun's belt: S-types lead its inner part, C-types its outer, D-types its Trojans;
     /// shares sum to one everywhere.
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-BODIES-SMALL_BODIES-001"))]
     fn types_by_distance() {
         let s = |a: f64| shares(a / SOL_FROST_AU);
         assert!(s(2.2)[0] > s(2.2)[1] && s(3.1)[1] > s(3.1)[0] && s(5.2)[5] > 0.6);
@@ -486,6 +487,7 @@ mod tests {
     /// icy belt; rubble piles are porous; a third are in families and keep near their orbit;
     /// the same seed makes the same body.
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-BODIES-SMALL_BODIES-002"))]
     fn members_are_made_by_type() {
         let pop = belt(0.0);
         let (mut in_family, mut seen) = (0, std::collections::BTreeSet::new());
@@ -517,6 +519,7 @@ mod tests {
     /// The Sun's main belt as made: stony S-types lead inside 2.5 AU, carbonaceous C-types
     /// beyond 2.8; a few per cent metal; the Kuiper belt icy.
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-BODIES-SMALL_BODIES-001"))]
     fn sols_belts() {
         let sol = crate::sol::at(Seed(1), 2_451_545.0);
         let main = sol.by_name("Main Belt").unwrap().key;

@@ -1,0 +1,34 @@
+group = "SERVER"
+
+[[requirements]]
+id = "VIEWER-SCENES-SERVER-001"
+title = "Search by name"
+manual = false
+design = "design/server.md#search"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-viewer"
+action = "find items by name among those made or near what is shown"
+
+[[requirements]]
+id = "VIEWER-SCENES-SERVER-002"
+title = "Addresses with or without their universe"
+manual = false
+design = "design/server.md#search"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-viewer"
+action = "parse addresses with or without their universe part and refuse another universe's"
+
+[[requirements]]
+id = "VIEWER-SCENES-SERVER-003"
+title = "Queries decode"
+manual = false
+design = "design/server.md#server"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-viewer"
+action = "percent-decode query strings with + as a space and keep a stray percent sign"

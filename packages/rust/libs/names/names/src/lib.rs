@@ -61,12 +61,14 @@ mod tests {
 
     /// Frozen: these are names of generated worlds.
     #[test]
+    #[cfg_attr(any(), bloomery("NAMES-GENERATOR-NAMES-001"))]
     fn golden_names() {
         assert_eq!(name(12345), "Thumi");
         assert_eq!(name(42), "Kibedo");
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("NAMES-GENERATOR-NAMES-002"))]
     fn names_are_pronounceable() {
         for s in 0..1000 {
             let n = name(s);

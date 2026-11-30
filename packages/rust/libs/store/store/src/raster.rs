@@ -162,6 +162,7 @@ mod tests {
 
     /// Enlarging by repetition and shrinking back returns the original exactly.
     #[test]
+    #[cfg_attr(any(), bloomery("STORE-WORLD-EDITS-006"))]
     fn enlarge_then_shrink_is_exact() {
         let g = Pixels::Gray16((0..32).map(|i| i * 997 % 65_535).collect());
         let c = Pixels::Rgb8((0..32u8).map(|i| [i, 255 - i, i / 2]).collect());
@@ -174,6 +175,7 @@ mod tests {
 
     /// Shrinking averages continuous values and keeps the commonest colour.
     #[test]
+    #[cfg_attr(any(), bloomery("STORE-WORLD-EDITS-007"))]
     fn shrinking() {
         let g = Pixels::Gray16(vec![0, 10, 20, 30, 100, 110, 120, 130]);
         assert_eq!(g.resample((4, 2), (2, 1)), Pixels::Gray16(vec![55, 75]));

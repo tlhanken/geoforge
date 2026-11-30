@@ -1,0 +1,68 @@
+group = "RESULTS"
+
+[[requirements]]
+id = "PIPELINE-GENERATION-RESULTS-001"
+title = "Flat slabs lift block ranges inland"
+manual = false
+design = "design/results.md#earth-like-terrain"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-pipeline"
+action = "lift block ranges of continental basement far inland of convergent margins on some Earth-like seeds"
+
+[[requirements]]
+id = "PIPELINE-GENERATION-RESULTS-002"
+title = "Methane hydrology"
+manual = false
+design = "design/results.md#titan"
+
+[requirements.ears]
+type = "state"
+state = "a world's rain is methane"
+system = "geoforge-pipeline"
+action = "gather its lakes near the poles over about one per cent of the ground with rivers into them"
+
+[[requirements]]
+id = "PIPELINE-GENERATION-RESULTS-003"
+title = "Giant deposits follow the ground"
+manual = false
+design = "design/results.md#giant-deposits"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-pipeline"
+action = "place giant deposits on land where their kind's prospectivity is, the same each time"
+
+[[requirements]]
+id = "PIPELINE-GENERATION-RESULTS-004"
+title = "View names read back"
+manual = false
+design = "design/results.md#derived-views"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-pipeline"
+action = "read every derived view back from its unique name and put each in one group"
+
+[[requirements]]
+id = "PIPELINE-GENERATION-RESULTS-005"
+title = "Legends share land by area"
+manual = false
+design = "design/results.md#derived-views"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-pipeline"
+action = "share a class map's legend by land area"
+
+[[requirements]]
+id = "PIPELINE-GENERATION-RESULTS-006"
+title = "A year at a place"
+manual = false
+design = "design/results.md#a-year-at-a-place"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-pipeline"
+action = "list each local day of a calendar year at a place with its date and weather"

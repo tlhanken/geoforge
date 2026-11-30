@@ -1,0 +1,12 @@
+group = "PRECONDITIONS"
+
+[[requirements]]
+id = "SURFACE-COMMON-PRECONDITIONS-001"
+title = "One tectonic model per body"
+manual = false
+design = "design/preconditions.md#tectonic-models"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-surface-common"
+action = "let exactly one of the plate, rigid-lid and ice-shell models apply to each solid body and none to a body without a surface"

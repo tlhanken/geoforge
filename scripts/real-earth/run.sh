@@ -20,5 +20,5 @@ python3 -I "$HERE/inject.py" "$DATA/earth-topography-10arcmin.nc" "$WORLD" rough
 sed -i 's/^k = .*/k = 0.0/' "$WORLD/world.toml"
 "$G" generate "$WORLD" --render >/dev/null
 "$G" export "$WORLD" all >/dev/null
-"$G" stats "$WORLD" > "$WORLD/stats.json"
+"$G" stats "$WORLD" >"$WORLD/stats.json"
 python3 -I "$HERE/check.py" "$WORLD" "$DATA" "$WORLD/earth_check.json"

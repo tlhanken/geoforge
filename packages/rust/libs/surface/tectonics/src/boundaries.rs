@@ -269,6 +269,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-TECTONICS-PLATES-002"))]
     fn equator_length_and_kinds() {
         // Each hemisphere rotates about an equatorial axis: near lon 0 the plates converge,
         // near lon 180 they separate (rigid rotation on a sphere cannot converge everywhere).

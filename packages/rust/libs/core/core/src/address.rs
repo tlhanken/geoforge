@@ -206,6 +206,8 @@ mod tests {
     use super::*;
 
     #[test]
+    #[cfg_attr(any(), bloomery("CORE-FOUNDATION-ADDRESSES-001"))]
+    #[cfg_attr(any(), bloomery("CORE-FOUNDATION-ADDRESSES-002"))]
     fn addresses_read_back() {
         for s in ["7", "7/h6:0,0,-1:17.0", "7/h6:0,0,-1:17.0/f12:3,-4,0:5", "7/h6:0,0,-1:17.0/g3:1,2,3:4.5/4", "real", "real/milky-way", "real/milky-way/sun/4", "real/milky-way/a2"] {
             let a: Address = s.parse().unwrap();
@@ -222,6 +224,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("CORE-FOUNDATION-ADDRESSES-003"))]
     fn nonsense_is_refused() {
         for s in ["x", "7/milky-way", "real/h6:0,0,0:1.0", "7/h6:0,0,0:1.0/sun", "7/h6:0,0,0:1.0/f1:0,0,0:1/2/3", "7/h6:0,0,0:1.0/f1:0,0,0:1/moon"] {
             assert!(s.parse::<Address>().is_err(), "{s}");

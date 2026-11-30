@@ -920,6 +920,7 @@ mod tests {
     /// across the terminators onto the night side (Hu & Yang 2014), and what they carry
     /// averages to nothing round each ring about the point under the star.
     #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-CLIMATE-CURRENTS-006"))]
     fn a_locked_ocean_carries_heat_to_the_night_side() {
         let mut body = geoforge_body::Archetype::Earth.context(geoforge_core::key::Key(1), "Earth");
         (body.irradiance.year_days, body.exterior.rotation_h) = (10.0, 240.0);
@@ -953,6 +954,7 @@ mod tests {
     /// current, an anticlockwise one in the south, warm water on the western side and cold
     /// upwelling on the eastern side.
     #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-CLIMATE-CURRENTS-001"))]
     fn gyre_has_western_intensification() {
         let (a, p, annual, ocean) = one_basin();
         let g = a.g;
@@ -977,6 +979,8 @@ mod tests {
     /// coming down the western shore to meet it. The trades upwell cold water along the
     /// equator, most in the east of the basin.
     #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-CLIMATE-CURRENTS-002"))]
+    #[cfg_attr(any(), bloomery("SURFACE-CLIMATE-CURRENTS-003"))]
     fn gyres_close_and_the_equator_upwells() {
         let (a, p, annual, ocean) = one_basin();
         let g = a.g;
@@ -1001,6 +1005,7 @@ mod tests {
     /// current runs poleward under each subtropical gyre and equatorward under each subpolar
     /// one, band after band.
     #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-CLIMATE-CURRENTS-004"))]
     fn a_fast_spinner_stacks_its_gyres() {
         let g = AtmoGrid::new(1.0);
         let land: Vec<f64> = (0..g.len()).map(|i| if (i % g.w) < 40 || (i % g.w) > 120 { 1.0 } else { 0.0 }).collect();
@@ -1023,6 +1028,7 @@ mod tests {
     /// A basin that opens wide onto its polar sea draws warm water poleward along its eastern
     /// side; the same basin closed off by a one-cell strait at 66°N does not.
     #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-CLIMATE-CURRENTS-005"))]
     fn overturning_needs_an_open_polar_sea() {
         let (a, p, annual, open) = one_basin();
         let strait = |x: usize, y: usize| (66..=68).contains(&(90 - y as i64)) && x != 80;

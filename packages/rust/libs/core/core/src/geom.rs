@@ -186,6 +186,7 @@ mod tests {
     use std::f64::consts::PI;
 
     #[test]
+    #[cfg_attr(any(), bloomery("CORE-FOUNDATION-SPHERE-001"))]
     fn lat_lon_roundtrip() {
         let p = UnitVec3::from_lat_lon(45.0, -120.0);
         let ll = p.to_lat_lon();
@@ -194,6 +195,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("CORE-FOUNDATION-SPHERE-002"))]
     fn angles_and_rotation() {
         let a = UnitVec3::from_lat_lon(0.0, 0.0);
         let b = UnitVec3::from_lat_lon(0.0, 90.0);
@@ -203,6 +205,8 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("CORE-FOUNDATION-SPHERE-003"))]
+    #[cfg_attr(any(), bloomery("CORE-FOUNDATION-SPHERE-004"))]
     fn local_basis_and_travel() {
         let p = UnitVec3::from_lat_lon(30.0, 10.0);
         assert!(p.east().dot(p.v()).abs() < 1e-12);

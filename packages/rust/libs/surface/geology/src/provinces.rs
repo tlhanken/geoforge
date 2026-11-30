@@ -319,6 +319,7 @@ mod tests {
     use super::Collision;
 
     #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-GEOLOGY-PROVINCES-001"))]
     fn faster_collisions_build_bigger() {
         let (alps, zagros, himalaya) = (Collision::at_rate(0.5), Collision::at_rate(3.0), Collision::at_rate(3.7));
         assert_eq!(alps.plateau_km, 0.0);

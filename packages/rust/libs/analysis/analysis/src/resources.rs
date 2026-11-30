@@ -465,6 +465,7 @@ mod tests {
     use super::*;
 
     #[test]
+    #[cfg_attr(any(), bloomery("ANALYSIS-VIEWS-RESOURCES-003"))]
     fn tree_line() {
         assert_eq!(tree_line_m(10.0), 4000.0);
         assert!((tree_line_m(46.0) - 1920.0).abs() < 1e-9, "the Alps: ~2000 m");
@@ -472,6 +473,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("ANALYSIS-VIEWS-RESOURCES-001"))]
     fn poisson_draws_are_seeded_and_average_right() {
         assert_eq!(draw_count(2.0, Seed(9)), draw_count(2.0, Seed(9)));
         let mean: f64 = (0..4000u64).map(|s| f64::from(draw_count(1.5, Seed(s)))).sum::<f64>() / 4000.0;
@@ -480,6 +482,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("ANALYSIS-VIEWS-RESOURCES-002"))]
     fn kinds_round_trip() {
         for d in Deposit::ALL {
             assert_eq!(Deposit::from_slug(d.slug()), Some(d));

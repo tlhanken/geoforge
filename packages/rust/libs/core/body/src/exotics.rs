@@ -163,6 +163,7 @@ mod tests {
     use super::*;
 
     #[test]
+    #[cfg_attr(any(), bloomery("CORE-BODY-SYSTEM-003"))]
     fn checked() {
         let ok = Exotics {
             materials: vec![Material {

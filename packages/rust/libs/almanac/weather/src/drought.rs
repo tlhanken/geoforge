@@ -442,6 +442,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("ALMANAC-WEATHER-DROUGHT-001"))]
     fn the_slow_factor_keeps_the_mean_and_has_wet_and_dry_years() {
         let w = Wetness::new(Seed(4), 10.0, 30.0, 800.0, 365.25, Some(PACIFIC));
         let f: Vec<f64> = (0..365 * 40).map(|d| w.factor(f64::from(d))).collect();
@@ -483,6 +484,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("ALMANAC-WEATHER-DROUGHT-003"))]
     fn drought_index_reads_about_a_sixth_of_months_as_drought() {
         let c = climate(40.0, 700.0);
         let w = Wetness::new(Seed(7), 40.0, 10.0, 700.0, 365.25, Some(PACIFIC));
@@ -512,6 +514,7 @@ mod tests {
     const PACIFIC: Basin = Basin { width_km: EARTH_BASIN_KM, west_lon: 118.0, east_lon: -80.0 };
 
     #[test]
+    #[cfg_attr(any(), bloomery("ALMANAC-WEATHER-DROUGHT-002"))]
     fn the_widest_equatorial_sea() {
         // Land from 80°W east to 123°E, as the Americas, Africa and Asia; a small island at
         // 150°W; the rest sea: the basin is the Pacific's 157° of the equator.
@@ -536,6 +539,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("ALMANAC-WEATHER-DROUGHT-005"))]
     fn the_bucket_fills_dries_and_holds_snow() {
         // Rain fills it to capacity; warm dry days empty it, ever slower.
         assert_eq!(bucket(140.0, 0.0, 30.0, false, 10.0, 1.0).0, SOIL_MM);
@@ -550,6 +554,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("ALMANAC-WEATHER-DROUGHT-006"))]
     fn a_continental_winter_keeps_its_snow_until_spring() {
         let c = Climate { mean_c: 2.0, range_c: 30.0, ..climate(55.0, 500.0) };
         let d = crate::weather::simulate(
@@ -574,6 +579,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("ALMANAC-WEATHER-DROUGHT-004"))]
     fn a_desert_is_too_dry_to_read() {
         let c = Climate { mean_c: 25.0, precipitation_mm: 5.0, ..climate(22.0, 5.0) };
         let w = Wetness::new(Seed(7), 22.0, 10.0, 5.0, 365.25, Some(PACIFIC));
@@ -583,6 +589,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("ALMANAC-WEATHER-DAYS-004"))]
     fn the_sun_rises_later_in_winter_and_not_at_all_in_polar_night() {
         let (rise, set) = sun_times(0.0, 0.0, 24.0).unwrap();
         assert!((set - rise - 12.1).abs() < 0.1, "{rise} {set}");

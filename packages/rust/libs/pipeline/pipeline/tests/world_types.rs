@@ -25,6 +25,7 @@ fn fillers(w: &geoforge_store::World) -> Vec<Option<I>> {
 }
 
 #[test]
+#[cfg_attr(any(), bloomery("PIPELINE-GENERATION-REGISTRY-003"))]
 fn regimes_pick_their_generators() {
     use I::*;
     let archetype = |a: Archetype| world(a.slug(), Some(a.context(Key(1), a.name())), None);
@@ -45,6 +46,7 @@ fn regimes_pick_their_generators() {
 }
 
 #[test]
+#[cfg_attr(any(), bloomery("PIPELINE-GENERATION-RUNS-004"))]
 fn lid_worlds_generate_deterministically() {
     for a in [Archetype::Mars, Archetype::Venus] {
         let mut w1 = world(&format!("{}-1", a.slug()), Some(a.context(Key(1), a.name())), None);
@@ -61,6 +63,7 @@ fn lid_worlds_generate_deterministically() {
 }
 
 #[test]
+#[cfg_attr(any(), bloomery("PIPELINE-GENERATION-RUNS-004"))]
 fn ice_shells_generate_deterministically() {
     let a = Archetype::Europa;
     let mut w1 = world("europa-1", Some(a.context(Key(1), a.name())), None);
@@ -76,6 +79,7 @@ fn ice_shells_generate_deterministically() {
 /// Titan's methane gathers in lakes near the poles, about 1% of the ground (Titan: 1.1%,
 /// all poleward of 55°), and the same seed gives the same lakes.
 #[test]
+#[cfg_attr(any(), bloomery("PIPELINE-GENERATION-RESULTS-002"))]
 fn titans_lakes_gather_at_the_poles() {
     let a = Archetype::Titan;
     let mut w1 = world("titan-1", Some(a.context(Key(1), a.name())), None);
@@ -94,6 +98,7 @@ fn titans_lakes_gather_at_the_poles() {
 }
 
 #[test]
+#[cfg_attr(any(), bloomery("PIPELINE-GENERATION-RUNS-006"))]
 fn any_body_of_a_system_can_be_the_focus() {
     let g = geoforge_systems::system::generate_system(Seed(11));
     let moon = g.system.nodes.iter().find(|n| n.parent.is_some_and(|p| p != g.system.nodes[0].key)).map(|n| n.name.clone());
@@ -114,6 +119,8 @@ fn any_body_of_a_system_can_be_the_focus() {
 
 /// A giant gets bands and nothing else, the same each time.
 #[test]
+#[cfg_attr(any(), bloomery("PIPELINE-GENERATION-REGISTRY-004"))]
+#[cfg_attr(any(), bloomery("PIPELINE-GENERATION-RUNS-004"))]
 fn giants_get_bands() {
     let a = Archetype::GasGiant;
     let mut w1 = world("giant-1", Some(a.context(Key(1), a.name())), None);
@@ -129,6 +136,7 @@ fn giants_get_bands() {
 
 /// Giant deposits: the same each time, on land, each where its kind's prospectivity is.
 #[test]
+#[cfg_attr(any(), bloomery("PIPELINE-GENERATION-RESULTS-003"))]
 fn giant_deposits_follow_the_ground() {
     let a = Archetype::Earth;
     let mut w1 = world("deposits-1", Some(a.context(Key(1), a.name())), None);
@@ -153,6 +161,7 @@ fn giant_deposits_follow_the_ground() {
 /// Flat slabs lift block ranges of continental basement far inland of a convergent margin,
 /// never at the coast or on ocean floor, and some Earth-like seeds have them.
 #[test]
+#[cfg_attr(any(), bloomery("PIPELINE-GENERATION-RESULTS-001"))]
 fn flat_slabs_lift_block_ranges_inland() {
     use geoforge_products::surface::{BoundaryKind, CrustType, GeologicProvince};
     let mut found = 0;
@@ -192,6 +201,7 @@ fn flat_slabs_lift_block_ranges_inland() {
 /// The same seed makes the same world at any resolution: a coarse grid's land and heights
 /// match a fine grid's averaged down to it.
 #[test]
+#[cfg_attr(any(), bloomery("PIPELINE-GENERATION-RUNS-005"))]
 fn a_seed_is_the_same_world_at_any_resolution() {
     let make = |w: u32| {
         let dir = std::env::temp_dir().join(format!("geoforge-res-{w}-{}", std::process::id()));
@@ -228,6 +238,7 @@ fn a_seed_is_the_same_world_at_any_resolution() {
 /// either runs or is skipped with a reason, and the world comes out frozen and airless or
 /// nearly so; the neutron star is a radio pulsar or quiet, and recycled by holding planets.
 #[test]
+#[cfg_attr(any(), bloomery("PIPELINE-GENERATION-REGISTRY-004"))]
 fn a_pulsar_planet_runs_end_to_end() {
     let galaxy = geoforge_galaxy::Galaxy::milky_way();
     let found = (0..5000u64).find_map(|s| {

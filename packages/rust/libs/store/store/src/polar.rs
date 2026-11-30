@@ -161,6 +161,7 @@ mod tests {
     use super::*;
 
     #[test]
+    #[cfg_attr(any(), bloomery("STORE-WORLD-EDITS-008"))]
     fn projection_round_trips() {
         for north in [true, false] {
             let cap = Cap { north, side: 400 };
@@ -181,6 +182,7 @@ mod tests {
     /// An untouched cap changes nothing; a painted disc around the pole changes only cells
     /// near the pole, to the paint.
     #[test]
+    #[cfg_attr(any(), bloomery("STORE-WORLD-EDITS-009"))]
     fn painting_a_cap() {
         let (w, h) = (64u32, 32u32);
         let view = Pixels::Gray16((0..w * h).map(|i| (i % 977) as u16).collect());

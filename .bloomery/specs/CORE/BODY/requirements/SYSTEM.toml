@@ -1,0 +1,35 @@
+group = "SYSTEM"
+
+[[requirements]]
+id = "CORE-BODY-SYSTEM-001"
+title = "Belt sizes steepen past a knee"
+manual = false
+design = "design/systems.md#belts"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-body"
+action = "let a belt's size law steepen past a knee, continuous there, with ranks and counts that agree"
+
+[[requirements]]
+id = "CORE-BODY-SYSTEM-002"
+title = "Ring optical depth"
+manual = false
+design = "design/systems.md#rings"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-body"
+action = "give Saturn's rings a mean optical depth between 0.3 and 0.6"
+
+[[requirements]]
+id = "CORE-BODY-SYSTEM-003"
+title = "Fictional materials are checked"
+manual = false
+design = "design/systems.md#fictional-materials"
+
+[requirements.ears]
+type = "unwanted_behavior"
+trigger = "a fictional material list repeats a name or gives an invalid chance or colour"
+system = "geoforge-body"
+action = "refuse the list"

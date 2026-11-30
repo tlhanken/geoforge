@@ -173,6 +173,7 @@ mod tests {
     use geoforge_core::grid::{Grid, GridSpec};
 
     #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-LID-LIDS-001"))]
     fn mars_has_a_hemispheric_dichotomy() {
         let body = Archetype::Mars.context(Key(1), "Mars");
         let grid = GridSpec::Equirect { width: 180, height: 90 }.build().unwrap();

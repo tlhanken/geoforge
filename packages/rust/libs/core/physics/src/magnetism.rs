@@ -135,6 +135,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("CORE-PHYSICS-MAGNETISM-001"))]
     fn earth() {
         let f = field(Archetype::Earth);
         assert!(f.dynamo && f.dipolar && (f.surface_ut - 30.0).abs() < 1.0 && f.tilt_deg <= 12.0, "{f:?}");
@@ -146,6 +147,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("CORE-PHYSICS-MAGNETISM-002"))]
     fn dead_and_live_dynamos() {
         for a in [Archetype::Mars, Archetype::Venus, Archetype::Moon, Archetype::Mercury] {
             let f = field(a);
@@ -162,6 +164,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("CORE-PHYSICS-MAGNETISM-003"))]
     fn bodies_and_stars_shape_the_field() {
         // A super-Earth keeps its dynamo longer and stronger; a tidally locked world of a red
         // dwarf, slow and close, has a weak multipolar field squeezed by a strong wind.

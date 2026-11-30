@@ -305,3 +305,34 @@ pub trait Generator {
     /// Missing required inputs or invalid parameters.
     fn run(ctx: &RunContext<'_>, inputs: &Products, params: &Self::Params) -> Result<Products, geoforge_core::Error>;
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use geoforge_body::Archetype;
+    use geoforge_core::grid::EquirectGrid;
+    use geoforge_core::key::Key;
+
+    #[test]
+    #[cfg_attr(any(), bloomery("CORE-PRODUCTS-PRODUCTS-001"))]
+    fn a_bag_holds_one_product_per_kind() {
+        let g = EquirectGrid::new(8, 4).unwrap();
+        let mut bag = Products::new();
+        bag.insert(ProductData::CrustAge(Field::filled(g.spec(), 10.0)));
+        bag.insert(ProductData::CrustAge(Field::filled(g.spec(), 20.0)));
+        assert_eq!(bag.iter().count(), 1);
+        assert_eq!(bag.crust_age().map(|f| f.values[0]), Some(20.0));
+        assert!(bag.remove(ProductId::CrustAge).is_some() && !bag.contains(ProductId::CrustAge));
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("CORE-PRODUCTS-PRODUCTS-002"))]
+    fn each_product_has_its_own_seed() {
+        let g = EquirectGrid::new(8, 4).unwrap();
+        let body = Archetype::Earth.context(Key(3), "Earth");
+        let ctx = RunContext { root_seed: Seed(42), body: &body, grid: &g };
+        assert_eq!(ctx.seed(ProductId::Plates), Seed(42).for_product(ProductId::Plates, Key(3)));
+        assert_ne!(ctx.seed(ProductId::Plates), ctx.seed(ProductId::Provinces));
+        assert!((ctx.radius_km() - body.exterior.radius_km).abs() < 1e-12);
+    }
+}

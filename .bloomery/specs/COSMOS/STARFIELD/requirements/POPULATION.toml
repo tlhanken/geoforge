@@ -1,0 +1,56 @@
+group = "POPULATION"
+
+[[requirements]]
+id = "COSMOS-STARFIELD-POPULATION-001"
+title = "System draws are deterministic"
+manual = false
+design = "design/population.md#drawing-systems"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-starfield"
+action = "draw the same systems from the same galaxy and seed"
+
+[[requirements]]
+id = "COSMOS-STARFIELD-POPULATION-002"
+title = "Systems have places"
+manual = false
+design = "design/population.md#drawing-systems"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-starfield"
+action = "give every drawn system a position, an orientation and its galaxy's seed"
+
+[[requirements]]
+id = "COSMOS-STARFIELD-POPULATION-003"
+title = "The census near the Sun"
+manual = false
+design = "design/population.md#multiplicity-and-brown-dwarfs"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-starfield"
+action = "make a fifth of systems brown dwarfs and most stars red dwarfs, as the solar neighbourhood's census does"
+
+[[requirements]]
+id = "COSMOS-STARFIELD-POPULATION-004"
+title = "The initial mass function inverts"
+manual = false
+design = "design/population.md#multiplicity-and-brown-dwarfs"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-starfield"
+action = "draw masses through the exact inverse of the initial mass function"
+
+[[requirements]]
+id = "COSMOS-STARFIELD-POPULATION-005"
+title = "Galaxies differ"
+manual = false
+design = "design/population.md#galaxies-differ"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-starfield"
+action = "draw no blue stars in old ellipticals, blue stars in starbursts and metal-poor stars in dwarfs"

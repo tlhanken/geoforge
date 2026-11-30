@@ -1,0 +1,34 @@
+group = "MODEL"
+
+[[requirements]]
+id = "COSMOS-GALAXY-MODEL-001"
+title = "Densities are normalised"
+manual = false
+design = "design/galaxies.md#components"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-galaxy"
+action = "integrate the initial mass function and every component's history to one and draw ages by them"
+
+[[requirements]]
+id = "COSMOS-GALAXY-MODEL-002"
+title = "Disks thicken with age"
+manual = false
+design = "design/galaxies.md#components"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-galaxy"
+action = "raise thin-disk scale heights from 50 pc at birth toward 350 pc with age"
+
+[[requirements]]
+id = "COSMOS-GALAXY-MODEL-003"
+title = "Morphologies by name"
+manual = false
+design = "design/galaxies.md#morphologies"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-galaxy"
+action = "offer every morphology as a named preset of components that reads back by name"

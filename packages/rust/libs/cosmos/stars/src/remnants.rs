@@ -207,6 +207,7 @@ mod tests {
     /// The Crab, by the spin-down law: 33 ms and 4.5×10³⁸ erg/s at 970 years and 3.8×10¹² G
     /// from a 19 ms birth.
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-STARS-REMNANTS-001"))]
     fn the_crab_spins_down() {
         let (p0, b, t) = (0.019f64, 3.8e12f64, 970.0 * 3.156e7);
         let p = (p0 * p0 + 2.0 * (b / DIPOLE_G).powi(2) * t).sqrt();
@@ -219,6 +220,7 @@ mod tests {
     /// have crossed the death line; a few young ones are magnetars; recycled ones pulse in
     /// milliseconds; the same seed gives the same pulsar.
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-STARS-REMNANTS-002"))]
     fn pulsars_age_into_silence() {
         let count = |age: f64, k: PulsarKind| (0..400u64).filter(|&s| pulsar(&neutron(age), Seed(s), false).unwrap().kind == k).count();
         assert!(count(1e-3, PulsarKind::Radio) > 300, "young pulsars");
@@ -232,6 +234,8 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-STARS-REMNANTS-003"))]
+    #[cfg_attr(any(), bloomery("COSMOS-STARS-REMNANTS-004"))]
     fn horizons_and_feeding() {
         let hole = evolve(40.0, 1.0, 0.0);
         assert_eq!(hole.stage, StellarStage::BlackHole);

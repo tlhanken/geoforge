@@ -377,6 +377,7 @@ mod tests {
 
     /// The IMF and every component's history integrate to one, and draws follow them.
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-GALAXY-MODEL-001"))]
     fn densities_are_normalised() {
         let imf = Imf::kroupa();
         let n = 20_000;
@@ -402,6 +403,7 @@ mod tests {
 
     /// The Milky Way's arms gather young thin-disk stars, not old ones or the bulge's.
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-GALAXY-ARMS-003"))]
     fn arms_pull_young_stars() {
         let g = Galaxy::milky_way();
         let thin = g.components.iter().position(|c| c.kind == ComponentKind::ThinDisk).unwrap();

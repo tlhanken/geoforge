@@ -495,6 +495,7 @@ mod tests {
     use super::*;
 
     #[test]
+    #[cfg_attr(any(), bloomery("CLI-COMMANDS-COMMANDS-005"))]
     fn csv_quotes() {
         assert_eq!(csv_split(r#"a,"b, c","d ""e""""#), vec!["a", "b, c", r#"d "e""#]);
         assert_eq!(csv_split(&["x", &csv_field("y, \"z\"")].join(",")), vec!["x", "y, \"z\""]);

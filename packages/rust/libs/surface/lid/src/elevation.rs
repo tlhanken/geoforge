@@ -198,6 +198,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-LID-LIDS-007"))]
     fn relief_matches_real_bodies() {
         // Mars: Hellas floor ≈ −8 km, Olympus Mons ≈ +22 km (relative to the mean).
         let (lo, hi, mean) = relief(Archetype::Mars);

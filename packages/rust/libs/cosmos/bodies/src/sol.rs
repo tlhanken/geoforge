@@ -434,6 +434,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-BODIES-SOL-002"))]
     fn earth_equinox_falls_on_the_published_moment() {
         // The table's Earth finds its own 2026 March equinox within the minutes its
         // approximations (barycentre, aberration, nutation) allow.
@@ -442,6 +443,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-BODIES-SOL-003"))]
     fn mars_year_39_begins_in_september_2026_and_38_in_november_2024() {
         // Mars Year 38 began 2024-11-12 (Clancy et al.'s count; Ls 0): the last equinox
         // before March 2026.
@@ -451,6 +453,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-BODIES-SOL-001"))]
     fn periods_and_planes_are_the_real_ones() {
         let s = at(Seed(1), EQUINOX_2026_JD_TT);
         let period = |n: &str| {
@@ -471,6 +474,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-BODIES-SOL-004"))]
     fn archetypes_land_on_their_bodies() {
         for a in Archetype::ALL {
             let (s, body) = archetype(Seed(1), a);

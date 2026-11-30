@@ -1,0 +1,34 @@
+group = "RESOURCES"
+
+[[requirements]]
+id = "ANALYSIS-VIEWS-RESOURCES-001"
+title = "Deposits are drawn by place"
+manual = false
+design = "design/views.md#resources"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-analysis"
+action = "draw a region's deposits as a Poisson process seeded by place"
+
+[[requirements]]
+id = "ANALYSIS-VIEWS-RESOURCES-002"
+title = "Deposit kinds read back"
+manual = false
+design = "design/views.md#resources"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-analysis"
+action = "read every deposit kind back from its slug and give it settings"
+
+[[requirements]]
+id = "ANALYSIS-VIEWS-RESOURCES-003"
+title = "The tree line"
+manual = false
+design = "design/views.md#resources"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-analysis"
+action = "lower the tree line with latitude from 4000 m in the tropics to none at the poles"

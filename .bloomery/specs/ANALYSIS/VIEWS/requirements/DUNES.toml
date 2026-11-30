@@ -1,0 +1,23 @@
+group = "DUNES"
+
+[[requirements]]
+id = "ANALYSIS-VIEWS-DUNES-001"
+title = "The winds shape the dunes"
+manual = false
+design = "design/views.md#dunes"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-analysis"
+action = "class dunes transverse, linear or star by how the seasons' winds agree"
+
+[[requirements]]
+id = "ANALYSIS-VIEWS-DUNES-002"
+title = "Dunes keep away from liquids"
+manual = false
+design = "design/views.md#dunes"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-analysis"
+action = "mark ground within reach of lakes and rivers as unable to hold sand seas"

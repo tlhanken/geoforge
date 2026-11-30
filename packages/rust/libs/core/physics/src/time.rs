@@ -491,6 +491,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("CORE-PHYSICS-TIME-001"))]
     fn earth_days_convert_exactly() {
         let t = Instant::from_earth_days(1.5);
         assert_eq!(t.seconds(), 129_600.0);
@@ -500,6 +501,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("CORE-PHYSICS-TIME-002"))]
     fn clocks_of_worlds() {
         let e = earth();
         assert!((e.day.unwrap().hours() - 24.0).abs() < 0.01 && (e.days_per_year() - 365.25).abs() < 0.02, "{e:?}");
@@ -514,6 +516,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("CORE-PHYSICS-TIME-003"))]
     fn a_locked_world_counts_earth_days() {
         let mut b = Archetype::Earth.context(Key(1), "x");
         b.exterior.rotation_h = b.irradiance.year_days * 24.0;
@@ -545,6 +548,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("CORE-PHYSICS-TIME-004"))]
     fn twelfths() {
         let c = Twelfths(earth());
         check(&c, -3..3);
@@ -563,6 +567,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("CORE-PHYSICS-TIME-005"))]
     fn lunar_months_follow_the_new_moons() {
         let clock = earth();
         let synodic = Span::from_earth_days(29.53);
@@ -589,6 +594,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("CORE-PHYSICS-TIME-006"))]
     fn a_fantasy_calendar() {
         let mars = Clock::of_body(&Archetype::Mars.context(Key(1), "Mars"));
         let json = r#"{"name": "Red reckoning", "months": [
@@ -611,6 +617,8 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("CORE-PHYSICS-TIME-006"))]
+    #[cfg_attr(any(), bloomery("CORE-PHYSICS-TIME-007"))]
     fn whole_day_months_keep_their_lengths() {
         // Month starts summed from lengths and day starts multiplied out differ in the last
         // bit; neither may move a day into the wrong month.
@@ -637,6 +645,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("CORE-PHYSICS-TIME-007"))]
     fn calendars_agree_on_the_year_and_day() {
         let clock = earth();
         let cals: Vec<Box<dyn Calendar>> = vec![

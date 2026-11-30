@@ -1,0 +1,89 @@
+group = "ORBITS"
+
+[[requirements]]
+id = "ALMANAC-EPHEMERIS-ORBITS-001"
+title = "Kepler orbits"
+manual = false
+design = "design/ephemeris.md#orbits"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-ephemeris"
+action = "move each node on a Kepler orbit between periapsis and apoapsis and back after a period"
+
+[[requirements]]
+id = "ALMANAC-EPHEMERIS-ORBITS-002"
+title = "Lit fractions"
+manual = false
+design = "design/ephemeris.md#orbits"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-ephemeris"
+action = "give the lit fraction of a body from the positions of its star and the observer"
+
+[[requirements]]
+id = "ALMANAC-EPHEMERIS-ORBITS-003"
+title = "Solar days and months"
+manual = false
+design = "design/ephemeris.md#days-and-months"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-ephemeris"
+action = "derive a world's solar day, months and days per year from its orbit and spin"
+
+[[requirements]]
+id = "ALMANAC-EPHEMERIS-ORBITS-004"
+title = "Eclipses"
+manual = false
+design = "design/ephemeris.md#eclipses"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-ephemeris"
+action = "find solar and lunar eclipses as seen from the world's centre at Earth's observed rates"
+
+[[requirements]]
+id = "ALMANAC-EPHEMERIS-ORBITS-005"
+title = "The present is the March equinox"
+manual = false
+design = "design/ephemeris.md#the-real-solar-system"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-ephemeris"
+action = "put the March equinox of the real Earth at the present"
+
+[[requirements]]
+id = "ALMANAC-EPHEMERIS-ORBITS-006"
+title = "Eclipses of 2026 and 2027"
+manual = false
+design = "design/ephemeris.md#the-real-solar-system"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-ephemeris"
+action = "find the real eclipses of 2026 and 2027 on their published days"
+
+[[requirements]]
+id = "ALMANAC-EPHEMERIS-ORBITS-007"
+title = "Conjunctions and oppositions of 2026"
+manual = false
+design = "design/ephemeris.md#the-real-solar-system"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-ephemeris"
+action = "find the planets' conjunctions and oppositions of 2026 within hours of their published times"
+
+[[requirements]]
+id = "ALMANAC-EPHEMERIS-ORBITS-008"
+title = "Julian dates read as dates"
+manual = false
+design = "design/ephemeris.md#the-real-solar-system"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-ephemeris"
+action = "write Julian dates as UTC calendar dates"

@@ -14,26 +14,22 @@ build:
 view dir port="8137": build
     ./target/release/geoforge-viewer {{dir}} --port {{port}}
 
-# Run every test.
+# Run every crate's tests, each as its own Nix check.
 test:
-    cargo test --release --workspace
+    bloomery check --check '*:test'
 
-# Lint and check formatting.
+# The gate: formatting, the static checks (code health, Clippy suppressions, unused
+# dependencies, the spec's structure and traceability) and every Nix check.
 check:
-    cargo clippy --release --workspace --all-targets
-    cargo fmt --all --check
-
-# The Nix checks (each crate's test, clippy, doc and doctest; licences; formatting).
-nix-check:
     bloomery check
 
 # Reconcile Cargo.lock and bloomery.lock after changing dependencies or crates.
 sync:
     bloomery sync
 
-# Format the code.
+# Format everything with Bloomery's formatters.
 fmt:
-    cargo fmt --all
+    nix fmt
 
 # A quick world (1024×512, about a minute): just quick 7
 quick seed="42": build

@@ -244,6 +244,7 @@ mod tests {
 
     /// Climates like these stations' (annual mean, range, rain, warm-half share).
     #[test]
+    #[cfg_attr(any(), bloomery("ANALYSIS-VIEWS-KOPPEN-001"))]
     fn stations() {
         assert_eq!(k(26.7, 1.5, 2300.0, 0.55), "Af", "Manaus");
         assert_eq!(k(27.0, 3.0, 3000.0, 0.85), "Am", "Conakry");
@@ -264,6 +265,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("ANALYSIS-VIEWS-KOPPEN-004"))]
     fn months_keep_the_figures() {
         for share in [0.05, 0.3, 0.5, 0.8, 0.97] {
             let m = months(10.0, 20.0, 900.0, share);
@@ -276,6 +278,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("ANALYSIS-VIEWS-KOPPEN-002"))]
     fn cold_boundary_is_a_rule() {
         let continental = classify(8.0, 20.0, 700.0, 0.5, &KoppenRules::default());
         let temperate = classify(8.0, 20.0, 700.0, 0.5, &KoppenRules { cold_boundary_c: -3.0 });
@@ -283,6 +286,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("ANALYSIS-VIEWS-KOPPEN-003"))]
     fn codes_round_trip() {
         for k in Koppen::ALL {
             assert_eq!(Koppen::from_code(k.code()), Some(k));

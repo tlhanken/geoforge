@@ -1,0 +1,34 @@
+group = "MAGNETISM"
+
+[[requirements]]
+id = "CORE-PHYSICS-MAGNETISM-001"
+title = "Earth's field"
+manual = false
+design = "design/magnetism.md#wind-and-magnetopause"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-physics"
+action = "give Earth a 30 µT dipole, a magnetopause near ten radii and auroras near 70°"
+
+[[requirements]]
+id = "CORE-PHYSICS-MAGNETISM-002"
+title = "Dynamos live and die"
+manual = false
+design = "design/magnetism.md#dynamo"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-physics"
+action = "stop rocky dynamos under a lid early and keep giants' dynamos running"
+
+[[requirements]]
+id = "CORE-PHYSICS-MAGNETISM-003"
+title = "Bodies and stars shape the field"
+manual = false
+design = "design/magnetism.md#wind-and-magnetopause"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-physics"
+action = "strengthen fields of bigger worlds, weaken those of slow spinners and press them harder round young or near stars"

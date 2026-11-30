@@ -130,6 +130,7 @@ mod tests {
     use crate::EARTH_MASS_KG;
 
     #[test]
+    #[cfg_attr(any(), bloomery("CORE-BODY-DERIVED-001"))]
     fn earth_numbers() {
         let p = orbital_period_days(1.0, SOLAR_MASS_KG);
         assert!((p - 365.25).abs() < 0.5, "{p}");
@@ -155,6 +156,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("CORE-BODY-DERIVED-002"))]
     fn habitable_zone_sun() {
         let (i, o) = habitable_zone_au(1.0);
         assert!(i < 1.0 && o > 1.5);
