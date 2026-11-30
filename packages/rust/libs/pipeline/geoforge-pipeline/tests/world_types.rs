@@ -11,7 +11,7 @@ fn world(name: &str, body: Option<geoforge_core::BodyContext>, focus: Option<&st
     let _ = std::fs::remove_dir_all(&dir);
     pipe::create_world(
         &dir,
-        &NewWorld { recipe: geoforge_cosmos::Recipe::Habitable, seed: Seed(11), grid: GridSpec::Equirect { width: 128, height: 64 }, body, system: None, focus: focus.map(str::to_string) },
+        &NewWorld { recipe: geoforge_systems::Recipe::Habitable, seed: Seed(11), grid: GridSpec::Equirect { width: 128, height: 64 }, body, system: None, focus: focus.map(str::to_string) },
     )
     .unwrap()
 }
@@ -92,7 +92,7 @@ fn titans_lakes_gather_at_the_poles() {
 
 #[test]
 fn any_body_of_a_system_can_be_the_focus() {
-    let g = geoforge_cosmos::generate_system(Seed(11));
+    let g = geoforge_systems::system::generate_system(Seed(11));
     let moon = g.system.nodes.iter().find(|n| n.parent.is_some_and(|p| p != g.system.nodes[0].key)).map(|n| n.name.clone());
     let belt = g.system.nodes.iter().find(|n| n.name.ends_with("Outer Belt")).map(|n| format!("{} #1", n.name)).unwrap();
     for name in moon.iter().chain([&belt]) {
@@ -104,7 +104,7 @@ fn any_body_of_a_system_can_be_the_focus() {
     let dir = std::env::temp_dir().join(format!("geoforge-types-nobody-{}", std::process::id()));
     let err = pipe::create_world(
         &dir,
-        &NewWorld { recipe: geoforge_cosmos::Recipe::Habitable, seed: Seed(11), grid: GridSpec::Equirect { width: 64, height: 32 }, body: None, system: None, focus: Some("Nowhere".into()) },
+        &NewWorld { recipe: geoforge_systems::Recipe::Habitable, seed: Seed(11), grid: GridSpec::Equirect { width: 64, height: 32 }, body: None, system: None, focus: Some("Nowhere".into()) },
     );
     assert!(err.is_err());
 }
@@ -159,7 +159,7 @@ fn flat_slabs_lift_block_ranges_inland() {
         let earth = Archetype::Earth.context(Key(seed), "Earth");
         let mut w = pipe::create_world(
             &dir,
-            &NewWorld { recipe: geoforge_cosmos::Recipe::Habitable, seed: Seed(seed), grid: GridSpec::Equirect { width: 256, height: 128 }, body: Some(earth), system: None, focus: None },
+            &NewWorld { recipe: geoforge_systems::Recipe::Habitable, seed: Seed(seed), grid: GridSpec::Equirect { width: 256, height: 128 }, body: Some(earth), system: None, focus: None },
         )
         .unwrap();
         let (p, _) = pipe::generate(&mut w, &GenerateOptions { until: Some(LayerId::Geology), ..GenerateOptions::default() }, |_| {}).unwrap();
@@ -195,7 +195,7 @@ fn a_seed_is_the_same_world_at_any_resolution() {
         let _ = std::fs::remove_dir_all(&dir);
         let mut world = pipe::create_world(
             &dir,
-            &NewWorld { recipe: geoforge_cosmos::Recipe::Habitable, seed: Seed(12345), grid: GridSpec::Equirect { width: w, height: w / 2 }, body: None, system: None, focus: None },
+            &NewWorld { recipe: geoforge_systems::Recipe::Habitable, seed: Seed(12345), grid: GridSpec::Equirect { width: w, height: w / 2 }, body: None, system: None, focus: None },
         )
         .unwrap();
         let (p, _) = pipe::generate(&mut world, &GenerateOptions { until: Some(LayerId::Elevation), ..GenerateOptions::default() }, |_| {}).unwrap();
@@ -226,19 +226,19 @@ fn a_seed_is_the_same_world_at_any_resolution() {
 /// nearly so; the neutron star is a radio pulsar or quiet, and recycled by holding planets.
 #[test]
 fn a_pulsar_planet_runs_end_to_end() {
-    let galaxy = geoforge_cosmos::galaxy::Galaxy::milky_way();
+    let galaxy = geoforge_galaxy::Galaxy::milky_way();
     let found = (0..5000u64).find_map(|s| {
-        let mut ph = geoforge_cosmos::population::draw(&galaxy, Seed(s));
+        let mut ph = geoforge_starfield::population::draw(&galaxy, Seed(s));
         (ph.primary_mass, ph.age_gyr) = (12.0, 3.0);
         ph.companions.clear();
-        let g = geoforge_cosmos::galactic::build(Seed(s), &ph).ok()?;
+        let g = geoforge_systems::galactic::build(Seed(s), &ph).ok()?;
         let ns = g.system.nodes.iter().find(|n| matches!(&n.node, geoforge_core::body::NodeKind::Star(st) if st.stage == geoforge_core::body::StellarStage::NeutronStar))?;
         Some((g.system.clone(), g.focus, ns.key))
     });
     let (system, focus, ns) = found.expect("a pulsar with planets within 5000 draws");
-    let notes = geoforge_cosmos::remnants::notes(&system, ns);
+    let notes = geoforge_stars::remnants::notes(&system, ns);
     assert!(notes.iter().any(|n| n.starts_with("millisecond pulsar")), "{notes:?}");
-    let body = geoforge_cosmos::any_body(&system, focus).unwrap();
+    let body = geoforge_bodies::context::any_body(&system, focus).unwrap();
     assert!(body.irradiance.flux_w_m2 < 1.0, "a pulsar barely lights it: {} W/m²", body.irradiance.flux_w_m2);
     let mut w = world("pulsar", Some(body), None);
     let (products, _) = pipe::generate(&mut w, &GenerateOptions::default(), |_| {}).unwrap();

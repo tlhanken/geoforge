@@ -3,19 +3,26 @@ geoforge-almanac = { workspace = true }
 geoforge-analysis = { workspace = true }
 geoforge-bands = { workspace = true }
 geoforge-biomes = { workspace = true }
+geoforge-bodies = { workspace = true }
 geoforge-climate = { workspace = true }
 geoforge-core = { workspace = true }
-geoforge-cosmos = { workspace = true }
 geoforge-elevation = { workspace = true }
 geoforge-geology = { workspace = true }
 geoforge-hydrology = { workspace = true }
 geoforge-lid = { workspace = true }
 geoforge-store = { workspace = true }
+geoforge-systems = { workspace = true }
 geoforge-tectonics = { workspace = true }
+geoforge-universe = { workspace = true }
 image = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
+
+[dev-dependencies]
+geoforge-galaxy = { workspace = true }
+geoforge-starfield = { workspace = true }
+geoforge-stars = { workspace = true }
 
 [package]
 description = "Geoforge pipeline: plan, provenance, generate, export and import edits, views, place reports"

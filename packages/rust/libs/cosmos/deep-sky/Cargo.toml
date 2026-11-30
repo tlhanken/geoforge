@@ -1,0 +1,16 @@
+[dependencies]
+geoforge-core = { workspace = true }
+geoforge-draw = { workspace = true }
+geoforge-galaxy = { workspace = true }
+geoforge-names = { workspace = true }
+geoforge-starfield = { workspace = true }
+geoforge-stars = { workspace = true }
+rayon = { workspace = true }
+
+[package]
+description = "Geoforge's deep sky: nebulae, galactic nuclei and their black holes, and constellations"
+edition.workspace = true
+license.workspace = true
+name = "geoforge-deep-sky"
+rust-version.workspace = true
+version.workspace = true

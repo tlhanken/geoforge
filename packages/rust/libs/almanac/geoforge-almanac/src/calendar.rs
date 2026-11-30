@@ -109,7 +109,7 @@ mod tests {
 
     #[test]
     fn the_moons_months_follow_its_new_moons() {
-        let (system, body) = geoforge_cosmos::sol::archetype(geoforge_core::Seed::new(1), geoforge_core::Archetype::Earth);
+        let (system, body) = geoforge_bodies::sol::archetype(geoforge_core::Seed::new(1), geoforge_core::Archetype::Earth);
         let earth = system.by_name("Earth").unwrap().key;
         let clock = Clock::of_body(&body);
         let c = lunar(&system, earth, clock, None).unwrap();
@@ -121,7 +121,7 @@ mod tests {
         assert!((c.new_moon.earth_days() - 27.88).abs() < 0.6, "{:?}", c.new_moon.earth_days());
         assert!(lunar(&system, earth, clock, Some("Phobos")).is_err());
         // Phobos's month is shorter than Mars's day: twelfths instead.
-        let (mars_system, mars) = geoforge_cosmos::sol::archetype(geoforge_core::Seed::new(1), geoforge_core::Archetype::Mars);
+        let (mars_system, mars) = geoforge_bodies::sol::archetype(geoforge_core::Seed::new(1), geoforge_core::Archetype::Mars);
         let key = mars_system.by_name("Mars").unwrap().key;
         let phobos = lunar(&mars_system, key, Clock::of_body(&mars), Some("phobos")).unwrap();
         assert!(!phobos.fits() && phobos.months(0).len() == 12);

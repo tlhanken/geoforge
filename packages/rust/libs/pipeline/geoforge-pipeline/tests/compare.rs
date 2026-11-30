@@ -32,7 +32,7 @@ fn observed_products_are_compared_and_copied_inputs_are_not() {
     let model_dir = tmp("model");
     let mut model = pipe::create_world(
         &model_dir,
-        &NewWorld { recipe: geoforge_cosmos::Recipe::Habitable, seed: Seed(3), grid: GridSpec::Equirect { width: 128, height: 64 }, body: None, system: None, focus: None },
+        &NewWorld { recipe: geoforge_systems::Recipe::Habitable, seed: Seed(3), grid: GridSpec::Equirect { width: 128, height: 64 }, body: None, system: None, focus: None },
     )
     .unwrap();
     pipe::generate(&mut model, &GenerateOptions::default(), |_| {}).unwrap();

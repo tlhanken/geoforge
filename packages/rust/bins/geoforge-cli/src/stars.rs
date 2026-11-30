@@ -6,12 +6,12 @@
 use crate::R;
 use geoforge_almanac::sky::{Frame, starfield};
 use geoforge_core::galactic::{ClusterEdit, Constellation, StarId, StarKind, StarRecord};
-use geoforge_cosmos::Starfield;
-use geoforge_cosmos::sky::{NAKED_EYE, neighbourhood};
+use geoforge_starfield::Starfield;
+use geoforge_starfield::sky::{NAKED_EYE, neighbourhood};
 use geoforge_store::World;
 use std::path::Path;
 
-const LY_PER_PC: f64 = geoforge_cosmos::sky::LY_PER_PC;
+const LY_PER_PC: f64 = geoforge_starfield::sky::LY_PER_PC;
 
 /// A world with its stars and sky frame.
 struct Here {
@@ -348,7 +348,7 @@ pub fn constellation_auto(dir: &Path, replace: bool) -> R<()> {
 
 /// The galaxies within `radius_mpc` of the world's own, brighter than `limit` from it.
 pub fn universe(dir: &Path, radius_mpc: f64, limit: f64) -> R<()> {
-    use geoforge_cosmos::universe::Universe;
+    use geoforge_universe::Universe;
     let w = World::open(dir)?;
     let system = w.load_system()?.ok_or("this world has no solar system (a hand-made body)")?;
     let site = system.root.site.as_ref().ok_or("this system has no place in a galaxy")?;
@@ -382,7 +382,7 @@ pub fn universe(dir: &Path, radius_mpc: f64, limit: f64) -> R<()> {
         .filter(|(_, v, _)| *v <= limit)
         .collect();
     near.sort_by(|a, b| a.0.total_cmp(&b.0));
-    let with_home = |g: &geoforge_cosmos::universe::UniverseGalaxy| {
+    let with_home = |g: &geoforge_universe::UniverseGalaxy| {
         if g.id.bin == home.id.bin && g.id.cube == home.id.cube && g.id.n == home.id.n {
             "satellite"
         } else if g.is_central() {
@@ -404,7 +404,7 @@ pub fn universe(dir: &Path, radius_mpc: f64, limit: f64) -> R<()> {
 pub fn visit(dir: &Path, star: &str, to: Option<&Path>) -> R<()> {
     let h = Here::open(dir)?;
     let id = h.find(star)?;
-    let generated = geoforge_cosmos::galactic::system_at(&h.field, &id).ok_or("that star is gone")?.map_err(|b| format!("{b}: no world to stand on there"))?;
+    let generated = geoforge_systems::galactic::system_at(&h.field, &id).ok_or("that star is gone")?.map_err(|b| format!("{b}: no world to stand on there"))?;
     // A system placed on its own is no star of the galaxy: make its star one, in both worlds,
     // so the new world sees it.
     let mut edits = h.field.edits().clone();
@@ -430,11 +430,11 @@ pub fn visit(dir: &Path, star: &str, to: Option<&Path>) -> R<()> {
         return Ok(());
     }
     let to = to.ok_or("this world is on its own: give the new world's directory with --to")?;
-    let body = geoforge_cosmos::any_body(&generated.system, generated.focus).ok_or("the system's focus has no body")?;
+    let body = geoforge_bodies::context::any_body(&generated.system, generated.focus).ok_or("the system's focus has no body")?;
     let seed = id.seed(h.field.galaxy_seed());
     let w =
-        geoforge_pipeline::create_world(to, &geoforge_pipeline::NewWorld { seed, recipe: geoforge_cosmos::Recipe::default(), grid, body: Some(body), system: Some(generated.system), focus: None })?;
-    if let Some(g) = h.world.load_galaxy_model::<geoforge_cosmos::Galaxy>()? {
+        geoforge_pipeline::create_world(to, &geoforge_pipeline::NewWorld { seed, recipe: geoforge_systems::Recipe::default(), grid, body: Some(body), system: Some(generated.system), focus: None })?;
+    if let Some(g) = h.world.load_galaxy_model::<geoforge_galaxy::Galaxy>()? {
         w.save_galaxy_model(&g)?;
     }
     w.save_star_edits(&edits)?;

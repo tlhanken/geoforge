@@ -63,7 +63,7 @@ pub struct NewWorld {
     pub grid: GridSpec,
     /// How to make the solar system: drawn from a galaxy (the default, the Milky Way), or the
     /// habitable recipe, a Sun-like star with an Earth-like world.
-    pub recipe: geoforge_cosmos::Recipe,
+    pub recipe: geoforge_systems::Recipe,
     /// Use this body instead of generating a solar system.
     pub body: Option<BodyContext>,
     /// The system `body` belongs to, when it has one (an archetype's real Solar System); the
@@ -93,8 +93,8 @@ pub fn create_world(root: &Path, opts: &NewWorld) -> Result<World> {
         None => {
             let g = opts.recipe.generate(opts.seed).map_err(|b| PipelineError::Invalid(format!("{b}; try another seed (`census` lists some), or the habitable recipe")))?;
             let body = match &opts.focus {
-                Some(name) => geoforge_cosmos::find_body(&g.system, name).ok_or_else(|| PipelineError::Invalid(format!("no body named '{name}' in the system")))?,
-                None => geoforge_cosmos::any_body(&g.system, g.focus).expect("the focus is a body"),
+                Some(name) => geoforge_bodies::context::find_body(&g.system, name).ok_or_else(|| PipelineError::Invalid(format!("no body named '{name}' in the system")))?,
+                None => geoforge_bodies::context::any_body(&g.system, g.focus).expect("the focus is a body"),
             };
             (Some(g.system), body)
         }
@@ -120,7 +120,7 @@ pub fn create_world(root: &Path, opts: &NewWorld) -> Result<World> {
 
 /// The world of the body at `address` in universe directory `universe`, made if it is not
 /// yet, and made the universe's focus. The address is completed to a body by the default
-/// rule ([`geoforge_cosmos::resolve::complete`]); `focus`, if given, names the body of the
+/// rule ([`geoforge_universe::resolve::complete`]); `focus`, if given, names the body of the
 /// system instead (a body's name, or `"<belt name> #<n>"`). The galaxy's model and star
 /// edits are the universe's.
 ///
@@ -128,7 +128,7 @@ pub fn create_world(root: &Path, opts: &NewWorld) -> Result<World> {
 /// If the address is of another universe or names nothing, the focus name is unknown, or the
 /// grid is invalid.
 pub fn create_at(universe: &mut geoforge_store::UniverseDir, address: &geoforge_core::Address, focus: Option<&str>, grid: GridSpec) -> Result<World> {
-    use geoforge_cosmos::resolve;
+    use geoforge_universe::resolve;
     let invalid = |e: resolve::Unresolved| PipelineError::Invalid(e.to_string());
     if address.universe != universe.doc.universe.universe {
         return Err(PipelineError::Invalid(format!("{address} is not in the universe {}", universe.doc.universe)));
@@ -142,7 +142,7 @@ pub fn create_at(universe: &mut geoforge_store::UniverseDir, address: &geoforge_
     let field = galaxy.starfield(universe.star_edits(&address)?);
     let generated = resolve::system(&address, &field).map_err(invalid)?;
     if let Some(name) = focus {
-        let body = geoforge_cosmos::find_body(&generated.system, name).ok_or_else(|| PipelineError::Invalid(format!("no body named '{name}' in the system")))?;
+        let body = geoforge_bodies::context::find_body(&generated.system, name).ok_or_else(|| PipelineError::Invalid(format!("no body named '{name}' in the system")))?;
         address = address.up_to(geoforge_core::Level::System).body(body.key);
     }
     if let Some(w) = universe.world(&address)? {

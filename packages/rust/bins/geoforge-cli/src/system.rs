@@ -33,17 +33,17 @@ pub fn show_text(w: &World) -> R<String> {
                 NodeKind::Star(s) => describe_star(s),
                 NodeKind::Body(b) => {
                     // A real body without an archetype is not described from a drawn interior.
-                    let context = if sys.root.present_jd_tt.is_some() { geoforge_cosmos::sol::known_context(&sys, n.key) } else { geoforge_cosmos::body_context(&sys, n.key) };
-                    let what = context.map_or_else(|| "measured orbit and size".into(), |c| geoforge_cosmos::describe(&c));
+                    let context = if sys.root.present_jd_tt.is_some() { geoforge_bodies::sol::known_context(&sys, n.key) } else { geoforge_bodies::context::body_context(&sys, n.key) };
+                    let what = context.map_or_else(|| "measured orbit and size".into(), |c| geoforge_bodies::worlds::describe(&c));
                     format!("{:?} {:.3} M⊕ {:.0} km — {what}", b.class, b.mass_kg / geoforge_core::body::EARTH_MASS_KG, b.radius_km)
                 }
                 NodeKind::Barycenter => "barycentre of the pair".into(),
-                NodeKind::Belt(p) => format!("belt {:.2}–{:.2} AU{}", p.inner_au, p.outer_au, geoforge_cosmos::asteroids::mix_line(&sys, n.key).map_or_else(String::new, |m| format!(" — {m}"))),
+                NodeKind::Belt(p) => format!("belt {:.2}–{:.2} AU{}", p.inner_au, p.outer_au, geoforge_bodies::asteroids::mix_line(&sys, n.key).map_or_else(String::new, |m| format!(" — {m}"))),
                 NodeKind::Ring(p) => format!("rings {:.0}–{:.0} km", p.inner_au * geoforge_core::body::AU_KM, p.outer_au * geoforge_core::body::AU_KM),
             };
             let mark = if n.key == w.manifest.focus { " ← focus" } else { "" };
             writeln!(out, "  {:<14} {kind} {a}{mark}", n.name)?;
-            for note in geoforge_cosmos::remnants::notes(&sys, n.key) {
+            for note in geoforge_stars::remnants::notes(&sys, n.key) {
                 writeln!(out, "  {:<14}   {note}", "")?;
             }
         }
@@ -52,7 +52,7 @@ pub fn show_text(w: &World) -> R<String> {
             Some(u) => geoforge_store::UniverseDir::open(u)?.exotics()?,
             None => geoforge_core::exotics::Exotics::default(),
         };
-        let finds = geoforge_cosmos::exotics::in_system(&exotics, &sys, true);
+        let finds = geoforge_universe::exotics::in_system(&exotics, &sys, true);
         if !finds.is_empty() {
             writeln!(out, "  fictional materials:")?;
             for f in finds {
@@ -74,11 +74,11 @@ focus {}: radius {:.0} km, g {:.2} m/s², day {:.1} h, obliquity {:.1}°, flux {
         body.interior.surface_ocean_gel_km(),
         body.interior.surface_pressure_bar()
     )?;
-    if let Some(c) = geoforge_cosmos::worlds::climate_estimate(&body) {
-        let h = match geoforge_cosmos::worlds::habitability(&body) {
-            geoforge_cosmos::worlds::Habitability::Temperate => "temperate",
-            geoforge_cosmos::worlds::Habitability::Habitable => "habitable",
-            geoforge_cosmos::worlds::Habitability::None => "not habitable",
+    if let Some(c) = geoforge_bodies::worlds::climate_estimate(&body) {
+        let h = match geoforge_bodies::worlds::habitability(&body) {
+            geoforge_bodies::worlds::Habitability::Temperate => "temperate",
+            geoforge_bodies::worlds::Habitability::Habitable => "habitable",
+            geoforge_bodies::worlds::Habitability::None => "not habitable",
         };
         writeln!(out, "climate estimate: mean {:.1} °C, {:.0}% of the surface above freezing: {h}", c.mean_c, (100.0 * c.thawed_share).max(0.0))?;
     }
@@ -257,7 +257,7 @@ fn describe_star(s: &Star) -> String {
     format!("{} {}, {:.2} M☉{body}, [Fe/H] {:+.2}{born}", s.stage.label(), s.spectral_class, s.mass_solar, s.metallicity_dex)
 }
 
-pub fn print_census(c: &geoforge_cosmos::census::Census) {
+pub fn print_census(c: &geoforge_systems::census::Census) {
     let n = c.systems().max(1) as f64;
     let pct = |x: u64, of: u64| if of == 0 { "-".to_string() } else { format!("{:.0}%", 100.0 * x as f64 / of as f64) };
     let per = |x: u64, of: u64| if of == 0 { "-".to_string() } else { format!("{:.2}", x as f64 / of as f64) };

@@ -33,18 +33,25 @@ geoforge-analysis = { default-features = false, path = "packages/rust/libs/analy
 geoforge-atmosphere = { default-features = false, path = "packages/rust/libs/surface/atmosphere" }
 geoforge-bands = { default-features = false, path = "packages/rust/libs/surface/bands" }
 geoforge-biomes = { default-features = false, path = "packages/rust/libs/surface/biomes" }
+geoforge-bodies = { default-features = false, path = "packages/rust/libs/cosmos/bodies" }
 geoforge-climate = { default-features = false, path = "packages/rust/libs/surface/climate" }
 geoforge-core = { default-features = false, path = "packages/rust/libs/core/geoforge-core" }
-geoforge-cosmos = { default-features = false, path = "packages/rust/libs/cosmos/geoforge-cosmos" }
+geoforge-deep-sky = { default-features = false, path = "packages/rust/libs/cosmos/deep-sky" }
+geoforge-draw = { default-features = false, path = "packages/rust/libs/cosmos/draw" }
 geoforge-elevation = { default-features = false, path = "packages/rust/libs/surface/elevation" }
+geoforge-galaxy = { default-features = false, path = "packages/rust/libs/cosmos/galaxy" }
 geoforge-geology = { default-features = false, path = "packages/rust/libs/surface/geology" }
 geoforge-hydrology = { default-features = false, path = "packages/rust/libs/surface/hydrology" }
 geoforge-lid = { default-features = false, path = "packages/rust/libs/surface/lid" }
 geoforge-names = { default-features = false, path = "packages/rust/libs/names/geoforge-names" }
 geoforge-pipeline = { default-features = false, path = "packages/rust/libs/pipeline/geoforge-pipeline" }
+geoforge-starfield = { default-features = false, path = "packages/rust/libs/cosmos/starfield" }
+geoforge-stars = { default-features = false, path = "packages/rust/libs/cosmos/stars" }
 geoforge-store = { default-features = false, path = "packages/rust/libs/store/geoforge-store" }
 geoforge-surface-common = { default-features = false, path = "packages/rust/libs/surface/common" }
+geoforge-systems = { default-features = false, path = "packages/rust/libs/cosmos/systems" }
 geoforge-tectonics = { default-features = false, path = "packages/rust/libs/surface/tectonics" }
+geoforge-universe = { default-features = false, path = "packages/rust/libs/cosmos/universe" }
 image = { default-features = false, features = ["png"], version = "0.24" }
 libc = { default-features = false, features = ["std"], version = "0.2" }
 # Pinned: StdRng's stream is part of the reproducibility contract.

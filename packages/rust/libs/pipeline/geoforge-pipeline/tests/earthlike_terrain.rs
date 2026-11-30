@@ -13,7 +13,7 @@ fn an_earthlike_world_stands_and_drains_like_earth() {
     let body = Archetype::Earth.context(Key(1), "Earth");
     let mut w = pipe::create_world(
         &dir,
-        &NewWorld { recipe: geoforge_cosmos::Recipe::Habitable, seed: Seed(42), grid: GridSpec::Equirect { width: 1024, height: 512 }, body: Some(body.clone()), system: None, focus: None },
+        &NewWorld { recipe: geoforge_systems::Recipe::Habitable, seed: Seed(42), grid: GridSpec::Equirect { width: 1024, height: 512 }, body: Some(body.clone()), system: None, focus: None },
     )
     .unwrap();
     let (products, _) = pipe::generate(&mut w, &GenerateOptions::default(), |_| {}).unwrap();

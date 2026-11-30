@@ -6,8 +6,8 @@ use geoforge_core::Seed;
 use geoforge_core::address::{Address, Level, StarRef};
 use geoforge_core::galactic::StarEdits;
 use geoforge_core::grid::GridSpec;
-use geoforge_cosmos::resolve;
 use geoforge_store::{UniverseDir, World};
+use geoforge_universe::resolve;
 
 #[test]
 fn bodies_of_one_universe_share_its_galaxy() {

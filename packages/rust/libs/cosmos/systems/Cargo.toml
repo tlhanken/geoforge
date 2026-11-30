@@ -1,0 +1,16 @@
+[dependencies]
+geoforge-bodies = { workspace = true }
+geoforge-core = { workspace = true }
+geoforge-draw = { workspace = true }
+geoforge-galaxy = { workspace = true }
+geoforge-names = { workspace = true }
+geoforge-starfield = { workspace = true }
+geoforge-stars = { workspace = true }
+
+[package]
+description = "Geoforge solar systems: the orbital tree of a system drawn from a galaxy or made habitable, its planets, moons and dynamics, and censuses"
+edition.workspace = true
+license.workspace = true
+name = "geoforge-systems"
+rust-version.workspace = true
+version.workspace = true

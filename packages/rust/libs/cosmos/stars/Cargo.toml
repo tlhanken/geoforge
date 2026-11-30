@@ -1,0 +1,11 @@
+[dependencies]
+geoforge-core = { workspace = true }
+geoforge-draw = { workspace = true }
+
+[package]
+description = "Geoforge stars: stellar evolution, binary and multiple stars, and the remnants dead stars leave"
+edition.workspace = true
+license.workspace = true
+name = "geoforge-stars"
+rust-version.workspace = true
+version.workspace = true

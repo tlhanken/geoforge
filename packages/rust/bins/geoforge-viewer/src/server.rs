@@ -18,7 +18,7 @@
 //! ```
 
 use crate::{Result, ViewError, Viewer, scene};
-use geoforge_cosmos::worlds::Habitability;
+use geoforge_bodies::worlds::Habitability;
 use std::sync::Arc;
 use tiny_http::{Header, Method, Request, Response, Server};
 

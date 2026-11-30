@@ -12,13 +12,13 @@
 
 use crate::{Result, ViewError, Viewer, star_id};
 use geoforge_analysis::appearance::star_colour;
+use geoforge_bodies::worlds::{Habitability, climate_estimate, habitability};
 use geoforge_core::address::{Address, GalaxyRef, Level, StarRef};
 use geoforge_core::body::{BodyClass, NodeKind, SolarSystem, StellarStage};
 use geoforge_core::galactic::UniverseSite;
-use geoforge_cosmos::galaxy::Morphology;
-use geoforge_cosmos::remnants::notes;
-use geoforge_cosmos::universe::Universe;
-use geoforge_cosmos::worlds::{Habitability, climate_estimate, habitability};
+use geoforge_galaxy::Morphology;
+use geoforge_stars::remnants::notes;
+use geoforge_universe::Universe;
 use serde::Serialize;
 
 /// The universe around its home galaxy, out to this far, Mpc.
@@ -474,13 +474,13 @@ impl Viewer {
                     });
                 }
                 NodeKind::Belt(p) => {
-                    belts.push(Belt { name: n.name.clone(), parent: n.parent.map(|k| k.0), inner_au: p.inner_au, outer_au: p.outer_au, mix: geoforge_cosmos::asteroids::mix_line(sys, n.key) })
+                    belts.push(Belt { name: n.name.clone(), parent: n.parent.map(|k| k.0), inner_au: p.inner_au, outer_au: p.outer_au, mix: geoforge_bodies::asteroids::mix_line(sys, n.key) })
                 }
                 _ => {}
             }
         }
         let rings = sys.nodes.iter().filter(|n| matches!(n.node, NodeKind::Ring(_))).filter_map(|n| n.parent.and_then(|p| ring_of(sys, p))).collect();
-        let exotics = geoforge_cosmos::exotics::in_system(&self.exotics()?, sys, true)
+        let exotics = geoforge_universe::exotics::in_system(&self.exotics()?, sys, true)
             .into_iter()
             .map(|f| ExoticFind { material: f.material, place: f.place, address: f.body.map(|k| at.up_to(Level::System).body(k).to_string()) })
             .collect();
@@ -522,14 +522,14 @@ impl Viewer {
         .map(|(k, v)| [k.to_string(), v])
         .to_vec();
         let mut facts = facts;
-        if let Some(a) = geoforge_cosmos::asteroids::of(&sys, body.key) {
+        if let Some(a) = geoforge_bodies::asteroids::of(&sys, body.key) {
             facts.extend(a.facts(body.exterior.mass_kg).into_iter().map(|(k, v)| [k.to_string(), v]));
         }
         if let Some(c) = climate_estimate(&body) {
             let h = habitable_name(habitability(&body)).unwrap_or("no open water");
             facts.push(["Climate".into(), format!("~{:.0} °C, {:.0}% thawed: {h}", c.mean_c, (100.0 * c.thawed_share).max(0.0))]);
         }
-        let found = geoforge_cosmos::exotics::on_body(&self.exotics()?, &sys, body.key);
+        let found = geoforge_universe::exotics::on_body(&self.exotics()?, &sys, body.key);
         let mut deposits = Vec::new();
         for d in found {
             let n = d.sites.len();
@@ -588,7 +588,7 @@ fn habitable_name(h: Habitability) -> Option<&'static str> {
 }
 
 pub(crate) fn body_of(address: &Address, system: &SolarSystem) -> Result<geoforge_core::BodyContext> {
-    Ok(geoforge_cosmos::resolve::body(address, system)?)
+    Ok(geoforge_universe::resolve::body(address, system)?)
 }
 
 /// The real universe's galaxies: the Milky Way and those its sky lists, placed from the
@@ -599,16 +599,16 @@ fn real_galaxies(universe: &Address) -> Vec<GalaxyDot> {
         name: "Milky Way".into(),
         kind: "SBbc".into(),
         position_mpc: [0.0; 3],
-        stellar_msun: geoforge_cosmos::Galaxy::milky_way().mass_msun(),
+        stellar_msun: geoforge_galaxy::Galaxy::milky_way().mass_msun(),
         radius_kpc: 15.0,
-        colour: type_colour(geoforge_cosmos::Galaxy::milky_way().morphology),
+        colour: type_colour(geoforge_galaxy::Galaxy::milky_way().morphology),
         home: true,
         active: None,
     }];
-    let sol = geoforge_cosmos::sol::archetype(geoforge_cosmos::resolve::REAL_SEED, geoforge_core::Archetype::Earth).0;
-    let observer = geoforge_cosmos::sky::Observer::of_system(&sol, 8.2);
+    let sol = geoforge_bodies::sol::archetype(geoforge_universe::resolve::REAL_SEED, geoforge_core::Archetype::Earth).0;
+    let observer = geoforge_starfield::sky::Observer::of_system(&sol, 8.2);
     if let Some(site) = &sol.root.site {
-        for g in geoforge_cosmos::universe::sky::seen(site, None, sol.root.seed, &geoforge_cosmos::Galaxy::milky_way(), &observer, 12.0) {
+        for g in geoforge_universe::sky::seen(site, None, sol.root.seed, &geoforge_galaxy::Galaxy::milky_way(), &observer, 12.0) {
             let p = [0, 1, 2].map(|k| ((observer.position_pc[k] + g.direction[k] * g.distance_pc) / 1e6) as f32);
             let luminosity = 10f64.powf(-0.4 * (g.absolute_v - 4.83));
             out.push(GalaxyDot {
@@ -657,6 +657,6 @@ fn class_name(c: BodyClass) -> &'static str {
 }
 
 /// A nucleus's activity, if it is active.
-fn active(n: &geoforge_cosmos::nuclei::Nucleus) -> Option<String> {
-    (n.activity != geoforge_cosmos::nuclei::Activity::Quiet).then(|| format!("{}{}", n.activity.label(), if n.jets { ", radio jets" } else { "" }))
+fn active(n: &geoforge_deep_sky::nuclei::Nucleus) -> Option<String> {
+    (n.activity != geoforge_deep_sky::nuclei::Activity::Quiet).then(|| format!("{}{}", n.activity.label(), if n.jets { ", radio jets" } else { "" }))
 }

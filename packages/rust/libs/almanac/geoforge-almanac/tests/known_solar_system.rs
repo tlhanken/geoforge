@@ -1,12 +1,12 @@
-//! The real Solar System (`geoforge_cosmos::sol`) against the published almanac of 2026–27:
+//! The real Solar System (`geoforge_bodies::sol`) against the published almanac of 2026–27:
 //! the eclipses (NASA, Espenak) and the planets' conjunctions and oppositions (NAOJ, Celestial
 //! Phenomena in 2026, in Japan time, UTC + 9 h). Days count from the present, the 2026 March
 //! equinox (14:46 UTC).
 
 use geoforge_almanac::ephemeris::{Coverage, EclipseKind, Equatorial, eclipses, position_of};
+use geoforge_bodies::sol;
 use geoforge_core::body::SolarSystem;
 use geoforge_core::{Archetype, Key, Seed};
-use geoforge_cosmos::sol;
 
 fn earth() -> (SolarSystem, Key) {
     let (s, body) = sol::archetype(Seed(1), Archetype::Earth);

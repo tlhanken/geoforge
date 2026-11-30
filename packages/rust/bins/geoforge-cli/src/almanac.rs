@@ -237,7 +237,7 @@ pub fn sky(w: &World, day: f64, to: Option<&Path>, width: u32) -> R<()> {
         }
     }
     // The home galaxy's globular clusters.
-    let galaxy = sys.root.placement.and_then(|a| geoforge_cosmos::resolve::galaxy(&a).ok());
+    let galaxy = sys.root.placement.and_then(|a| geoforge_universe::resolve::galaxy(&a).ok());
     let clusters = galaxy.as_ref().map(|g| s.globulars(g, &field, NEBULA_LIMIT)).unwrap_or_default();
     if !clusters.is_empty() {
         println!("Globular clusters (to magnitude {NEBULA_LIMIT:.0}):");
@@ -256,7 +256,7 @@ pub fn sky(w: &World, day: f64, to: Option<&Path>, width: u32) -> R<()> {
         };
         let seen = match (o.kind, o.elongation_deg) {
             (Kind::Sun, None) => "the sun".to_string(),
-            _ if o.v > geoforge_cosmos::sky::NAKED_EYE => "too faint".to_string(),
+            _ if o.v > geoforge_starfield::sky::NAKED_EYE => "too faint".to_string(),
             _ if !o.visible() => "lost in the glare".to_string(),
             _ => "in view at night".to_string(),
         };
@@ -293,7 +293,7 @@ pub fn sky(w: &World, day: f64, to: Option<&Path>, width: u32) -> R<()> {
         let points: Vec<geoforge_store::render::SkyPoint> = s
             .stars
             .iter()
-            .chain(s.bodies.iter().filter(|b| b.v <= geoforge_cosmos::sky::NAKED_EYE))
+            .chain(s.bodies.iter().filter(|b| b.v <= geoforge_starfield::sky::NAKED_EYE))
             .map(|o| geoforge_store::render::SkyPoint { ra_deg: o.ra_deg, dec_deg: o.dec_deg, v: o.v, temperature_k: o.temperature_k, ring: matches!(o.kind, Kind::Planet | Kind::Moon) })
             .collect();
         let zodiacal = s.zodiacal(gw, gh);

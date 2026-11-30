@@ -11,7 +11,7 @@ fn a_year_at_a_place_day_by_day() {
     let dir = std::env::temp_dir().join(format!("geoforge-almanac-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let mut w =
-        pipe::create_world(&dir, &NewWorld { recipe: geoforge_cosmos::Recipe::Habitable, seed: Seed(7), grid: GridSpec::Equirect { width: 128, height: 64 }, body: None, system: None, focus: None })
+        pipe::create_world(&dir, &NewWorld { recipe: geoforge_systems::Recipe::Habitable, seed: Seed(7), grid: GridSpec::Equirect { width: 128, height: 64 }, body: None, system: None, focus: None })
             .unwrap();
     pipe::generate(&mut w, &GenerateOptions::default(), |_| {}).unwrap();
     // A land cell at mid-latitude.

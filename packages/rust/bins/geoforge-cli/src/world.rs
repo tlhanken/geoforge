@@ -7,9 +7,10 @@ use geoforge_core::Address;
 use geoforge_core::grid::GridSpec;
 use geoforge_core::product::{LayerId, ProductId};
 use geoforge_core::{BodyContext, Seed};
-use geoforge_cosmos::{GalaxyPreset, Recipe};
+use geoforge_galaxy::GalaxyPreset;
 use geoforge_pipeline::{self as pipe, GenerateOptions, LayerAction, NewWorld, State, View};
 use geoforge_store::{UniverseDir, World};
+use geoforge_systems::Recipe;
 use std::path::{Path, PathBuf};
 
 pub fn new_world(dir: &Path, seed: u64, at: Option<&str>, width: u32, body: Option<PathBuf>, archetype: Option<geoforge_core::Archetype>, focus: Option<&str>) -> R<()> {
@@ -23,7 +24,7 @@ pub fn new_world(dir: &Path, seed: u64, at: Option<&str>, width: u32, body: Opti
         let mut body = body.as_deref().map(read_body).transpose()?;
         let mut system = None;
         if let Some(a) = archetype {
-            let (sys, b) = geoforge_cosmos::sol::archetype(Seed(seed), a);
+            let (sys, b) = geoforge_bodies::sol::archetype(Seed(seed), a);
             (system, body) = (Some(sys), Some(b));
         }
         let w = pipe::create_world(dir, &NewWorld { seed: Seed(seed), recipe: Recipe::Habitable, grid, body, system, focus: None })?;

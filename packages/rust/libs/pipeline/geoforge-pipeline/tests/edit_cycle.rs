@@ -21,7 +21,7 @@ fn ran(reports: &[pipe::LayerReport]) -> Vec<LayerId> {
 fn generate_edit_regenerate() {
     let dir = tmp("cycle");
     let mut w =
-        pipe::create_world(&dir, &NewWorld { recipe: geoforge_cosmos::Recipe::Habitable, seed: Seed(7), grid: GridSpec::Equirect { width: 256, height: 128 }, body: None, system: None, focus: None })
+        pipe::create_world(&dir, &NewWorld { recipe: geoforge_systems::Recipe::Habitable, seed: Seed(7), grid: GridSpec::Equirect { width: 256, height: 128 }, body: None, system: None, focus: None })
             .unwrap();
 
     // First run builds everything; a second run reuses everything.

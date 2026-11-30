@@ -12,14 +12,14 @@ pub mod scene;
 pub mod search;
 pub mod server;
 
+use geoforge_bodies::worlds::{Habitability, habitability};
 use geoforge_core::Key;
 use geoforge_core::address::{Address, GalaxyRef, Level, StarRef};
 use geoforge_core::body::SolarSystem;
 use geoforge_core::exotics::Exotics;
-use geoforge_cosmos::resolve::{self, GalaxyAt};
-use geoforge_cosmos::starfield::Starfield;
-use geoforge_cosmos::worlds::{Habitability, habitability};
+use geoforge_starfield::Starfield;
 use geoforge_store::{UniverseDir, World};
+use geoforge_universe::resolve::{self, GalaxyAt};
 use std::collections::HashMap;
 use std::path::Path;
 use std::sync::{Arc, Mutex, RwLock};
@@ -56,7 +56,7 @@ pub struct Galaxy {
     /// Its shape as drawn stars, old and young, once asked for ([`scene`]).
     pub cloud: std::sync::OnceLock<(Vec<f32>, Vec<f32>)>,
     /// The nebulae round its home star, once asked for ([`nebulae`]).
-    pub nebulae: std::sync::OnceLock<Vec<geoforge_cosmos::nebulae::Nebula>>,
+    pub nebulae: std::sync::OnceLock<Vec<geoforge_deep_sky::nebulae::Nebula>>,
 }
 
 /// A system as the viewer shows it: its tree, and its most Earth-like body if it has a solid
@@ -231,7 +231,7 @@ impl Viewer {
         Ok(self.universe.read().expect("universe lock").exotics()?)
     }
 
-    /// The fictional materials of each of `systems` ([`geoforge_cosmos::exotics::names_in`]),
+    /// The fictional materials of each of `systems` ([`geoforge_universe::exotics::names_in`]),
     /// worked out in parallel the first time they are asked about while the list is the same;
     /// none if the list is unreadable.
     pub fn exotics_in(&self, systems: &[Address]) -> Vec<Vec<String>> {
@@ -247,7 +247,7 @@ impl Viewer {
             }
             systems.iter().map(|a| a.up_to(Level::System)).filter(|a| !known.1.contains_key(a)).collect()
         };
-        let found: Vec<(Address, Vec<String>)> = missing.par_iter().map(|a| (*a, self.system(a).map(|g| geoforge_cosmos::exotics::names_in(&list, &g.system)).unwrap_or_default())).collect();
+        let found: Vec<(Address, Vec<String>)> = missing.par_iter().map(|a| (*a, self.system(a).map(|g| geoforge_universe::exotics::names_in(&list, &g.system)).unwrap_or_default())).collect();
         let mut known = self.exotic.lock().expect("exotic");
         if known.0 == list {
             known.1.extend(found);
@@ -268,7 +268,7 @@ impl Viewer {
         focus.map_or_else(
             || match universe.universe {
                 geoforge_core::galactic::UniverseSite::Real => universe.galaxy(GalaxyRef::MilkyWay),
-                geoforge_core::galactic::UniverseSite::Seeded(s) => universe.galaxy(GalaxyRef::Generated(geoforge_cosmos::universe::Universe::new(s).home(&geoforge_cosmos::Galaxy::milky_way()).id)),
+                geoforge_core::galactic::UniverseSite::Seeded(s) => universe.galaxy(GalaxyRef::Generated(geoforge_universe::Universe::new(s).home(&geoforge_galaxy::Galaxy::milky_way()).id)),
             },
             |f| f.up_to(Level::Galaxy),
         )
@@ -338,7 +338,7 @@ mod tests {
         assert!(v.texture(&other.address.parse().unwrap(), "appearance", 64).is_ok(), "any body has a face");
         // A belt's members tell what they are made of; the belt its mix.
         let generated = v.system(&body.up_to(Level::System)).unwrap().system;
-        let belt = generated.nodes.iter().find(|n| matches!(n.node, geoforge_core::body::NodeKind::Belt(_)) && geoforge_cosmos::belt_member(&generated, n.key, 0).is_some()).unwrap();
+        let belt = generated.nodes.iter().find(|n| matches!(n.node, geoforge_core::body::NodeKind::Belt(_)) && geoforge_bodies::context::belt_member(&generated, n.key, 0).is_some()).unwrap();
         let member = body.up_to(Level::System).body(geoforge_core::Key((belt.key.0 << 32) | 20));
         let Scene::Body(m) = v.scene(&member, false).unwrap() else { panic!("member") };
         let fact = |k: &str| m.facts.iter().find(|f| f[0] == k).map(|f| f[1].clone());

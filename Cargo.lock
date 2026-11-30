@@ -272,10 +272,14 @@ name = "geoforge-almanac"
 version = "0.2.0"
 dependencies = [
  "geoforge-analysis",
+ "geoforge-bodies",
  "geoforge-core",
- "geoforge-cosmos",
+ "geoforge-deep-sky",
+ "geoforge-galaxy",
  "geoforge-names",
+ "geoforge-starfield",
  "geoforge-store",
+ "geoforge-universe",
  "image",
  "rayon",
  "serde",
@@ -327,6 +331,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "geoforge-bodies"
+version = "0.2.0"
+dependencies = [
+ "geoforge-core",
+ "geoforge-draw",
+ "geoforge-names",
+]
+
+[[package]]
 name = "geoforge-cli"
 version = "0.2.0"
 dependencies = [
@@ -334,10 +347,15 @@ dependencies = [
  "geoforge-almanac",
  "geoforge-atmosphere",
  "geoforge-bands",
+ "geoforge-bodies",
  "geoforge-core",
- "geoforge-cosmos",
+ "geoforge-galaxy",
  "geoforge-pipeline",
+ "geoforge-starfield",
+ "geoforge-stars",
  "geoforge-store",
+ "geoforge-systems",
+ "geoforge-universe",
  "libc",
  "serde_json",
  "toml",
@@ -364,13 +382,23 @@ dependencies = [
 ]
 
 [[package]]
-name = "geoforge-cosmos"
+name = "geoforge-deep-sky"
 version = "0.2.0"
 dependencies = [
  "geoforge-core",
+ "geoforge-draw",
+ "geoforge-galaxy",
  "geoforge-names",
+ "geoforge-starfield",
+ "geoforge-stars",
  "rayon",
- "serde",
+]
+
+[[package]]
+name = "geoforge-draw"
+version = "0.2.0"
+dependencies = [
+ "geoforge-core",
 ]
 
 [[package]]
@@ -382,6 +410,15 @@ dependencies = [
  "geoforge-surface-common",
  "geoforge-tectonics",
  "rayon",
+ "serde",
+]
+
+[[package]]
+name = "geoforge-galaxy"
+version = "0.2.0"
+dependencies = [
+ "geoforge-core",
+ "geoforge-draw",
  "serde",
 ]
 
@@ -435,19 +472,45 @@ dependencies = [
  "geoforge-analysis",
  "geoforge-bands",
  "geoforge-biomes",
+ "geoforge-bodies",
  "geoforge-climate",
  "geoforge-core",
- "geoforge-cosmos",
  "geoforge-elevation",
+ "geoforge-galaxy",
  "geoforge-geology",
  "geoforge-hydrology",
  "geoforge-lid",
+ "geoforge-starfield",
+ "geoforge-stars",
  "geoforge-store",
+ "geoforge-systems",
  "geoforge-tectonics",
+ "geoforge-universe",
  "image",
  "serde",
  "serde_json",
  "thiserror",
+]
+
+[[package]]
+name = "geoforge-starfield"
+version = "0.2.0"
+dependencies = [
+ "geoforge-core",
+ "geoforge-draw",
+ "geoforge-galaxy",
+ "geoforge-names",
+ "geoforge-stars",
+ "rayon",
+ "serde",
+]
+
+[[package]]
+name = "geoforge-stars"
+version = "0.2.0"
+dependencies = [
+ "geoforge-core",
+ "geoforge-draw",
 ]
 
 [[package]]
@@ -471,6 +534,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "geoforge-systems"
+version = "0.2.0"
+dependencies = [
+ "geoforge-bodies",
+ "geoforge-core",
+ "geoforge-draw",
+ "geoforge-galaxy",
+ "geoforge-names",
+ "geoforge-starfield",
+ "geoforge-stars",
+]
+
+[[package]]
 name = "geoforge-tectonics"
 version = "0.2.0"
 dependencies = [
@@ -482,16 +558,35 @@ dependencies = [
 ]
 
 [[package]]
+name = "geoforge-universe"
+version = "0.2.0"
+dependencies = [
+ "geoforge-bodies",
+ "geoforge-core",
+ "geoforge-deep-sky",
+ "geoforge-draw",
+ "geoforge-galaxy",
+ "geoforge-names",
+ "geoforge-starfield",
+ "geoforge-systems",
+]
+
+[[package]]
 name = "geoforge-viewer"
 version = "0.2.0"
 dependencies = [
  "clap",
  "geoforge-almanac",
  "geoforge-analysis",
+ "geoforge-bodies",
  "geoforge-core",
- "geoforge-cosmos",
+ "geoforge-deep-sky",
+ "geoforge-galaxy",
  "geoforge-pipeline",
+ "geoforge-starfield",
+ "geoforge-stars",
  "geoforge-store",
+ "geoforge-universe",
  "image",
  "rayon",
  "serde",

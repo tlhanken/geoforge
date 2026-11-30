@@ -1,0 +1,16 @@
+[dependencies]
+geoforge-core = { workspace = true }
+geoforge-draw = { workspace = true }
+geoforge-galaxy = { workspace = true }
+geoforge-names = { workspace = true }
+geoforge-stars = { workspace = true }
+rayon = { workspace = true }
+serde = { workspace = true }
+
+[package]
+description = "Geoforge's stars of a galaxy: drawn sector by sector with their edits, the stellar population, and the sky they make"
+edition.workspace = true
+license.workspace = true
+name = "geoforge-starfield"
+rust-version.workspace = true
+version.workspace = true

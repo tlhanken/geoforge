@@ -1,11 +1,11 @@
-//! Nebulae as the viewer shows them ([`geoforge_cosmos::nebulae`]): round a galaxy's home star
+//! Nebulae as the viewer shows them ([`geoforge_deep_sky::nebulae`]): round a galaxy's home star
 //! for its view, round a system for the stars around it. They are not places of their own:
 //! each is named by what makes it and leads to the star that lights or left it. A galaxy's
 //! globular clusters are drawn the same way ([`globular_dots`]).
 
 use crate::{Result, ViewError, Viewer, star_id};
 use geoforge_core::address::{Address, Level, StarRef};
-use geoforge_cosmos::nebulae::{self, NebulaKind};
+use geoforge_deep_sky::nebulae::{self, NebulaKind};
 use serde::Serialize;
 
 /// How far round a galaxy's home star its view shows nebulae, pc.
@@ -68,7 +68,7 @@ impl Viewer {
                 if let (Some(id), Some(stage)) = (n.star, n.star_stage) {
                     facts.push(["Its star".into(), format!("{} ({})", g.field.name_of(&id), stage_name(stage))]);
                 }
-                let materials: Vec<String> = geoforge_cosmos::exotics::in_nebula(&exotics, n).into_iter().map(|m| m.name.clone()).collect();
+                let materials: Vec<String> = geoforge_universe::exotics::in_nebula(&exotics, n).into_iter().map(|m| m.name.clone()).collect();
                 for m in &materials {
                     facts.push([format!("{m} (fictional)"), "found here".into()]);
                 }
@@ -135,7 +135,7 @@ fn kind_label(code: &str) -> &'static str {
 
 /// `galaxy`'s globular clusters as dots, their distances from `centre` (pc).
 #[must_use]
-pub fn globular_dots(galaxy: &geoforge_cosmos::resolve::GalaxyAt, centre: [f64; 3]) -> Vec<DeepSkyDot> {
+pub fn globular_dots(galaxy: &geoforge_universe::resolve::GalaxyAt, centre: [f64; 3]) -> Vec<DeepSkyDot> {
     galaxy
         .globulars()
         .into_iter()
@@ -163,7 +163,7 @@ pub fn globular_dots(galaxy: &geoforge_cosmos::resolve::GalaxyAt, centre: [f64; 
 
 /// What sits at `galaxy`'s centre, in a line: "black hole of 4.3×10⁶ M☉, quiet".
 #[must_use]
-pub fn centre_line(n: &geoforge_cosmos::nuclei::Nucleus) -> String {
+pub fn centre_line(n: &geoforge_deep_sky::nuclei::Nucleus) -> String {
     match n.black_hole_msun {
         None => "no central black hole".into(),
         Some(m) => format!("black hole of {m:.1e} M☉, {}{}", n.activity.label(), if n.jets { ", with radio jets" } else { "" }),

@@ -9,7 +9,7 @@ use geoforge_pipeline::{self as pipe, GenerateOptions, NewWorld, report};
 fn a_report_shows_every_map_with_its_key() {
     let dir = std::env::temp_dir().join(format!("geoforge-report-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
-    let new = NewWorld { recipe: geoforge_cosmos::Recipe::Habitable, seed: Seed(12345), grid: GridSpec::Equirect { width: 128, height: 64 }, body: None, system: None, focus: None };
+    let new = NewWorld { recipe: geoforge_systems::Recipe::Habitable, seed: Seed(12345), grid: GridSpec::Equirect { width: 128, height: 64 }, body: None, system: None, focus: None };
     let mut w = pipe::create_world(&dir, &new).unwrap();
     pipe::generate(&mut w, &GenerateOptions::default(), |_| {}).unwrap();
     let r = report::build(&w, &report::Options { width: 256, full: true, ..report::Options::default() }).unwrap();

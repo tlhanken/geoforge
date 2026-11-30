@@ -187,7 +187,7 @@ pub fn build(world: &World, opts: &Options) -> Result<Report> {
         geoforge_core::body::NodeKind::Star(st) => Some(st.spectral_class.clone()),
         _ => None,
     });
-    let title = format!("{}: {}", body.name, geoforge_cosmos::describe(&body));
+    let title = format!("{}: {}", body.name, geoforge_bodies::worlds::describe(&body));
     let mut figs = vec![
         (format!("{:.0} km", radius), format!("radius ({:.2} Earth)", radius / 6371.0)),
         (format!("{:.2} g", body.gravity_m_s2() / 9.81), "gravity".to_string()),
@@ -198,7 +198,7 @@ pub fn build(world: &World, opts: &Options) -> Result<Report> {
     if let Some(t) = stat("temperature", "global_mean_c") {
         figs.push((format!("{t:.1} °C"), "global mean (Earth 14.5)".into()));
     }
-    if let Some(a) = system.as_ref().and_then(|s| geoforge_cosmos::asteroids::of(s, world.manifest.focus)) {
+    if let Some(a) = system.as_ref().and_then(|s| geoforge_bodies::asteroids::of(s, world.manifest.focus)) {
         figs.push((format!("{}-type", a.taxon.code()), a.leading(4)));
     }
     if let Some(l) = stat("elevation", "land_fraction") {

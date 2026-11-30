@@ -1,7 +1,7 @@
 //! `geoforge`: make a world, generate it, look at it, edit any layer and regenerate.
 
 use clap::{Parser, Subcommand};
-use geoforge_cosmos::GalaxyPreset;
+use geoforge_galaxy::GalaxyPreset;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
@@ -565,7 +565,7 @@ fn run(cli: Cli) -> R<()> {
         Cmd::Show { dir } => system::show(&World::open(&dir)?),
         Cmd::Positions { dir, day, to } => system::positions(&World::open(&dir)?, day, to.as_deref()),
         Cmd::Census { galaxy, count, from } => {
-            system::print_census(&geoforge_cosmos::census::census(&galaxy.galaxy(), from..from.saturating_add(count)));
+            system::print_census(&geoforge_systems::census::census(&galaxy.galaxy(), from..from.saturating_add(count)));
             Ok(())
         }
         Cmd::Sky { dir, day, to, width } => almanac::sky(&World::open(&dir)?, day, to.as_deref(), width),

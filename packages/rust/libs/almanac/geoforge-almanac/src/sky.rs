@@ -1,9 +1,9 @@
 //! A world's sky on a date: the naked-eye stars of its neighbourhood, the galaxy's glow, the
 //! other galaxies to about the eighth magnitude (drawn into the glow by their surface
-//! brightness, dimmed by the home galaxy's dust; [`geoforge_cosmos::universe::sky`]), the
+//! brightness, dimmed by the home galaxy's dust; [`geoforge_universe::sky`]), the
 //! other stars and planets of its system, its moons and their phases, the eclipses to come,
 //! and the world's constellations (drawn from its brightest stars when it has none of its
-//! own; [`geoforge_cosmos::constellations`]). The stars are the galaxy's ([`Starfield`]) around the
+//! own; [`geoforge_deep_sky::constellations`]). The stars are the galaxy's ([`Starfield`]) around the
 //! system's place, with the world's edits; all else is derived from the system file.
 //!
 //! Coordinates are the world's own right ascension and declination: its equator, and its
@@ -23,10 +23,11 @@ use crate::ephemeris::{self, Eclipse, Equatorial};
 use geoforge_core::body::{AU_KM, BodyClass, NodeKind, SolarSystem};
 use geoforge_core::galactic::{Constellation, StarId};
 use geoforge_core::key::Key;
-use geoforge_cosmos::sky::{self as stars, LY_PER_PC, NAKED_EYE, Neighbourhood, Observer};
-use geoforge_cosmos::universe::sky::SkyGalaxy;
-use geoforge_cosmos::{Galaxy, Starfield};
+use geoforge_galaxy::Galaxy;
+use geoforge_starfield::Starfield;
+use geoforge_starfield::sky::{self as stars, LY_PER_PC, NAKED_EYE, Neighbourhood, Observer};
 use geoforge_store::World;
+use geoforge_universe::sky::SkyGalaxy;
 use serde::Serialize;
 
 /// Parsecs per AU.
@@ -191,7 +192,7 @@ pub fn starfield(world: &World) -> Result<Starfield> {
     let system = world.load_system()?.ok_or_else(|| crate::Error::Invalid("this world has no solar system (a hand-made body), so no galaxy around it".into()))?;
     // The world's own model, else its address's galaxy's (else the preset its site names).
     let galaxy: Option<Galaxy> = world.load_galaxy_model()?;
-    let galaxy = galaxy.or_else(|| system.root.placement.and_then(|a| geoforge_cosmos::resolve::galaxy(&a).ok()).map(|g| g.model));
+    let galaxy = galaxy.or_else(|| system.root.placement.and_then(|a| geoforge_universe::resolve::galaxy(&a).ok()).map(|g| g.model));
     Ok(Starfield::of_system(&system, galaxy, world.load_star_edits()?))
 }
 
@@ -268,7 +269,7 @@ pub fn sky(system: &SolarSystem, world: Key, day: f64, eclipse_days: f64, field:
         .root
         .site
         .as_ref()
-        .map(|site| geoforge_cosmos::universe::sky::seen(site, system.root.placement.as_ref(), system.root.seed, field.galaxy(), observer, GALAXY_LIMIT + 1.0))
+        .map(|site| geoforge_universe::sky::seen(site, system.root.placement.as_ref(), system.root.seed, field.galaxy(), observer, GALAXY_LIMIT + 1.0))
         .unwrap_or_default()
         .into_iter()
         .map(|g| {
@@ -442,8 +443,8 @@ impl Sky {
 
     /// The globular clusters of `galaxy` (this sky's) brighter than `limit`, brightest first.
     #[must_use]
-    pub fn globulars(&self, galaxy: &geoforge_cosmos::resolve::GalaxyAt, field: &Starfield, limit: f64) -> Vec<ClusterObject> {
-        geoforge_cosmos::nuclei::seen(&galaxy.globulars(), field, &self.frame.observer, limit)
+    pub fn globulars(&self, galaxy: &geoforge_universe::resolve::GalaxyAt, field: &Starfield, limit: f64) -> Vec<ClusterObject> {
+        geoforge_deep_sky::nuclei::seen(&galaxy.globulars(), field, &self.frame.observer, limit)
             .into_iter()
             .map(|g| {
                 let (ra, dec) = self.frame.equatorial.ra_dec(g.direction);
@@ -465,7 +466,7 @@ impl Sky {
     /// `limit`, the dark clouds over a degree; brightest first, dark clouds last by size.
     #[must_use]
     pub fn nebulae(&self, field: &Starfield, limit: f64) -> Vec<NebulaObject> {
-        let mut out: Vec<NebulaObject> = geoforge_cosmos::nebulae::seen(field, &self.frame.observer, NEBULA_REACH_PC, limit)
+        let mut out: Vec<NebulaObject> = geoforge_deep_sky::nebulae::seen(field, &self.frame.observer, NEBULA_REACH_PC, limit)
             .into_iter()
             .map(|n| {
                 let (ra, dec) = self.frame.equatorial.ra_dec(n.direction);
@@ -501,7 +502,7 @@ impl Sky {
     /// Figures drawn from this sky's brightest stars, for a world with none of its own.
     #[must_use]
     pub fn automatic_constellations(&self) -> Vec<Constellation> {
-        geoforge_cosmos::constellations::automatic(&self.neighbourhood.stars, self.seed)
+        geoforge_deep_sky::constellations::automatic(&self.neighbourhood.stars, self.seed)
     }
 
     /// The world's `constellations`, or if it has none the automatic ones.
@@ -702,7 +703,7 @@ mod tests {
     /// 9,110 naked-eye stars.
     #[test]
     fn the_milky_way_crosses_the_real_sky() {
-        let (sys, body) = geoforge_cosmos::sol::archetype(geoforge_core::Seed(1), Archetype::Earth);
+        let (sys, body) = geoforge_bodies::sol::archetype(geoforge_core::Seed(1), Archetype::Earth);
         let field = Starfield::of_system(&sys, None, geoforge_core::galactic::StarEdits::default());
         let s = sky(&sys, body.key, 0.0, 30.0, &field).unwrap();
         assert!((7_000..12_000).contains(&s.stars.len()), "{} naked-eye stars", s.stars.len());
@@ -734,7 +735,7 @@ mod tests {
     /// opposite; a system without belts has none.
     #[test]
     fn the_zodiacal_light_lies_along_the_suns_path() {
-        let (sys, body) = geoforge_cosmos::sol::archetype(geoforge_core::Seed(1), Archetype::Earth);
+        let (sys, body) = geoforge_bodies::sol::archetype(geoforge_core::Seed(1), Archetype::Earth);
         assert!((zodiacal_dust(&sys) - 1.0).abs() < 1e-9);
         let field = Starfield::of_system(&sys, None, geoforge_core::galactic::StarEdits::default());
         let s = sky(&sys, body.key, 0.0, 1.0, &field).unwrap();
