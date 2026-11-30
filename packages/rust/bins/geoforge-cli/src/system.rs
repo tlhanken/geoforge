@@ -2,10 +2,10 @@
 
 use crate::R;
 use geoforge_almanac::ephemeris::Calendar;
+use geoforge_core::BodyContext;
 use geoforge_core::body::{NodeKind, Star, StellarStage};
 use geoforge_core::grid::GridSpec;
 use geoforge_core::magnetism::MagneticField;
-use geoforge_core::BodyContext;
 use geoforge_store::World;
 use std::fmt::Write;
 use std::path::Path;

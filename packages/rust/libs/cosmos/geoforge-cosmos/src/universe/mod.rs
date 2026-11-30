@@ -17,13 +17,13 @@ pub mod halos;
 pub mod members;
 pub mod sky;
 
-use crate::galaxy::presets::Morphology;
 use crate::galaxy::Galaxy;
+use crate::galaxy::presets::Morphology;
 use geoforge_core::address::{Address, GalaxyRef};
 use geoforge_core::body::GalacticSite;
 use geoforge_core::galactic::{GalaxyId, UniverseSite};
 use geoforge_core::seed::Seed;
-use halos::{bin_range, DensityField, Halo, BINS};
+use halos::{BINS, DensityField, Halo, bin_range};
 pub use members::UniverseGalaxy;
 use members::{central, of_halo, stellar_mass, virial_radius_mpc};
 

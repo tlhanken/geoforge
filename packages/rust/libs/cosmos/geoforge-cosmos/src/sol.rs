@@ -31,8 +31,8 @@
 //! equinox of 2026, for another body its own last one before that.
 
 use geoforge_core::body::{
-    BodyClass, BodyContext, BodyExterior, Composition, Epoch, GalacticSite, NodeKind, OrbitalNode, Population, PowerLaw, Precession, SolarSystem, Species, Star, StellarStage, SystemRoot, AU_KM,
-    SOLAR_MASS_KG,
+    AU_KM, BodyClass, BodyContext, BodyExterior, Composition, Epoch, GalacticSite, NodeKind, OrbitalNode, Population, PowerLaw, Precession, SOLAR_MASS_KG, SolarSystem, Species, Star, StellarStage,
+    SystemRoot,
 };
 use geoforge_core::derived::orbital_period_days;
 use geoforge_core::{Archetype, Elements, Key, Seed};

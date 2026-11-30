@@ -231,11 +231,7 @@ impl Sectors {
                 .map(|&cube| {
                     let d = bins::distance_to(p, cube, *level);
                     let wanted: Vec<usize> = bs.iter().copied().filter(|&b| d <= reach(b)).collect();
-                    if wanted.is_empty() {
-                        Vec::new()
-                    } else {
-                        self.field_cube(*level, cube, &wanted)
-                    }
+                    if wanted.is_empty() { Vec::new() } else { self.field_cube(*level, cube, &wanted) }
                 })
                 .collect();
             out.extend(stars.into_iter().flatten());

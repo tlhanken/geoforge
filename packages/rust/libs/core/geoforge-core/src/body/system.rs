@@ -1,7 +1,7 @@
 //! The orbital tree: what each parent knows about its children.
 
-use super::matter::Composition;
 use super::SOLAR_MASS_KG;
+use super::matter::Composition;
 use crate::address::Address;
 use crate::key::Key;
 use crate::seed::Seed;
@@ -394,7 +394,7 @@ mod tests {
         assert!(kuiper.mean_square_km2() < plain.mean_square_km2());
         assert_eq!(kuiper.count_above(1e9, 3000.0), 0.0);
     }
-    use crate::body::{Species, AU_KM};
+    use crate::body::{AU_KM, Species};
 
     /// Saturn's rings, as the Solar System gives them: an optical depth of ~0.4 on average.
     #[test]

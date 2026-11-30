@@ -10,7 +10,7 @@
 //!   belts.
 //! - **Body**: what it is, whether it is made and generated, and the maps it can show.
 
-use crate::{star_id, Result, ViewError, Viewer};
+use crate::{Result, ViewError, Viewer, star_id};
 use geoforge_analysis::appearance::star_colour;
 use geoforge_core::address::{Address, GalaxyRef, Level, StarRef};
 use geoforge_core::body::{BodyClass, NodeKind, SolarSystem, StellarStage};
@@ -18,7 +18,7 @@ use geoforge_core::galactic::UniverseSite;
 use geoforge_cosmos::galaxy::Morphology;
 use geoforge_cosmos::remnants::notes;
 use geoforge_cosmos::universe::Universe;
-use geoforge_cosmos::worlds::{climate_estimate, habitability, Habitability};
+use geoforge_cosmos::worlds::{Habitability, climate_estimate, habitability};
 use serde::Serialize;
 
 /// The universe around its home galaxy, out to this far, Mpc.

@@ -1,7 +1,7 @@
 //! The atmosphere's own coarse latitude–longitude grid, and the world's surface on it.
 
-use geoforge_core::grid::Grid;
 use geoforge_core::UnitVec3;
+use geoforge_core::grid::Grid;
 
 /// A regular latitude–longitude grid for the atmosphere.
 #[derive(Debug, Clone, Copy)]
@@ -99,11 +99,7 @@ pub fn is_sea(wet: bool, elevation_m: f64) -> bool {
 /// Height of what the air sits on: sea level over the sea, the ground elsewhere, m.
 #[must_use]
 pub fn ground_m(wet: bool, elevation_m: f64) -> f64 {
-    if is_sea(wet, elevation_m) {
-        0.0
-    } else {
-        elevation_m
-    }
+    if is_sea(wet, elevation_m) { 0.0 } else { elevation_m }
 }
 
 /// The world's surface on the atmosphere grid.

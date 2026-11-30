@@ -29,8 +29,8 @@
 //! it). Moons of dwarf planets are not drawn.
 
 use crate::draw::Draw;
-use crate::system::{big_moon_orbit_km, moon, roche_km, MoonSpec};
-use geoforge_core::body::{BodyClass, BodyExterior, Composition, NodeKind, OrbitalNode, Population, PowerLaw, Species, AU_KM, EARTH_MASS_KG};
+use crate::system::{MoonSpec, big_moon_orbit_km, moon, roche_km};
+use geoforge_core::body::{AU_KM, BodyClass, BodyExterior, Composition, EARTH_MASS_KG, NodeKind, OrbitalNode, Population, PowerLaw, Species};
 use geoforge_core::key::{Key, KeyAllocator};
 
 /// The planet moons are drawn for.

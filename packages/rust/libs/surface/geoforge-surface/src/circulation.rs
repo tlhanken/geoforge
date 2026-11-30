@@ -30,7 +30,7 @@ use crate::atmosphere::cells::jets_for;
 use crate::atmosphere::flow::{self, Keep};
 use crate::atmosphere::grid::is_sea;
 use crate::atmosphere::transport::semi_lagrangian;
-use crate::atmosphere::{winds, Atmo, AtmoGrid, Radiation, Season};
+use crate::atmosphere::{Atmo, AtmoGrid, Radiation, Season, winds};
 use crate::climate::{Baseline, ClimateParams};
 use geoforge_core::grid::Cell;
 use geoforge_core::product::{Generator, LayerId, Precondition, ProductData, ProductId, Products, RunContext};
@@ -226,11 +226,7 @@ fn currents(a: &Atmo, annual: &[(f64, f64)], radius_km: f64, p: &CirculationPara
                     n += 1.0;
                 }
             }
-            if n > 0.0 {
-                s / n
-            } else {
-                0.0
-            }
+            if n > 0.0 { s / n } else { 0.0 }
         })
         .collect();
     // Basin-scale stress varies smoothly with latitude (eddies and storms average out the
@@ -401,11 +397,7 @@ fn smoothstep(e0: f64, e1: f64, x: f64) -> f64 {
 /// d[`smoothstep`]/dx.
 fn smoothstep_slope(e0: f64, e1: f64, x: f64) -> f64 {
     let t = (x - e0) / (e1 - e0);
-    if (0.0..=1.0).contains(&t) {
-        6.0 * t * (1.0 - t) / (e1 - e0)
-    } else {
-        0.0
-    }
+    if (0.0..=1.0).contains(&t) { 6.0 * t * (1.0 - t) / (e1 - e0) } else { 0.0 }
 }
 
 /// Wind drift (m/s): ~3% of the wind speed, turned 30° to the right of the wind in the north
@@ -687,11 +679,7 @@ fn sst_anomaly(a: &Atmo, cur: &[(f64, f64)], overturning: &[f64], seasons: [&[(f
                 let w = 1.0 - (k - y).abs() as f64 / (half + 1) as f64;
                 (s + w * rows[k as usize].0, n + w * rows[k as usize].1)
             });
-            if n > 0.0 {
-                s / n
-            } else {
-                0.0
-            }
+            if n > 0.0 { s / n } else { 0.0 }
         })
         .collect();
     for (i, v) in anom.iter_mut().enumerate() {

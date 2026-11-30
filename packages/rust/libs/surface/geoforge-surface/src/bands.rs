@@ -29,7 +29,7 @@
 use geoforge_core::body::BodyClass;
 use geoforge_core::grid::Cell;
 use geoforge_core::product::{Generator, LayerId, Precondition, ProductData, ProductId, Products, RunContext};
-use geoforge_core::seed::{unit, Seed};
+use geoforge_core::seed::{Seed, unit};
 use geoforge_core::shapes::Field;
 use geoforge_core::{BodyContext, Error};
 use rayon::prelude::*;
@@ -230,11 +230,7 @@ impl Pole {
                     let (x0, y0) = (rho * l.to_radians().cos(), rho * l.to_radians().sin());
                     let (x, y) = (colat * lon.to_radians().cos(), colat * lon.to_radians().sin());
                     let r = (x - x0).hypot(y - y0) / radius_deg;
-                    if r < 1.0 {
-                        b + (dark - b) * (0.5 + 0.5 * (1.0 - r * r).sqrt())
-                    } else {
-                        b
-                    }
+                    if r < 1.0 { b + (dark - b) * (0.5 + 0.5 * (1.0 - r * r).sqrt()) } else { b }
                 })
             }
             Pole::Vortex { sides, jet_deg, phase } => {

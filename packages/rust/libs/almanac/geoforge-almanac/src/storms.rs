@@ -33,7 +33,7 @@
 
 use geoforge_core::grid::Grid;
 use geoforge_core::product::Products;
-use geoforge_core::seed::{unit, Seed};
+use geoforge_core::seed::{Seed, unit};
 use geoforge_core::{BodyContext, UnitVec3};
 use serde::Serialize;
 

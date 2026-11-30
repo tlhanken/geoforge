@@ -33,10 +33,10 @@
 //!   evaporation rising with temperature (5 mm a day at 25 °C, none below −3 °C) and cut as
 //!   the soil dries.
 
+use crate::Result;
 use crate::ephemeris::Calendar;
 use crate::weather::Climate;
-use crate::Result;
-use geoforge_core::seed::{unit, Seed};
+use geoforge_core::seed::{Seed, unit};
 use geoforge_store::World;
 use serde::Serialize;
 use std::f64::consts::{PI, TAU};

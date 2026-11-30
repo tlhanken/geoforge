@@ -82,11 +82,7 @@ impl Cells {
     /// Cells per hemisphere: the Hadley cell, then a pair per jet; with no jet, a polar cap.
     #[must_use]
     pub fn count(&self) -> u32 {
-        if self.jets == 0 {
-            2
-        } else {
-            1 + 2 * self.jets
-        }
+        if self.jets == 0 { 2 } else { 1 + 2 * self.jets }
     }
 
     /// Where `lat` (poleward of the Hadley cell) falls among the jets: westerly band or not,
@@ -104,11 +100,7 @@ impl Cells {
         let pair = span / f64::from(self.jets);
         let r = (lat.abs() - e0).clamp(0.0, span - 1e-9);
         let q = r - (r / pair).floor() * pair;
-        if q < f * pair {
-            (true, q / (f * pair), f * pair)
-        } else {
-            (false, (q - f * pair) / ((1.0 - f) * pair), (1.0 - f) * pair)
-        }
+        if q < f * pair { (true, q / (f * pair), f * pair) } else { (false, (q - f * pair) / ((1.0 - f) * pair), (1.0 - f) * pair) }
     }
 
     /// Centres of the westerly bands on the side of `lat` (where the storm tracks run), and
@@ -123,11 +115,7 @@ impl Cells {
 
     /// Subtropical edge of the Hadley cell on the side of `lat`.
     fn edge(&self, lat: f64) -> f64 {
-        if lat >= self.itcz {
-            self.itcz + self.hadley
-        } else {
-            self.itcz - self.hadley
-        }
+        if lat >= self.itcz { self.itcz + self.hadley } else { self.itcz - self.hadley }
     }
 
     /// Poleward edge of the Ferrel cell (the polar front) on the side of `lat`: it follows
@@ -203,11 +191,7 @@ impl Cells {
         let hemi = if lat >= 0.0 { 1.0 } else { -1.0 };
         let (westerly, x, _) = self.band(lat);
         let s = (PI * x).sin();
-        if westerly {
-            (1.0 * s, 0.3 * s * hemi)
-        } else {
-            (-0.6 * s, -0.35 * s * hemi)
-        }
+        if westerly { (1.0 * s, 0.3 * s * hemi) } else { (-0.6 * s, -0.35 * s * hemi) }
     }
 
     /// Rain-out multiplier from large-scale vertical motion over open sea, zonal pattern.
@@ -362,11 +346,7 @@ impl Season {
                         w += c;
                     }
                 }
-                if w > 0.0 {
-                    (s / w).min(1.2)
-                } else {
-                    0.0
-                }
+                if w > 0.0 { (s / w).min(1.2) } else { 0.0 }
             })
             .collect();
         // Smooth a little along the latitude circle; wider, and the trough would cross onto

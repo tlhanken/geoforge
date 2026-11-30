@@ -16,12 +16,12 @@
 //! resources (porphyry copper in arcs, gold and iron in greenstone, salt and hydrocarbons in
 //! basins).
 
-use crate::noise::{uniform_ranks, TerrainNoise};
+use crate::noise::{TerrainNoise, uniform_ranks};
+use geoforge_core::Error;
 use geoforge_core::grid::{Cell, Grid};
 use geoforge_core::key::Key;
 use geoforge_core::shapes::{Field, Partition, Table};
 use geoforge_core::surface::{CrustType, GeologicProvince as G, Province, Rock};
-use geoforge_core::Error;
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};

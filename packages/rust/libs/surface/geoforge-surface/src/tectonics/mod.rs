@@ -19,8 +19,8 @@ use geoforge_core::product::{Generator, LayerId, Precondition, ProductData, Prod
 use geoforge_core::shapes::{Field, Partition, Table};
 use geoforge_core::surface::{CrustType, Plate};
 use geoforge_core::{BodyContext, Error, UnitVec3};
-use rand::rngs::StdRng;
 use rand::SeedableRng;
+use rand::rngs::StdRng;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

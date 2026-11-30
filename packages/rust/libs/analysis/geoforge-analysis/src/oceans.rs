@@ -15,7 +15,7 @@
 //!   equatorial upwelling (a cold surface anomaly), high-latitude seas mixed by winter storms,
 //!   shallow shelves and river plumes; the subtropical gyres are deserts.
 
-use geoforge_core::grid::{cells_within, Cell, Grid};
+use geoforge_core::grid::{Cell, Grid, cells_within};
 use geoforge_core::product::Products;
 use geoforge_core::surface::GeologicProvince as P;
 

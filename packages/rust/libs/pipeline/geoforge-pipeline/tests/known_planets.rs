@@ -11,7 +11,7 @@ use geoforge_core::grid::AnyGrid;
 use geoforge_core::product::{LayerId, Products};
 use geoforge_core::surface::{CrustType, GeologicProvince};
 use geoforge_core::{Archetype, Cell, Grid, Key, Vec3};
-use known::{cells_in, mean, Scorecard};
+use known::{Scorecard, cells_in, mean};
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
 

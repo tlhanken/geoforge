@@ -1,6 +1,6 @@
 use geoforge_core::grid::{EquirectGrid, Grid};
 use geoforge_core::surface::{BoundaryKind, CrustType};
-use geoforge_surface::tectonics::{boundaries, crust, generate_plates, partition, TectonicsParams};
+use geoforge_surface::tectonics::{TectonicsParams, boundaries, crust, generate_plates, partition};
 use std::io::Write;
 
 fn main() {

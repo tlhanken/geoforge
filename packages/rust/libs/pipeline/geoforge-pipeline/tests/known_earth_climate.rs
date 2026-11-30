@@ -13,8 +13,8 @@ use geoforge_analysis::koppen::{self, Koppen, KoppenRules};
 use geoforge_core::grid::AnyGrid;
 use geoforge_core::product::{LayerId, Products};
 use geoforge_core::{Archetype, Cell, Field, Grid, Key};
-use geoforge_surface::biomes::{classify, BiomesParams, CellClimate};
-use known::{cells_in, mean, near, Scorecard};
+use geoforge_surface::biomes::{BiomesParams, CellClimate, classify};
+use known::{Scorecard, cells_in, mean, near};
 use std::collections::BTreeMap;
 use std::ops::RangeInclusive;
 use std::sync::OnceLock;
@@ -363,7 +363,7 @@ fn precipitation(s: &mut Scorecard, e: &Earth) {
             koppen_of(e.t[c], e.t_range[c], e.precip[c], e.warm_share[c])
         })
         .collect();
-    let share = |same: fn(Koppen, Koppen) -> bool| STATIONS.iter().zip(&modelled).filter(|(st, &k)| same(k, observed(st))).count() as f64 / STATIONS.len() as f64;
+    let share = |same: fn(Koppen, Koppen) -> bool| STATIONS.iter().zip(&modelled).filter(|&(st, &k)| same(k, observed(st))).count() as f64 / STATIONS.len() as f64;
     s.range("climate class", "stations in their Köppen group", share(|a, b| a.group() == b.group()), 0.65..=1.0, "").gap("follows the station misses above");
     s.range("climate class", "stations in their full Köppen class", share(|a, b| a == b), FULL_CLASS_FLOOR..=1.0, "");
 }
@@ -521,7 +521,7 @@ fn pressure(s: &mut Scorecard, e: &Earth) {
             ],
         ),
     ] {
-        use geoforge_analysis::pressure::{sea_level_pressure, Air, Planet};
+        use geoforge_analysis::pressure::{Air, Planet, sea_level_pressure};
         let planet = Planet { radius_km: 6371.0, rotation_h: 23.934, mean_hpa: 1013.25, gravity_m_s2: 9.81 };
         let elevation: Vec<f32> = e.elev.iter().map(|&v| v as f32).collect();
         let p = sea_level_pressure(&e.grid, &planet, &Air { wind, temperature: &season_t(month == "January"), elevation: &elevation, land: &land });

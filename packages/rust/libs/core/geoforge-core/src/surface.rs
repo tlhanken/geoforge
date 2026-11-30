@@ -183,7 +183,7 @@ pub struct BiomeClass {
 
 /// `[r, g, b]` as `"#rrggbb"`.
 pub mod hex_color {
-    use serde::{de::Error, Deserialize, Deserializer, Serializer};
+    use serde::{Deserialize, Deserializer, Serializer, de::Error};
 
     #[must_use]
     pub fn format(c: [u8; 3]) -> String {

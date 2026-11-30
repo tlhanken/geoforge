@@ -1,18 +1,14 @@
 //! What a body must have for a generator to apply. Each generator's `applies` combines these,
 //! so the rules that pick between implementations of a layer live in one place.
 
+use geoforge_core::BodyContext;
 use geoforge_core::body::TectonicRegime;
 use geoforge_core::product::Precondition;
-use geoforge_core::BodyContext;
 
 type Check = Result<(), Precondition>;
 
 fn require(ok: bool, why: &str) -> Check {
-    if ok {
-        Ok(())
-    } else {
-        Err(Precondition(why.into()))
-    }
+    if ok { Ok(()) } else { Err(Precondition(why.into())) }
 }
 
 /// Rock crust broken into moving plates.

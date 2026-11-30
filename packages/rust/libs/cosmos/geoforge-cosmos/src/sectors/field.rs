@@ -4,8 +4,8 @@
 use super::bins;
 use super::{GalacticStar, Sectors};
 use crate::draw::Draw;
-use crate::galaxy::shape::draw_height;
 use crate::galaxy::Cell;
+use crate::galaxy::shape::draw_height;
 use geoforge_core::galactic::{StarId, StarKind};
 use geoforge_core::seed::Seed;
 

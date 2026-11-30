@@ -12,10 +12,10 @@
 //! The same balance gives the CO₂ thermostat its measure: the weathering temperature
 //! ([`Radiation::weathering_temperature_c`]).
 
+use crate::BodyContext;
 use crate::body::Species;
 use crate::derived::{daily_insolation, insolation_by_latitude};
-use crate::radiation::{balance_temperature_c, open_albedo, Greenhouse};
-use crate::BodyContext;
+use crate::radiation::{Greenhouse, balance_temperature_c, open_albedo};
 use std::f64::consts::PI;
 
 /// Earth's radiative damping, W/m²/K: converts the user's greenhouse offset to W/m².
@@ -158,7 +158,7 @@ impl Radiation {
         let lats: Vec<f64> = (0..36).map(|i| -87.5 + 5.0 * f64::from(i)).collect();
         let (t, _) = if locked { self.substellar_balance(&lats, 0.01) } else { self.zonal_balance(&lats, 0.01) };
         let area: f64 = lats.iter().map(|l| l.to_radians().cos()).sum();
-        let rate: f64 = lats.iter().zip(&t).filter(|(_, &ti)| ti > 0.0).map(|(l, &ti)| l.to_radians().cos() * ((ti - 15.0) / WEATHERING_E_FOLD_K).exp()).sum::<f64>() / area;
+        let rate: f64 = lats.iter().zip(&t).filter(|&(_, &ti)| ti > 0.0).map(|(l, &ti)| l.to_radians().cos() * ((ti - 15.0) / WEATHERING_E_FOLD_K).exp()).sum::<f64>() / area;
         15.0 + WEATHERING_E_FOLD_K * rate.max(1e-3).ln()
     }
 

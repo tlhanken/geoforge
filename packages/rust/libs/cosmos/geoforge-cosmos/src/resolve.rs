@@ -7,12 +7,12 @@
 //! The real universe holds the Milky Way and the Sun's system as they are; the Milky Way's
 //! other stars are generated, from [`REAL_SEED`].
 
-use crate::galactic::{system_at, Barren};
+use crate::galactic::{Barren, system_at};
 use crate::galaxy::Galaxy;
 use crate::starfield::Starfield;
 use crate::system::Generated;
 use crate::universe::{Universe, UniverseGalaxy};
-use crate::worlds::{habitability, Habitability};
+use crate::worlds::{Habitability, habitability};
 use crate::{any_body, sol};
 use geoforge_core::address::{Address, GalaxyRef, Level, StarRef};
 use geoforge_core::body::{BodyContext, SolarSystem, StellarStage};

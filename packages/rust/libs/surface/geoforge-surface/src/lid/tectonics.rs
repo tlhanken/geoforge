@@ -8,7 +8,7 @@
 
 use crate::noise::TerrainNoise;
 use crate::preconditions;
-use geoforge_core::body::{TectonicRegime, EARTH_MASS_KG};
+use geoforge_core::body::{EARTH_MASS_KG, TectonicRegime};
 use geoforge_core::grid::Cell;
 use geoforge_core::key::Key;
 use geoforge_core::product::{Generator, LayerId, Precondition, ProductData, ProductId, Products, RunContext};
@@ -166,8 +166,8 @@ impl Generator for LidTectonics {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use geoforge_core::grid::{Grid, GridSpec};
     use geoforge_core::Archetype;
+    use geoforge_core::grid::{Grid, GridSpec};
 
     #[test]
     fn mars_has_a_hemispheric_dichotomy() {

@@ -3,11 +3,11 @@
 //! [`relief_scale`]). Without surface water elevation is relative to the mean radius; with
 //! it, to the sea level that holds the water.
 
-use super::landforms::{basin, basin_depth_m, corona, crater, crater_depth_m, craters, dome, relief_scale, shield, Canvas, BASIN_MIN_KM};
+use super::landforms::{BASIN_MIN_KM, Canvas, basin, basin_depth_m, corona, crater, crater_depth_m, craters, dome, relief_scale, shield};
 use crate::elevation::sea_level_for_volume;
 use crate::noise::TerrainNoise;
 use crate::preconditions;
-use geoforge_core::grid::{distance_field, Cell};
+use geoforge_core::grid::{Cell, distance_field};
 use geoforge_core::product::{Generator, LayerId, Precondition, ProductData, ProductId, Products, RunContext};
 use geoforge_core::shapes::Field;
 use geoforge_core::surface::{CrustType, GeologicProvince as G};

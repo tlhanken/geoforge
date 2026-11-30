@@ -92,11 +92,7 @@ fn inner_system_rate(m: f64) -> f64 {
 
 /// Mean number of planets in an inner chain beyond the first, by host mass.
 fn chain_extra(m: f64) -> f64 {
-    if m < 0.6 {
-        2.6
-    } else {
-        2.0
-    }
+    if m < 0.6 { 2.6 } else { 2.0 }
 }
 
 /// Period ratio of neighbours in an inner chain: log-normal about 1.8, 0.3 wide in ln.
@@ -265,11 +261,7 @@ pub(crate) fn p_type_limit(mu: f64, e: f64) -> f64 {
 /// Chance planets form around one star of a binary `a_au` wide: none under 1 AU, a fifth at
 /// 10 AU, half at 50, all beyond 200 (Moe & Kratter 2021, after Kraus et al. 2016).
 pub(crate) fn binary_survival(a_au: f64) -> f64 {
-    if a_au <= 1.0 {
-        0.0
-    } else {
-        (a_au.ln() / 200f64.ln()).min(1.0).powi(2)
-    }
+    if a_au <= 1.0 { 0.0 } else { (a_au.ln() / 200f64.ln()).min(1.0).powi(2) }
 }
 
 #[cfg(test)]

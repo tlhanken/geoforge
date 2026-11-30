@@ -39,7 +39,7 @@ pub use moisture::w_sat;
 use crate::atmosphere::grid::{ground_m, is_sea};
 use crate::atmosphere::transport::carry;
 use crate::atmosphere::{Atmo, AtmoGrid, Radiation, Season, Substellar};
-use geoforge_core::grid::{distance_field, Cell};
+use geoforge_core::grid::{Cell, distance_field};
 use geoforge_core::product::{Generator, LayerId, Precondition, ProductData, ProductId, Products, RunContext};
 use geoforge_core::shapes::Field;
 use geoforge_core::{BodyContext, Error};
@@ -238,11 +238,7 @@ impl Climate {
                     let winter = (k == 1) == (lat >= 0.0);
                     let half = 0.5 * swing_z[i / g.w].abs() * 0.13;
                     let t_sea = base.t[i] + sst[i] + if winter { -half } else { half };
-                    if t_sea < SEA_FREEZE_C {
-                        FROZEN_SEA_WARMTH
-                    } else {
-                        1.0
-                    }
+                    if t_sea < SEA_FREEZE_C { FROZEN_SEA_WARMTH } else { 1.0 }
                 })
                 .collect()
         };
@@ -286,7 +282,7 @@ impl Climate {
             t_mean_here[i] = t_here;
             t_season[0][i] = t_here + half; // northern summer
             t_season[1][i] = t_here - half; // northern winter
-                                            // Summer land under sinking air bakes: clear skies, dry ground, adiabatic warming.
+            // Summer land under sinking air bakes: clear skies, dry ground, adiabatic warming.
             for (k, season) in seasons_def.iter().enumerate() {
                 if lat * season.sign > 0.0 {
                     let sink = ((1.0 - season.convergence(i % g.w, lat, atmo.land[i])) / 0.6).clamp(0.0, 1.0);
@@ -445,11 +441,7 @@ impl Generator for Climate {
                     let jul = g.sample(&co.precip_jul, ll.lat_deg, ll.lon_deg).max(0.0);
                     let jan = g.sample(&co.precip_jan, ll.lat_deg, ll.lon_deg).max(0.0);
                     let warm = if ll.lat_deg >= 0.0 { jul } else { jan };
-                    if jul + jan > 0.0 {
-                        (warm / (jul + jan)) as f32
-                    } else {
-                        0.5
-                    }
+                    if jul + jan > 0.0 { (warm / (jul + jan)) as f32 } else { 0.5 }
                 })
                 .collect();
             out.insert(ProductData::PrecipitationWarmShare(Field::from_values(spec, share)));
@@ -520,11 +512,7 @@ fn interpolate(xs: &[f64], f: &[f64], x: f64) -> f64 {
 /// calibrated to ~1650 mm at 25 °C, ~720 mm at 10 °C and ~190 mm at 0 °C).
 #[must_use]
 pub fn pet_mm(t: f64) -> f64 {
-    if t <= -5.0 {
-        0.0
-    } else {
-        28.0 * (t + 5.0).powf(1.2)
-    }
+    if t <= -5.0 { 0.0 } else { 28.0 * (t + 5.0).powf(1.2) }
 }
 
 #[cfg(test)]

@@ -10,10 +10,10 @@
 //!   molecular clouds (Larson 1981). Gas dims by 0.047 mag per M☉ pc⁻²: A_V = N_H / 1.9×10²¹
 //!   cm⁻² (Bohlin et al. 1978), with 1 M☉ pc⁻² ≈ 8.9×10¹⁹ hydrogen atoms cm⁻².
 
+use super::Sectors;
 use super::bins;
 use super::field::{cube_seed, place};
 use super::groups::LEVEL;
-use super::Sectors;
 use crate::draw::Draw;
 use std::f64::consts::{PI, SQRT_2};
 

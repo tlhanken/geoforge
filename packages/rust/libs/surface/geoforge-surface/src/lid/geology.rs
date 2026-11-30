@@ -7,11 +7,11 @@
 //! its centre (`anchor`), size (`width_km`) and strength (`intensity`), so the elevation
 //! layer can draw it and an editor can move or resize it.
 
-use super::landforms::{craters, BASIN_MIN_KM};
+use super::landforms::{BASIN_MIN_KM, craters};
 use crate::geology::lithology::{self, RockDef};
 use crate::preconditions;
-use geoforge_core::body::{Species, TectonicRegime, EARTH_MASS_KG};
-use geoforge_core::grid::{cells_within, components, Cell, Grid};
+use geoforge_core::body::{EARTH_MASS_KG, Species, TectonicRegime};
+use geoforge_core::grid::{Cell, Grid, cells_within, components};
 use geoforge_core::key::Key;
 use geoforge_core::product::{Generator, LayerId, Precondition, ProductData, ProductId, Products, RunContext};
 use geoforge_core::shapes::{Event, EventKind, Field, Partition, Place, Table, Timeline};
@@ -134,7 +134,7 @@ impl<'a> Painter<'a> {
 pub(crate) fn spaced_point(rng: &mut StdRng, taken: &[(UnitVec3, f64)], radius_rad: f64) -> UnitVec3 {
     let mut best = (UnitVec3::from_lat_lon(0.0, 0.0), f64::NEG_INFINITY);
     for _ in 0..40 {
-        let p = UnitVec3::from_lat_lon(rng.gen::<f64>().mul_add(2.0, -1.0).asin().to_degrees(), rng.gen_range(-180.0..180.0));
+        let p = UnitVec3::from_lat_lon(rng.r#gen::<f64>().mul_add(2.0, -1.0).asin().to_degrees(), rng.gen_range(-180.0..180.0));
         let gap = taken.iter().map(|(q, r)| p.angle_to(*q) - r - radius_rad).fold(f64::INFINITY, f64::min);
         if gap > 0.0 {
             return p;
@@ -269,7 +269,7 @@ fn build(ctx: &RunContext<'_>, crust: &[CrustType], age: &[f32], p: &LidGeologyP
     let scattered = counts.rises / 2;
     for i in 0..counts.rises * p.shields_per_rise + scattered {
         let (at, rise_age) = match rises.get((i / p.shields_per_rise.max(1)) as usize) {
-            Some(&(c, rr)) if i < counts.rises * p.shields_per_rise => (c.travel(rng.gen_range(0.0..360.0), rr * 0.7 * rng.gen::<f64>().sqrt()), 3000.0),
+            Some(&(c, rr)) if i < counts.rises * p.shields_per_rise => (c.travel(rng.gen_range(0.0..360.0), rr * 0.7 * rng.r#gen::<f64>().sqrt()), 3000.0),
             _ => (spaced_point(&mut rng, &[], 0.0), 2000.0),
         };
         let radius_km = rng.gen_range(80.0..300.0) * if episodic { 0.7 } else { 1.0 };

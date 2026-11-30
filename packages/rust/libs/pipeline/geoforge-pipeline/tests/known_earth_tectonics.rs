@@ -12,7 +12,7 @@ use geoforge_core::product::{LayerId, ProductData, Products};
 use geoforge_core::surface::{BoundaryKind, CrustType, GeologicProvince as G, Plate};
 use geoforge_core::{Archetype, Cell, Field, Grid, Key, Partition, Table, UnitVec3, Vec3};
 use geoforge_surface::tectonics::boundaries;
-use known::{at, cells_in, mean, Scorecard};
+use known::{Scorecard, at, cells_in, mean};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::OnceLock;
 

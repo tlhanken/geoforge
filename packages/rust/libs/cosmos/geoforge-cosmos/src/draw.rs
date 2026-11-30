@@ -1,6 +1,6 @@
 //! Deterministic draws from a seed.
 
-use geoforge_core::seed::{range, unit, Seed};
+use geoforge_core::seed::{Seed, range, unit};
 
 /// Deterministic draws from a seed: each call uses a fresh labelled child.
 pub(crate) struct Draw {

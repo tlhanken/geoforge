@@ -12,7 +12,7 @@
 //! use any of its biomes.
 
 use crate::climate::pet_mm;
-use crate::noise::{uniform_ranks, TerrainNoise};
+use crate::noise::{TerrainNoise, uniform_ranks};
 use geoforge_core::grid::Cell;
 use geoforge_core::key::Key;
 use geoforge_core::product::{Generator, LayerId, Precondition, ProductData, ProductId, Products, RunContext};
@@ -362,11 +362,7 @@ impl Generator for Biomes {
                     let b = classify(&c, p);
                     // Wet floodplain, unless the climate leaves it bone dry.
                     let floods = wet[i] && !matches!(b, Earth::IceSheet | Earth::HotDesert | Earth::ColdDesert | Earth::Alpine);
-                    if floods && f64::from(pr[i]) > 0.4 * pet_mm(c.t_mean) {
-                        Earth::Wetland
-                    } else {
-                        b
-                    }
+                    if floods && f64::from(pr[i]) > 0.4 * pet_mm(c.t_mean) { Earth::Wetland } else { b }
                 };
                 let extra = catalog.extras.iter().zip(&patches).find(|(x, patch)| x.admits(base, &c) && patch.as_ref().is_none_or(|u| u[i] < x.def.envelope.cover));
                 extra.map_or(base.key(), |(x, _)| x.key).0 as u32

@@ -7,13 +7,13 @@
 //! [`build`] makes the page and its images; `geoforge_store::report::write` puts them in a
 //! folder (`index.html`, `img/`).
 
-use crate::{stats, views, PipelineError, Result, View};
-use geoforge_almanac::ephemeris::{real_date, Calendar};
+use crate::{PipelineError, Result, View, stats, views};
+use geoforge_almanac::ephemeris::{Calendar, real_date};
+use geoforge_core::BodyContext;
 use geoforge_core::grid::{AnyGrid, Grid};
 use geoforge_core::product::{ProductId, Products};
-use geoforge_core::BodyContext;
-use geoforge_store::render::{self, Legend};
 use geoforge_store::World;
+use geoforge_store::render::{self, Legend};
 use image::RgbImage;
 use std::fmt::Write;
 
@@ -290,11 +290,7 @@ pub(crate) fn key_html(key: &Legend) -> String {
     match key {
         Legend::Classes(items) => {
             let li: String = items.iter().map(|(n, c)| format!(r#"<li><i style="background:{}"></i>{}</li>"#, hex(*c), esc(n))).collect();
-            if items.len() > 30 {
-                format!(r#"<details><summary>Key: {} classes</summary><ul class="key">{li}</ul></details>"#, items.len())
-            } else {
-                format!(r#"<ul class="key">{li}</ul>"#)
-            }
+            if items.len() > 30 { format!(r#"<details><summary>Key: {} classes</summary><ul class="key">{li}</ul></details>"#, items.len()) } else { format!(r#"<ul class="key">{li}</ul>"#) }
         }
         Legend::Ramp { stops, units } => {
             let chance = *units == "chance";

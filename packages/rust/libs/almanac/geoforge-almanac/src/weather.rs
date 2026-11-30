@@ -40,9 +40,9 @@ use crate::storms::{self, Atmosphere, Effect, StormKind};
 use crate::{Error, Result};
 use geoforge_analysis::hazards::Hazard;
 use geoforge_analysis::koppen;
-use geoforge_core::grid::Grid;
-use geoforge_core::seed::{unit, Seed};
 use geoforge_core::UnitVec3;
+use geoforge_core::grid::Grid;
+use geoforge_core::seed::{Seed, unit};
 use geoforge_store::World;
 use serde::Serialize;
 

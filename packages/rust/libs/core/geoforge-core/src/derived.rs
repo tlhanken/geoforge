@@ -61,11 +61,7 @@ pub fn main_sequence_luminosity(mass_solar: f64) -> f64 {
 /// Main-sequence radius (R☉) from mass (M☉).
 #[must_use]
 pub fn main_sequence_radius(mass_solar: f64) -> f64 {
-    if mass_solar < 1.0 {
-        mass_solar.powf(0.8)
-    } else {
-        mass_solar.powf(0.57)
-    }
+    if mass_solar < 1.0 { mass_solar.powf(0.8) } else { mass_solar.powf(0.57) }
 }
 
 /// Effective temperature (K) from luminosity and radius in solar units.

@@ -18,9 +18,9 @@
 use crate::binary::roche_lobe_share;
 use crate::draw::Draw;
 use crate::stars::end_of_life_gyr;
+use geoforge_core::Key;
 use geoforge_core::body::{Elements, NodeKind, SolarSystem, Star, StellarStage};
 use geoforge_core::seed::Seed;
-use geoforge_core::Key;
 
 /// Seconds in a gigayear.
 const GYR_S: f64 = 3.156e16;

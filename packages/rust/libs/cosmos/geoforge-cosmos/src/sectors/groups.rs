@@ -21,7 +21,7 @@
 
 use super::bins;
 use super::field::{cube_seed, place};
-use super::tables::{heaviest_alive, Table};
+use super::tables::{Table, heaviest_alive};
 use super::{GalacticStar, Sectors, YOUNG_GYR};
 use crate::draw::Draw;
 use crate::galaxy::{Galaxy, Prepared};
@@ -103,11 +103,7 @@ pub(crate) struct Event {
 impl Event {
     /// How far its members reach from its centre, pc.
     pub(crate) fn extent_pc(&self) -> f64 {
-        if self.bound {
-            10.0 * self.radius_pc
-        } else {
-            3.0 * self.radius_pc
-        }
+        if self.bound { 10.0 * self.radius_pc } else { 3.0 * self.radius_pc }
     }
 }
 

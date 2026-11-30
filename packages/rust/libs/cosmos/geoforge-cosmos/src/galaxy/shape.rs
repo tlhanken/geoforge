@@ -186,11 +186,7 @@ impl Prepared {
         match self.shape {
             Shape::Disk { scale_length_kpc, .. } => {
                 let r = x.hypot(y);
-                if r > self.edge_pc {
-                    0.0
-                } else {
-                    self.norm * 2.0 * self.height * (-r / (scale_length_kpc * 1000.0)).exp()
-                }
+                if r > self.edge_pc { 0.0 } else { self.norm * 2.0 * self.height * (-r / (scale_length_kpc * 1000.0)).exp() }
             }
             _ => 1.0,
         }

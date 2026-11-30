@@ -22,7 +22,7 @@
 use crate::geology::provinces as pc;
 use crate::noise::TerrainNoise;
 use crate::tectonics::boundaries::{self, BoundaryParams};
-use geoforge_core::grid::{distance_field, Cell, Grid};
+use geoforge_core::grid::{Cell, Grid, distance_field};
 use geoforge_core::product::{Generator, LayerId, Precondition, ProductData, ProductId, Products, RunContext};
 use geoforge_core::shapes::{Field, Partition};
 use geoforge_core::surface::{CrustType, GeologicProvince, GeologicProvince as G, Province};
@@ -109,11 +109,7 @@ impl Default for ElevationParams {
 #[must_use]
 pub fn gdh1_depth_m(t: f64) -> f64 {
     let t = t.max(0.0);
-    if t < 20.0 {
-        2600.0 + 365.0 * t.sqrt()
-    } else {
-        5651.0 - 2473.0 * (-0.0278 * t).exp()
-    }
+    if t < 20.0 { 2600.0 + 365.0 * t.sqrt() } else { 5651.0 - 2473.0 * (-0.0278 * t).exp() }
 }
 
 pub(crate) fn smoothstep(e0: f64, e1: f64, x: f64) -> f64 {
@@ -619,11 +615,7 @@ pub fn sea_level_for_volume(e: &[f64], area_sr: &[f64], gel_m: f64) -> f64 {
     let (mut lo, mut hi) = (e.iter().cloned().fold(f64::INFINITY, f64::min), e.iter().cloned().fold(f64::NEG_INFINITY, f64::max) + gel_m * 2.0);
     for _ in 0..80 {
         let mid = 0.5 * (lo + hi);
-        if vol(mid) < target {
-            lo = mid
-        } else {
-            hi = mid
-        }
+        if vol(mid) < target { lo = mid } else { hi = mid }
     }
     0.5 * (lo + hi)
 }

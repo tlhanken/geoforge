@@ -40,11 +40,7 @@ pub fn summarize(pr: &Products, grid: &AnyGrid, radius_km: f64, sea: bool) -> Su
                 w += a;
             }
         }
-        if w > 0.0 {
-            s / w
-        } else {
-            f64::NAN
-        }
+        if w > 0.0 { s / w } else { f64::NAN }
     };
     if let Some(pv) = pr.provinces() {
         // Share of the surface and number of regions per province kind.

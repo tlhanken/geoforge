@@ -3,7 +3,7 @@
 //! body they come from are unchanged. Best effort: an unreadable or stale entry is simply
 //! worked out again.
 
-use crate::{hash_parts, World};
+use crate::{World, hash_parts};
 use geoforge_core::product::ProductId;
 
 /// The field `name` (bump `version` when its formula changes), from the cache when the

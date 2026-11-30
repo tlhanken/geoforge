@@ -1,10 +1,10 @@
 //! The A/B page end to end: an "observed" world whose temperature is authored, set against
 //! the model world it was copied from, and a second model that only copied the input.
 
+use geoforge_core::Seed;
 use geoforge_core::grid::GridSpec;
 use geoforge_core::product::ProductId;
-use geoforge_core::Seed;
-use geoforge_pipeline::{self as pipe, compare, GenerateOptions, NewWorld};
+use geoforge_pipeline::{self as pipe, GenerateOptions, NewWorld, compare};
 use geoforge_store::World;
 use std::path::{Path, PathBuf};
 

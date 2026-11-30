@@ -7,12 +7,12 @@
 //! an observed input, which is the same edit file, is not compared: it is an input, not a
 //! result. The observed data is resampled onto each model's grid, so the grids may differ.
 
-use crate::report::{caption, esc, fit, key_html, lat_lon, map, num, CSS, GROUPS, SCRIPT};
-use crate::{views, PipelineError, Result, View};
+use crate::report::{CSS, GROUPS, SCRIPT, caption, esc, fit, key_html, lat_lon, map, num};
+use crate::{PipelineError, Result, View, views};
+use geoforge_core::BodyContext;
 use geoforge_core::grid::{AnyGrid, Cell, Grid};
 use geoforge_core::product::{ProductData, ProductId, Products, Source};
-use geoforge_core::BodyContext;
-use geoforge_store::{codec, World};
+use geoforge_store::{World, codec};
 use image::RgbImage;
 use serde::Serialize;
 use std::fmt::Write;
@@ -377,11 +377,7 @@ fn vector(r: &[[f64; 2]], m: &[[f64; 2]], grid: &AnyGrid, height: Option<&[f64]>
                 yes += a;
             }
         }
-        if all > 0.0 {
-            yes / all
-        } else {
-            f64::NAN
-        }
+        if all > 0.0 { yes / all } else { f64::NAN }
     };
     let h = |c: usize| height.map_or(0.0, |h| h[c]);
     let (mut sr, mut sm) = (0.0, 0.0);
@@ -398,15 +394,7 @@ fn vector(r: &[[f64; 2]], m: &[[f64; 2]], grid: &AnyGrid, height: Option<&[f64]>
 fn classes(r: &Values, m: &[Option<String>], grid: &AnyGrid, height: Option<&[f64]>, koppen: bool) -> Metrics {
     let Values::Classes(r) = r else { unreachable!("classes of a class map") };
     let group = |k: &str| {
-        if koppen {
-            if k.starts_with('B') {
-                k.chars().take(2).collect()
-            } else {
-                k.chars().take(1).collect()
-            }
-        } else {
-            k.to_string()
-        }
+        if koppen { if k.starts_with('B') { k.chars().take(2).collect() } else { k.chars().take(1).collect() } } else { k.to_string() }
     };
     let land = |c: usize| counts(Over::Land, height, c) && (r[c].is_some() || m[c].is_some());
     let (mut yes, mut yes_group, mut all) = (0.0, 0.0, 0.0);
@@ -477,11 +465,7 @@ fn probe_rows(name: &str, real: &Side, sides: &[Side], results: &[(usize, Metric
 }
 
 fn pct(x: f64) -> String {
-    if x.is_finite() {
-        format!("{:.0}%", 100.0 * x)
-    } else {
-        "—".into()
-    }
+    if x.is_finite() { format!("{:.0}%", 100.0 * x) } else { "—".into() }
 }
 
 fn metrics_card(labels: &[&str], metrics: &[&Metrics]) -> String {

@@ -3,7 +3,7 @@
 //! each is named by what makes it and leads to the star that lights or left it. A galaxy's
 //! globular clusters are drawn the same way ([`globular_dots`]).
 
-use crate::{star_id, Result, ViewError, Viewer};
+use crate::{Result, ViewError, Viewer, star_id};
 use geoforge_core::address::{Address, Level, StarRef};
 use geoforge_cosmos::nebulae::{self, NebulaKind};
 use serde::Serialize;

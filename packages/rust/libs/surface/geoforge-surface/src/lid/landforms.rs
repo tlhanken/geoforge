@@ -3,8 +3,8 @@
 //! Profiles are functions of `x = r / R` (distance from the centre over the feature's
 //! radius) returning height in units of the feature's depth or height.
 
-use geoforge_core::grid::{cells_within, Cell, Grid};
 use geoforge_core::UnitVec3;
+use geoforge_core::grid::{Cell, Grid, cells_within};
 use rand::rngs::StdRng;
 use rand::{Rng, SeedableRng};
 
@@ -57,23 +57,23 @@ pub fn craters(grid: &dyn Grid, surface_age_ma: &[f32], radius_km: f64, d_min_km
     // drawn here; a plain draw for small expectations).
     let count = if total < 30.0 {
         let mut k = 0;
-        let mut p = rng.gen::<f64>();
+        let mut p = rng.r#gen::<f64>();
         while p > (-total).exp() {
             k += 1;
-            p *= rng.gen::<f64>();
+            p *= rng.r#gen::<f64>();
         }
         k
     } else {
-        let z: f64 = (0..12).map(|_| rng.gen::<f64>()).sum::<f64>() - 6.0;
+        let z: f64 = (0..12).map(|_| rng.r#gen::<f64>()).sum::<f64>() - 6.0;
         (total + z * total.sqrt()).round().max(0.0) as usize
     };
     let half = grid.spacing_rad() * 0.5;
     let mut out: Vec<Impact> = (0..count)
         .map(|_| {
-            let u = rng.gen::<f64>() * total;
+            let u = rng.r#gen::<f64>() * total;
             let c = cum.partition_point(|&v| v < u).min(grid.len() - 1) as Cell;
-            let at = grid.center(c).travel(rng.gen_range(0.0..360.0), rng.gen::<f64>() * half);
-            let diameter_km = (d_min_km.powi(-2) - rng.gen::<f64>() * size_term).powf(-0.5);
+            let at = grid.center(c).travel(rng.gen_range(0.0..360.0), rng.r#gen::<f64>() * half);
+            let diameter_km = (d_min_km.powi(-2) - rng.r#gen::<f64>() * size_term).powf(-0.5);
             Impact { at, diameter_km }
         })
         .collect();
@@ -137,11 +137,7 @@ pub fn basin_depth_m(diameter_km: f64) -> f64 {
 /// Broad volcanic rise (Tharsis, Beta Regio).
 #[must_use]
 pub fn dome(x: f64) -> f64 {
-    if x < 1.0 {
-        (1.0 - x * x).powi(2)
-    } else {
-        0.0
-    }
+    if x < 1.0 { (1.0 - x * x).powi(2) } else { 0.0 }
 }
 
 /// Shield volcano: concave flanks, a summit plateau and a caldera sunk into it.

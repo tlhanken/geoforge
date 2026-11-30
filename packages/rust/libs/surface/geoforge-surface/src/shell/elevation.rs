@@ -6,7 +6,7 @@
 //! nearly flat. Heights are the shell's own, not scaled from Earth's. Elevation is relative
 //! to the mean radius.
 
-use crate::lid::landforms::{basin, basin_depth_m, crater, crater_depth_m, craters, Canvas, BASIN_MIN_KM};
+use crate::lid::landforms::{BASIN_MIN_KM, Canvas, basin, basin_depth_m, crater, crater_depth_m, craters};
 use crate::noise::TerrainNoise;
 use crate::preconditions;
 use crate::shell::tectonics::{IceShellTectonicsParams, ShellStyle};

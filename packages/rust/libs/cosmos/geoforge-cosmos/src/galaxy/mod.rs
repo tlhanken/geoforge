@@ -272,11 +272,7 @@ impl Imf {
 
 /// ∫ m^(−α) dm from `lo` to `hi`.
 pub(crate) fn power_integral(lo: f64, hi: f64, alpha: f64) -> f64 {
-    if (alpha - 1.0).abs() < 1e-9 {
-        (hi / lo).ln()
-    } else {
-        (hi.powf(1.0 - alpha) - lo.powf(1.0 - alpha)) / (1.0 - alpha)
-    }
+    if (alpha - 1.0).abs() < 1e-9 { (hi / lo).ln() } else { (hi.powf(1.0 - alpha) - lo.powf(1.0 - alpha)) / (1.0 - alpha) }
 }
 
 /// When a component's stars were born.

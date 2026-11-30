@@ -1,11 +1,11 @@
 //! Real solar-system bodies as ready-made contexts: starting points for hand-written worlds
 //! and references for realism checks. Values are present-day means.
 
+use super::AU_KM;
 use super::context::{BodyContext, Irradiance, TidalPartner};
 use super::interior::{BodyInterior, Shell, ShellKind, TectonicRegime};
 use super::matter::{Composition, Phase, Species};
 use super::system::{BodyClass, BodyExterior, Elements, Epoch};
-use super::AU_KM;
 use crate::key::Key;
 use std::fmt;
 use std::str::FromStr;

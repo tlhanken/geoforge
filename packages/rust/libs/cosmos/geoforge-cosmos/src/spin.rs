@@ -90,11 +90,7 @@ pub fn backward_rotation_h(solar_h: f64, year_h: f64) -> (f64, bool) {
 /// `e`: once per orbit, or Mercury's 3:2 when the orbit is eccentric.
 #[must_use]
 pub fn locked_rotation_h(year_h: f64, e: f64) -> f64 {
-    if e > 0.1 {
-        year_h * 2.0 / 3.0
-    } else {
-        year_h
-    }
+    if e > 0.1 { year_h * 2.0 / 3.0 } else { year_h }
 }
 
 /// Change the body at `key`.

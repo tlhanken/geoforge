@@ -27,10 +27,10 @@
 
 use crate::ground::Ground;
 use geoforge_core::geom::UnitVec3;
-use geoforge_core::grid::{cells_within, Cell, Grid};
+use geoforge_core::grid::{Cell, Grid, cells_within};
 use geoforge_core::product::Products;
 use geoforge_core::surface::{BoundaryKind, BoundarySegment, CrustType};
-use geoforge_surface::tectonics::boundaries::{analyze, BoundaryParams};
+use geoforge_surface::tectonics::boundaries::{BoundaryParams, analyze};
 
 /// A natural hazard.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -254,11 +254,7 @@ fn quakes_from(grid: &dyn Grid, radius_km: f64, products: &Products, segments: &
 /// corner magnitude: Gutenberg–Richter, b = 1, nothing beyond the corner.
 #[must_use]
 pub fn quake_rate_at_least(rate6: f64, corner: f64, m: f64) -> f64 {
-    if m > corner {
-        0.0
-    } else {
-        rate6 * 10f64.powf(-(m - 6.0))
-    }
+    if m > corner { 0.0 } else { rate6 * 10f64.powf(-(m - 6.0)) }
 }
 
 /// λ for `hazard` at every cell: events a year in the 10,000 km² around it.
@@ -314,11 +310,7 @@ fn local(g: &Ground, s: &Setting, hazard: Hazard, c: usize) -> f64 {
         Hazard::Landslides if g.slope[c] > 30.0 => 0.2 * (g.slope[c] / 30.0).min(3.0) * if p > 1000.0 { 2.0 } else { 1.0 },
         Hazard::Blizzards if matches!(g.group(c), 'D' | 'E') => {
             let wind = winter_wind(s.products, c, g.lat[c]);
-            if wind > 5.0 {
-                2.0 + 2.0 * (wind - 5.0)
-            } else {
-                0.0
-            }
+            if wind > 5.0 { 2.0 + 2.0 * (wind - 5.0) } else { 0.0 }
         }
         Hazard::DustStorms if g.slope[c] < 3.0 => match g.group(c) {
             'B' if code.starts_with("BW") => 15.0,

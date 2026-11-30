@@ -23,7 +23,7 @@ use crate::ground::{self, Ground};
 use geoforge_core::grid::Cell;
 use geoforge_core::key::Key;
 use geoforge_core::product::{Generator, LayerId, Precondition, ProductData, ProductId, Products, RunContext};
-use geoforge_core::seed::{unit, Seed};
+use geoforge_core::seed::{Seed, unit};
 use geoforge_core::shapes::Table;
 use geoforge_core::surface::{GeologicProvince as P, GiantDeposit};
 use geoforge_core::{BodyContext, Error};
@@ -95,11 +95,7 @@ pub struct Setting {
 const PLACER_KM: f64 = 300.0;
 
 fn on(b: bool) -> f64 {
-    if b {
-        1.0
-    } else {
-        0.0
-    }
+    if b { 1.0 } else { 0.0 }
 }
 
 fn age(g: &Ground, c: usize) -> f64 {
@@ -117,11 +113,7 @@ const BASINS: &[P] = &[P::Platform, P::IntracratonicBasin, P::ForelandBasin];
 /// winters stay above 6 °C (snow stops it): arid and seasonally dry climates.
 fn supergene(g: &Ground, c: usize) -> f64 {
     let dry_season = matches!(g.group(c), 'B') || matches!(g.code(c), "Aw" | "Csa" | "Csb" | "Cwa" | "Cwb");
-    if dry_season && g.coldest(c) > 6.0 {
-        2.0
-    } else {
-        1.0
-    }
+    if dry_season && g.coldest(c) > 6.0 { 2.0 } else { 1.0 }
 }
 
 const IRON: &[Setting] = &[

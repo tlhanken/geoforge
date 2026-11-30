@@ -17,7 +17,7 @@
 //! Erodibility `K` scales with lithology (soft sediment wears fastest, cratonic basement and
 //! granite slowest). Sea cells are base level and do not change.
 
-use crate::hydrology::{drainage_with, runoff_mm, NONE};
+use crate::hydrology::{NONE, drainage_with, runoff_mm};
 use geoforge_core::grid::{Cell, Grid};
 use geoforge_core::product::{Generator, LayerId, Precondition, ProductData, ProductId, Products, RunContext};
 use geoforge_core::shapes::{Field, Partition};
@@ -297,11 +297,7 @@ mod tests {
         let mut h: Vec<f32> = (0..n as u32)
             .map(|c| {
                 let (x, y) = g.xy(c);
-                if x < 8 {
-                    -500.0
-                } else {
-                    3000.0 * (f64::from(x) / 128.0) as f32 + 50.0 * ((x * 7 + y * 13) % 5) as f32
-                }
+                if x < 8 { -500.0 } else { 3000.0 * (f64::from(x) / 128.0) as f32 + 50.0 * ((x * 7 + y * 13) % 5) as f32 }
             })
             .collect();
         let before = h.clone();

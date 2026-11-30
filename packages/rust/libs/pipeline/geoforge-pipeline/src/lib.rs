@@ -27,7 +27,7 @@ use geoforge_core::key::Key;
 use geoforge_core::product::{Hash, LayerId, ProductId, Products, RunContext, Source};
 use geoforge_core::{BodyContext, Seed};
 use geoforge_store::edit::{self, BodyRef, Patch};
-use geoforge_store::{codec, hash_parts, Manifest, World};
+use geoforge_store::{Manifest, World, codec, hash_parts};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};

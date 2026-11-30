@@ -3,7 +3,7 @@
 //! Phenomena in 2026, in Japan time, UTC + 9 h). Days count from the present, the 2026 March
 //! equinox (14:46 UTC).
 
-use geoforge_almanac::ephemeris::{eclipses, position_of, Coverage, EclipseKind, Equatorial};
+use geoforge_almanac::ephemeris::{Coverage, EclipseKind, Equatorial, eclipses, position_of};
 use geoforge_core::body::SolarSystem;
 use geoforge_core::{Archetype, Key, Seed};
 use geoforge_cosmos::sol;

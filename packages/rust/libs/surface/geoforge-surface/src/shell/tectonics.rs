@@ -160,8 +160,8 @@ impl Generator for IceShellTectonics {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use geoforge_core::grid::{Grid, GridSpec};
     use geoforge_core::Archetype;
+    use geoforge_core::grid::{Grid, GridSpec};
 
     #[test]
     fn europa_is_young_and_a_third_renewed() {

@@ -4,8 +4,8 @@
 //! the same seed yields the same plates.
 
 use geoforge_core::geom::UnitVec3;
-use rand::rngs::StdRng;
 use rand::Rng;
+use rand::rngs::StdRng;
 
 #[derive(Debug, Clone)]
 pub struct Charge {
@@ -65,11 +65,7 @@ fn power_law_charge(index: usize, total: usize, rng: &mut StdRng, cfg: &Electros
         let remaining = total - medium_plate_count;
         let position_in_tail = (index - medium_plate_count) as f64 / remaining as f64;
         let base_charge = cfg.max_charge * 0.15 * (-5.0 * position_in_tail).exp();
-        if position_in_tail > 0.8 {
-            rng.gen_range(cfg.min_charge..=cfg.min_charge * 2.0)
-        } else {
-            rng.gen_range(cfg.min_charge..=base_charge.max(cfg.min_charge * 5.0))
-        }
+        if position_in_tail > 0.8 { rng.gen_range(cfg.min_charge..=cfg.min_charge * 2.0) } else { rng.gen_range(cfg.min_charge..=base_charge.max(cfg.min_charge * 5.0)) }
     };
     let variation = rng.gen_range(0.9..1.1);
     (charge * variation).clamp(cfg.min_charge, cfg.max_charge)

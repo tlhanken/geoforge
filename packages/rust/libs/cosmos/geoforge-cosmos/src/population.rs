@@ -19,7 +19,7 @@
 //! bin (too faint for any night sky).
 
 use crate::draw::Draw;
-use crate::galaxy::{power_integral, Galaxy, Imf};
+use crate::galaxy::{Galaxy, Imf, power_integral};
 use crate::sectors::GalacticStar;
 use crate::stars::evolve;
 use geoforge_core::body::{GalacticSite, Star};

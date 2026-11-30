@@ -1,7 +1,7 @@
 //! Editing: `export` views to paint, `import` them back, `reset` edits, `render` previews.
 
-use crate::world::{parse_targets, product};
 use crate::R;
+use crate::world::{parse_targets, product};
 use geoforge_core::product::ProductId;
 use geoforge_pipeline as pipe;
 use geoforge_store::World;

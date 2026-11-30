@@ -139,11 +139,7 @@ pub fn read_view(dir: &Path, p: ProductId, grid: GridSpec, baseline: Option<&Pro
                     *cache.entry(c).or_insert_with(|| pal.iter().min_by_key(|(q, _)| (0..3).map(|i| (i32::from(c[i]) - i32::from(q[i])).pow(2)).sum::<i32>()).map_or(0, |(_, v)| *v))
                 })
                 .collect();
-            if p.shape() == Shape::Partition {
-                (ViewValues::U32(vals), snapped)
-            } else {
-                (ViewValues::U8(vals.into_iter().map(|v| v as u8).collect()), snapped)
-            }
+            if p.shape() == Shape::Partition { (ViewValues::U32(vals), snapped) } else { (ViewValues::U8(vals.into_iter().map(|v| v as u8).collect()), snapped) }
         }
         _ => unreachable!("pixels are loaded at the encoding's depth"),
     };

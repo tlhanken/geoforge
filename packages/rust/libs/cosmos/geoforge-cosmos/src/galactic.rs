@@ -21,15 +21,15 @@ use crate::draw::Draw;
 use crate::dynamics;
 use crate::galaxy::Galaxy;
 use crate::moons;
-use crate::planets::{self, binary_survival, p_type_limit, s_type_limit, Architecture, Belt, Disk};
-use crate::population::{draw as draw_phenotype, Companion, Phenotype};
+use crate::planets::{self, Architecture, Belt, Disk, binary_survival, p_type_limit, s_type_limit};
+use crate::population::{Companion, Phenotype, draw as draw_phenotype};
 use crate::spin::{self, set_body};
 use crate::stars::{birth_luminosity, evolve};
-use crate::system::{hill_km, planet_radius_earth, Generated, MOON_HILL_SHARE, ROMAN};
-use crate::worlds::{habitability, Habitability};
+use crate::system::{Generated, MOON_HILL_SHARE, ROMAN, hill_km, planet_radius_earth};
+use crate::worlds::{Habitability, habitability};
 use geoforge_core::body::{
-    BodyClass, BodyContext, BodyExterior, Composition, Elements, Epoch, NodeKind, OrbitalNode, Population, PowerLaw, SolarSystem, Species, Star, StellarStage, SystemRoot, TectonicRegime, AU_KM,
-    EARTH_MASS_KG, EARTH_RADIUS_KM, SOLAR_MASS_KG,
+    AU_KM, BodyClass, BodyContext, BodyExterior, Composition, EARTH_MASS_KG, EARTH_RADIUS_KM, Elements, Epoch, NodeKind, OrbitalNode, Population, PowerLaw, SOLAR_MASS_KG, SolarSystem, Species, Star,
+    StellarStage, SystemRoot, TectonicRegime,
 };
 use geoforge_core::derived::orbital_period_days;
 use geoforge_core::key::{Key, KeyAllocator};
@@ -421,11 +421,11 @@ mod tests {
             let a = galactic_system(Seed(s), &g);
             assert_eq!(a, galactic_system(Seed(s), &g));
             match a {
-                Ok(gen) => {
-                    assert!(any_body(&gen.system, gen.focus).is_some(), "seed {s}: focus has a context");
-                    for n in &gen.system.nodes {
+                Ok(made) => {
+                    assert!(any_body(&made.system, made.focus).is_some(), "seed {s}: focus has a context");
+                    for n in &made.system.nodes {
                         if let NodeKind::Body(_) = n.node {
-                            let c = body_context(&gen.system, n.key).unwrap_or_else(|| panic!("seed {s}: {}", n.name));
+                            let c = body_context(&made.system, n.key).unwrap_or_else(|| panic!("seed {s}: {}", n.name));
                             assert!(c.irradiance.flux_w_m2.is_finite() && c.irradiance.year_days.is_finite());
                         }
                     }
@@ -446,15 +446,15 @@ mod tests {
             let mut ph = crate::population::draw(&g, Seed(s));
             (ph.primary_mass, ph.age_gyr, ph.metallicity_dex) = (1.1, 5.0, 0.2);
             ph.companions = vec![Companion { initial_mass: 0.9, a_au: 23.4, e: 0.52 }];
-            let Ok(gen) = build(Seed(s), &ph) else { continue };
-            let stars: Vec<&OrbitalNode> = gen.system.nodes.iter().filter(|n| matches!(n.node, NodeKind::Star(_))).collect();
+            let Ok(made) = build(Seed(s), &ph) else { continue };
+            let stars: Vec<&OrbitalNode> = made.system.nodes.iter().filter(|n| matches!(n.node, NodeKind::Star(_))).collect();
             let [a, b] = stars[..] else { panic!("seed {s}: two stars") };
             let lum = |n: &OrbitalNode| if let NodeKind::Star(st) = &n.node { st.luminosity_solar } else { 0.0 };
             let sep = b.elements.expect("B orbits A");
             let extra = |other: &OrbitalNode| flux_w_m2(lum(other), sep.a_au) / (1.0 - sep.e * sep.e).sqrt();
-            for n in gen.system.nodes.iter().filter(|n| matches!(n.node, NodeKind::Body(_)) && (n.parent == Some(a.key) || n.parent == Some(b.key))) {
+            for n in made.system.nodes.iter().filter(|n| matches!(n.node, NodeKind::Body(_)) && (n.parent == Some(a.key) || n.parent == Some(b.key))) {
                 let (own, other) = if n.parent == Some(a.key) { (a, b) } else { (b, a) };
-                let c = body_context(&gen.system, n.key).unwrap();
+                let c = body_context(&made.system, n.key).unwrap();
                 let bare = flux_w_m2(lum(own), n.elements.unwrap().a_au);
                 assert!((c.irradiance.flux_w_m2 - bare - extra(other)).abs() < 1e-6 * c.irradiance.flux_w_m2, "seed {s} {}: {} vs {bare}", n.name, c.irradiance.flux_w_m2);
                 checked += 1;
@@ -469,16 +469,16 @@ mod tests {
         let g = Galaxy::milky_way();
         let mut checked = 0;
         for s in 0..400u64 {
-            let Ok(gen) = galactic_system(Seed(s), &g) else { continue };
-            let ctx = any_body(&gen.system, gen.focus).unwrap();
-            let host = gen.system.nodes.iter().find_map(|n| if let NodeKind::Star(st) = &n.node { Some(st.clone()) } else { None }).unwrap();
+            let Ok(made) = galactic_system(Seed(s), &g) else { continue };
+            let ctx = any_body(&made.system, made.focus).unwrap();
+            let host = made.system.nodes.iter().find_map(|n| if let NodeKind::Star(st) = &n.node { Some(st.clone()) } else { None }).unwrap();
             // Locking takes time: worlds of young systems may still turn.
-            let old = gen.system.root.epoch.system_age_gyr > 1.0;
+            let old = made.system.root.epoch.system_age_gyr > 1.0;
             if old
                 && host.stage.is_main_sequence()
                 && host.mass_solar < 0.4
                 && ctx.interior.has_surface_liquid_water()
-                && gen.system.nodes.iter().filter(|n| matches!(n.node, NodeKind::Star(_))).count() == 1
+                && made.system.nodes.iter().filter(|n| matches!(n.node, NodeKind::Star(_))).count() == 1
             {
                 let period_h = orbital_period_days(ctx.orbit.a_au, host.mass_solar * SOLAR_MASS_KG) * 24.0;
                 assert!((ctx.exterior.rotation_h / period_h - 1.0).abs() < 0.34, "seed {s}: day {} h, year {period_h} h", ctx.exterior.rotation_h);

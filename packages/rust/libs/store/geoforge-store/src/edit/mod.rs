@@ -21,18 +21,18 @@
 mod import;
 mod patch;
 
-pub use import::{default_encoding, read_view, view_to_product, Fill, View, ViewValues};
-pub use patch::{apply, diff, merge, no_fill, Applied, Patch, PatchValues};
+pub use import::{Fill, View, ViewValues, default_encoding, read_view, view_to_product};
+pub use patch::{Applied, Patch, PatchValues, apply, diff, merge, no_fill};
 
 use crate::codec::{self, decode_cat};
 use crate::polar::Cap;
 use crate::raster::{Depth, Pixels};
-use crate::{hash_parts, Result, StoreError};
+use crate::{Result, StoreError, hash_parts};
 use geoforge_core::grid::{Cell, GridSpec};
 use geoforge_core::key::Key;
 use geoforge_core::product::{Hash, ProductData, ProductId, Shape};
 use geoforge_core::shapes::Field;
-use geoforge_core::surface::{hex_color, Category, CrustType};
+use geoforge_core::surface::{Category, CrustType, hex_color};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;

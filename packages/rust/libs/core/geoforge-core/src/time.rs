@@ -199,11 +199,7 @@ impl Clock {
         let n = ((t - Instant::EPOCH) / self.year).floor();
         // Rounding can leave `t` a hair before its year's start; keep it in the year before.
         let into = t - self.year_start(n as i64);
-        if into < Span::ZERO {
-            (n as i64 - 1, into + self.year)
-        } else {
-            (n as i64, into)
-        }
+        if into < Span::ZERO { (n as i64 - 1, into + self.year) } else { (n as i64, into) }
     }
 
     /// When year `n` begins.
@@ -381,11 +377,7 @@ impl Calendar for Lunar {
         &self.clock
     }
     fn name(&self) -> String {
-        if self.fits() {
-            format!("lunar ({})", self.moon)
-        } else {
-            format!("twelfths ({}'s month does not fit the year)", self.moon)
-        }
+        if self.fits() { format!("lunar ({})", self.moon) } else { format!("twelfths ({}'s month does not fit the year)", self.moon) }
     }
     fn months(&self, year: i64) -> Vec<Month> {
         if !self.fits() {

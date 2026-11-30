@@ -5,11 +5,11 @@
 //! cell and the local boundary normal, using v1's 45° rule, so one plate pair can be
 //! convergent along one stretch and transform along another (as Pacific–North America is).
 
-use geoforge_core::grid::{components, Cell, Grid};
+use geoforge_core::Vec3;
+use geoforge_core::grid::{Cell, Grid, components};
 use geoforge_core::key::Key;
 use geoforge_core::shapes::Partition;
 use geoforge_core::surface::{BoundaryKind, BoundarySegment, Plate};
-use geoforge_core::Vec3;
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -128,15 +128,7 @@ pub fn analyze(grid: &dyn Grid, plates: &Partition<Plate>, radius_km: f64, p: &B
             let vrel = rel.norm() / 10.0;
             let vt = (vrel * vrel - vn * vn).max(0.0).sqrt();
             let angle = vt.atan2(vn.abs()).to_degrees();
-            let kind = if angle < p.angle_threshold_deg {
-                if vn > 0.0 {
-                    BoundaryKind::Convergent
-                } else {
-                    BoundaryKind::Divergent
-                }
-            } else {
-                BoundaryKind::Transform
-            };
+            let kind = if angle < p.angle_threshold_deg { if vn > 0.0 { BoundaryKind::Convergent } else { BoundaryKind::Divergent } } else { BoundaryKind::Transform };
             let ne = normal.dot(pc.east());
             let nn = normal.dot(pc.north());
             ((a, b), c, Sample { kind, vn, vrel, ne, nn })
@@ -260,9 +252,9 @@ pub fn boundary_kind_field(len: usize, segments: &[BoundarySegment]) -> Vec<u8> 
 mod tests {
     use super::*;
     use crate::tectonics::motion::euler_pole_for;
+    use geoforge_core::UnitVec3;
     use geoforge_core::grid::{EquirectGrid, Grid};
     use geoforge_core::shapes::{Field, Table};
-    use geoforge_core::UnitVec3;
 
     fn two_hemispheres(dir_north: f64, dir_south: f64) -> (EquirectGrid, Partition<Plate>) {
         let g = EquirectGrid::new(360, 180).unwrap();

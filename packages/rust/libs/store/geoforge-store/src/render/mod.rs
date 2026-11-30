@@ -15,8 +15,8 @@ mod sky;
 mod weather;
 
 pub use globe::render_globe;
-pub use maps::{chance_legend, gray_chances, gray_quantity, quantity_legend, render_chances, render_classes, render_quantity, Gray16, CLASS_SEA};
-pub use sky::{render_sky, render_sky_key, star_rgb, SkyChart, SkyPatch, SkyPoint};
+pub use maps::{CLASS_SEA, Gray16, chance_legend, gray_chances, gray_quantity, quantity_legend, render_chances, render_classes, render_quantity};
+pub use sky::{SkyChart, SkyPatch, SkyPoint, render_sky, render_sky_key, star_rgb};
 pub use weather::render_weather;
 
 use crate::edit::{hsv, key_color};
@@ -262,11 +262,7 @@ pub fn render(p: ProductId, ctx: &Products, grid: &AnyGrid, radius_km: f64, sea:
         ProductData::TemperatureRange(f) => image_of(spec, |i| lit(i, ramp(&TEMPERATURE_RANGE, f64::from(f.values[i]))))?,
         ProductData::Precipitation(f) => image_of(spec, |i| {
             let c = precip_color(f64::from(f.values[i]));
-            if is_sea(i) {
-                blend(c, [30, 40, 70], 0.55)
-            } else {
-                lit(i, c)
-            }
+            if is_sea(i) { blend(c, [30, 40, 70], 0.55) } else { lit(i, c) }
         })?,
         ProductData::CrustType(f) => image_of(spec, |i| f.values[i].color())?,
         ProductData::Lithology(pt) => image_of(spec, |i| lit(i, pt.row_at(i as u32).map_or([30, 30, 30], |r| r.color)))?,

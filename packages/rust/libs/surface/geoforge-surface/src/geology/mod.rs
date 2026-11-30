@@ -28,7 +28,7 @@ pub mod provinces;
 
 use crate::elevation::smoothstep;
 use crate::tectonics::boundaries::{self, BoundaryParams};
-use geoforge_core::grid::{distance_field, Cell, Grid};
+use geoforge_core::grid::{Cell, Grid, distance_field};
 use geoforge_core::key::Key;
 use geoforge_core::product::{Generator, LayerId, Precondition, ProductData, ProductId, Products, RunContext};
 use geoforge_core::shapes::{Event, EventKind, Field, Partition, Place, Table, Timeline};
@@ -526,11 +526,7 @@ impl B<'_> {
             return if wa > wb { (b, a) } else { (a, b) };
         }
         let size = |side: Side| (self.info.get(&side.plate).map_or(0.0, |i| i.cont_area_km2), side.plate);
-        if size(a) < size(b) {
-            (a, b)
-        } else {
-            (b, a)
-        }
+        if size(a) < size(b) { (a, b) } else { (b, a) }
     }
 
     /// The overriding plate and its boundary cells at every subduction under it.

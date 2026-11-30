@@ -4,10 +4,10 @@
 //! in it. The drought months are twelfths of the year whatever the calendar, as the seasons
 //! follow the orbit.
 
+use crate::Result;
 use crate::drought::{self, Droughts, Month};
 use crate::ephemeris;
 use crate::weather::{self, Day};
-use crate::Result;
 use geoforge_core::time::{Calendar, Date, Instant, Month as CalendarMonth};
 use geoforge_store::World;
 use serde::Serialize;

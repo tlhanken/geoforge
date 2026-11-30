@@ -311,11 +311,7 @@ pub fn divergence(g: &AtmoGrid, radius_km: f64, open: &[bool], depth: &[f64], fl
             let y = i / g.w;
             let (top, bottom) = ((90.0 - y as f64 * g.res).to_radians(), (90.0 - (y + 1) as f64 * g.res).to_radians());
             let area = r * r * d * (top.sin() - bottom.sin()).abs();
-            if open[i] {
-                out[i] / area
-            } else {
-                0.0
-            }
+            if open[i] { out[i] / area } else { 0.0 }
         })
         .collect()
 }
@@ -353,11 +349,7 @@ fn streamfunction_faces(g: &AtmoGrid, radius_km: f64, open: &[bool], psi: &[f64]
             }
             let xe = (x + 1) % w;
             let cells = [i, y * w + xe, i - w, (y - 1) * w + xe];
-            if cells.iter().all(|&c| open[c]) {
-                cells.iter().map(|&c| psi[c]).sum::<f64>() / 4.0
-            } else {
-                0.0
-            }
+            if cells.iter().all(|&c| open[c]) { cells.iter().map(|&c| psi[c]).sum::<f64>() / 4.0 } else { 0.0 }
         })
         .collect();
     let corner = |x: usize, y: usize| if y < h { ne[y * w + x % w] } else { 0.0 };

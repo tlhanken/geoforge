@@ -19,9 +19,9 @@
 //! On Earth-like worlds the carbonate–silicate cycle sets CO₂: [`regulate_co2`].
 
 use crate::draw::Draw;
-use geoforge_core::body::{Archetype, BodyClass, BodyContext, BodyExterior, BodyInterior, Composition, Phase, Shell, ShellKind, Species, TectonicRegime, EARTH_MASS_KG};
+use geoforge_core::body::{Archetype, BodyClass, BodyContext, BodyExterior, BodyInterior, Composition, EARTH_MASS_KG, Phase, Shell, ShellKind, Species, TectonicRegime};
 use geoforge_core::derived::{MAXIMUM_GREENHOUSE_FLUX, RUNAWAY_GREENHOUSE_FLUX};
-use geoforge_core::energy_balance::{Radiation, EARTH_HEAT_TRANSPORT, WEATHERING_E_FOLD_K};
+use geoforge_core::energy_balance::{EARTH_HEAT_TRANSPORT, Radiation, WEATHERING_E_FOLD_K};
 use geoforge_core::seed::Seed;
 use std::sync::OnceLock;
 
@@ -247,7 +247,7 @@ pub fn climate_estimate(body: &BodyContext) -> Option<ClimateEstimate> {
     let r = Radiation::for_body(body, EARTH_HEAT_TRANSPORT, 0.0);
     let (t, mean) = if body.is_tidally_locked() { r.substellar_temperature(&lats) } else { r.zonal_temperature(&lats) };
     let area: f64 = lats.iter().map(|l| l.to_radians().cos()).sum();
-    let thawed = lats.iter().zip(&t).filter(|(_, &ti)| ti > 0.0).map(|(l, _)| l.to_radians().cos()).sum::<f64>() / area;
+    let thawed = lats.iter().zip(&t).filter(|&(_, &ti)| ti > 0.0).map(|(l, _)| l.to_radians().cos()).sum::<f64>() / area;
     Some(ClimateEstimate { mean_c: mean - GROUND_COOLING_K, thawed_share: thawed })
 }
 
@@ -298,8 +298,8 @@ pub fn describe(body: &BodyContext) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use geoforge_core::body::EARTH_RADIUS_KM;
     use geoforge_core::Key;
+    use geoforge_core::body::EARTH_RADIUS_KM;
 
     fn ext(m: f64) -> BodyExterior {
         BodyExterior { class: BodyClass::Terrestrial, mass_kg: m * EARTH_MASS_KG, radius_km: m.powf(0.27) * EARTH_RADIUS_KM, rotation_h: 24.0, obliquity_deg: 20.0 }

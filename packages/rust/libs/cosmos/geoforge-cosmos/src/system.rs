@@ -10,8 +10,8 @@ use crate::planets::Formed;
 use crate::spin::{self, set_body};
 use crate::stars::spectral_class;
 use geoforge_core::body::{
-    BodyClass, BodyExterior, Composition, Elements, Epoch, NodeKind, OrbitalNode, Population, PowerLaw, SolarSystem, Species, Star, StellarStage, SystemRoot, AU_KM, EARTH_MASS_KG, EARTH_RADIUS_KM,
-    SOLAR_MASS_KG,
+    AU_KM, BodyClass, BodyExterior, Composition, EARTH_MASS_KG, EARTH_RADIUS_KM, Elements, Epoch, NodeKind, OrbitalNode, Population, PowerLaw, SOLAR_MASS_KG, SolarSystem, Species, Star, StellarStage,
+    SystemRoot,
 };
 use geoforge_core::derived::{effective_temperature_k, frost_line_au, habitable_zone_au, main_sequence_luminosity, main_sequence_radius, orbital_period_days};
 use geoforge_core::key::{Key, KeyAllocator};

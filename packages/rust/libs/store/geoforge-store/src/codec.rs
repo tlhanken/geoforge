@@ -4,12 +4,12 @@
 //! product also has an envelope document (`<product>.json`) holding its schema version,
 //! kind, provenance, content hash, grid, unit, and any table or document body.
 
-use crate::{hash_parts, Result, StoreError};
+use crate::{Result, StoreError, hash_parts};
 use geoforge_core::grid::GridSpec;
 use geoforge_core::product::{Envelope, Hash, ProductData, ProductId, Shape, ValueType};
 use geoforge_core::shapes::{Field, Partition, Table};
 use geoforge_core::surface::{Category, CrustType};
-use serde::{de::DeserializeOwned, Deserialize, Serialize};
+use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use std::path::Path;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

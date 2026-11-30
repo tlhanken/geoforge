@@ -1,9 +1,9 @@
 //! End to end: create, generate, export, paint, import as a patch, regenerate downstream;
 //! then author a layer outright. Small grid so it runs in seconds.
 
+use geoforge_core::Seed;
 use geoforge_core::grid::GridSpec;
 use geoforge_core::product::{LayerId, ProductData, ProductId};
-use geoforge_core::Seed;
 use geoforge_pipeline::{self as pipe, GenerateOptions, LayerAction, NewWorld, State};
 use geoforge_store::World;
 

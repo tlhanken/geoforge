@@ -3,7 +3,7 @@
 
 use crate::noise::ValueNoise;
 use geoforge_core::geom::UnitVec3;
-use geoforge_core::grid::{components, Cell, Grid};
+use geoforge_core::grid::{Cell, Grid, components};
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;

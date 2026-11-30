@@ -2,8 +2,8 @@
 //! that opens in any browser or publishes as is.
 
 use crate::{Result, StoreError};
-use image::codecs::jpeg::JpegEncoder;
 use image::RgbImage;
+use image::codecs::jpeg::JpegEncoder;
 use std::path::{Path, PathBuf};
 
 /// JPEG quality of the report's images.

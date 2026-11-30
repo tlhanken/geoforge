@@ -334,15 +334,7 @@ fn classify(lunar: bool, sep: f64, rb: f64, rs: f64, my_radius: f64, db: f64, ds
     if sep >= rb + rs + parallax {
         return None;
     }
-    let coverage = if sep <= (rb - rs).abs() + parallax {
-        if rb >= rs {
-            Coverage::Total
-        } else {
-            Coverage::Annular
-        }
-    } else {
-        Coverage::Partial
-    };
+    let coverage = if sep <= (rb - rs).abs() + parallax { if rb >= rs { Coverage::Total } else { Coverage::Annular } } else { Coverage::Partial };
     // Magnitude where the eclipse is greatest on the world: the share of the star's diameter
     // the body covers along the line through both centres (over 1 when total).
     let s = (sep - parallax).max(0.0);

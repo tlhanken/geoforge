@@ -158,7 +158,7 @@ fn dot(a: [f64; 3], b: [f64; 3]) -> f64 {
 mod tests {
     use super::*;
     use crate::galaxy::Galaxy;
-    use crate::sky::{neighbourhood, Observer, NAKED_EYE};
+    use crate::sky::{NAKED_EYE, Observer, neighbourhood};
     use crate::starfield::Starfield;
     use geoforge_core::galactic::StarEdits;
 

@@ -11,7 +11,7 @@
 //! cap pixel was painted takes that pixel, over whatever the main view says there.
 
 use crate::edit::BodyRef;
-use crate::raster::{each, Pixels};
+use crate::raster::{Pixels, each};
 use crate::{Result, StoreError};
 use std::path::Path;
 
@@ -39,11 +39,7 @@ impl Cap {
     /// "north" or "south", as in the file names.
     #[must_use]
     pub fn name(self) -> &'static str {
-        if self.north {
-            "north"
-        } else {
-            "south"
-        }
+        if self.north { "north" } else { "south" }
     }
 
     fn radius(self) -> f64 {

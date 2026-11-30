@@ -12,13 +12,13 @@ pub mod scene;
 pub mod search;
 pub mod server;
 
+use geoforge_core::Key;
 use geoforge_core::address::{Address, GalaxyRef, Level, StarRef};
 use geoforge_core::body::SolarSystem;
 use geoforge_core::exotics::Exotics;
-use geoforge_core::Key;
 use geoforge_cosmos::resolve::{self, GalaxyAt};
 use geoforge_cosmos::starfield::Starfield;
-use geoforge_cosmos::worlds::{habitability, Habitability};
+use geoforge_cosmos::worlds::{Habitability, habitability};
 use geoforge_store::{UniverseDir, World};
 use std::collections::HashMap;
 use std::path::Path;
@@ -361,8 +361,8 @@ mod tests {
 mod every_kind {
     use super::*;
     use crate::scene::Scene;
-    use geoforge_core::body::StellarStage;
     use geoforge_core::Seed;
+    use geoforge_core::body::StellarStage;
 
     /// Around universe 7's default star every kind of star is there to see, in about the
     /// numbers near the Sun (a brown dwarf to four stars; white dwarfs a few per cent;

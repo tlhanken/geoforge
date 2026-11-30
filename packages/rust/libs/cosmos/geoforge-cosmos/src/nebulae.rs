@@ -139,11 +139,7 @@ impl Nebula {
     #[must_use]
     pub fn angular_radius_deg(&self, p: [f64; 3]) -> f64 {
         let d = self.distance_pc(p);
-        if d <= self.radius_pc {
-            180.0
-        } else {
-            (self.radius_pc / d).asin().to_degrees()
-        }
+        if d <= self.radius_pc { 180.0 } else { (self.radius_pc / d).asin().to_degrees() }
     }
 
     /// Whether `p` lies inside it.

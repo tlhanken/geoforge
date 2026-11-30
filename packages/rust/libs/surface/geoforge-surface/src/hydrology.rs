@@ -302,13 +302,7 @@ pub(crate) fn drain(ctx: &RunContext<'_>, inputs: &Products, w: &Water, p: &Hydr
         open_ok.push(persistent);
         basins.push(Basin { remaining: cells.len(), cells, ext_inflow: 0.0, out: 0.0, exit: NONE });
     }
-    let in_basin = |c: usize| -> Option<usize> {
-        if comp[c] < u32::MAX - 1 {
-            Some(comp[c] as usize)
-        } else {
-            None
-        }
-    };
+    let in_basin = |c: usize| -> Option<usize> { if comp[c] < u32::MAX - 1 { Some(comp[c] as usize) } else { None } };
 
     // Accumulate upstream to downstream, resolving each lake when its last cell is done.
     // Units: mm/yr × km² = 1000 m³/yr.

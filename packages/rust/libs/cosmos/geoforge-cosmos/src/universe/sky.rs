@@ -62,11 +62,7 @@ impl SkyGalaxy {
         let minor = cross(self.direction, self.major);
         let (x, y) = (dot(dir, self.major) / c, dot(dir, minor) / c);
         let r = (x * x + (y / self.axis_ratio).powi(2)).sqrt() / self.scale_deg.to_radians();
-        if r > 3.0 * EDGE_SCALES {
-            0.0
-        } else {
-            self.sigma0 * (-r).exp()
-        }
+        if r > 3.0 * EDGE_SCALES { 0.0 } else { self.sigma0 * (-r).exp() }
     }
 
     /// Diameter along the major axis to its catalogued edge, degrees.

@@ -35,12 +35,12 @@ pub mod raster;
 pub mod render;
 pub mod report;
 
+use geoforge_core::Seed;
 use geoforge_core::address::{Address, Level};
 use geoforge_core::body::{BodyContext, SolarSystem};
 use geoforge_core::grid::GridSpec;
 use geoforge_core::key::Key;
 use geoforge_core::product::{Hash, ProductData, ProductId, Source};
-use geoforge_core::Seed;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -245,11 +245,7 @@ impl UniverseDir {
     /// If its manifest is unreadable.
     pub fn world(&self, address: &Address) -> Result<Option<World>> {
         let root = self.body_root(address);
-        if root.join("world.toml").exists() {
-            World::open(&root).map(Some)
-        } else {
-            Ok(None)
-        }
+        if root.join("world.toml").exists() { World::open(&root).map(Some) } else { Ok(None) }
     }
 
     /// Every body made so far, by address.

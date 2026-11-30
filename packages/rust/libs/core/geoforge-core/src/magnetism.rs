@@ -27,8 +27,8 @@
 //! has a dynamo inside its ice shell; Saturn's field is weak (21 µT) for its mass; and moons
 //! inside a giant's magnetosphere feel the giant's plasma, not the star's wind.
 
-use crate::body::{BodyClass, BodyContext, ShellKind, TectonicRegime, EARTH_MASS_KG};
-use crate::seed::{unit, Seed};
+use crate::body::{BodyClass, BodyContext, EARTH_MASS_KG, ShellKind, TectonicRegime};
+use crate::seed::{Seed, unit};
 
 const EARTH_FIELD_UT: f64 = 30.0;
 const JUPITER_FIELD_UT: f64 = 420.0;

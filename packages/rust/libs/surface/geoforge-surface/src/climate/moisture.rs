@@ -6,7 +6,7 @@
 //! Eddies mix the vapour across the storm tracks.
 
 use crate::atmosphere::transport::{carry, diffuse_rows, semi_lagrangian};
-use crate::atmosphere::{monsoon_flow, Atmo, Season};
+use crate::atmosphere::{Atmo, Season, monsoon_flow};
 use crate::circulation::WIND_REF_M_S;
 use rayon::prelude::*;
 
@@ -201,11 +201,7 @@ pub fn soil_evaporation(annual_rain_mm: &[f64], pet_mm: &[[f64; 2]], steps_per_y
             .zip(pet_mm)
             .map(|(&pr, pet)| {
                 let mean = 0.5 * (pet[0] + pet[1]);
-                if mean <= 0.0 {
-                    0.0
-                } else {
-                    budyko_evaporation(pr, mean) * pet[k] / mean / steps_per_year
-                }
+                if mean <= 0.0 { 0.0 } else { budyko_evaporation(pr, mean) * pet[k] / mean / steps_per_year }
             })
             .collect()
     };

@@ -57,11 +57,11 @@ pub mod universe;
 pub mod worlds;
 
 pub use context::{any_body, belt_member, body_context, find_body};
-pub use galactic::{galactic_system, Barren};
+pub use galactic::{Barren, galactic_system};
 pub use galaxy::{Galaxy, GalaxyPreset};
 pub use starfield::Starfield;
-pub use system::{generate_system, Generated};
-pub use worlds::{describe, interior_for, regulate_co2, Setting};
+pub use system::{Generated, generate_system};
+pub use worlds::{Setting, describe, interior_for, regulate_co2};
 
 /// How a system is made.
 #[derive(Debug, Clone, PartialEq)]

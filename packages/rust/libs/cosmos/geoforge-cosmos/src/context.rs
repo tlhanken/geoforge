@@ -3,9 +3,9 @@
 
 use crate::asteroids::{self, Asteroid};
 use crate::draw::Draw;
-use crate::worlds::{interior_for, regulate_co2, Setting};
+use crate::worlds::{Setting, interior_for, regulate_co2};
 use geoforge_core::body::{
-    BodyClass, BodyContext, BodyExterior, Elements, Irradiance, NodeKind, OrbitalNode, Population, SolarSystem, Species, Star, StellarStage, TidalPartner, AU_KM, SOLAR_MASS_KG,
+    AU_KM, BodyClass, BodyContext, BodyExterior, Elements, Irradiance, NodeKind, OrbitalNode, Population, SOLAR_MASS_KG, SolarSystem, Species, Star, StellarStage, TidalPartner,
 };
 use geoforge_core::derived::{flux_w_m2, frost_line_au, main_sequence_luminosity, orbital_period_days};
 use geoforge_core::key::Key;

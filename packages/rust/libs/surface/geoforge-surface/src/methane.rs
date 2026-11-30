@@ -19,7 +19,7 @@
 //! north–south asymmetry that keeps Titan's seas in the north (Aharonson et al. 2009), and
 //! ethane and nitrogen in the liquid.
 
-use crate::hydrology::{drain, HydrologyParams, Water};
+use crate::hydrology::{HydrologyParams, Water, drain};
 use geoforge_core::product::{Generator, LayerId, Precondition, ProductId, Products, RunContext};
 use geoforge_core::{BodyContext, Error};
 use serde::{Deserialize, Serialize};

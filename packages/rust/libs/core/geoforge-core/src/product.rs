@@ -8,7 +8,7 @@ use crate::grid::Grid;
 use crate::seed::Seed;
 use crate::shapes::{Field, Network, Partition, Table, Timeline};
 use crate::surface::{BiomeClass, CrustType, GiantDeposit, Lake, Plate, Province, RiverNode, RiverReach, Rock, Watershed};
-use serde::{de::DeserializeOwned, Deserialize, Serialize};
+use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use std::collections::BTreeMap;
 use std::fmt;
 

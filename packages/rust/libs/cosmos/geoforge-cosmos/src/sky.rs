@@ -16,7 +16,7 @@
 //! hold; the rest join the glow.
 
 use crate::draw::Draw;
-use crate::sectors::bins::{bright_edge, BINS, LIT_BINS};
+use crate::sectors::bins::{BINS, LIT_BINS, bright_edge};
 use crate::sectors::dust::DustView;
 use crate::starfield::Starfield;
 use geoforge_core::body::{SolarSystem, Star, StellarStage};

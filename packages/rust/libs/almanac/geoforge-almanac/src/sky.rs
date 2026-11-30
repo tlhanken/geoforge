@@ -18,12 +18,12 @@
 //! 0.20, Europa 0.67; gas giants 0.5 — Jupiter 0.54, Saturn 0.50; ice giants 0.45 — Uranus
 //! 0.49, Neptune 0.44; small bodies 0.1) and a Lambert sphere's phase law.
 
-use crate::ephemeris::{self, Eclipse, Equatorial};
 use crate::Result;
-use geoforge_core::body::{BodyClass, NodeKind, SolarSystem, AU_KM};
+use crate::ephemeris::{self, Eclipse, Equatorial};
+use geoforge_core::body::{AU_KM, BodyClass, NodeKind, SolarSystem};
 use geoforge_core::galactic::{Constellation, StarId};
 use geoforge_core::key::Key;
-use geoforge_cosmos::sky::{self as stars, Neighbourhood, Observer, LY_PER_PC, NAKED_EYE};
+use geoforge_cosmos::sky::{self as stars, LY_PER_PC, NAKED_EYE, Neighbourhood, Observer};
 use geoforge_cosmos::universe::sky::SkyGalaxy;
 use geoforge_cosmos::{Galaxy, Starfield};
 use geoforge_store::World;
@@ -507,11 +507,7 @@ impl Sky {
     /// The world's `constellations`, or if it has none the automatic ones.
     #[must_use]
     pub fn constellations_or_automatic(&self, constellations: Vec<Constellation>) -> Vec<Constellation> {
-        if constellations.is_empty() {
-            self.automatic_constellations()
-        } else {
-            constellations
-        }
+        if constellations.is_empty() { self.automatic_constellations() } else { constellations }
     }
 
     /// The figures of `constellations`, their stars found in this sky or else in `field`.

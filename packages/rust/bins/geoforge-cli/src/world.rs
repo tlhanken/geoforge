@@ -1,11 +1,11 @@
 //! Making a world and running its layers: `new`, `generate`, `plan`, `status`, `stats`,
 //! `seed`, and the names commands take.
 
-use crate::system::show;
 use crate::R;
+use crate::system::show;
+use geoforge_core::Address;
 use geoforge_core::grid::GridSpec;
 use geoforge_core::product::{LayerId, ProductId};
-use geoforge_core::Address;
 use geoforge_core::{BodyContext, Seed};
 use geoforge_cosmos::{GalaxyPreset, Recipe};
 use geoforge_pipeline::{self as pipe, GenerateOptions, LayerAction, NewWorld, State, View};

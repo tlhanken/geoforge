@@ -397,11 +397,7 @@ pub fn member(seed: Seed, pop: &Population, index: u64, diameter_km: f64, frost_
 
 /// Distance as a share of the frost line (0 round a star with none, a neutron star's).
 fn relative(a_au: f64, frost_au: f64) -> f64 {
-    if frost_au.is_finite() && frost_au > 0.0 {
-        a_au / frost_au
-    } else {
-        0.0
-    }
+    if frost_au.is_finite() && frost_au > 0.0 { a_au / frost_au } else { 0.0 }
 }
 
 /// The make of the belt member `key` of `system` (as [`crate::context::belt_member`] keys

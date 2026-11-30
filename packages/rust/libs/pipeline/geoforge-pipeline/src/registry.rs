@@ -4,8 +4,8 @@
 //! preconditions hold for the body fills it. Implementations of one layer produce the same
 //! products, so later layers never care which one ran.
 
-use geoforge_core::product::{Generator, LayerId, Precondition, ProductId, Products, RunContext};
 use geoforge_core::BodyContext;
+use geoforge_core::product::{Generator, LayerId, Precondition, ProductId, Products, RunContext};
 use geoforge_surface as surface;
 use serde::{Deserialize, Serialize};
 

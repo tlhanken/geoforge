@@ -6,11 +6,11 @@ use crate::asteroids;
 use crate::context::{belt_member_made, body_context};
 use crate::draw::Draw;
 use crate::nebulae::Nebula;
+use geoforge_core::BodyContext;
 use geoforge_core::body::{BodyClass, NodeKind, ShellKind, SolarSystem, Species, StellarStage};
 use geoforge_core::exotics::{Exotics, Found, Host, Material};
 use geoforge_core::key::Key;
-use geoforge_core::seed::{unit, Seed};
-use geoforge_core::BodyContext;
+use geoforge_core::seed::{Seed, unit};
 
 /// A fictional material on one body.
 #[derive(Debug, Clone, PartialEq)]

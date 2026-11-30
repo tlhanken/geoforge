@@ -4,10 +4,10 @@
 //! and distance (light-years); stars by identity or by name.
 
 use crate::R;
-use geoforge_almanac::sky::{starfield, Frame};
+use geoforge_almanac::sky::{Frame, starfield};
 use geoforge_core::galactic::{ClusterEdit, Constellation, StarId, StarKind, StarRecord};
-use geoforge_cosmos::sky::{neighbourhood, NAKED_EYE};
 use geoforge_cosmos::Starfield;
+use geoforge_cosmos::sky::{NAKED_EYE, neighbourhood};
 use geoforge_store::World;
 use std::path::Path;
 
@@ -266,11 +266,7 @@ pub fn import(dir: &Path, from: &Path) -> R<()> {
 }
 
 fn csv_field(v: &str) -> String {
-    if v.contains([',', '"', '\n']) {
-        format!("\"{}\"", v.replace('"', "\"\""))
-    } else {
-        v.to_string()
-    }
+    if v.contains([',', '"', '\n']) { format!("\"{}\"", v.replace('"', "\"\"")) } else { v.to_string() }
 }
 
 /// One CSV line's fields, with quotes.

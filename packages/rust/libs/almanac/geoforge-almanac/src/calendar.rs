@@ -91,11 +91,7 @@ pub fn new_moon(system: &SolarSystem, world: Key, moon: Key, synodic: Span, from
         }
     }
     let t = a + (b - a) * 0.5;
-    if t < from {
-        t + synodic
-    } else {
-        t
-    }
+    if t < from { t + synodic } else { t }
 }
 
 #[cfg(test)]

@@ -57,11 +57,7 @@ pub fn main_sequence_lifetime_gyr(initial_mass: f64) -> f64 {
 #[must_use]
 pub fn end_of_life_gyr(initial_mass: f64) -> f64 {
     let t_ms = main_sequence_lifetime_gyr(initial_mass);
-    if initial_mass < WHITE_DWARF_LIMIT {
-        RED_GIANT_END * t_ms + helium_burning_gyr(t_ms)
-    } else {
-        SUPERGIANT_END * t_ms
-    }
+    if initial_mass < WHITE_DWARF_LIMIT { RED_GIANT_END * t_ms + helium_burning_gyr(t_ms) } else { SUPERGIANT_END * t_ms }
 }
 
 /// How long a giant burns helium in its core, Gyr: a fifth of its main-sequence life, but no
@@ -199,11 +195,7 @@ pub fn brown_dwarf_temperature_k(mass: f64, age_gyr: f64) -> f64 {
 /// main-sequence luminosity, or for a brown dwarf its glow at 10 Myr, when disks clear.
 #[must_use]
 pub fn birth_luminosity(mass: f64) -> f64 {
-    if mass < HYDROGEN_BURNING_LIMIT {
-        brown_dwarf_luminosity(mass, BROWN_DWARF_YOUNGEST_GYR)
-    } else {
-        main_sequence_luminosity(mass)
-    }
+    if mass < HYDROGEN_BURNING_LIMIT { brown_dwarf_luminosity(mass, BROWN_DWARF_YOUNGEST_GYR) } else { main_sequence_luminosity(mass) }
 }
 
 /// White dwarf radius (R☉) from Nauenberg's mass–radius relation (0.6 M☉: 0.0125 R☉).

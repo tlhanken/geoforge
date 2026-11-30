@@ -135,11 +135,7 @@ impl<E> Partition<E> {
                 missing.insert(o);
             }
         }
-        if missing.is_empty() {
-            Ok(())
-        } else {
-            Err(crate::Error::Invalid(format!("partition owners missing from table: {missing:?}")))
-        }
+        if missing.is_empty() { Ok(()) } else { Err(crate::Error::Invalid(format!("partition owners missing from table: {missing:?}"))) }
     }
 
     /// Drop table rows that own no cells.

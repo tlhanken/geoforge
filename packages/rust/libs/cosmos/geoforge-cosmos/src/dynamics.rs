@@ -29,7 +29,7 @@
 use crate::draw::Draw;
 use crate::planets::{Belt, Formed};
 use crate::system::planet_radius_earth;
-use geoforge_core::body::{BodyClass, AU_KM, EARTH_MASS_KG, EARTH_RADIUS_KM, SOLAR_MASS_KG};
+use geoforge_core::body::{AU_KM, BodyClass, EARTH_MASS_KG, EARTH_RADIUS_KM, SOLAR_MASS_KG};
 
 /// Neighbours are kept at least this many mutual Hill radii apart.
 pub(crate) const HILL_SPACING: f64 = 8.0;

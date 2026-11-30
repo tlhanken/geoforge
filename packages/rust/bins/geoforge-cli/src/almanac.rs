@@ -1,7 +1,7 @@
 //! A place and a day: `place`, `weather`, `almanac`, `weather-map`, `sky`.
 
-use crate::system::calendar_of;
 use crate::R;
+use crate::system::calendar_of;
 use geoforge_pipeline as pipe;
 use geoforge_store::World;
 use std::path::{Path, PathBuf};

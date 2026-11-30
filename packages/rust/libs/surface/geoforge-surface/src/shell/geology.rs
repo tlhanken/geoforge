@@ -11,10 +11,10 @@
 
 use crate::geology::lithology::{self, RockDef};
 use crate::lid::geology::Painter;
-use crate::lid::landforms::{craters, BASIN_MIN_KM};
+use crate::lid::landforms::{BASIN_MIN_KM, craters};
 use crate::preconditions;
 use crate::shell::tectonics::{IceShellTectonicsParams, ShellStyle};
-use geoforge_core::grid::{cells_within, components, Cell, Grid};
+use geoforge_core::grid::{Cell, Grid, cells_within, components};
 use geoforge_core::product::{Generator, LayerId, Precondition, ProductData, ProductId, Products, RunContext};
 use geoforge_core::shapes::{EventKind, Field, Partition, Timeline};
 use geoforge_core::surface::{CrustType, GeologicProvince as G, Province};
@@ -85,7 +85,7 @@ impl Generator for IceShellGeology {
 
 /// A point anywhere on the sphere, evenly.
 fn anywhere(rng: &mut StdRng) -> UnitVec3 {
-    UnitVec3::from_lat_lon(rng.gen::<f64>().mul_add(2.0, -1.0).asin().to_degrees(), rng.gen_range(-180.0..180.0))
+    UnitVec3::from_lat_lon(rng.r#gen::<f64>().mul_add(2.0, -1.0).asin().to_degrees(), rng.gen_range(-180.0..180.0))
 }
 
 /// Cells within `half_km` of a great-circle arc from `start` along `bearing` for `length_km`.

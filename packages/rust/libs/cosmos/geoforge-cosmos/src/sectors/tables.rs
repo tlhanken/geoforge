@@ -15,12 +15,12 @@
 //! Each kind may have an unresolved companion of the same age, as often as the galaxy's
 //! systems do (mass ratios flat; Duchêne & Kraus 2013).
 
-use super::bins::{bin_of, BINS, DARK, NASCENT_COLLAPSED, NASCENT_WHITE_DWARFS, PLANETARY_GYR, REMNANT_GYR};
+use super::bins::{BINS, DARK, NASCENT_COLLAPSED, NASCENT_WHITE_DWARFS, PLANETARY_GYR, REMNANT_GYR, bin_of};
 use crate::draw::Draw;
 use crate::galaxy::Imf;
-use crate::population::{brown_dwarf_mass_function, multiple_fraction, BROWN_DWARFS_PER_STAR};
+use crate::population::{BROWN_DWARFS_PER_STAR, brown_dwarf_mass_function, multiple_fraction};
 use crate::sky::absolute_v;
-use crate::stars::{end_of_life_gyr, evolve, WHITE_DWARF_LIMIT};
+use crate::stars::{WHITE_DWARF_LIMIT, end_of_life_gyr, evolve};
 use geoforge_core::seed::Seed;
 use rayon::prelude::*;
 

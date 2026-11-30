@@ -2,10 +2,10 @@
 //! the same universe sharing its galaxy (and the edits over its stars), the focus switched
 //! between them, and nothing from another universe let in.
 
+use geoforge_core::Seed;
 use geoforge_core::address::{Address, Level, StarRef};
 use geoforge_core::galactic::StarEdits;
 use geoforge_core::grid::GridSpec;
-use geoforge_core::Seed;
 use geoforge_cosmos::resolve;
 use geoforge_store::{UniverseDir, World};
 

@@ -25,8 +25,8 @@
 
 use super::halos::{Halo, LIGHTEST};
 use crate::draw::Draw;
-use crate::galaxy::presets::{GalaxyPreset, Morphology, SpiralStage};
 use crate::galaxy::Galaxy;
+use crate::galaxy::presets::{GalaxyPreset, Morphology, SpiralStage};
 use geoforge_core::galactic::GalaxyId;
 use geoforge_core::seed::Seed;
 

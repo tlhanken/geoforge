@@ -10,9 +10,9 @@ use crate::storms;
 use crate::{Error, Result};
 use geoforge_analysis::ground::Ground;
 use geoforge_analysis::hazards::{self, Hazard, Measure, Season};
-use geoforge_core::grid::{cells_within, Cell, Grid};
 use geoforge_core::UnitVec3;
-use geoforge_store::{cache, Snapshot, World};
+use geoforge_core::grid::{Cell, Grid, cells_within};
+use geoforge_store::{Snapshot, World, cache};
 use serde::Serialize;
 
 #[derive(Debug, Clone, Serialize)]
@@ -81,11 +81,7 @@ pub fn hazards_in(world: &World, w: &Snapshot, g: &Ground, lat: f64, lon: f64, r
             _ => {
                 let rate = cache::field(world, &format!("hazard_{}", h.slug()), HAZARD_VERSION, || hazards::rate(g, &setting, h));
                 // Days of fog or dust at a spot do not add up over the area: average them.
-                if h.measure() == Measure::Days {
-                    sum(&rate) * 1e4 / area_km2
-                } else {
-                    sum(&rate)
-                }
+                if h.measure() == Measure::Days { sum(&rate) * 1e4 / area_km2 } else { sum(&rate) }
             }
         };
         if per_year <= 0.0 {

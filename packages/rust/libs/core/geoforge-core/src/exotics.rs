@@ -16,8 +16,8 @@
 //! chance = 0.002             # per asteroid, world or nebula of those kinds
 //! ```
 
-use crate::body::StellarStage;
 use crate::Error;
+use crate::body::StellarStage;
 use serde::{Deserialize, Serialize};
 
 /// The list.

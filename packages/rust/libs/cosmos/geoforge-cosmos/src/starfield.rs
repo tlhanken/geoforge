@@ -6,7 +6,7 @@
 //! cluster's members are drawn from its own seed, alive at its age, inside a Plummer sphere.
 
 use crate::draw::Draw;
-use crate::galaxy::{presets, Galaxy};
+use crate::galaxy::{Galaxy, presets};
 use crate::sectors::tables::Table;
 use crate::sectors::{GalacticStar, Sectors};
 use geoforge_core::body::SolarSystem;

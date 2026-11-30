@@ -9,8 +9,8 @@
 use crate::Result;
 use geoforge_almanac::exposure::{self, HazardHere};
 use geoforge_analysis::resources::{self, Deposit};
-use geoforge_core::grid::{cells_within, Cell, Grid};
 use geoforge_core::UnitVec3;
+use geoforge_core::grid::{Cell, Grid, cells_within};
 use geoforge_store::World;
 use serde::Serialize;
 

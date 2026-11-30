@@ -190,11 +190,7 @@ impl Scorecard {
     /// A number that should fall in `range`.
     pub fn range(&mut self, layer: &'static str, name: impl Into<String>, value: f64, range: RangeInclusive<f64>, unit: &str) -> &mut Self {
         let fmt = |v: f64| {
-            if v.abs() >= 100.0 {
-                format!("{v:.0}")
-            } else {
-                format!("{v:.2}")
-            }
+            if v.abs() >= 100.0 { format!("{v:.0}") } else { format!("{v:.2}") }
         };
         self.checks.push(Check {
             layer,

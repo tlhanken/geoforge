@@ -2,8 +2,8 @@
 //! months read against the drought record, the same almanac every time, and the same days
 //! in every calendar.
 
-use geoforge_core::grid::GridSpec;
 use geoforge_core::Seed;
+use geoforge_core::grid::GridSpec;
 use geoforge_pipeline::{self as pipe, GenerateOptions, NewWorld};
 
 #[test]
