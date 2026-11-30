@@ -1,0 +1,15 @@
+[dependencies]
+geoforge-climate = { workspace = true }
+geoforge-core = { workspace = true }
+geoforge-elevation = { workspace = true }
+geoforge-geology = { workspace = true }
+geoforge-surface-common = { workspace = true }
+serde = { workspace = true }
+
+[package]
+description = "Geoforge water on the land: rivers, lakes and drainage, erosion, and the methane cycle of cold worlds"
+edition.workspace = true
+license.workspace = true
+name = "geoforge-hydrology"
+rust-version.workspace = true
+version.workspace = true

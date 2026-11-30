@@ -10,10 +10,10 @@
 mod known;
 
 use geoforge_analysis::koppen::{self, Koppen, KoppenRules};
+use geoforge_biomes::{BiomesParams, CellClimate, classify};
 use geoforge_core::grid::AnyGrid;
 use geoforge_core::product::{LayerId, Products};
 use geoforge_core::{Archetype, Cell, Field, Grid, Key};
-use geoforge_surface::biomes::{BiomesParams, CellClimate, classify};
 use known::{Scorecard, cells_in, mean, near};
 use std::collections::BTreeMap;
 use std::ops::RangeInclusive;

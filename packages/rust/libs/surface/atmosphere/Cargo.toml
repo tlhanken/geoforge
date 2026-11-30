@@ -1,0 +1,12 @@
+[dependencies]
+geoforge-core = { workspace = true }
+geoforge-surface-common = { workspace = true }
+rayon = { workspace = true }
+
+[package]
+description = "Geoforge's atmosphere model, shared by the circulation and climate layers: the coarse grid, transport by the wind, the circulation cells and radiation by latitude"
+edition.workspace = true
+license.workspace = true
+name = "geoforge-atmosphere"
+rust-version.workspace = true
+version.workspace = true

@@ -30,7 +30,7 @@ use geoforge_core::geom::UnitVec3;
 use geoforge_core::grid::{Cell, Grid, cells_within};
 use geoforge_core::product::Products;
 use geoforge_core::surface::{BoundaryKind, BoundarySegment, CrustType};
-use geoforge_surface::tectonics::boundaries::{BoundaryParams, analyze};
+use geoforge_tectonics::boundaries::{BoundaryParams, analyze};
 
 /// A natural hazard.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]

@@ -6,7 +6,6 @@
 
 use geoforge_core::BodyContext;
 use geoforge_core::product::{Generator, LayerId, Precondition, ProductId, Products, RunContext};
-use geoforge_surface as surface;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
@@ -36,63 +35,63 @@ macro_rules! dispatch {
     ($i:expr, $g:ident => $body:expr) => {
         match $i {
             Implementation::Tectonics => {
-                type $g = surface::Tectonics;
+                type $g = geoforge_tectonics::Tectonics;
                 $body
             }
             Implementation::LidTectonics => {
-                type $g = surface::LidTectonics;
+                type $g = geoforge_lid::LidTectonics;
                 $body
             }
             Implementation::Geology => {
-                type $g = surface::Geology;
+                type $g = geoforge_geology::Geology;
                 $body
             }
             Implementation::LidGeology => {
-                type $g = surface::LidGeology;
+                type $g = geoforge_lid::LidGeology;
                 $body
             }
             Implementation::Elevation => {
-                type $g = surface::Elevation;
+                type $g = geoforge_elevation::Elevation;
                 $body
             }
             Implementation::LidElevation => {
-                type $g = surface::LidElevation;
+                type $g = geoforge_lid::LidElevation;
                 $body
             }
             Implementation::IceShellTectonics => {
-                type $g = surface::IceShellTectonics;
+                type $g = geoforge_lid::shell::IceShellTectonics;
                 $body
             }
             Implementation::IceShellGeology => {
-                type $g = surface::IceShellGeology;
+                type $g = geoforge_lid::shell::IceShellGeology;
                 $body
             }
             Implementation::IceShellElevation => {
-                type $g = surface::IceShellElevation;
+                type $g = geoforge_lid::shell::IceShellElevation;
                 $body
             }
             Implementation::Circulation => {
-                type $g = surface::Circulation;
+                type $g = geoforge_climate::Circulation;
                 $body
             }
             Implementation::Climate => {
-                type $g = surface::Climate;
+                type $g = geoforge_climate::Climate;
                 $body
             }
             Implementation::Erosion => {
-                type $g = surface::Erosion;
+                type $g = geoforge_hydrology::erosion::Erosion;
                 $body
             }
             Implementation::Hydrology => {
-                type $g = surface::Hydrology;
+                type $g = geoforge_hydrology::Hydrology;
                 $body
             }
             Implementation::MethaneCycle => {
-                type $g = surface::MethaneCycle;
+                type $g = geoforge_hydrology::methane::MethaneCycle;
                 $body
             }
             Implementation::Biomes => {
-                type $g = surface::Biomes;
+                type $g = geoforge_biomes::Biomes;
                 $body
             }
             Implementation::GiantDeposits => {
@@ -100,7 +99,7 @@ macro_rules! dispatch {
                 $body
             }
             Implementation::GiantBands => {
-                type $g = surface::GiantBands;
+                type $g = geoforge_bands::GiantBands;
                 $body
             }
         }

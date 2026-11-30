@@ -288,9 +288,42 @@ name = "geoforge-analysis"
 version = "0.2.0"
 dependencies = [
  "geoforge-core",
- "geoforge-surface",
+ "geoforge-surface-common",
+ "geoforge-tectonics",
  "rayon",
  "serde",
+]
+
+[[package]]
+name = "geoforge-atmosphere"
+version = "0.2.0"
+dependencies = [
+ "geoforge-core",
+ "geoforge-surface-common",
+ "rayon",
+]
+
+[[package]]
+name = "geoforge-bands"
+version = "0.2.0"
+dependencies = [
+ "geoforge-core",
+ "geoforge-surface-common",
+ "rayon",
+ "serde",
+]
+
+[[package]]
+name = "geoforge-biomes"
+version = "0.2.0"
+dependencies = [
+ "geoforge-climate",
+ "geoforge-core",
+ "geoforge-elevation",
+ "geoforge-surface-common",
+ "rayon",
+ "serde",
+ "toml",
 ]
 
 [[package]]
@@ -299,14 +332,26 @@ version = "0.2.0"
 dependencies = [
  "clap",
  "geoforge-almanac",
+ "geoforge-atmosphere",
+ "geoforge-bands",
  "geoforge-core",
  "geoforge-cosmos",
  "geoforge-pipeline",
  "geoforge-store",
- "geoforge-surface",
  "libc",
  "serde_json",
  "toml",
+]
+
+[[package]]
+name = "geoforge-climate"
+version = "0.2.0"
+dependencies = [
+ "geoforge-atmosphere",
+ "geoforge-core",
+ "geoforge-surface-common",
+ "rayon",
+ "serde",
 ]
 
 [[package]]
@@ -329,6 +374,56 @@ dependencies = [
 ]
 
 [[package]]
+name = "geoforge-elevation"
+version = "0.2.0"
+dependencies = [
+ "geoforge-core",
+ "geoforge-geology",
+ "geoforge-surface-common",
+ "geoforge-tectonics",
+ "rayon",
+ "serde",
+]
+
+[[package]]
+name = "geoforge-geology"
+version = "0.2.0"
+dependencies = [
+ "geoforge-core",
+ "geoforge-surface-common",
+ "geoforge-tectonics",
+ "rand",
+ "rayon",
+ "serde",
+ "toml",
+]
+
+[[package]]
+name = "geoforge-hydrology"
+version = "0.2.0"
+dependencies = [
+ "geoforge-climate",
+ "geoforge-core",
+ "geoforge-elevation",
+ "geoforge-geology",
+ "geoforge-surface-common",
+ "serde",
+]
+
+[[package]]
+name = "geoforge-lid"
+version = "0.2.0"
+dependencies = [
+ "geoforge-core",
+ "geoforge-elevation",
+ "geoforge-geology",
+ "geoforge-surface-common",
+ "rand",
+ "rayon",
+ "serde",
+]
+
+[[package]]
 name = "geoforge-names"
 version = "0.2.0"
 
@@ -338,10 +433,17 @@ version = "0.2.0"
 dependencies = [
  "geoforge-almanac",
  "geoforge-analysis",
+ "geoforge-bands",
+ "geoforge-biomes",
+ "geoforge-climate",
  "geoforge-core",
  "geoforge-cosmos",
+ "geoforge-elevation",
+ "geoforge-geology",
+ "geoforge-hydrology",
+ "geoforge-lid",
  "geoforge-store",
- "geoforge-surface",
+ "geoforge-tectonics",
  "image",
  "serde",
  "serde_json",
@@ -362,14 +464,21 @@ dependencies = [
 ]
 
 [[package]]
-name = "geoforge-surface"
+name = "geoforge-surface-common"
 version = "0.2.0"
 dependencies = [
  "geoforge-core",
+]
+
+[[package]]
+name = "geoforge-tectonics"
+version = "0.2.0"
+dependencies = [
+ "geoforge-core",
+ "geoforge-surface-common",
  "rand",
  "rayon",
  "serde",
- "toml",
 ]
 
 [[package]]

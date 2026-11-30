@@ -1,0 +1,15 @@
+[dependencies]
+geoforge-core = { workspace = true }
+geoforge-geology = { workspace = true }
+geoforge-surface-common = { workspace = true }
+geoforge-tectonics = { workspace = true }
+rayon = { workspace = true }
+serde = { workspace = true }
+
+[package]
+description = "Geoforge elevation: the heightmap from provinces, plates and crust age"
+edition.workspace = true
+license.workspace = true
+name = "geoforge-elevation"
+rust-version.workspace = true
+version.workspace = true

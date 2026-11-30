@@ -374,7 +374,7 @@ pub fn filler<'a>(root_seed: Seed, body: &'a BodyContext, grid: &'a AnyGrid, ctx
             let s = root_seed.for_product(ProductId::Plates, key);
             let dir = geoforge_core::seed::range(s.child(b"dir"), 0.0, 360.0);
             let speed = geoforge_core::seed::range(s.child(b"speed"), 1.0, 10.0);
-            let (pole, rate) = geoforge_surface::tectonics::motion::euler_pole_for(seed_point, dir, speed, body.exterior.radius_km);
+            let (pole, rate) = geoforge_tectonics::motion::euler_pole_for(seed_point, dir, speed, body.exterior.radius_km);
             serde_json::to_value(geoforge_core::surface::Plate { name: format!("Plate {key}"), euler_pole: pole, rate_deg_per_myr: rate, seed_point }).ok()
         }
         ProductId::Lakes => {

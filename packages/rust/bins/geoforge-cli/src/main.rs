@@ -57,7 +57,7 @@ enum Cmd {
         /// moon, titan, europa, gas_giant, ice_giant.
         #[arg(long, conflicts_with = "body")]
         archetype: Option<geoforge_core::Archetype>,
-        /// Focus on another body of the system: its name (see `show`), or "<belt name> #<n>"
+        /// Focus on another body of the system: its name (see `show`), or "BELT #N" (a belt and the number of one of its members)
         /// for a belt's n-th largest member.
         #[arg(long, conflicts_with_all = ["body", "archetype"])]
         focus: Option<String>,
@@ -82,7 +82,7 @@ enum Cmd {
         /// Rebuild this layer and everything after it.
         #[arg(long)]
         from: Option<String>,
-        /// Also write preview renders to <dir>/renders.
+        /// Also write preview renders to DIR/renders.
         #[arg(long)]
         render: bool,
     },
@@ -112,7 +112,7 @@ enum Cmd {
         /// Write rasters this many times the grid's size (each cell repeated), for detail.
         #[arg(long, default_value_t = 1)]
         scale: u32,
-        /// Also write polar cap views (<product>.north.png, .south.png) for painting the
+        /// Also write polar cap views (PRODUCT.north.png, .south.png) for painting the
         /// poles without the map's stretching.
         #[arg(long)]
         caps: bool,
@@ -308,7 +308,7 @@ enum Cmd {
         /// caption.
         #[arg(long = "source")]
         sources: Vec<String>,
-        /// Folder to write (index.html and img/); default <real>/compare.
+        /// Folder to write (index.html and img/); default REAL/compare.
         #[arg(long)]
         to: Option<PathBuf>,
         /// Width of the maps, px.
@@ -320,7 +320,7 @@ enum Cmd {
     Report {
         /// The world directory.
         dir: PathBuf,
-        /// Folder to write (index.html and img/); default <dir>/report.
+        /// Folder to write (index.html and img/); default DIR/report.
         #[arg(long)]
         to: Option<PathBuf>,
         /// Width of the maps, px.

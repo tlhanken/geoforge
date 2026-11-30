@@ -1,6 +1,7 @@
 [dependencies]
 geoforge-core = { workspace = true }
-geoforge-surface = { workspace = true }
+geoforge-surface-common = { workspace = true }
+geoforge-tectonics = { workspace = true }
 rayon = { workspace = true }
 serde = { workspace = true }
 

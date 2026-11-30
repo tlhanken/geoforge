@@ -164,7 +164,7 @@ fn flat_slabs_lift_block_ranges_inland() {
         .unwrap();
         let (p, _) = pipe::generate(&mut w, &GenerateOptions { until: Some(LayerId::Geology), ..GenerateOptions::default() }, |_| {}).unwrap();
         let grid = w.manifest.grid.build().unwrap();
-        let segments = geoforge_surface::tectonics::boundaries::analyze(&grid, p.plates().unwrap(), 6371.0, &geoforge_surface::tectonics::TectonicsParams::default().boundaries);
+        let segments = geoforge_tectonics::boundaries::analyze(&grid, p.plates().unwrap(), 6371.0, &geoforge_tectonics::TectonicsParams::default().boundaries);
         let (provinces, crust) = (p.provinces().unwrap(), p.crust_type().unwrap());
         for (key, cells) in provinces.cells_by_owner() {
             let prov = provinces.table.get(key).unwrap();

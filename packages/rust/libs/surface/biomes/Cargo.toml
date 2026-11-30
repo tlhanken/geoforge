@@ -1,0 +1,18 @@
+[dependencies]
+geoforge-climate = { workspace = true }
+geoforge-core = { workspace = true }
+geoforge-elevation = { workspace = true }
+geoforge-surface-common = { workspace = true }
+rayon = { workspace = true }
+serde = { workspace = true }
+
+[dev-dependencies]
+toml = { workspace = true }
+
+[package]
+description = "Geoforge biomes: the biome of each cell from its climate and terrain"
+edition.workspace = true
+license.workspace = true
+name = "geoforge-biomes"
+rust-version.workspace = true
+version.workspace = true

@@ -1,4 +1,4 @@
-//! What a generated surface means. The surface layers ([`geoforge_surface`]) make the
+//! What a generated surface means. The surface layers (the `geoforge-tectonics` … `geoforge-biomes` crates) make the
 //! world; this crate reads it: the climate as Köppen classes, the ground as soils, timber
 //! and ore deposits (with the giant-deposit catalog, the one stored product made here),
 //! natural hazards, the oceans' ice, reefs and productivity, and sea-level pressure.

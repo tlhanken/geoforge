@@ -92,7 +92,7 @@ pub struct Setting {
 }
 
 /// Placers lie in rivers up to this far from their source, km.
-const PLACER_KM: f64 = 300.0;
+pub const PLACER_KM: f64 = 300.0;
 
 fn on(b: bool) -> f64 {
     if b { 1.0 } else { 0.0 }
@@ -289,7 +289,7 @@ impl Generator for GiantDeposits {
         &ground::READS
     }
     fn applies(body: &BodyContext) -> Result<(), Precondition> {
-        geoforge_surface::preconditions::surface_water(body)
+        geoforge_surface_common::preconditions::surface_water(body)
     }
 
     fn run(ctx: &RunContext<'_>, inputs: &Products, p: &DepositsParams) -> Result<Products, Error> {

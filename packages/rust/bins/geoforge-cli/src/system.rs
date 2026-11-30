@@ -84,13 +84,13 @@ focus {}: radius {:.0} km, g {:.2} m/s², day {:.1} h, obliquity {:.1}°, flux {
     }
     if body.interior.has_atmosphere() {
         let rot = body.exterior.rotation_h;
-        if let Some(s) = geoforge_surface::atmosphere::Substellar::for_body(&body) {
+        if let Some(s) = geoforge_atmosphere::Substellar::for_body(&body) {
             writeln!(out, "circulation: tidally locked; air rises under the star (0°N {:.0}°E) and returns along the ground from the night side; equatorial jet {:.1}", s.lon, s.superrotation)?;
         } else if body.interior.has_solid_surface() {
-            let cells = geoforge_surface::atmosphere::Cells::for_body(rot, body.exterior.radius_km, 0.0, 0.0);
+            let cells = geoforge_atmosphere::Cells::for_body(rot, body.exterior.radius_km, 0.0, 0.0);
             writeln!(out, "circulation: {} cells per hemisphere; eddy-driven jets: {}; Hadley cell to {:.0}°", cells.count(), cells.jets, cells.hadley)?;
         } else {
-            let p = geoforge_surface::bands::Profile::for_body(&body, &geoforge_surface::bands::BandsParams::default());
+            let p = geoforge_bands::Profile::for_body(&body, &geoforge_bands::BandsParams::default());
             writeln!(out, "bands: jets per hemisphere: {}; equatorial wind {:+.0} m/s", p.jets, p.wind(0.0))?;
         }
     }

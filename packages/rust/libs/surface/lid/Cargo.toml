@@ -1,0 +1,16 @@
+[dependencies]
+geoforge-core = { workspace = true }
+geoforge-elevation = { workspace = true }
+geoforge-geology = { workspace = true }
+geoforge-surface-common = { workspace = true }
+rand = { workspace = true }
+rayon = { workspace = true }
+serde = { workspace = true }
+
+[package]
+description = "Geoforge rigid-lid and ice-shell worlds: their tectonics, geology and elevation layers"
+edition.workspace = true
+license.workspace = true
+name = "geoforge-lid"
+rust-version.workspace = true
+version.workspace = true

@@ -11,7 +11,7 @@ mod known;
 use geoforge_core::product::{LayerId, ProductData, Products};
 use geoforge_core::surface::{BoundaryKind, CrustType, GeologicProvince as G, Plate};
 use geoforge_core::{Archetype, Cell, Field, Grid, Key, Partition, Table, UnitVec3, Vec3};
-use geoforge_surface::tectonics::boundaries;
+use geoforge_tectonics::boundaries;
 use known::{Scorecard, at, cells_in, mean};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::OnceLock;
@@ -126,7 +126,7 @@ fn province_at(e: &Earth, lat: f64, lon: f64) -> String {
 /// The model's boundary type per (cell, plate code, plate code), both orders.
 fn boundary_kinds(e: &Earth) -> BTreeMap<(Cell, String, String), BoundaryKind> {
     let plates = e.products.plates().unwrap();
-    let segs = boundaries::analyze(&e.grid, plates, 6371.0, &geoforge_surface::tectonics::TectonicsParams::default().boundaries);
+    let segs = boundaries::analyze(&e.grid, plates, 6371.0, &geoforge_tectonics::TectonicsParams::default().boundaries);
     let mut kind_at = BTreeMap::new();
     for seg in &segs {
         let (a, b) = (&e.codes[&(seg.a.0 as u32)], &e.codes[&(seg.b.0 as u32)]);

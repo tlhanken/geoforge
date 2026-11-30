@@ -1,0 +1,14 @@
+[dependencies]
+geoforge-core = { workspace = true }
+geoforge-surface-common = { workspace = true }
+rand = { workspace = true }
+rayon = { workspace = true }
+serde = { workspace = true }
+
+[package]
+description = "Geoforge plate tectonics: plates, crust, boundaries and plate motion"
+edition.workspace = true
+license.workspace = true
+name = "geoforge-tectonics"
+rust-version.workspace = true
+version.workspace = true

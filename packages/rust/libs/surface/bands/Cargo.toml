@@ -1,0 +1,13 @@
+[dependencies]
+geoforge-core = { workspace = true }
+geoforge-surface-common = { workspace = true }
+rayon = { workspace = true }
+serde = { workspace = true }
+
+[package]
+description = "Geoforge giant planets: the cloud bands and zonal jets of a gas or ice giant"
+edition.workspace = true
+license.workspace = true
+name = "geoforge-bands"
+rust-version.workspace = true
+version.workspace = true
