@@ -4,8 +4,9 @@
 //! preconditions hold for the body fills it. Implementations of one layer produce the same
 //! products, so later layers never care which one ran.
 
-use geoforge_core::BodyContext;
-use geoforge_core::product::{Generator, LayerId, Precondition, ProductId, Products, RunContext};
+use geoforge_body::BodyContext;
+use geoforge_core::product::{LayerId, Precondition, ProductId};
+use geoforge_products::{Generator, Products, RunContext};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
@@ -213,7 +214,8 @@ pub fn strip_nulls(v: serde_json::Value) -> serde_json::Value {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use geoforge_core::{Archetype, Key};
+    use geoforge_body::Archetype;
+    use geoforge_core::key::Key;
 
     #[test]
     fn names_are_unique_and_match_serde() {

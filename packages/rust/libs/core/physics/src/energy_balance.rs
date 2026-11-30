@@ -12,10 +12,10 @@
 //! The same balance gives the CO₂ thermostat its measure: the weathering temperature
 //! ([`Radiation::weathering_temperature_c`]).
 
-use crate::BodyContext;
-use crate::body::Species;
-use crate::derived::{daily_insolation, insolation_by_latitude};
 use crate::radiation::{Greenhouse, balance_temperature_c, open_albedo};
+use geoforge_body::BodyContext;
+use geoforge_body::Species;
+use geoforge_body::derived::{daily_insolation, insolation_by_latitude};
 use std::f64::consts::PI;
 
 /// Earth's radiative damping, W/m²/K: converts the user's greenhouse offset to W/m².
@@ -253,7 +253,7 @@ mod tests {
     /// must still come in over latitudes, not jump from open ground to ice between two bands.
     #[test]
     fn a_fast_spinner_has_no_ice_cliff() {
-        let mut b = crate::body::Archetype::Earth.context(crate::key::Key(1), "e");
+        let mut b = geoforge_body::Archetype::Earth.context(geoforge_core::key::Key(1), "e");
         b.exterior.rotation_h = 8.0;
         let lats: Vec<f64> = (0..180).map(|i| -89.5 + f64::from(i)).collect();
         let (t, _) = super::Radiation::for_body(&b, super::EARTH_HEAT_TRANSPORT, 0.0).zonal_temperature(&lats);
@@ -262,7 +262,8 @@ mod tests {
     }
 
     use super::*;
-    use crate::{Archetype, Key};
+    use geoforge_body::Archetype;
+    use geoforge_core::key::Key;
 
     fn zonal(a: Archetype) -> (Vec<f64>, f64, Radiation) {
         let body = a.context(Key(1), a.slug());

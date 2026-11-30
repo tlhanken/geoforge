@@ -20,7 +20,7 @@ pub mod tables;
 
 use crate::sky::absolute_v;
 use bins::BINS;
-use geoforge_core::body::Star;
+use geoforge_body::Star;
 use geoforge_core::galactic::{StarId, StarKind};
 use geoforge_core::seed::Seed;
 use geoforge_galaxy::{ComponentKind, Galaxy, Height, Prepared, Shape};

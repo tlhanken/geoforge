@@ -9,9 +9,10 @@
 
 use crate::report::{CSS, GROUPS, SCRIPT, caption, esc, fit, key_html, lat_lon, map, num};
 use crate::{PipelineError, Result, View, views};
-use geoforge_core::BodyContext;
+use geoforge_body::BodyContext;
 use geoforge_core::grid::{AnyGrid, Cell, Grid};
-use geoforge_core::product::{ProductData, ProductId, Products, Source};
+use geoforge_core::product::{ProductId, Source};
+use geoforge_products::{ProductData, Products};
 use geoforge_store::{World, codec};
 use image::RgbImage;
 use serde::Serialize;
@@ -110,7 +111,7 @@ impl Values {
             | ProductData::ZonalWind(f)
             | ProductData::CloudBands(f) => scalar(&f.values),
             ProductData::WindJan(f) | ProductData::WindJul(f) | ProductData::OceanCurrents(f) => vector(&f.values),
-            ProductData::Biome(b) => Some(Values::Classes(b.owner.values.iter().map(|&k| b.table.get(geoforge_core::Key(u64::from(k))).map(|c| c.slug.clone())).collect())),
+            ProductData::Biome(b) => Some(Values::Classes(b.owner.values.iter().map(|&k| b.table.get(geoforge_core::key::Key(u64::from(k))).map(|c| c.slug.clone())).collect())),
             _ => None,
         }
     }
@@ -441,7 +442,7 @@ fn probe_rows(name: &str, real: &Side, sides: &[Side], results: &[(usize, Metric
         let height = s.height();
         // Heights are compared everywhere but listed for land.
         let o = if matches!(p, ProductId::Elevation | ProductId::RoughElevation) { Over::Land } else { over(p) };
-        let at = |lat: f64, lon: f64| s.grid.locate(geoforge_core::UnitVec3::from_lat_lon(lat, lon)) as usize;
+        let at = |lat: f64, lon: f64| s.grid.locate(geoforge_core::geom::UnitVec3::from_lat_lon(lat, lon)) as usize;
         // A place counts if its cell is in the product's domain (land or sea), a box if most of
         // it is.
         let inside: Vec<usize> = if pr.lat.0 == pr.lat.1 && pr.lon.0 == pr.lon.1 {

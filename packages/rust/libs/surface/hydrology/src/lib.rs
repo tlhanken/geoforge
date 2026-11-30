@@ -25,13 +25,15 @@ pub mod methane;
 pub use erosion::Erosion;
 pub use methane::MethaneCycle;
 
+use geoforge_body::BodyContext;
 use geoforge_climate::pet_mm;
+use geoforge_core::Error;
 use geoforge_core::grid::{Cell, Grid};
 use geoforge_core::key::Key;
-use geoforge_core::product::{Generator, LayerId, Precondition, ProductData, ProductId, Products, RunContext};
+use geoforge_core::product::{LayerId, Precondition, ProductId};
 use geoforge_core::shapes::{Edge, Field, Network, Partition, Table};
-use geoforge_core::surface::{Lake, RiverNode, RiverReach, Watershed};
-use geoforge_core::{BodyContext, Error};
+use geoforge_products::surface::{Lake, RiverNode, RiverReach, Watershed};
+use geoforge_products::{Generator, ProductData, Products, RunContext};
 use serde::{Deserialize, Serialize};
 use std::cmp::Ordering;
 use std::collections::BinaryHeap;
@@ -278,7 +280,8 @@ pub(crate) fn drain(ctx: &RunContext<'_>, inputs: &Products, w: &Water, p: &Hydr
     let mut comp = vec![u32::MAX; n];
     let mut basins: Vec<Basin> = Vec::new();
     let mut open_ok: Vec<bool> = Vec::new();
-    let rift_cell = |c: Cell| inputs.provinces().is_some_and(|pv| pv.owner_of(c).and_then(|k| pv.table.get(k)).is_some_and(|pr| pr.kind == geoforge_core::surface::GeologicProvince::ContinentalRift));
+    let rift_cell =
+        |c: Cell| inputs.provinces().is_some_and(|pv| pv.owner_of(c).and_then(|k| pv.table.get(k)).is_some_and(|pr| pr.kind == geoforge_products::surface::GeologicProvince::ContinentalRift));
     for s in 0..n {
         if !raised[s] || comp[s] != u32::MAX {
             continue;

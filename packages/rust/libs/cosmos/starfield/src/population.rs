@@ -19,7 +19,7 @@
 //! bin (too faint for any night sky).
 
 use crate::sectors::GalacticStar;
-use geoforge_core::body::{GalacticSite, Star};
+use geoforge_body::{GalacticSite, Star};
 use geoforge_core::seed::Seed;
 use geoforge_draw::Draw;
 use geoforge_galaxy::{Galaxy, Imf, power_integral};
@@ -216,7 +216,7 @@ fn companion(d: &mut Draw, primary: f64, central: f64, inner_log_p: Option<f64>)
 #[cfg(test)]
 mod tests {
     use super::*;
-    use geoforge_core::body::StellarStage;
+    use geoforge_body::StellarStage;
 
     fn sample(galaxy: &Galaxy, n: u64) -> Vec<Phenotype> {
         (0..n).map(|s| draw(galaxy, Seed(s))).collect()

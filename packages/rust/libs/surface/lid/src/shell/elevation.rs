@@ -8,11 +8,13 @@
 
 use crate::landforms::{BASIN_MIN_KM, Canvas, basin, basin_depth_m, crater, crater_depth_m, craters};
 use crate::shell::tectonics::{IceShellTectonicsParams, ShellStyle};
+use geoforge_body::BodyContext;
+use geoforge_core::Error;
 use geoforge_core::grid::Cell;
-use geoforge_core::product::{Generator, LayerId, Precondition, ProductData, ProductId, Products, RunContext};
+use geoforge_core::product::{LayerId, Precondition, ProductId};
 use geoforge_core::shapes::Field;
-use geoforge_core::surface::GeologicProvince as G;
-use geoforge_core::{BodyContext, Error};
+use geoforge_products::surface::GeologicProvince as G;
+use geoforge_products::{Generator, ProductData, Products, RunContext};
 use geoforge_surface_common::noise::TerrainNoise;
 use geoforge_surface_common::preconditions;
 use rayon::prelude::*;
@@ -128,9 +130,10 @@ impl Generator for IceShellElevation {
 mod tests {
     use super::*;
     use crate::shell::geology::tests::run;
+    use geoforge_body::Archetype;
     use geoforge_core::grid::{Grid, GridSpec};
     use geoforge_core::key::Key;
-    use geoforge_core::{Archetype, Seed};
+    use geoforge_core::seed::Seed;
 
     /// Lowest, highest and the share of the surface within ±500 m.
     fn relief(a: Archetype) -> (f64, f64, f64) {

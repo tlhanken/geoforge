@@ -5,8 +5,10 @@
 
 use geoforge_almanac::ephemeris::{Coverage, EclipseKind, Equatorial, eclipses, position_of};
 use geoforge_bodies::sol;
-use geoforge_core::body::SolarSystem;
-use geoforge_core::{Archetype, Key, Seed};
+use geoforge_body::Archetype;
+use geoforge_body::SolarSystem;
+use geoforge_core::key::Key;
+use geoforge_core::seed::Seed;
 
 fn earth() -> (SolarSystem, Key) {
     let (s, body) = sol::archetype(Seed(1), Archetype::Earth);

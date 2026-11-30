@@ -1,5 +1,5 @@
 //! Gray-atmosphere radiative balance: how much of a body's thermal emission its atmosphere
-//! traps, from composition and pressure. Pure functions of the body, like [`crate::derived`].
+//! traps, from composition and pressure. Pure functions of the body, like [`geoforge_body::derived`].
 //!
 //! Outgoing longwave is `σT⁴ / (1 + ¾τ)` (Eddington gray atmosphere). The optical depth τ
 //! sums three parts:
@@ -13,8 +13,8 @@
 //! The constants are fitted to the presets: Earth (OLR 231 W/m² at 15 °C, slope 2.09 W/m²/K),
 //! Mars (≈ −60 °C), Venus (≈ 460 °C) and Titan (≈ −179 °C).
 
-use crate::body::{BodyContext, BodyInterior, Species};
-use crate::derived::STEFAN_BOLTZMANN;
+use geoforge_body::derived::STEFAN_BOLTZMANN;
+use geoforge_body::{BodyContext, BodyInterior, Species};
 
 pub const KELVIN: f64 = 273.15;
 
@@ -99,8 +99,8 @@ pub fn balance_temperature_c(body: &BodyContext) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::body::Archetype;
-    use crate::key::Key;
+    use geoforge_body::Archetype;
+    use geoforge_core::key::Key;
 
     fn body(a: Archetype) -> BodyContext {
         a.context(Key(1), a.slug())
@@ -121,7 +121,7 @@ mod tests {
         assert!((t(Archetype::Titan) + 179.0).abs() < 6.0, "Titan {}", t(Archetype::Titan));
         // An airless body has no greenhouse: its balance is the bare equilibrium temperature.
         let moon = body(Archetype::Moon);
-        let teq = crate::derived::equilibrium_temperature_k(moon.irradiance.flux_w_m2, 0.12) - KELVIN;
+        let teq = geoforge_body::derived::equilibrium_temperature_k(moon.irradiance.flux_w_m2, 0.12) - KELVIN;
         assert!((t(Archetype::Moon) - teq).abs() < 0.5);
     }
 
@@ -129,7 +129,7 @@ mod tests {
     fn more_co2_is_warmer() {
         let mut b = body(Archetype::Mars);
         let t0 = balance_temperature_c(&b);
-        let air = b.interior.shells.iter_mut().find(|s| s.kind == crate::body::ShellKind::Atmosphere).unwrap();
+        let air = b.interior.shells.iter_mut().find(|s| s.kind == geoforge_body::ShellKind::Atmosphere).unwrap();
         air.pressure_bar = Some(1.0);
         assert!(balance_temperature_c(&b) > t0 + 20.0);
     }

@@ -98,8 +98,8 @@ impl Viewer {
     }
 }
 
-fn stage_name(stage: geoforge_core::body::StellarStage) -> &'static str {
-    use geoforge_core::body::StellarStage as S;
+fn stage_name(stage: geoforge_body::StellarStage) -> &'static str {
+    use geoforge_body::StellarStage as S;
     match stage {
         S::MainSequence => "a dwarf",
         S::Subgiant => "a subgiant",

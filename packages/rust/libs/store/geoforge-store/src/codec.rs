@@ -6,9 +6,10 @@
 
 use crate::{Result, StoreError, hash_parts};
 use geoforge_core::grid::GridSpec;
-use geoforge_core::product::{Envelope, Hash, ProductData, ProductId, Shape, ValueType};
+use geoforge_core::product::{Envelope, Hash, ProductId, Shape, ValueType};
 use geoforge_core::shapes::{Field, Partition, Table};
-use geoforge_core::surface::{Category, CrustType};
+use geoforge_products::ProductData;
+use geoforge_products::surface::{Category, CrustType};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use std::path::Path;
 

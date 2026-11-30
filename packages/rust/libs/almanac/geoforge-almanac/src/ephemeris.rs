@@ -16,11 +16,11 @@
 //! a retrograde spinner such as Venus, whose tilt is over 90°); a world locked to its star has
 //! none. A month is a moon's synodic period, new moon to new moon: 1/month = 1/orbit − 1/year.
 
-use geoforge_core::body::{NodeKind, SolarSystem};
-use geoforge_core::derived::orbital_period_days;
+use geoforge_body::derived::orbital_period_days;
+use geoforge_body::{BodyContext, Elements};
+use geoforge_body::{NodeKind, SolarSystem};
 use geoforge_core::key::Key;
-use geoforge_core::time::{Clock, Span};
-use geoforge_core::{BodyContext, Elements};
+use geoforge_physics::time::{Clock, Span};
 use std::collections::BTreeMap;
 
 /// A node's place at a moment.
@@ -44,7 +44,7 @@ pub fn period_days(system: &SolarSystem, key: Key) -> Option<f64> {
     let node = system.node(key)?;
     let (e, parent) = (node.elements?, node.parent?);
     let m = system.mass_of(key);
-    let is_star = |n: &geoforge_core::body::OrbitalNode| matches!(n.node, NodeKind::Star(_));
+    let is_star = |n: &geoforge_body::OrbitalNode| matches!(n.node, NodeKind::Star(_));
     let barycentre = matches!(system.node(parent).map(|p| &p.node), Some(NodeKind::Barycenter));
     // What is orbited: a barycentre's stars, or the parent.
     let central = if barycentre { system.children(parent).into_iter().filter(|c| is_star(c)).map(|c| system.mass_of(c.key)).sum() } else { system.mass_of(parent) };
@@ -98,7 +98,7 @@ fn place(system: &SolarSystem, key: Key, t: f64, at: &mut BTreeMap<Key, [f64; 3]
 }
 
 /// A node's elements `t` days after the present, turned by its precession.
-fn orbit_at(node: &geoforge_core::body::OrbitalNode, t: f64) -> Option<Elements> {
+fn orbit_at(node: &geoforge_body::OrbitalNode, t: f64) -> Option<Elements> {
     node.elements.map(|e| node.precession.map_or(e, |p| e.precessed(p, t)))
 }
 
@@ -257,16 +257,16 @@ pub fn eclipses(system: &SolarSystem, world: Key, from_day: f64, days: f64) -> V
         return Vec::new();
     };
     let radius_au = |k: Key| match system.node(k).map(|n| &n.node) {
-        Some(NodeKind::Body(b)) => b.radius_km / geoforge_core::body::AU_KM,
+        Some(NodeKind::Body(b)) => b.radius_km / geoforge_body::AU_KM,
         Some(NodeKind::Star(s)) => s.radius_solar * SOLAR_RADIUS_AU,
         _ => 0.0,
     };
-    let stars: Vec<&geoforge_core::body::OrbitalNode> = system.nodes.iter().filter(|n| matches!(n.node, NodeKind::Star(_))).collect();
+    let stars: Vec<&geoforge_body::OrbitalNode> = system.nodes.iter().filter(|n| matches!(n.node, NodeKind::Star(_))).collect();
     let moons: Vec<Key> = system.children(world).iter().filter(|n| matches!(n.node, NodeKind::Body(_))).map(|n| n.key).collect();
     // A moon's planet covers the star too.
     let planet = node.parent.filter(|&p| matches!(system.node(p).map(|n| &n.node), Some(NodeKind::Body(_))));
     let occulters: Vec<Key> = moons.iter().copied().chain(planet).collect();
-    let my_radius = me.radius_km / geoforge_core::body::AU_KM;
+    let my_radius = me.radius_km / geoforge_body::AU_KM;
     let mut out = Vec::new();
     for star in &stars {
         for &o in &occulters {
@@ -395,7 +395,7 @@ impl Calendar {
             .tides
             .iter()
             .filter(|t| t.mass_kg < body.exterior.mass_kg)
-            .map(|t| (t.name.clone(), orbital_period_days(t.distance_km / geoforge_core::body::AU_KM, body.exterior.mass_kg + t.mass_kg)))
+            .map(|t| (t.name.clone(), orbital_period_days(t.distance_km / geoforge_body::AU_KM, body.exterior.mass_kg + t.mass_kg)))
             .collect();
         Self::new(body, &moons)
     }
@@ -440,7 +440,8 @@ mod tests {
     }
 
     use super::*;
-    use geoforge_core::{Archetype, Key};
+    use geoforge_body::Archetype;
+    use geoforge_core::key::Key;
 
     fn days(a: Archetype) -> Calendar {
         Calendar::new(&a.context(Key(1), "x"), &[("Moon".into(), 27.3217)])
@@ -533,7 +534,7 @@ mod tests {
         }
         // The pair turns about its barycentre: the same period, opposite at every moment,
         // their mass-weighted positions cancelling.
-        let stars: Vec<&geoforge_core::body::OrbitalNode> = sys.nodes.iter().filter(|n| matches!(n.node, NodeKind::Star(_))).collect();
+        let stars: Vec<&geoforge_body::OrbitalNode> = sys.nodes.iter().filter(|n| matches!(n.node, NodeKind::Star(_))).collect();
         assert_eq!(stars.len(), 2);
         let (pa, pb) = (period_days(&sys, stars[0].key).unwrap(), period_days(&sys, stars[1].key).unwrap());
         assert!((pa / pb - 1.0).abs() < 1e-9, "{pa} vs {pb}");

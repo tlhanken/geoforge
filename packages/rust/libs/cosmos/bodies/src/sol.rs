@@ -30,12 +30,14 @@
 //! A world's present is its northern spring equinox ([`archetype`]): for Earth the March
 //! equinox of 2026, for another body its own last one before that.
 
-use geoforge_core::body::{
+use geoforge_body::derived::orbital_period_days;
+use geoforge_body::{
     AU_KM, BodyClass, BodyContext, BodyExterior, Composition, Epoch, GalacticSite, NodeKind, OrbitalNode, Population, PowerLaw, Precession, SOLAR_MASS_KG, SolarSystem, Species, Star, StellarStage,
     SystemRoot,
 };
-use geoforge_core::derived::orbital_period_days;
-use geoforge_core::{Archetype, Elements, Key, Seed};
+use geoforge_body::{Archetype, Elements};
+use geoforge_core::key::Key;
+use geoforge_core::seed::Seed;
 
 /// The 2026 March equinox, 2026-03-20 14:46 UTC, as a Julian date (TT = UTC + 69.184 s).
 pub const EQUINOX_2026_JD_TT: f64 = 2_461_120.116_08;

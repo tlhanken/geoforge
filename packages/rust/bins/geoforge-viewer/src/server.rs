@@ -73,7 +73,7 @@ fn handle(viewer: &Arc<Viewer>, rq: Request) {
         }),
         (Method::Get, "/api/habitable") => at(viewer, arg("at")).and_then(|a| {
             let scene::Scene::Stars(st) = viewer.scene(&a, true)? else { return Err(ViewError("no stars there".into())) };
-            let systems: Vec<geoforge_core::Address> = st.stars.iter().filter_map(|s| s.address.parse().ok()).collect();
+            let systems: Vec<geoforge_core::address::Address> = st.stars.iter().filter_map(|s| s.address.parse().ok()).collect();
             let found: Vec<serde_json::Value> = systems
                 .iter()
                 .zip(viewer.habitability(&systems))
@@ -88,7 +88,7 @@ fn handle(viewer: &Arc<Viewer>, rq: Request) {
                 Err(e) => return Ok(json(&serde_json::json!({ "error": e.to_string() }))),
             };
             let scene::Scene::Stars(st) = viewer.scene(&a, true)? else { return Err(ViewError("no stars there".into())) };
-            let systems: Vec<geoforge_core::Address> = st.stars.iter().filter_map(|s| s.address.parse().ok()).collect();
+            let systems: Vec<geoforge_core::address::Address> = st.stars.iter().filter_map(|s| s.address.parse().ok()).collect();
             let found: Vec<serde_json::Value> =
                 systems.iter().zip(viewer.exotics_in(&systems)).filter(|(_, m)| !m.is_empty()).map(|(a, m)| serde_json::json!({ "address": a.to_string(), "materials": m })).collect();
             let materials: Vec<serde_json::Value> = list.materials.iter().map(|m| serde_json::json!({ "name": m.name, "colour": m.rgb(), "note": m.note })).collect();
@@ -115,7 +115,7 @@ fn handle(viewer: &Arc<Viewer>, rq: Request) {
     let _ = rq.respond(response);
 }
 
-fn at(viewer: &Viewer, text: Option<String>) -> Result<geoforge_core::Address> {
+fn at(viewer: &Viewer, text: Option<String>) -> Result<geoforge_core::address::Address> {
     viewer.parse(&text.ok_or_else(|| ViewError("give an address: at=…".into()))?)
 }
 

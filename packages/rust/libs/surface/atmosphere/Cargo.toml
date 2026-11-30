@@ -1,5 +1,7 @@
 [dependencies]
+geoforge-body = { workspace = true }
 geoforge-core = { workspace = true }
+geoforge-physics = { workspace = true }
 geoforge-surface-common = { workspace = true }
 rayon = { workspace = true }
 

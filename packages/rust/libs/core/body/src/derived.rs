@@ -1,6 +1,6 @@
 //! Derived values: pure functions of primary data, computed on read and never stored as truth.
 
-use crate::body::{AU_KM, SOLAR_CONSTANT_W_M2, SOLAR_MASS_KG};
+use crate::{AU_KM, SOLAR_CONSTANT_W_M2, SOLAR_MASS_KG};
 use std::f64::consts::PI;
 
 pub const G: f64 = 6.674_30e-11;
@@ -127,7 +127,7 @@ pub struct Insolation {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::body::EARTH_MASS_KG;
+    use crate::EARTH_MASS_KG;
 
     #[test]
     fn earth_numbers() {

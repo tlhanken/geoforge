@@ -27,7 +27,7 @@
 //! turns backward half the time, as Venus does (tilt 177°).
 
 use crate::context::body_context;
-use geoforge_core::body::{BodyExterior, NodeKind, OrbitalNode, SolarSystem};
+use geoforge_body::{BodyExterior, NodeKind, OrbitalNode, SolarSystem};
 use geoforge_core::key::Key;
 use geoforge_draw::Draw;
 
@@ -122,7 +122,7 @@ pub fn thermal_tides(system: &mut SolarSystem, locked: &[(Key, f64)]) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use geoforge_core::body::{AU_KM, EARTH_MASS_KG, SOLAR_MASS_KG};
+    use geoforge_body::{AU_KM, EARTH_MASS_KG, SOLAR_MASS_KG};
     use geoforge_core::seed::Seed;
 
     #[test]

@@ -195,7 +195,7 @@ fn fit(grad: &[(f64, f64)], w: usize, h: usize, radius_m: f64) -> Vec<f64> {
 /// Sea-level pressure in January (`july` false) or July from a world's stored winds,
 /// temperatures and relief, hPa per cell; `None` while they are missing.
 #[must_use]
-pub fn seasonal(products: &geoforge_core::product::Products, grid: &dyn Grid, body: &geoforge_core::BodyContext, july: bool) -> Option<Vec<f64>> {
+pub fn seasonal(products: &geoforge_products::Products, grid: &dyn Grid, body: &geoforge_body::BodyContext, july: bool) -> Option<Vec<f64>> {
     let wind = if july { products.wind_jul() } else { products.wind_jan() }?;
     let (t, range) = (&products.temperature()?.values, &products.temperature_range()?.values);
     // July: the north at its warmest month, the south at its coldest.
@@ -222,7 +222,7 @@ mod tests {
     #[test]
     fn a_cyclone_is_a_low() {
         let grid = GridSpec::Equirect { width: 360, height: 180 }.build().unwrap();
-        let centre = geoforge_core::UnitVec3::from_lat_lon(45.0, 0.0);
+        let centre = geoforge_core::geom::UnitVec3::from_lat_lon(45.0, 0.0);
         let wind: Vec<[f32; 2]> = (0..grid.len())
             .map(|c| {
                 let p = grid.center(c as Cell);
@@ -244,7 +244,7 @@ mod tests {
         let land = vec![false; grid.len()];
         let planet = Planet { radius_km: 6371.0, rotation_h: 23.934, mean_hpa: 1013.25, gravity_m_s2: 9.81 };
         let p = sea_level_pressure(&grid, &planet, &Air { wind: &wind, temperature: &vec![15.0; grid.len()], elevation: &vec![-1000.0; grid.len()], land: &land });
-        let at = |lat: f64, lon: f64| p[grid.locate(geoforge_core::UnitVec3::from_lat_lon(lat, lon)) as usize];
+        let at = |lat: f64, lon: f64| p[grid.locate(geoforge_core::geom::UnitVec3::from_lat_lon(lat, lon)) as usize];
         let (centre_p, far) = (at(45.0, 0.0), at(-45.0, 180.0));
         assert!(far - centre_p > 5.0 && far - centre_p < 60.0, "low {centre_p}, far {far}");
         let mean: f64 = (0..grid.len()).map(|c| p[c] * grid.area_sr(c as Cell)).sum::<f64>() / (4.0 * PI);

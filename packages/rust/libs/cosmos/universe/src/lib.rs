@@ -20,8 +20,8 @@ pub mod halos;
 pub mod members;
 pub mod sky;
 
+use geoforge_body::GalacticSite;
 use geoforge_core::address::{Address, GalaxyRef};
-use geoforge_core::body::GalacticSite;
 use geoforge_core::galactic::{GalaxyId, UniverseSite};
 use geoforge_core::seed::Seed;
 use geoforge_galaxy::Galaxy;

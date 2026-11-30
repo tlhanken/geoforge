@@ -1,8 +1,8 @@
 //! The report page of a generated world: it opens on the world whole in true colour, every
 //! image it shows is made, and maps carry their keys (the deposits' kinds, the chance ramps).
 
-use geoforge_core::Seed;
 use geoforge_core::grid::GridSpec;
+use geoforge_core::seed::Seed;
 use geoforge_pipeline::{self as pipe, GenerateOptions, NewWorld, report};
 
 #[test]

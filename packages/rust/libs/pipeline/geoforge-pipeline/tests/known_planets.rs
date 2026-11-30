@@ -7,10 +7,14 @@
 
 mod known;
 
+use geoforge_body::Archetype;
+use geoforge_core::geom::Vec3;
 use geoforge_core::grid::AnyGrid;
-use geoforge_core::product::{LayerId, Products};
-use geoforge_core::surface::{CrustType, GeologicProvince};
-use geoforge_core::{Archetype, Cell, Grid, Key, Vec3};
+use geoforge_core::grid::{Cell, Grid};
+use geoforge_core::key::Key;
+use geoforge_core::product::LayerId;
+use geoforge_products::Products;
+use geoforge_products::surface::{CrustType, GeologicProvince};
 use known::{Scorecard, cells_in, mean};
 use std::collections::BTreeMap;
 use std::sync::OnceLock;

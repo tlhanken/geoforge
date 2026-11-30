@@ -26,12 +26,15 @@
 pub mod lithology;
 pub mod provinces;
 
+use geoforge_body::BodyContext;
+use geoforge_core::Error;
+use geoforge_core::geom::UnitVec3;
 use geoforge_core::grid::{Cell, Grid, distance_field};
 use geoforge_core::key::Key;
-use geoforge_core::product::{Generator, LayerId, Precondition, ProductData, ProductId, Products, RunContext};
+use geoforge_core::product::{LayerId, Precondition, ProductId};
 use geoforge_core::shapes::{Event, EventKind, Field, Partition, Place, Table, Timeline};
-use geoforge_core::surface::{BoundaryKind, BoundarySegment, CrustType, GeologicProvince, Plate, Province};
-use geoforge_core::{BodyContext, Error, UnitVec3};
+use geoforge_products::surface::{BoundaryKind, BoundarySegment, CrustType, GeologicProvince, Plate, Province};
+use geoforge_products::{Generator, ProductData, Products, RunContext};
 use geoforge_surface_common::easing::smoothstep;
 use geoforge_tectonics::boundaries::{self, BoundaryParams};
 use provinces as pc;
@@ -884,7 +887,7 @@ impl B<'_> {
 }
 
 fn kind_name(k: GeologicProvince) -> &'static str {
-    use geoforge_core::surface::Category;
+    use geoforge_products::surface::Category;
     k.name()
 }
 

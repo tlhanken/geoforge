@@ -40,7 +40,7 @@ use crate::storms::{self, Atmosphere, Effect, StormKind};
 use crate::{Error, Result};
 use geoforge_analysis::hazards::Hazard;
 use geoforge_analysis::koppen;
-use geoforge_core::UnitVec3;
+use geoforge_core::geom::UnitVec3;
 use geoforge_core::grid::Grid;
 use geoforge_core::seed::{Seed, unit};
 use geoforge_store::World;
@@ -218,7 +218,7 @@ pub fn forecast(world: &World, lat: f64, lon: f64, from_day: f64, count: usize) 
 ///
 /// # Errors
 /// If the climate is not generated yet.
-pub(crate) fn climate_at(p: &geoforge_core::product::Products, grid: &dyn Grid, body: &geoforge_core::BodyContext, lat: f64, lon: f64) -> Result<(Climate, usize)> {
+pub(crate) fn climate_at(p: &geoforge_products::Products, grid: &dyn Grid, body: &geoforge_body::BodyContext, lat: f64, lon: f64) -> Result<(Climate, usize)> {
     let missing = || Error::Invalid("the climate is not generated yet: run generate".into());
     let c = grid.locate(UnitVec3::from_lat_lon(lat, lon)) as usize;
     let wind = |f: Option<&geoforge_core::shapes::Field<[f32; 2]>>| f.map_or([0.0; 2], |f| f.values[c].map(f64::from));
@@ -242,7 +242,7 @@ pub const NEAR_KM: f64 = 25.0;
 ///
 /// # Errors
 /// If the climate is not generated yet.
-pub fn atmosphere(world: &World, p: &geoforge_core::product::Products, grid: &dyn geoforge_core::grid::Grid, body: &geoforge_core::BodyContext) -> Result<Atmosphere> {
+pub fn atmosphere(world: &World, p: &geoforge_products::Products, grid: &dyn geoforge_core::grid::Grid, body: &geoforge_body::BodyContext) -> Result<Atmosphere> {
     let year = Calendar::new(body, &[]).year_days;
     let season = season_of(world.load_system()?, world.manifest.focus, body, year);
     Atmosphere::read(p, grid, body, year, season, world.manifest.root_seed).ok_or_else(|| Error::Invalid("the climate is not generated yet: run generate".into()))
@@ -322,7 +322,7 @@ pub fn weather_map_image(world: &World, day: f64, width: u32) -> Result<(image::
 /// The northern season (−1 to 1) on Earth day `t`: the star's declination as a share of its
 /// swing; a plain sinusoid from the equinox for a world without a system; 0 without tilt.
 #[must_use]
-pub fn season_of(system: Option<geoforge_core::body::SolarSystem>, focus: geoforge_core::Key, body: &geoforge_core::BodyContext, year: f64) -> Box<dyn Fn(f64) -> f64> {
+pub fn season_of(system: Option<geoforge_body::SolarSystem>, focus: geoforge_core::key::Key, body: &geoforge_body::BodyContext, year: f64) -> Box<dyn Fn(f64) -> f64> {
     let obliquity = body.exterior.obliquity_deg.to_radians().sin().abs();
     let frame = system.and_then(|s| {
         let (f, star) = (Equatorial::of(&s, focus)?, ephemeris::light_source(&s, focus)?);

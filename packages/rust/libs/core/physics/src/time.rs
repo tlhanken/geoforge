@@ -18,7 +18,7 @@
 //!
 //! Deep time (rock and crust ages, plate motion) stays in Ma.
 
-use crate::body::BodyContext;
+use geoforge_body::BodyContext;
 use serde::{Deserialize, Serialize};
 use std::ops::{Add, AddAssign, Div, Mul, Neg, Sub};
 
@@ -483,7 +483,8 @@ impl Calendar for Custom {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{Archetype, Key};
+    use geoforge_body::Archetype;
+    use geoforge_core::key::Key;
 
     fn earth() -> Clock {
         Clock::of_body(&Archetype::Earth.context(Key(1), "Earth"))

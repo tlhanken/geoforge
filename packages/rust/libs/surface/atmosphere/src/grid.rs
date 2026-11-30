@@ -1,6 +1,6 @@
 //! The atmosphere's own coarse latitude–longitude grid, and the world's surface on it.
 
-use geoforge_core::UnitVec3;
+use geoforge_core::geom::UnitVec3;
 use geoforge_core::grid::Grid;
 
 /// A regular latitude–longitude grid for the atmosphere.

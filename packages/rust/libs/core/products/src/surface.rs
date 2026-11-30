@@ -1,9 +1,9 @@
 //! Entity and category types of the surface products (data only; algorithms live in
 //! `geoforge-surface`).
 
-use crate::geom::UnitVec3;
-use crate::grid::Cell;
-use crate::key::Key;
+use geoforge_core::geom::UnitVec3;
+use geoforge_core::grid::Cell;
+use geoforge_core::key::Key;
 use serde::{Deserialize, Serialize};
 
 /// Categorical cell values stored as `u8` in fields.
@@ -50,7 +50,7 @@ pub struct Plate {
 impl Plate {
     /// Surface velocity at `p`, km per million years (= mm/yr), as a tangent vector.
     #[must_use]
-    pub fn velocity_km_per_myr(&self, p: UnitVec3, radius_km: f64) -> crate::geom::Vec3 {
+    pub fn velocity_km_per_myr(&self, p: UnitVec3, radius_km: f64) -> geoforge_core::geom::Vec3 {
         let omega = self.euler_pole.v() * self.rate_deg_per_myr.to_radians();
         omega.cross(p.v()) * radius_km
     }

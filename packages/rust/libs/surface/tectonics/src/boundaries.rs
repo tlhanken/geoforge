@@ -5,11 +5,11 @@
 //! cell and the local boundary normal, using v1's 45° rule, so one plate pair can be
 //! convergent along one stretch and transform along another (as Pacific–North America is).
 
-use geoforge_core::Vec3;
+use geoforge_core::geom::Vec3;
 use geoforge_core::grid::{Cell, Grid, components};
 use geoforge_core::key::Key;
 use geoforge_core::shapes::Partition;
-use geoforge_core::surface::{BoundaryKind, BoundarySegment, Plate};
+use geoforge_products::surface::{BoundaryKind, BoundarySegment, Plate};
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -252,7 +252,7 @@ pub fn boundary_kind_field(len: usize, segments: &[BoundarySegment]) -> Vec<u8> 
 mod tests {
     use super::*;
     use crate::motion::euler_pole_for;
-    use geoforge_core::UnitVec3;
+    use geoforge_core::geom::UnitVec3;
     use geoforge_core::grid::{EquirectGrid, Grid};
     use geoforge_core::shapes::{Field, Table};
 

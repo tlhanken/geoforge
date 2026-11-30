@@ -1,12 +1,12 @@
-//! Where a universe's fictional materials ([`geoforge_core::exotics`]) are: deposits on its
+//! Where a universe's fictional materials ([`geoforge_body::exotics`]) are: deposits on its
 //! worlds and in its asteroids, drawn from each material's own stream (keyed by its name),
 //! so adding, removing or editing one moves no other and nothing else that is made.
 
 use geoforge_bodies::asteroids;
 use geoforge_bodies::context::{belt_member_made, body_context};
-use geoforge_core::BodyContext;
-use geoforge_core::body::{BodyClass, NodeKind, ShellKind, SolarSystem, Species, StellarStage};
-use geoforge_core::exotics::{Exotics, Found, Host, Material};
+use geoforge_body::BodyContext;
+use geoforge_body::exotics::{Exotics, Found, Host, Material};
+use geoforge_body::{BodyClass, NodeKind, ShellKind, SolarSystem, Species, StellarStage};
 use geoforge_core::key::Key;
 use geoforge_core::seed::{Seed, unit};
 use geoforge_deep_sky::nebulae::Nebula;
@@ -220,7 +220,7 @@ mod tests {
     /// Asteroid types are named the same in the list as in the generator.
     #[test]
     fn kinds_agree() {
-        assert!(Taxon::ALL.iter().map(|t| t.code()).eq(geoforge_core::exotics::ASTEROID_KINDS));
+        assert!(Taxon::ALL.iter().map(|t| t.code()).eq(geoforge_body::exotics::ASTEROID_KINDS));
     }
 
     /// In the Sun's belt: a material of M-types is expected on about chance × count × the M

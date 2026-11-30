@@ -18,7 +18,7 @@
 //!
 //! Brightnesses are integrated visual magnitudes, for drawing, good to a magnitude or two.
 
-use geoforge_core::body::StellarStage;
+use geoforge_body::StellarStage;
 use geoforge_core::galactic::StarId;
 use geoforge_core::seed::Seed;
 use geoforge_starfield::sectors::bins::{self, NASCENT_COLLAPSED, NASCENT_WHITE_DWARFS, PLANETARY_GYR, REMNANT_GYR};
@@ -41,7 +41,7 @@ pub enum NebulaKind {
 impl NebulaKind {
     pub const ALL: [Self; 5] = [Self::Emission, Self::Reflection, Self::Dark, Self::Planetary, Self::SupernovaRemnant];
 
-    /// Its name as [`geoforge_core::exotics::NEBULA_KINDS`] has it.
+    /// Its name as [`geoforge_body::exotics::NEBULA_KINDS`] has it.
     #[must_use]
     pub fn code(self) -> &'static str {
         match self {

@@ -1,12 +1,14 @@
 //! Every kind of body runs end to end: each layer is filled by the implementation its regime
 //! calls for, or skipped with a reason, and the same seed gives the same world.
 
+use geoforge_body::Archetype;
 use geoforge_core::grid::{Grid, GridSpec};
+use geoforge_core::key::Key;
 use geoforge_core::product::{LayerId, ProductId};
-use geoforge_core::{Archetype, Key, Seed};
+use geoforge_core::seed::Seed;
 use geoforge_pipeline::{self as pipe, GenerateOptions, Implementation as I, NewWorld};
 
-fn world(name: &str, body: Option<geoforge_core::BodyContext>, focus: Option<&str>) -> geoforge_store::World {
+fn world(name: &str, body: Option<geoforge_body::BodyContext>, focus: Option<&str>) -> geoforge_store::World {
     let dir = std::env::temp_dir().join(format!("geoforge-types-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     pipe::create_world(
@@ -139,7 +141,7 @@ fn giant_deposits_follow_the_ground() {
     let grid = w1.manifest.grid.build().unwrap();
     let g = geoforge_analysis::ground::Ground::read(&p1, &grid, body.exterior.radius_km, true).unwrap();
     for d in deposits.rows.values() {
-        let c = geoforge_core::Grid::locate(&grid, geoforge_core::UnitVec3::from_lat_lon(d.lat_deg, d.lon_deg)) as usize;
+        let c = geoforge_core::grid::Grid::locate(&grid, geoforge_core::geom::UnitVec3::from_lat_lon(d.lat_deg, d.lon_deg)) as usize;
         let kind = geoforge_analysis::resources::Deposit::from_slug(&d.kind).unwrap();
         assert!(!g.sea[c], "{} at sea", d.kind);
         assert!(geoforge_analysis::resources::prospectivity(&g, kind)[c] > 0.0, "{} ({}) where none forms", d.kind, d.setting);
@@ -151,7 +153,7 @@ fn giant_deposits_follow_the_ground() {
 /// never at the coast or on ocean floor, and some Earth-like seeds have them.
 #[test]
 fn flat_slabs_lift_block_ranges_inland() {
-    use geoforge_core::surface::{BoundaryKind, CrustType, GeologicProvince};
+    use geoforge_products::surface::{BoundaryKind, CrustType, GeologicProvince};
     let mut found = 0;
     for seed in 1..=6 {
         let dir = std::env::temp_dir().join(format!("geoforge-flat-slab-{seed}-{}", std::process::id()));
@@ -232,7 +234,7 @@ fn a_pulsar_planet_runs_end_to_end() {
         (ph.primary_mass, ph.age_gyr) = (12.0, 3.0);
         ph.companions.clear();
         let g = geoforge_systems::galactic::build(Seed(s), &ph).ok()?;
-        let ns = g.system.nodes.iter().find(|n| matches!(&n.node, geoforge_core::body::NodeKind::Star(st) if st.stage == geoforge_core::body::StellarStage::NeutronStar))?;
+        let ns = g.system.nodes.iter().find(|n| matches!(&n.node, geoforge_body::NodeKind::Star(st) if st.stage == geoforge_body::StellarStage::NeutronStar))?;
         Some((g.system.clone(), g.focus, ns.key))
     });
     let (system, focus, ns) = found.expect("a pulsar with planets within 5000 draws");

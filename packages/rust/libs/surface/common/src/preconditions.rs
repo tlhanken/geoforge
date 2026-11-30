@@ -1,8 +1,8 @@
 //! What a body must have for a generator to apply. Each generator's `applies` combines these,
 //! so the rules that pick between implementations of a layer live in one place.
 
-use geoforge_core::BodyContext;
-use geoforge_core::body::TectonicRegime;
+use geoforge_body::BodyContext;
+use geoforge_body::TectonicRegime;
 use geoforge_core::product::Precondition;
 
 type Check = Result<(), Precondition>;
@@ -30,7 +30,7 @@ pub fn rigid_lid(body: &BodyContext) -> Check {
 
 /// A floating shell of ice over an ocean (Europa, Ganymede, Titan).
 pub fn ice_shell(body: &BodyContext) -> Check {
-    require(body.interior.has_solid_surface() && body.interior.surface_shell().is_some_and(|s| s.kind == geoforge_core::body::ShellKind::IceShell), "needs an ice shell")?;
+    require(body.interior.has_solid_surface() && body.interior.surface_shell().is_some_and(|s| s.kind == geoforge_body::ShellKind::IceShell), "needs an ice shell")?;
     require(body.interior.regime == TectonicRegime::IceShell, "needs an ice shell over an ocean")
 }
 
@@ -63,15 +63,16 @@ pub fn surface_water(body: &BodyContext) -> Check {
 pub fn surface_methane(body: &BodyContext) -> Check {
     surface_air(body)?;
     require(!body.interior.has_surface_liquid_water(), "has liquid water")?;
-    require(body.interior.partial_pressure_bar(geoforge_core::body::Species::Methane) >= 1e-3, "needs methane in the air")?;
-    let t = geoforge_core::derived::equilibrium_temperature_k(body.irradiance.flux_w_m2, 0.3);
+    require(body.interior.partial_pressure_bar(geoforge_body::Species::Methane) >= 1e-3, "needs methane in the air")?;
+    let t = geoforge_body::derived::equilibrium_temperature_k(body.irradiance.flux_w_m2, 0.3);
     require((65.0..115.0).contains(&t), "needs ground cold enough for liquid methane")
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use geoforge_core::{Archetype, Key};
+    use geoforge_body::Archetype;
+    use geoforge_core::key::Key;
 
     #[test]
     fn regimes_pick_one_tectonic_model() {

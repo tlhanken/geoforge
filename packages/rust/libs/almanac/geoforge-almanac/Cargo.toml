@@ -1,9 +1,12 @@
 [dependencies]
 geoforge-analysis = { workspace = true }
+geoforge-body = { workspace = true }
 geoforge-core = { workspace = true }
 geoforge-deep-sky = { workspace = true }
 geoforge-galaxy = { workspace = true }
 geoforge-names = { workspace = true }
+geoforge-physics = { workspace = true }
+geoforge-products = { workspace = true }
 geoforge-starfield = { workspace = true }
 geoforge-store = { workspace = true }
 geoforge-universe = { workspace = true }

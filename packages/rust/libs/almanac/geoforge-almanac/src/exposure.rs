@@ -10,7 +10,7 @@ use crate::storms;
 use crate::{Error, Result};
 use geoforge_analysis::ground::Ground;
 use geoforge_analysis::hazards::{self, Hazard, Measure, Season};
-use geoforge_core::UnitVec3;
+use geoforge_core::geom::UnitVec3;
 use geoforge_core::grid::{Cell, Grid, cells_within};
 use geoforge_store::{Snapshot, World, cache};
 use serde::Serialize;
@@ -140,7 +140,8 @@ pub fn season_share(calendar: &Calendar, from_day: f64, days: f64, north: bool) 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use geoforge_core::{Archetype, Key};
+    use geoforge_body::Archetype;
+    use geoforge_core::key::Key;
 
     #[test]
     fn seasons_split_the_year() {

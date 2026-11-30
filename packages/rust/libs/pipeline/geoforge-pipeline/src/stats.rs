@@ -2,9 +2,9 @@
 //! checking realism.
 
 use geoforge_core::grid::{AnyGrid, Cell, Grid};
-use geoforge_core::product::Products;
 use geoforge_core::shapes::Partition;
-use geoforge_core::surface::Category;
+use geoforge_products::Products;
+use geoforge_products::surface::Category;
 use serde::Serialize;
 use std::collections::BTreeMap;
 
@@ -82,7 +82,7 @@ pub fn summarize(pr: &Products, grid: &AnyGrid, radius_km: f64, sea: bool) -> Su
 
     if let Some(crust) = pr.crust_type() {
         // Oceanic on plate worlds; the lowlands (thin crust) on rigid-lid worlds.
-        let thin = (0..n).filter(|&c| crust.values[c] == geoforge_core::surface::CrustType::Oceanic).map(|c| area[c]).sum::<f64>() / total;
+        let thin = (0..n).filter(|&c| crust.values[c] == geoforge_products::surface::CrustType::Oceanic).map(|c| area[c]).sum::<f64>() / total;
         out.insert("crust".into(), BTreeMap::from([("thin_crust_fraction".to_string(), st(thin, Some(0.6)))]));
     }
 

@@ -19,12 +19,15 @@
 //! - Sea level is set so the oceans hold exactly the body's water (ocean global-equivalent
 //!   layer × surface area); the stored field is then shifted so sea level is 0.
 
+use geoforge_body::BodyContext;
+use geoforge_core::Error;
+use geoforge_core::geom::UnitVec3;
 use geoforge_core::grid::{Cell, Grid, distance_field};
-use geoforge_core::product::{Generator, LayerId, Precondition, ProductData, ProductId, Products, RunContext};
+use geoforge_core::product::{LayerId, Precondition, ProductId};
 use geoforge_core::shapes::{Field, Partition};
-use geoforge_core::surface::{CrustType, GeologicProvince, GeologicProvince as G, Province};
-use geoforge_core::{BodyContext, Error, UnitVec3};
 use geoforge_geology::provinces as pc;
+use geoforge_products::surface::{CrustType, GeologicProvince, GeologicProvince as G, Province};
+use geoforge_products::{Generator, ProductData, Products, RunContext};
 use geoforge_surface_common::easing::smoothstep;
 use geoforge_surface_common::noise::TerrainNoise;
 use geoforge_tectonics::boundaries::{self, BoundaryParams};
@@ -156,7 +159,7 @@ impl Generator for Elevation {
         // offshore banks instead of following the smooth plate boundary. Not at active
         // margins: there the coast runs straight along the trench (Chile, Peru, Sumatra).
         let segments = inputs.plates().map(|pl| boundaries::analyze(grid, pl, r, &p.boundaries)).unwrap_or_default();
-        let convergent: Vec<Cell> = segments.iter().filter(|s| s.kind == geoforge_core::surface::BoundaryKind::Convergent).flat_map(|s| s.cells.iter().copied()).collect();
+        let convergent: Vec<Cell> = segments.iter().filter(|s| s.kind == geoforge_products::surface::BoundaryKind::Convergent).flat_map(|s| s.cells.iter().copied()).collect();
         let near_trench = sparse_dist(grid, &convergent, STRAIGHT_COAST_KM / r);
         // Distance behind the nearest active margin's upper plate (its arc or orogen), where
         // the sinking slab drags the surface down, and how fast each cell's plate moves.
@@ -227,7 +230,7 @@ impl Generator for Elevation {
         interior_km.extend(plateau_interior_km(grid, provinces, r));
         let base_cont = p.continental_base_m;
         let relief = geoforge_surface_common::relief::relief_scale(ctx.body);
-        let collision = |prov: &geoforge_core::surface::Province| {
+        let collision = |prov: &geoforge_products::surface::Province| {
             let c = pc::Collision::at_rate(prov.convergence_rate_cm_yr);
             pc::Collision { range_m: c.range_m * relief, plateau_m: c.plateau_m * relief, foreland_m: c.foreland_m * relief, ..c }
         };

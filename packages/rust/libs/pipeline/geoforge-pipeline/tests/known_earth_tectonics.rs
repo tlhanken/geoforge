@@ -8,9 +8,15 @@
 
 mod known;
 
-use geoforge_core::product::{LayerId, ProductData, Products};
-use geoforge_core::surface::{BoundaryKind, CrustType, GeologicProvince as G, Plate};
-use geoforge_core::{Archetype, Cell, Field, Grid, Key, Partition, Table, UnitVec3, Vec3};
+use geoforge_core::product::LayerId;
+
+use geoforge_body::Archetype;
+use geoforge_core::geom::{UnitVec3, Vec3};
+use geoforge_core::grid::{Cell, Grid};
+use geoforge_core::key::Key;
+use geoforge_core::shapes::{Field, Partition, Table};
+use geoforge_products::surface::{BoundaryKind, CrustType, GeologicProvince as G, Plate};
+use geoforge_products::{ProductData, Products};
 use geoforge_tectonics::boundaries;
 use known::{Scorecard, at, cells_in, mean};
 use std::collections::{BTreeMap, BTreeSet};

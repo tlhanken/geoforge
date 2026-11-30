@@ -17,10 +17,10 @@
 //! Colours are sRGB as seen in daylight, with no shading: a viewer lights and shades them.
 
 use crate::oceans::{Sea, SeaIce};
-use geoforge_core::body::{BodyClass, BodyContext, ShellKind, Species};
+use geoforge_body::{BodyClass, BodyContext, ShellKind, Species};
 use geoforge_core::grid::{AnyGrid, Grid};
-use geoforge_core::product::Products;
 use geoforge_core::seed::Seed;
+use geoforge_products::Products;
 
 /// Above this surface pressure the cloud deck hides the ground (Venus: 92 bar), bar.
 const HIDDEN_BELOW_BAR: f64 = 30.0;
@@ -228,8 +228,8 @@ fn mix64(mut z: u64) -> u64 {
 /// magenta, Y dwarfs nearly black-purple (Burgasser 2009's rendered colours); a neutron star
 /// a hard blue-white; a black hole the violet of the lensed light round it.
 #[must_use]
-pub fn star_colour(star: &geoforge_core::body::Star) -> [u8; 3] {
-    use geoforge_core::body::StellarStage;
+pub fn star_colour(star: &geoforge_body::Star) -> [u8; 3] {
+    use geoforge_body::StellarStage;
     match star.stage {
         StellarStage::BrownDwarf if star.temperature_k >= 1300.0 => [200, 70, 30],
         StellarStage::BrownDwarf if star.temperature_k >= 550.0 => [150, 50, 120],
@@ -270,11 +270,11 @@ fn shade(c: [u8; 3], f: f64) -> [u8; 3] {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use geoforge_core::body::Archetype;
+    use geoforge_body::Archetype;
     use geoforge_core::grid::GridSpec;
     use geoforge_core::key::Key;
-    use geoforge_core::product::ProductData;
     use geoforge_core::shapes::Field;
+    use geoforge_products::ProductData;
 
     fn luminance(c: [u8; 3]) -> f64 {
         0.2126 * f64::from(c[0]) + 0.7152 * f64::from(c[1]) + 0.0722 * f64::from(c[2])

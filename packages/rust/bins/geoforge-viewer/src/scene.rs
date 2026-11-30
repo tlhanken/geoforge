@@ -13,8 +13,8 @@
 use crate::{Result, ViewError, Viewer, star_id};
 use geoforge_analysis::appearance::star_colour;
 use geoforge_bodies::worlds::{Habitability, climate_estimate, habitability};
+use geoforge_body::{BodyClass, NodeKind, SolarSystem, StellarStage};
 use geoforge_core::address::{Address, GalaxyRef, Level, StarRef};
-use geoforge_core::body::{BodyClass, NodeKind, SolarSystem, StellarStage};
 use geoforge_core::galactic::UniverseSite;
 use geoforge_galaxy::Morphology;
 use geoforge_stars::remnants::notes;
@@ -175,17 +175,17 @@ pub struct Ring {
 }
 
 /// The rings of `system`'s node `parent`, if any.
-fn ring_of(system: &SolarSystem, parent: geoforge_core::Key) -> Option<Ring> {
+fn ring_of(system: &SolarSystem, parent: geoforge_core::key::Key) -> Option<Ring> {
     let NodeKind::Body(planet) = &system.node(parent)?.node else { return None };
     system.nodes.iter().filter(|n| n.parent == Some(parent)).find_map(|n| match &n.node {
         NodeKind::Ring(p) => {
-            let r_au = planet.radius_km / geoforge_core::body::AU_KM;
+            let r_au = planet.radius_km / geoforge_body::AU_KM;
             Some(Ring {
                 parent: parent.0,
                 inner_r: p.inner_au / r_au,
                 outer_r: p.outer_au / r_au,
                 depth: p.optical_depth(),
-                icy: p.composition.fraction(geoforge_core::body::Species::Ice) > 0.5,
+                icy: p.composition.fraction(geoforge_body::Species::Ice) > 0.5,
                 tilt_deg: planet.obliquity_deg,
             })
         }
@@ -587,7 +587,7 @@ fn habitable_name(h: Habitability) -> Option<&'static str> {
     }
 }
 
-pub(crate) fn body_of(address: &Address, system: &SolarSystem) -> Result<geoforge_core::BodyContext> {
+pub(crate) fn body_of(address: &Address, system: &SolarSystem) -> Result<geoforge_body::BodyContext> {
     Ok(geoforge_universe::resolve::body(address, system)?)
 }
 
@@ -605,7 +605,7 @@ fn real_galaxies(universe: &Address) -> Vec<GalaxyDot> {
         home: true,
         active: None,
     }];
-    let sol = geoforge_bodies::sol::archetype(geoforge_universe::resolve::REAL_SEED, geoforge_core::Archetype::Earth).0;
+    let sol = geoforge_bodies::sol::archetype(geoforge_universe::resolve::REAL_SEED, geoforge_body::Archetype::Earth).0;
     let observer = geoforge_starfield::sky::Observer::of_system(&sol, 8.2);
     if let Some(site) = &sol.root.site {
         for g in geoforge_universe::sky::seen(site, None, sol.root.seed, &geoforge_galaxy::Galaxy::milky_way(), &observer, 12.0) {

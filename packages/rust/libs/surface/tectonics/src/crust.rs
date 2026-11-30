@@ -1,10 +1,11 @@
 //! Crust type and age, and the inferred tectonic timeline.
 
+use geoforge_core::geom::UnitVec3;
 use geoforge_core::grid::{Cell, Grid};
 use geoforge_core::key::Key;
+use geoforge_core::seed::Seed;
 use geoforge_core::shapes::{Event, EventKind, Place, Table, Timeline};
-use geoforge_core::surface::{BoundaryKind, BoundarySegment, CrustType};
-use geoforge_core::{Seed, UnitVec3};
+use geoforge_products::surface::{BoundaryKind, BoundarySegment, CrustType};
 use serde::{Deserialize, Serialize};
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, BinaryHeap};

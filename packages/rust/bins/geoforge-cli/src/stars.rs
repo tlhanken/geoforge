@@ -412,8 +412,7 @@ pub fn visit(dir: &Path, star: &str, to: Option<&Path>) -> R<()> {
     let here = h.frame.observer.position_pc;
     let home_star = system.root.site.as_ref().and_then(|s| s.star);
     if home_star.is_none() && !edits.add.iter().any(|r| r.position_pc == here) {
-        let stars: Vec<(&str, &geoforge_core::body::Star)> =
-            system.nodes.iter().filter_map(|n| if let geoforge_core::body::NodeKind::Star(s) = &n.node { Some((n.name.as_str(), s)) } else { None }).collect();
+        let stars: Vec<(&str, &geoforge_body::Star)> = system.nodes.iter().filter_map(|n| if let geoforge_body::NodeKind::Star(s) = &n.node { Some((n.name.as_str(), s)) } else { None }).collect();
         if let Some((name, primary)) = stars.first() {
             let id = edits.next_added();
             let kind = StarKind { initial_mass: primary.initial_mass(), age_gyr: primary.age_gyr, metallicity_dex: primary.metallicity_dex, companion_mass: stars.get(1).map(|s| s.1.initial_mass()) };
@@ -424,7 +423,7 @@ pub fn visit(dir: &Path, star: &str, to: Option<&Path>) -> R<()> {
     let grid = h.world.manifest.grid;
     if let (Some(root), Some(here)) = (&h.world.universe, h.world.manifest.address) {
         let mut u = geoforge_store::UniverseDir::open(root)?;
-        let w = geoforge_pipeline::create_at(&mut u, &here.up_to(geoforge_core::Level::Galaxy).star(geoforge_core::StarRef::Star(id)), None, grid)?;
+        let w = geoforge_pipeline::create_at(&mut u, &here.up_to(geoforge_core::address::Level::Galaxy).star(geoforge_core::address::StarRef::Star(id)), None, grid)?;
         crate::system::show(&w)?;
         println!("\n{} at {} — now the focus of {}", w.manifest.focus_name, h.describe(&id), root.display());
         return Ok(());

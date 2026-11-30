@@ -23,7 +23,7 @@
 //! westerlies.
 
 use super::grid::Atmo;
-use geoforge_core::BodyContext;
+use geoforge_body::BodyContext;
 use std::f64::consts::PI;
 
 /// How far the ITCZ moves over land, as a share of the obliquity per unit of summer-side

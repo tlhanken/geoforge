@@ -4,12 +4,14 @@ geoforge-analysis = { workspace = true }
 geoforge-bands = { workspace = true }
 geoforge-biomes = { workspace = true }
 geoforge-bodies = { workspace = true }
+geoforge-body = { workspace = true }
 geoforge-climate = { workspace = true }
 geoforge-core = { workspace = true }
 geoforge-elevation = { workspace = true }
 geoforge-geology = { workspace = true }
 geoforge-hydrology = { workspace = true }
 geoforge-lid = { workspace = true }
+geoforge-products = { workspace = true }
 geoforge-store = { workspace = true }
 geoforge-systems = { workspace = true }
 geoforge-tectonics = { workspace = true }

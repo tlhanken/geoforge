@@ -21,10 +21,11 @@ pub use weather::render_weather;
 
 use crate::edit::{hsv, key_color};
 use crate::{Result, StoreError};
-use geoforge_core::body::BodyClass;
+use geoforge_body::BodyClass;
 use geoforge_core::grid::{AnyGrid, Grid, GridSpec};
-use geoforge_core::product::{ProductData, ProductId, Products};
-use geoforge_core::surface::Category;
+use geoforge_core::product::ProductId;
+use geoforge_products::surface::Category;
+use geoforge_products::{ProductData, Products};
 use image::{Rgb, RgbImage};
 
 /// Hypsometric tint (sea level = 0 m).
@@ -139,7 +140,7 @@ pub fn legend(p: ProductId, ctx: &Products, sea: bool) -> Option<Legend> {
         ProductData::PrecipitationWarmShare(_) => ramp_of(&WARM_SHARE, "share falling in the warm half-year"),
         ProductData::WindJan(_) | ProductData::WindJul(_) => ramp_of(&speed_stops(15.0), "m/s"),
         ProductData::OceanCurrents(_) => ramp_of(&CURRENT_SPEED, "m/s"),
-        ProductData::CrustType(_) => classes(<geoforge_core::surface::CrustType as Category>::ALL.iter().map(|c| (c.name().to_string(), c.color())).collect()),
+        ProductData::CrustType(_) => classes(<geoforge_products::surface::CrustType as Category>::ALL.iter().map(|c| (c.name().to_string(), c.color())).collect()),
         ProductData::Lithology(pt) => classes(pt.table.rows.values().map(|r| (r.name.clone(), r.color)).collect()),
         ProductData::Biome(pt) => classes(pt.table.rows.values().map(|r| (r.name.clone(), r.color)).collect()),
         ProductData::Provinces(pt) => classes(pt.table.rows.values().map(|r| (r.kind.name().to_string(), r.kind.color())).collect()),

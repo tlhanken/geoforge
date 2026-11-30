@@ -9,12 +9,15 @@
 //! and two thirds of it bright grooved terrain ~2 Ga (Patterson et al. 2010; Zahnle et al.
 //! 2003). Renewed ice is stored as oceanic (thin) crust and old plains as continental.
 
+use geoforge_body::BodyContext;
+use geoforge_core::Error;
+use geoforge_core::geom::UnitVec3;
 use geoforge_core::grid::Cell;
 use geoforge_core::key::Key;
-use geoforge_core::product::{Generator, LayerId, Precondition, ProductData, ProductId, Products, RunContext};
+use geoforge_core::product::{LayerId, Precondition, ProductId};
 use geoforge_core::shapes::{Event, EventKind, Field, Partition, Place, Table, Timeline};
-use geoforge_core::surface::{CrustType, Plate};
-use geoforge_core::{BodyContext, Error, UnitVec3};
+use geoforge_products::surface::{CrustType, Plate};
+use geoforge_products::{Generator, ProductData, Products, RunContext};
 use geoforge_surface_common::noise::TerrainNoise;
 use geoforge_surface_common::preconditions;
 use rayon::prelude::*;
@@ -160,7 +163,7 @@ impl Generator for IceShellTectonics {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use geoforge_core::Archetype;
+    use geoforge_body::Archetype;
     use geoforge_core::grid::{Grid, GridSpec};
 
     #[test]
@@ -169,7 +172,7 @@ mod tests {
         let style = ShellStyle::of(&body, &IceShellTectonicsParams::default());
         assert!(style.thick < 0.05 && (50.0..70.0).contains(&style.plains_age_ma), "{style:?}");
         let grid = GridSpec::Equirect { width: 360, height: 180 }.build().unwrap();
-        let ctx = RunContext { root_seed: geoforge_core::Seed(2), body: &body, grid: &grid };
+        let ctx = RunContext { root_seed: geoforge_core::seed::Seed(2), body: &body, grid: &grid };
         let out = IceShellTectonics::run(&ctx, &Products::new(), &IceShellTectonicsParams::default()).unwrap();
         let crust = &out.crust_type().unwrap().values;
         let renewed = grid.cells().filter(|&c| crust[c as usize] == CrustType::Oceanic).map(|c| grid.area_sr(c)).sum::<f64>() / (4.0 * std::f64::consts::PI);

@@ -28,8 +28,8 @@
 //! as if alone: a pair's members are worked out with this only where its system is built.
 
 use crate::{HYDROGEN_BURNING_LIMIT, WHITE_DWARF_LIMIT, classify, evolve, main_sequence_lifetime_gyr, white_dwarf_luminosity, white_dwarf_mass, white_dwarf_radius};
-use geoforge_core::body::{Star, StellarStage};
-use geoforge_core::derived::effective_temperature_k;
+use geoforge_body::derived::effective_temperature_k;
+use geoforge_body::{Star, StellarStage};
 
 /// Solar radii in an AU.
 const R_SUN_PER_AU: f64 = 215.032;

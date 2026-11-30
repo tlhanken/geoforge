@@ -43,10 +43,12 @@ pub use moisture::w_sat;
 use geoforge_atmosphere::grid::{ground_m, is_sea};
 use geoforge_atmosphere::transport::carry;
 use geoforge_atmosphere::{Atmo, AtmoGrid, Radiation, Season, Substellar};
+use geoforge_body::BodyContext;
+use geoforge_core::Error;
 use geoforge_core::grid::{Cell, distance_field};
-use geoforge_core::product::{Generator, LayerId, Precondition, ProductData, ProductId, Products, RunContext};
+use geoforge_core::product::{LayerId, Precondition, ProductId};
 use geoforge_core::shapes::Field;
-use geoforge_core::{BodyContext, Error};
+use geoforge_products::{Generator, ProductData, Products, RunContext};
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 
@@ -77,7 +79,7 @@ impl Default for ClimateParams {
             resolution_deg: 1.0,
             lapse_rate_c_per_km: None,
             greenhouse_offset_c: 0.0,
-            heat_transport: geoforge_core::energy_balance::EARTH_HEAT_TRANSPORT,
+            heat_transport: geoforge_physics::energy_balance::EARTH_HEAT_TRANSPORT,
             global_precip_mm: None,
             maritime_reach_km: 2500.0,
             rainout: 0.06,

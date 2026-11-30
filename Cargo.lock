@@ -273,10 +273,13 @@ version = "0.2.0"
 dependencies = [
  "geoforge-analysis",
  "geoforge-bodies",
+ "geoforge-body",
  "geoforge-core",
  "geoforge-deep-sky",
  "geoforge-galaxy",
  "geoforge-names",
+ "geoforge-physics",
+ "geoforge-products",
  "geoforge-starfield",
  "geoforge-store",
  "geoforge-universe",
@@ -291,7 +294,10 @@ dependencies = [
 name = "geoforge-analysis"
 version = "0.2.0"
 dependencies = [
+ "geoforge-body",
  "geoforge-core",
+ "geoforge-physics",
+ "geoforge-products",
  "geoforge-surface-common",
  "geoforge-tectonics",
  "rayon",
@@ -302,7 +308,9 @@ dependencies = [
 name = "geoforge-atmosphere"
 version = "0.2.0"
 dependencies = [
+ "geoforge-body",
  "geoforge-core",
+ "geoforge-physics",
  "geoforge-surface-common",
  "rayon",
 ]
@@ -311,7 +319,9 @@ dependencies = [
 name = "geoforge-bands"
 version = "0.2.0"
 dependencies = [
+ "geoforge-body",
  "geoforge-core",
+ "geoforge-products",
  "geoforge-surface-common",
  "rayon",
  "serde",
@@ -321,9 +331,11 @@ dependencies = [
 name = "geoforge-biomes"
 version = "0.2.0"
 dependencies = [
+ "geoforge-body",
  "geoforge-climate",
  "geoforge-core",
  "geoforge-elevation",
+ "geoforge-products",
  "geoforge-surface-common",
  "rayon",
  "serde",
@@ -334,9 +346,20 @@ dependencies = [
 name = "geoforge-bodies"
 version = "0.2.0"
 dependencies = [
+ "geoforge-body",
  "geoforge-core",
  "geoforge-draw",
  "geoforge-names",
+ "geoforge-physics",
+]
+
+[[package]]
+name = "geoforge-body"
+version = "0.2.0"
+dependencies = [
+ "geoforge-core",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -348,8 +371,10 @@ dependencies = [
  "geoforge-atmosphere",
  "geoforge-bands",
  "geoforge-bodies",
+ "geoforge-body",
  "geoforge-core",
  "geoforge-galaxy",
+ "geoforge-physics",
  "geoforge-pipeline",
  "geoforge-starfield",
  "geoforge-stars",
@@ -366,7 +391,10 @@ name = "geoforge-climate"
 version = "0.2.0"
 dependencies = [
  "geoforge-atmosphere",
+ "geoforge-body",
  "geoforge-core",
+ "geoforge-physics",
+ "geoforge-products",
  "geoforge-surface-common",
  "rayon",
  "serde",
@@ -385,6 +413,7 @@ dependencies = [
 name = "geoforge-deep-sky"
 version = "0.2.0"
 dependencies = [
+ "geoforge-body",
  "geoforge-core",
  "geoforge-draw",
  "geoforge-galaxy",
@@ -405,8 +434,10 @@ dependencies = [
 name = "geoforge-elevation"
 version = "0.2.0"
 dependencies = [
+ "geoforge-body",
  "geoforge-core",
  "geoforge-geology",
+ "geoforge-products",
  "geoforge-surface-common",
  "geoforge-tectonics",
  "rayon",
@@ -426,7 +457,9 @@ dependencies = [
 name = "geoforge-geology"
 version = "0.2.0"
 dependencies = [
+ "geoforge-body",
  "geoforge-core",
+ "geoforge-products",
  "geoforge-surface-common",
  "geoforge-tectonics",
  "rand",
@@ -439,10 +472,12 @@ dependencies = [
 name = "geoforge-hydrology"
 version = "0.2.0"
 dependencies = [
+ "geoforge-body",
  "geoforge-climate",
  "geoforge-core",
  "geoforge-elevation",
  "geoforge-geology",
+ "geoforge-products",
  "geoforge-surface-common",
  "serde",
 ]
@@ -451,9 +486,11 @@ dependencies = [
 name = "geoforge-lid"
 version = "0.2.0"
 dependencies = [
+ "geoforge-body",
  "geoforge-core",
  "geoforge-elevation",
  "geoforge-geology",
+ "geoforge-products",
  "geoforge-surface-common",
  "rand",
  "rayon",
@@ -465,6 +502,16 @@ name = "geoforge-names"
 version = "0.2.0"
 
 [[package]]
+name = "geoforge-physics"
+version = "0.2.0"
+dependencies = [
+ "geoforge-body",
+ "geoforge-core",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "geoforge-pipeline"
 version = "0.2.0"
 dependencies = [
@@ -473,6 +520,7 @@ dependencies = [
  "geoforge-bands",
  "geoforge-biomes",
  "geoforge-bodies",
+ "geoforge-body",
  "geoforge-climate",
  "geoforge-core",
  "geoforge-elevation",
@@ -480,6 +528,7 @@ dependencies = [
  "geoforge-geology",
  "geoforge-hydrology",
  "geoforge-lid",
+ "geoforge-products",
  "geoforge-starfield",
  "geoforge-stars",
  "geoforge-store",
@@ -493,9 +542,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "geoforge-products"
+version = "0.2.0"
+dependencies = [
+ "geoforge-body",
+ "geoforge-core",
+ "serde",
+]
+
+[[package]]
 name = "geoforge-starfield"
 version = "0.2.0"
 dependencies = [
+ "geoforge-body",
  "geoforge-core",
  "geoforge-draw",
  "geoforge-galaxy",
@@ -509,6 +568,7 @@ dependencies = [
 name = "geoforge-stars"
 version = "0.2.0"
 dependencies = [
+ "geoforge-body",
  "geoforge-core",
  "geoforge-draw",
 ]
@@ -518,7 +578,10 @@ name = "geoforge-store"
 version = "0.2.0"
 dependencies = [
  "blake3",
+ "geoforge-body",
  "geoforge-core",
+ "geoforge-physics",
+ "geoforge-products",
  "image",
  "serde",
  "serde_json",
@@ -530,6 +593,7 @@ dependencies = [
 name = "geoforge-surface-common"
 version = "0.2.0"
 dependencies = [
+ "geoforge-body",
  "geoforge-core",
 ]
 
@@ -538,10 +602,12 @@ name = "geoforge-systems"
 version = "0.2.0"
 dependencies = [
  "geoforge-bodies",
+ "geoforge-body",
  "geoforge-core",
  "geoforge-draw",
  "geoforge-galaxy",
  "geoforge-names",
+ "geoforge-physics",
  "geoforge-starfield",
  "geoforge-stars",
 ]
@@ -550,7 +616,9 @@ dependencies = [
 name = "geoforge-tectonics"
 version = "0.2.0"
 dependencies = [
+ "geoforge-body",
  "geoforge-core",
+ "geoforge-products",
  "geoforge-surface-common",
  "rand",
  "rayon",
@@ -562,6 +630,7 @@ name = "geoforge-universe"
 version = "0.2.0"
 dependencies = [
  "geoforge-bodies",
+ "geoforge-body",
  "geoforge-core",
  "geoforge-deep-sky",
  "geoforge-draw",
@@ -579,6 +648,7 @@ dependencies = [
  "geoforge-almanac",
  "geoforge-analysis",
  "geoforge-bodies",
+ "geoforge-body",
  "geoforge-core",
  "geoforge-deep-sky",
  "geoforge-galaxy",

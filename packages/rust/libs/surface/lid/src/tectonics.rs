@@ -6,13 +6,16 @@
 //! surface at once, leaving scattered older highlands. Lowlands are stored as oceanic
 //! (thin) crust and highlands as continental (thick) crust.
 
-use geoforge_core::body::{EARTH_MASS_KG, TectonicRegime};
+use geoforge_body::BodyContext;
+use geoforge_body::{EARTH_MASS_KG, TectonicRegime};
+use geoforge_core::Error;
+use geoforge_core::geom::UnitVec3;
 use geoforge_core::grid::Cell;
 use geoforge_core::key::Key;
-use geoforge_core::product::{Generator, LayerId, Precondition, ProductData, ProductId, Products, RunContext};
+use geoforge_core::product::{LayerId, Precondition, ProductId};
 use geoforge_core::shapes::{Event, EventKind, Field, Partition, Place, Table, Timeline};
-use geoforge_core::surface::{CrustType, Plate};
-use geoforge_core::{BodyContext, Error, UnitVec3};
+use geoforge_products::surface::{CrustType, Plate};
+use geoforge_products::{Generator, ProductData, Products, RunContext};
 use geoforge_surface_common::noise::TerrainNoise;
 use geoforge_surface_common::preconditions;
 use rayon::prelude::*;
@@ -166,14 +169,14 @@ impl Generator for LidTectonics {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use geoforge_core::Archetype;
+    use geoforge_body::Archetype;
     use geoforge_core::grid::{Grid, GridSpec};
 
     #[test]
     fn mars_has_a_hemispheric_dichotomy() {
         let body = Archetype::Mars.context(Key(1), "Mars");
         let grid = GridSpec::Equirect { width: 180, height: 90 }.build().unwrap();
-        let ctx = RunContext { root_seed: geoforge_core::Seed(3), body: &body, grid: &grid };
+        let ctx = RunContext { root_seed: geoforge_core::seed::Seed(3), body: &body, grid: &grid };
         let out = LidTectonics::run(&ctx, &Products::new(), &LidTectonicsParams::default()).unwrap();
         let crust = &out.crust_type().unwrap().values;
         let area = |f: &dyn Fn(usize) -> bool| grid.cells().filter(|&c| f(c as usize)).map(|c| grid.area_sr(c)).sum::<f64>() / (4.0 * std::f64::consts::PI);

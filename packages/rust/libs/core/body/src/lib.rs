@@ -12,6 +12,9 @@
 //! | [`context`] | the handoff to the surface pipeline |
 //! | [`presets`] | real bodies (Earth, Mars, Venus, …) as starting points |
 
+pub mod derived;
+pub mod exotics;
+
 pub mod context;
 pub mod interior;
 pub mod matter;
@@ -31,4 +34,4 @@ pub const SOLAR_CONSTANT_W_M2: f64 = 1361.0;
 pub const AU_KM: f64 = 1.495_978_707e8;
 
 /// Grid used for a body's surface products, recorded in the manifest.
-pub type SurfaceGrid = crate::grid::GridSpec;
+pub type SurfaceGrid = geoforge_core::grid::GridSpec;

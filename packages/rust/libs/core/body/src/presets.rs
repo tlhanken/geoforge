@@ -6,7 +6,7 @@ use super::context::{BodyContext, Irradiance, TidalPartner};
 use super::interior::{BodyInterior, Shell, ShellKind, TectonicRegime};
 use super::matter::{Composition, Phase, Species};
 use super::system::{BodyClass, BodyExterior, Elements, Epoch};
-use crate::key::Key;
+use geoforge_core::key::Key;
 use std::fmt;
 use std::str::FromStr;
 
@@ -197,12 +197,12 @@ impl fmt::Display for Archetype {
 }
 
 impl FromStr for Archetype {
-    type Err = crate::Error;
+    type Err = geoforge_core::Error;
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         let want = s.trim().to_ascii_lowercase().replace('-', "_");
         Self::ALL.into_iter().find(|a| a.slug() == want).ok_or_else(|| {
             let names: Vec<_> = Self::ALL.iter().map(|a| a.slug()).collect();
-            crate::Error::Invalid(format!("unknown archetype '{s}' (one of {})", names.join(", ")))
+            geoforge_core::Error::Invalid(format!("unknown archetype '{s}' (one of {})", names.join(", ")))
         })
     }
 }

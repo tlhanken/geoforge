@@ -14,9 +14,10 @@ use geoforge_analysis::hazards::{self, Hazard, Lightning, Measure};
 use geoforge_analysis::koppen::{self, Koppen, KoppenRules};
 use geoforge_analysis::oceans::{Reef, SeaIce};
 use geoforge_analysis::resources::{self, Deposit, Soil};
-use geoforge_core::BodyContext;
+use geoforge_body::BodyContext;
 use geoforge_core::grid::{AnyGrid, Cell, Grid};
-use geoforge_core::product::{ProductId, Products};
+use geoforge_core::product::ProductId;
+use geoforge_products::Products;
 use serde::Serialize;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]

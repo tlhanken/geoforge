@@ -13,10 +13,10 @@ pub mod search;
 pub mod server;
 
 use geoforge_bodies::worlds::{Habitability, habitability};
-use geoforge_core::Key;
+use geoforge_body::SolarSystem;
+use geoforge_body::exotics::Exotics;
 use geoforge_core::address::{Address, GalaxyRef, Level, StarRef};
-use geoforge_core::body::SolarSystem;
-use geoforge_core::exotics::Exotics;
+use geoforge_core::key::Key;
 use geoforge_starfield::Starfield;
 use geoforge_store::{UniverseDir, World};
 use geoforge_universe::resolve::{self, GalaxyAt};
@@ -298,7 +298,7 @@ pub fn star_id(address: &Address) -> Option<geoforge_core::galactic::StarId> {
 mod tests {
     use super::*;
     use crate::scene::Scene;
-    use geoforge_core::Seed;
+    use geoforge_core::seed::Seed;
 
     /// Every level of universe 7 around its default body: the scenes, a map, the way down,
     /// search, and an address given without its universe.
@@ -338,8 +338,8 @@ mod tests {
         assert!(v.texture(&other.address.parse().unwrap(), "appearance", 64).is_ok(), "any body has a face");
         // A belt's members tell what they are made of; the belt its mix.
         let generated = v.system(&body.up_to(Level::System)).unwrap().system;
-        let belt = generated.nodes.iter().find(|n| matches!(n.node, geoforge_core::body::NodeKind::Belt(_)) && geoforge_bodies::context::belt_member(&generated, n.key, 0).is_some()).unwrap();
-        let member = body.up_to(Level::System).body(geoforge_core::Key((belt.key.0 << 32) | 20));
+        let belt = generated.nodes.iter().find(|n| matches!(n.node, geoforge_body::NodeKind::Belt(_)) && geoforge_bodies::context::belt_member(&generated, n.key, 0).is_some()).unwrap();
+        let member = body.up_to(Level::System).body(geoforge_core::key::Key((belt.key.0 << 32) | 20));
         let Scene::Body(m) = v.scene(&member, false).unwrap() else { panic!("member") };
         let fact = |k: &str| m.facts.iter().find(|f| f[0] == k).map(|f| f[1].clone());
         assert!(fact("Type").is_some() && fact("Makeup").is_some_and(|x| x.contains('%')) && fact("Density").is_some(), "{:?}", m.facts);
@@ -361,8 +361,8 @@ mod tests {
 mod every_kind {
     use super::*;
     use crate::scene::Scene;
-    use geoforge_core::Seed;
-    use geoforge_core::body::StellarStage;
+    use geoforge_body::StellarStage;
+    use geoforge_core::seed::Seed;
 
     /// Around universe 7's default star every kind of star is there to see, in about the
     /// numbers near the Sun (a brown dwarf to four stars; white dwarfs a few per cent;
@@ -410,7 +410,7 @@ mod every_kind {
 mod fictional {
     use super::*;
     use crate::scene::Scene;
-    use geoforge_core::Seed;
+    use geoforge_core::seed::Seed;
 
     /// A universe's fictional materials show where they are: deposits pinned on a world and
     /// told in its facts, finds listed in its system, flags on the stars around, search
@@ -444,7 +444,7 @@ mod fictional {
 #[cfg(test)]
 mod nebulae_seen {
     use super::*;
-    use geoforge_core::Seed;
+    use geoforge_core::seed::Seed;
 
     /// Round universe 7's home star: nebulae of several kinds in its galaxy's view, the
     /// nearest round its system within the reach, nearest first, each leading to a star (dark

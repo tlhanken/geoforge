@@ -1,9 +1,9 @@
 //! The A/B page end to end: an "observed" world whose temperature is authored, set against
 //! the model world it was copied from, and a second model that only copied the input.
 
-use geoforge_core::Seed;
 use geoforge_core::grid::GridSpec;
 use geoforge_core::product::ProductId;
+use geoforge_core::seed::Seed;
 use geoforge_pipeline::{self as pipe, GenerateOptions, NewWorld, compare};
 use geoforge_store::World;
 use std::path::{Path, PathBuf};
@@ -62,7 +62,7 @@ fn observed_products_are_compared_and_copied_inputs_are_not() {
     // A place on land (temperature is compared over land).
     let grid = model.manifest.grid.build().unwrap();
     let elev = model.load_products().unwrap();
-    let Some(geoforge_core::product::ProductData::Elevation(e)) = elev.get(ProductId::Elevation) else { panic!("no elevation") };
+    let Some(geoforge_products::ProductData::Elevation(e)) = elev.get(ProductId::Elevation) else { panic!("no elevation") };
     let land = (0..e.values.len()).find(|&c| e.values[c] > 200.0).expect("some land") as u32;
     let ll = geoforge_core::grid::Grid::center(&grid, land).to_lat_lon();
     let probes = vec![compare::Probe { name: "inland".into(), lat: (ll.lat_deg, ll.lat_deg), lon: (ll.lon_deg, ll.lon_deg) }];

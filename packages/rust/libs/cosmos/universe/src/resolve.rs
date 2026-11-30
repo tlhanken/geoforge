@@ -11,11 +11,12 @@ use crate::{Universe, UniverseGalaxy};
 use geoforge_bodies::context::any_body;
 use geoforge_bodies::sol;
 use geoforge_bodies::worlds::{Habitability, habitability};
+use geoforge_body::Archetype;
+use geoforge_body::{BodyContext, SolarSystem, StellarStage};
 use geoforge_core::address::{Address, GalaxyRef, Level, StarRef};
-use geoforge_core::body::{BodyContext, SolarSystem, StellarStage};
 use geoforge_core::galactic::{StarEdits, StarId, UniverseSite};
+use geoforge_core::key::Key;
 use geoforge_core::seed::Seed;
-use geoforge_core::{Archetype, Key};
 use geoforge_galaxy::Galaxy;
 use geoforge_starfield::Starfield;
 use geoforge_systems::galactic::{Barren, system_at};
@@ -288,7 +289,7 @@ mod tests {
         assert_eq!((site.universe, site.galaxy.as_str()), (Some(UniverseSite::Seeded(Seed(7))), g.model.name.as_str()));
         let b = body(&a, &sys.system).unwrap();
         assert!(b.interior.has_surface_liquid_water());
-        let star = &sys.system.nodes.iter().find_map(|n| if let geoforge_core::body::NodeKind::Star(s) = &n.node { Some(s.clone()) } else { None }).unwrap();
+        let star = &sys.system.nodes.iter().find_map(|n| if let geoforge_body::NodeKind::Star(s) = &n.node { Some(s.clone()) } else { None }).unwrap();
         assert!((5200.0..6200.0).contains(&star.temperature_k), "{} K", star.temperature_k);
         // Another star of the same galaxy is another system of the same universe.
         let other = field

@@ -20,7 +20,7 @@
 
 use crate::Result;
 use crate::ephemeris::{self, Eclipse, Equatorial};
-use geoforge_core::body::{AU_KM, BodyClass, NodeKind, SolarSystem};
+use geoforge_body::{AU_KM, BodyClass, NodeKind, SolarSystem};
 use geoforge_core::galactic::{Constellation, StarId};
 use geoforge_core::key::Key;
 use geoforge_galaxy::Galaxy;
@@ -652,7 +652,7 @@ fn angle(a: [f64; 3], b: [f64; 3]) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use geoforge_core::Archetype;
+    use geoforge_body::Archetype;
 
     /// The Sun, Earth, Moon and Jupiter at opposition: Jupiter near −2.7, the full Moon near
     /// −12.7, the Sun −26.7, all in the right places.
@@ -703,7 +703,7 @@ mod tests {
     /// 9,110 naked-eye stars.
     #[test]
     fn the_milky_way_crosses_the_real_sky() {
-        let (sys, body) = geoforge_bodies::sol::archetype(geoforge_core::Seed(1), Archetype::Earth);
+        let (sys, body) = geoforge_bodies::sol::archetype(geoforge_core::seed::Seed(1), Archetype::Earth);
         let field = Starfield::of_system(&sys, None, geoforge_core::galactic::StarEdits::default());
         let s = sky(&sys, body.key, 0.0, 30.0, &field).unwrap();
         assert!((7_000..12_000).contains(&s.stars.len()), "{} naked-eye stars", s.stars.len());
@@ -735,7 +735,7 @@ mod tests {
     /// opposite; a system without belts has none.
     #[test]
     fn the_zodiacal_light_lies_along_the_suns_path() {
-        let (sys, body) = geoforge_bodies::sol::archetype(geoforge_core::Seed(1), Archetype::Earth);
+        let (sys, body) = geoforge_bodies::sol::archetype(geoforge_core::seed::Seed(1), Archetype::Earth);
         assert!((zodiacal_dust(&sys) - 1.0).abs() < 1e-9);
         let field = Starfield::of_system(&sys, None, geoforge_core::galactic::StarEdits::default());
         let s = sky(&sys, body.key, 0.0, 1.0, &field).unwrap();

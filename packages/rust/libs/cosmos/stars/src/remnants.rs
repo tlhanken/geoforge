@@ -17,8 +17,8 @@
 
 use crate::binary::roche_lobe_share;
 use crate::end_of_life_gyr;
-use geoforge_core::Key;
-use geoforge_core::body::{Elements, NodeKind, SolarSystem, Star, StellarStage};
+use geoforge_body::{Elements, NodeKind, SolarSystem, Star, StellarStage};
+use geoforge_core::key::Key;
 use geoforge_core::seed::Seed;
 use geoforge_draw::Draw;
 

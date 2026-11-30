@@ -2,7 +2,7 @@
 
 use super::interior::BodyInterior;
 use super::system::{BodyExterior, Elements, Epoch};
-use crate::key::Key;
+use geoforge_core::key::Key;
 use serde::{Deserialize, Serialize};
 
 /// Starlight reaching the body and how it changes through the year.

@@ -1,10 +1,11 @@
 //! End to end: create, generate, export, paint, import as a patch, regenerate downstream;
 //! then author a layer outright. Small grid so it runs in seconds.
 
-use geoforge_core::Seed;
 use geoforge_core::grid::GridSpec;
-use geoforge_core::product::{LayerId, ProductData, ProductId};
+use geoforge_core::product::{LayerId, ProductId};
+use geoforge_core::seed::Seed;
 use geoforge_pipeline::{self as pipe, GenerateOptions, LayerAction, NewWorld, State};
+use geoforge_products::ProductData;
 use geoforge_store::World;
 
 fn tmp(name: &str) -> std::path::PathBuf {
@@ -89,7 +90,7 @@ fn generate_edit_regenerate() {
     assert_eq!(rep.mode, "authored");
     let (p5, _) = pipe::generate(&mut w, &GenerateOptions::default(), |_| {}).unwrap();
     let ProductData::CrustType(ct) = p5.get(ProductId::CrustType).unwrap() else { panic!() };
-    assert!(ct.values.iter().all(|c| *c == geoforge_core::surface::CrustType::Continental));
+    assert!(ct.values.iter().all(|c| *c == geoforge_products::surface::CrustType::Continental));
     let plan = pipe::plan(&w).unwrap();
     assert!(plan.layers.iter().filter(|l| l.not_applicable.is_none()).flat_map(|l| &l.products).all(|p| p.state == State::Fresh));
 

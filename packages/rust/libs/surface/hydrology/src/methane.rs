@@ -20,8 +20,10 @@
 //! ethane and nitrogen in the liquid.
 
 use crate::{HydrologyParams, Water, drain};
-use geoforge_core::product::{Generator, LayerId, Precondition, ProductId, Products, RunContext};
-use geoforge_core::{BodyContext, Error};
+use geoforge_body::BodyContext;
+use geoforge_core::Error;
+use geoforge_core::product::{LayerId, Precondition, ProductId};
+use geoforge_products::{Generator, Products, RunContext};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

@@ -28,8 +28,8 @@
 use crate::ground::Ground;
 use geoforge_core::geom::UnitVec3;
 use geoforge_core::grid::{Cell, Grid, cells_within};
-use geoforge_core::product::Products;
-use geoforge_core::surface::{BoundaryKind, BoundarySegment, CrustType};
+use geoforge_products::Products;
+use geoforge_products::surface::{BoundaryKind, BoundarySegment, CrustType};
 use geoforge_tectonics::boundaries::{BoundaryParams, analyze};
 
 /// A natural hazard.
@@ -176,8 +176,8 @@ impl<'a> Setting<'a> {
 
 /// A world's magnetic pole and auroral oval latitude, if it has a field.
 #[must_use]
-pub fn aurora_of(body: &geoforge_core::BodyContext) -> Option<(UnitVec3, f64)> {
-    let f = geoforge_core::magnetism::MagneticField::of(body);
+pub fn aurora_of(body: &geoforge_body::BodyContext) -> Option<(UnitVec3, f64)> {
+    let f = geoforge_physics::magnetism::MagneticField::of(body);
     f.aurora_lat_deg.map(|lat| (f.pole(), lat))
 }
 
@@ -352,7 +352,7 @@ fn tsunamis(g: &Ground, s: &Setting) -> Vec<f64> {
 }
 
 fn volcanoes(g: &Ground, s: &Setting) -> Vec<f64> {
-    use geoforge_core::surface::GeologicProvince as P;
+    use geoforge_products::surface::GeologicProvince as P;
     let n = g.len();
     let mut rate: Vec<f64> = (0..n)
         .map(|c| match g.province[c] {

@@ -1,6 +1,7 @@
 //! Balance temperature, optical depth and albedo of every preset.
-use geoforge_core::radiation::{Greenhouse, balance_temperature_c, open_albedo};
-use geoforge_core::{Archetype, Key};
+use geoforge_body::Archetype;
+use geoforge_core::key::Key;
+use geoforge_physics::radiation::{Greenhouse, balance_temperature_c, open_albedo};
 
 fn main() {
     for a in Archetype::ALL {

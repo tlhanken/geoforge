@@ -8,14 +8,17 @@
 //! layer can draw it and an editor can move or resize it.
 
 use super::landforms::{BASIN_MIN_KM, craters};
-use geoforge_core::body::{EARTH_MASS_KG, Species, TectonicRegime};
+use geoforge_body::BodyContext;
+use geoforge_body::{EARTH_MASS_KG, Species, TectonicRegime};
+use geoforge_core::Error;
+use geoforge_core::geom::UnitVec3;
 use geoforge_core::grid::{Cell, Grid, cells_within, components};
 use geoforge_core::key::Key;
-use geoforge_core::product::{Generator, LayerId, Precondition, ProductData, ProductId, Products, RunContext};
+use geoforge_core::product::{LayerId, Precondition, ProductId};
 use geoforge_core::shapes::{Event, EventKind, Field, Partition, Place, Table, Timeline};
-use geoforge_core::surface::{CrustType, GeologicProvince as G, Province};
-use geoforge_core::{BodyContext, Error, UnitVec3};
 use geoforge_geology::lithology::{self, RockDef};
+use geoforge_products::surface::{CrustType, GeologicProvince as G, Province};
+use geoforge_products::{Generator, ProductData, Products, RunContext};
 use geoforge_surface_common::preconditions;
 use rand::rngs::StdRng;
 use rand::{Rng, SeedableRng};
@@ -284,8 +287,9 @@ fn build(ctx: &RunContext<'_>, crust: &[CrustType], age: &[f32], p: &LidGeologyP
 mod tests {
     use super::*;
     use crate::tectonics::{LidTectonics, LidTectonicsParams};
+    use geoforge_body::Archetype;
     use geoforge_core::grid::GridSpec;
-    use geoforge_core::{Archetype, Seed};
+    use geoforge_core::seed::Seed;
 
     fn run(a: Archetype) -> Products {
         let body = a.context(Key(1), a.slug());

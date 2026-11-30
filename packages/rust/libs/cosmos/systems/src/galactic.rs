@@ -22,11 +22,11 @@ use crate::system::{Generated, MOON_HILL_SHARE, ROMAN, hill_km, planet_radius_ea
 use geoforge_bodies::context::{belt_member, body_context};
 use geoforge_bodies::spin::{self, set_body};
 use geoforge_bodies::worlds::{Habitability, habitability};
-use geoforge_core::body::{
+use geoforge_body::derived::orbital_period_days;
+use geoforge_body::{
     AU_KM, BodyClass, BodyContext, BodyExterior, Composition, EARTH_MASS_KG, EARTH_RADIUS_KM, Elements, Epoch, NodeKind, OrbitalNode, Population, PowerLaw, SOLAR_MASS_KG, SolarSystem, Species, Star,
     StellarStage, SystemRoot, TectonicRegime,
 };
-use geoforge_core::derived::orbital_period_days;
 use geoforge_core::key::{Key, KeyAllocator};
 use geoforge_core::seed::Seed;
 use geoforge_draw::Draw;
@@ -195,7 +195,7 @@ pub fn build(seed: Seed, ph: &Phenotype) -> Result<Generated, Barren> {
     let mut ring_draw = Draw::new(seed.child(b"rings"));
     for p in planets.iter().filter(|p| matches!(p.ext.class, BodyClass::GasGiant | BodyClass::IceGiant)) {
         let Some(ctx) = body_context(&system, p.key) else { continue };
-        let teq = geoforge_core::derived::equilibrium_temperature_k(ctx.irradiance.flux_w_m2, 0.3);
+        let teq = geoforge_body::derived::equilibrium_temperature_k(ctx.irradiance.flux_w_m2, 0.3);
         let host = moons::Host { key: p.key, name: &p.name, ext: &p.ext, hill_km: hill_km(p.a_au, p.ext.mass_kg, p.host_mass), locked: false, belt_ratio: None };
         let key = keys.fresh();
         system.nodes.extend(moons::rings(&mut ring_draw, key, &host, teq));
@@ -411,7 +411,7 @@ fn focus(system: &SolarSystem) -> Option<Key> {
 mod tests {
     use super::*;
     use geoforge_bodies::context::any_body;
-    use geoforge_core::derived::flux_w_m2;
+    use geoforge_body::derived::flux_w_m2;
 
     #[test]
     fn deterministic_and_complete() {

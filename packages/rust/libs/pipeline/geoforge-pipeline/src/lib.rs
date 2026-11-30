@@ -22,10 +22,12 @@ pub mod views;
 pub use registry::Implementation;
 pub use views::View;
 
+use geoforge_body::BodyContext;
 use geoforge_core::grid::{AnyGrid, Cell, Grid, GridSpec};
 use geoforge_core::key::Key;
-use geoforge_core::product::{Hash, LayerId, ProductId, Products, RunContext, Source};
-use geoforge_core::{BodyContext, Seed};
+use geoforge_core::product::{Hash, LayerId, ProductId, Source};
+use geoforge_core::seed::Seed;
+use geoforge_products::{Products, RunContext};
 use geoforge_store::edit::{self, BodyRef, Patch};
 use geoforge_store::{Manifest, World, codec, hash_parts};
 use serde::{Deserialize, Serialize};
@@ -68,7 +70,7 @@ pub struct NewWorld {
     pub body: Option<BodyContext>,
     /// The system `body` belongs to, when it has one (an archetype's real Solar System); the
     /// body's key must be one of its nodes.
-    pub system: Option<geoforge_core::SolarSystem>,
+    pub system: Option<geoforge_body::SolarSystem>,
     /// Focus on this body of the generated system instead of its habitable world: a body's
     /// name, or `"<belt name> #<n>"` for the n-th largest member of a belt.
     pub focus: Option<String>,
@@ -127,14 +129,15 @@ pub fn create_world(root: &Path, opts: &NewWorld) -> Result<World> {
 /// # Errors
 /// If the address is of another universe or names nothing, the focus name is unknown, or the
 /// grid is invalid.
-pub fn create_at(universe: &mut geoforge_store::UniverseDir, address: &geoforge_core::Address, focus: Option<&str>, grid: GridSpec) -> Result<World> {
+pub fn create_at(universe: &mut geoforge_store::UniverseDir, address: &geoforge_core::address::Address, focus: Option<&str>, grid: GridSpec) -> Result<World> {
     use geoforge_universe::resolve;
     let invalid = |e: resolve::Unresolved| PipelineError::Invalid(e.to_string());
     if address.universe != universe.doc.universe.universe {
         return Err(PipelineError::Invalid(format!("{address} is not in the universe {}", universe.doc.universe)));
     }
     grid.build()?;
-    let mut address = if focus.is_some() && address.level() >= geoforge_core::Level::System { address.up_to(geoforge_core::Level::System) } else { resolve::complete(address).map_err(invalid)? };
+    let mut address =
+        if focus.is_some() && address.level() >= geoforge_core::address::Level::System { address.up_to(geoforge_core::address::Level::System) } else { resolve::complete(address).map_err(invalid)? };
     let mut galaxy = resolve::galaxy(&address).map_err(invalid)?;
     if let Some(model) = universe.galaxy_model(&address)? {
         galaxy.model = model;
@@ -143,7 +146,7 @@ pub fn create_at(universe: &mut geoforge_store::UniverseDir, address: &geoforge_
     let generated = resolve::system(&address, &field).map_err(invalid)?;
     if let Some(name) = focus {
         let body = geoforge_bodies::context::find_body(&generated.system, name).ok_or_else(|| PipelineError::Invalid(format!("no body named '{name}' in the system")))?;
-        address = address.up_to(geoforge_core::Level::System).body(body.key);
+        address = address.up_to(geoforge_core::address::Level::System).body(body.key);
     }
     if let Some(w) = universe.world(&address)? {
         universe.set_focus(address)?;
@@ -375,12 +378,12 @@ pub fn filler<'a>(root_seed: Seed, body: &'a BodyContext, grid: &'a AnyGrid, ctx
             let dir = geoforge_core::seed::range(s.child(b"dir"), 0.0, 360.0);
             let speed = geoforge_core::seed::range(s.child(b"speed"), 1.0, 10.0);
             let (pole, rate) = geoforge_tectonics::motion::euler_pole_for(seed_point, dir, speed, body.exterior.radius_km);
-            serde_json::to_value(geoforge_core::surface::Plate { name: format!("Plate {key}"), euler_pole: pole, rate_deg_per_myr: rate, seed_point }).ok()
+            serde_json::to_value(geoforge_products::surface::Plate { name: format!("Plate {key}"), euler_pole: pole, rate_deg_per_myr: rate, seed_point }).ok()
         }
         ProductId::Lakes => {
             let e = ctx.elevation()?;
             let top = cells.iter().map(|&c| e.values[c as usize]).fold(f32::NEG_INFINITY, f32::max);
-            serde_json::to_value(geoforge_core::surface::Lake { surface_elevation_m: f64::from(top), endorheic: false }).ok()
+            serde_json::to_value(geoforge_products::surface::Lake { surface_elevation_m: f64::from(top), endorheic: false }).ok()
         }
         _ => None,
     }

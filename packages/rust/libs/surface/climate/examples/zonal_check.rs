@@ -1,6 +1,7 @@
 //! Zonal annual temperatures and seasonal ranges of every preset with an atmosphere.
 use geoforge_atmosphere::Radiation;
-use geoforge_core::{Archetype, Key};
+use geoforge_body::Archetype;
+use geoforge_core::key::Key;
 
 fn main() {
     let lats: Vec<f64> = (0..18).map(|i| 85.0 - 10.0 * f64::from(i)).collect();

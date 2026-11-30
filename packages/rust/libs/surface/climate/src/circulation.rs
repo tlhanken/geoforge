@@ -32,10 +32,12 @@ use geoforge_atmosphere::flow::{self, Keep};
 use geoforge_atmosphere::grid::is_sea;
 use geoforge_atmosphere::transport::semi_lagrangian;
 use geoforge_atmosphere::{Atmo, AtmoGrid, Radiation, Season, winds};
+use geoforge_body::BodyContext;
+use geoforge_core::Error;
 use geoforge_core::grid::Cell;
-use geoforge_core::product::{Generator, LayerId, Precondition, ProductData, ProductId, Products, RunContext};
+use geoforge_core::product::{LayerId, Precondition, ProductId};
 use geoforge_core::shapes::Field;
-use geoforge_core::{BodyContext, Error};
+use geoforge_products::{Generator, ProductData, Products, RunContext};
 use geoforge_surface_common::easing::{smoothstep, smoothstep_slope};
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
@@ -849,7 +851,7 @@ mod tests {
 
     fn sst_of(a: &Atmo, p: &CirculationParams, annual: &[(f64, f64)], (cur, overturning): &(Vectors, Vec<f64>)) -> Vec<f64> {
         let lats: Vec<f64> = (0..a.g.h).map(|y| a.g.lat(y)).collect();
-        let earth = geoforge_core::Archetype::Earth.context(geoforge_core::Key(1), "Earth");
+        let earth = geoforge_body::Archetype::Earth.context(geoforge_core::key::Key(1), "Earth");
         let (tz, _) = Radiation::for_body(&earth, 3.2, 0.0).zonal_temperature(&lats);
         sst_anomaly(a, cur, overturning, [annual, annual], &Baseline::new(&a.g, &lats, &tz, None), 6371.0, p)
     }
@@ -859,7 +861,7 @@ mod tests {
     /// averages to nothing round each ring about the point under the star.
     #[test]
     fn a_locked_ocean_carries_heat_to_the_night_side() {
-        let mut body = geoforge_core::Archetype::Earth.context(geoforge_core::Key(1), "Earth");
+        let mut body = geoforge_body::Archetype::Earth.context(geoforge_core::key::Key(1), "Earth");
         (body.irradiance.year_days, body.exterior.rotation_h) = (10.0, 240.0);
         let g = AtmoGrid::new(2.0);
         let a = Atmo { g, wet: true, land: vec![0.0; g.len()], elev: vec![0.0; g.len()] };

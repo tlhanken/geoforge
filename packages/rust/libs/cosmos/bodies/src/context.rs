@@ -3,10 +3,8 @@
 
 use crate::asteroids::{self, Asteroid};
 use crate::worlds::{Setting, interior_for, regulate_co2};
-use geoforge_core::body::{
-    AU_KM, BodyClass, BodyContext, BodyExterior, Elements, Irradiance, NodeKind, OrbitalNode, Population, SOLAR_MASS_KG, SolarSystem, Species, Star, StellarStage, TidalPartner,
-};
-use geoforge_core::derived::{flux_w_m2, frost_line_au, main_sequence_luminosity, orbital_period_days};
+use geoforge_body::derived::{flux_w_m2, frost_line_au, main_sequence_luminosity, orbital_period_days};
+use geoforge_body::{AU_KM, BodyClass, BodyContext, BodyExterior, Elements, Irradiance, NodeKind, OrbitalNode, Population, SOLAR_MASS_KG, SolarSystem, Species, Star, StellarStage, TidalPartner};
 use geoforge_core::key::Key;
 use geoforge_draw::Draw;
 
@@ -205,7 +203,7 @@ pub fn frost_line_of(system: &SolarSystem, belt: Key) -> Option<f64> {
 }
 
 /// Diameter of the `index`-th largest member, by its size law
-/// ([`geoforge_core::body::PowerLaw::diameter_at_rank`]).
+/// ([`geoforge_body::PowerLaw::diameter_at_rank`]).
 fn member_diameter_km(pop: &Population, index: u64) -> f64 {
     pop.size_law.diameter_at_rank(pop.count_estimate, index as f64 + 1.0)
 }

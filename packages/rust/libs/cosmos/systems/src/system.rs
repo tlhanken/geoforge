@@ -7,11 +7,11 @@ use crate::dynamics::{self, HasOrbit};
 use crate::galactic::{tidal_lock_au, trojans};
 use crate::planets::Formed;
 use geoforge_bodies::spin::{self, set_body};
-use geoforge_core::body::{
+use geoforge_body::derived::{effective_temperature_k, frost_line_au, habitable_zone_au, main_sequence_luminosity, main_sequence_radius, orbital_period_days};
+use geoforge_body::{
     AU_KM, BodyClass, BodyExterior, Composition, EARTH_MASS_KG, EARTH_RADIUS_KM, Elements, Epoch, NodeKind, OrbitalNode, Population, PowerLaw, SOLAR_MASS_KG, SolarSystem, Species, Star, StellarStage,
     SystemRoot,
 };
-use geoforge_core::derived::{effective_temperature_k, frost_line_au, habitable_zone_au, main_sequence_luminosity, main_sequence_radius, orbital_period_days};
 use geoforge_core::key::{Key, KeyAllocator};
 use geoforge_core::seed::Seed;
 use geoforge_draw::Draw;
@@ -213,7 +213,7 @@ pub fn generate_system(seed: Seed) -> Generated {
 
 /// A place in the Milky Way like the Sun's: within a kiloparsec or so of its radius, at any
 /// azimuth, in the old thin disk (an exponential of 250 pc in height).
-fn sunlike_site(seed: Seed) -> geoforge_core::body::GalacticSite {
+fn sunlike_site(seed: Seed) -> geoforge_body::GalacticSite {
     let g = geoforge_galaxy::Galaxy::milky_way();
     let mut d = Draw::new(seed.child(b"site"));
     let r = (g.reference_kpc + d.normal(0.0, 0.7)).clamp(g.reference_kpc - 1.5, g.reference_kpc + 1.5) * 1000.0;

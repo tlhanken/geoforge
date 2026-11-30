@@ -4,7 +4,7 @@
 use super::{blend, hillshade, image_of, ramp, shade};
 use crate::{Result, StoreError};
 use geoforge_core::grid::{AnyGrid, Grid, GridSpec};
-use geoforge_core::product::Products;
+use geoforge_products::Products;
 use image::{Rgb, RgbImage};
 
 /// Sea in class maps.

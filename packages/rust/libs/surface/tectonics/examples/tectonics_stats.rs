@@ -1,5 +1,5 @@
 use geoforge_core::grid::{EquirectGrid, Grid};
-use geoforge_core::surface::{BoundaryKind, CrustType};
+use geoforge_products::surface::{BoundaryKind, CrustType};
 use geoforge_tectonics::{TectonicsParams, boundaries, crust, generate_plates, partition};
 use std::io::Write;
 
@@ -15,9 +15,9 @@ fn main() {
         let areas = partition::areas_km2(&grid, owner, r);
         let mut sorted: Vec<f64> = areas.values().map(|a| a / total_area * 100.0).collect();
         sorted.sort_by(|a, b| b.total_cmp(a));
-        let v1k = crust::plate_kinds(&areas, crust::CrustMode::PlateSize { continental_percentile: 0.3 }, geoforge_core::Seed(seed));
+        let v1k = crust::plate_kinds(&areas, crust::CrustMode::PlateSize { continental_percentile: 0.3 }, geoforge_core::seed::Seed(seed));
         let v1_cont: f64 = areas.iter().filter(|(id, _)| v1k[id] == CrustType::Continental).map(|(_, a)| a).sum::<f64>() / total_area;
-        let tk = crust::plate_kinds(&areas, crust::CrustMode::default(), geoforge_core::Seed(seed));
+        let tk = crust::plate_kinds(&areas, crust::CrustMode::default(), geoforge_core::seed::Seed(seed));
         let t_cont: f64 = areas.iter().filter(|(id, _)| tk[id] == CrustType::Continental).map(|(_, a)| a).sum::<f64>() / total_area;
         let t0 = std::time::Instant::now();
         let segs = boundaries::analyze(&grid, &plates, r, &p.boundaries);

@@ -4,12 +4,14 @@
 //! it, to the sea level that holds the water.
 
 use super::landforms::{BASIN_MIN_KM, Canvas, basin, basin_depth_m, corona, crater, crater_depth_m, craters, dome, relief_scale, shield};
+use geoforge_body::BodyContext;
+use geoforge_core::Error;
 use geoforge_core::grid::{Cell, distance_field};
-use geoforge_core::product::{Generator, LayerId, Precondition, ProductData, ProductId, Products, RunContext};
+use geoforge_core::product::{LayerId, Precondition, ProductId};
 use geoforge_core::shapes::Field;
-use geoforge_core::surface::{CrustType, GeologicProvince as G};
-use geoforge_core::{BodyContext, Error};
 use geoforge_elevation::sea_level_for_volume;
+use geoforge_products::surface::{CrustType, GeologicProvince as G};
+use geoforge_products::{Generator, ProductData, Products, RunContext};
 use geoforge_surface_common::noise::TerrainNoise;
 use geoforge_surface_common::preconditions;
 use rayon::prelude::*;
@@ -176,9 +178,10 @@ impl Generator for LidElevation {
 mod tests {
     use super::*;
     use crate::{LidGeology, LidGeologyParams, LidTectonics, LidTectonicsParams};
+    use geoforge_body::Archetype;
     use geoforge_core::grid::{Grid, GridSpec};
     use geoforge_core::key::Key;
-    use geoforge_core::{Archetype, Seed};
+    use geoforge_core::seed::Seed;
 
     fn relief(a: Archetype) -> (f64, f64, f64) {
         let body = a.context(Key(1), a.slug());

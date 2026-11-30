@@ -1,0 +1,15 @@
+[dependencies]
+geoforge-body = { workspace = true }
+geoforge-core = { workspace = true }
+serde = { workspace = true }
+
+[dev-dependencies]
+serde_json = { features = ["float_roundtrip"], workspace = true }
+
+[package]
+description = "A geoforge body's own physics: the gray-atmosphere radiation model and energy balance, magnetism, and time and calendars"
+edition.workspace = true
+license.workspace = true
+name = "geoforge-physics"
+rust-version.workspace = true
+version.workspace = true

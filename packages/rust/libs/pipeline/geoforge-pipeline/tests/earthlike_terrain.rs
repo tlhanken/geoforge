@@ -2,8 +2,10 @@
 //! land stands high, how tall its peaks are, how its land parts into drainage basins, and how
 //! much of it drains to no sea.
 
+use geoforge_body::Archetype;
 use geoforge_core::grid::GridSpec;
-use geoforge_core::{Archetype, Key, Seed};
+use geoforge_core::key::Key;
+use geoforge_core::seed::Seed;
 use geoforge_pipeline::{self as pipe, GenerateOptions, NewWorld};
 
 #[test]

@@ -1,8 +1,9 @@
 use geoforge_core::grid::GridSpec;
 use geoforge_core::key::Key;
-use geoforge_core::product::{Hash, ProductData, ProductId};
+use geoforge_core::product::{Hash, ProductId};
 use geoforge_core::shapes::{Field, Partition, Table};
-use geoforge_core::surface::{BiomeClass, Lake};
+use geoforge_products::ProductData;
+use geoforge_products::surface::{BiomeClass, Lake};
 use geoforge_store::codec;
 use geoforge_store::edit::{self, BodyRef};
 
@@ -291,7 +292,7 @@ fn painting_the_pole_in_a_cap() {
 #[test]
 fn fictional_materials_are_read_and_checked() {
     let dir = tmp("exotics");
-    let u = geoforge_store::UniverseDir::create(&dir, geoforge_core::Address::universe(geoforge_core::Seed(3))).unwrap();
+    let u = geoforge_store::UniverseDir::create(&dir, geoforge_core::address::Address::universe(geoforge_core::seed::Seed(3))).unwrap();
     assert!(u.exotics().unwrap().materials.is_empty(), "the template lists nothing");
     let template = std::fs::read_to_string(dir.join("exotics.toml")).unwrap();
     // Its example, its '#' marks removed.
@@ -300,7 +301,7 @@ fn fictional_materials_are_read_and_checked() {
     std::fs::write(dir.join("exotics.toml"), &uncommented).unwrap();
     let list = u.exotics().unwrap();
     assert_eq!(list.materials[0].name, "Xylarium");
-    assert_eq!(list.materials[0].found[0].stars, [geoforge_core::body::StellarStage::NeutronStar]);
+    assert_eq!(list.materials[0].found[0].stars, [geoforge_body::StellarStage::NeutronStar]);
     std::fs::write(dir.join("exotics.toml"), uncommented.replace("\"M\"", "\"Q\"")).unwrap();
     assert!(u.exotics().unwrap_err().to_string().contains("'Q'"));
     let _ = std::fs::remove_dir_all(&dir);

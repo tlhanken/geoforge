@@ -23,8 +23,8 @@
 pub mod binary;
 pub mod remnants;
 
-use geoforge_core::body::{Star, StellarStage};
-use geoforge_core::derived::{effective_temperature_k, main_sequence_luminosity, main_sequence_radius};
+use geoforge_body::derived::{effective_temperature_k, main_sequence_luminosity, main_sequence_radius};
+use geoforge_body::{Star, StellarStage};
 
 /// Below this mass (M☉) an object never burns hydrogen: a brown dwarf.
 pub const HYDROGEN_BURNING_LIMIT: f64 = 0.08;

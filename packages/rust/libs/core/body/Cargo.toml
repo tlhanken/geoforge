@@ -1,0 +1,14 @@
+[dependencies]
+geoforge-core = { workspace = true }
+serde = { workspace = true }
+
+[dev-dependencies]
+serde_json = { features = ["float_roundtrip"], workspace = true }
+
+[package]
+description = "Geoforge's body and system types: what a body is (shells, air, water, regime), its orbit and context, derived quantities, and a universe's fictional materials (data only)"
+edition.workspace = true
+license.workspace = true
+name = "geoforge-body"
+rust-version.workspace = true
+version.workspace = true

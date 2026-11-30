@@ -16,8 +16,8 @@
 //! chance = 0.002             # per asteroid, world or nebula of those kinds
 //! ```
 
-use crate::Error;
-use crate::body::StellarStage;
+use crate::StellarStage;
+use geoforge_core::Error;
 use serde::{Deserialize, Serialize};
 
 /// The list.

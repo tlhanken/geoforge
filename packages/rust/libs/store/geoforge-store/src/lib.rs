@@ -35,12 +35,13 @@ pub mod raster;
 pub mod render;
 pub mod report;
 
-use geoforge_core::Seed;
+use geoforge_body::{BodyContext, SolarSystem};
 use geoforge_core::address::{Address, Level};
-use geoforge_core::body::{BodyContext, SolarSystem};
 use geoforge_core::grid::GridSpec;
 use geoforge_core::key::Key;
-use geoforge_core::product::{Hash, ProductData, ProductId, Source};
+use geoforge_core::product::{Hash, ProductId, Source};
+use geoforge_core::seed::Seed;
+use geoforge_products::ProductData;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -174,12 +175,12 @@ impl UniverseDir {
     ///
     /// # Errors
     /// If the file is unreadable, not TOML of the list's shape, or fails its checks.
-    pub fn exotics(&self) -> Result<geoforge_core::exotics::Exotics> {
+    pub fn exotics(&self) -> Result<geoforge_body::exotics::Exotics> {
         let path = self.root.join(EXOTICS);
         if !path.exists() {
-            return Ok(geoforge_core::exotics::Exotics::default());
+            return Ok(geoforge_body::exotics::Exotics::default());
         }
-        let list: geoforge_core::exotics::Exotics = toml::from_str(&std::fs::read_to_string(&path)?).map_err(|e| StoreError::Invalid(format!("{}: {e}", path.display())))?;
+        let list: geoforge_body::exotics::Exotics = toml::from_str(&std::fs::read_to_string(&path)?).map_err(|e| StoreError::Invalid(format!("{}: {e}", path.display())))?;
         list.validate()?;
         Ok(list)
     }
@@ -311,7 +312,7 @@ pub fn slug(s: &str) -> String {
 pub struct Snapshot {
     pub body: BodyContext,
     pub grid: geoforge_core::grid::AnyGrid,
-    pub products: geoforge_core::product::Products,
+    pub products: geoforge_products::Products,
 }
 
 /// blake3 of arbitrary parts, as a [`Hash`].
@@ -475,7 +476,7 @@ impl World {
     ///
     /// # Errors
     /// On IO or parse errors (a missing file is `Ok(None)`).
-    pub fn load_calendar(&self) -> Result<Option<geoforge_core::time::CalendarDef>> {
+    pub fn load_calendar(&self) -> Result<Option<geoforge_physics::time::CalendarDef>> {
         let p = self.body_dir().join("calendar.json");
         if !p.exists() {
             return Ok(None);
@@ -508,8 +509,8 @@ impl World {
     ///
     /// # Errors
     /// On unreadable products.
-    pub fn load_products(&self) -> Result<geoforge_core::product::Products> {
-        let mut out = geoforge_core::product::Products::new();
+    pub fn load_products(&self) -> Result<geoforge_products::Products> {
+        let mut out = geoforge_products::Products::new();
         for p in ProductId::ALL {
             if let Some(d) = self.load_product(p)? {
                 out.insert(d);

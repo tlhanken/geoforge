@@ -2,10 +2,10 @@
 
 use crate::R;
 use geoforge_almanac::ephemeris::Calendar;
-use geoforge_core::BodyContext;
-use geoforge_core::body::{NodeKind, Star, StellarStage};
+use geoforge_body::BodyContext;
+use geoforge_body::{NodeKind, Star, StellarStage};
 use geoforge_core::grid::GridSpec;
-use geoforge_core::magnetism::MagneticField;
+use geoforge_physics::magnetism::MagneticField;
 use geoforge_store::World;
 use std::fmt::Write;
 use std::path::Path;
@@ -35,11 +35,11 @@ pub fn show_text(w: &World) -> R<String> {
                     // A real body without an archetype is not described from a drawn interior.
                     let context = if sys.root.present_jd_tt.is_some() { geoforge_bodies::sol::known_context(&sys, n.key) } else { geoforge_bodies::context::body_context(&sys, n.key) };
                     let what = context.map_or_else(|| "measured orbit and size".into(), |c| geoforge_bodies::worlds::describe(&c));
-                    format!("{:?} {:.3} M⊕ {:.0} km — {what}", b.class, b.mass_kg / geoforge_core::body::EARTH_MASS_KG, b.radius_km)
+                    format!("{:?} {:.3} M⊕ {:.0} km — {what}", b.class, b.mass_kg / geoforge_body::EARTH_MASS_KG, b.radius_km)
                 }
                 NodeKind::Barycenter => "barycentre of the pair".into(),
                 NodeKind::Belt(p) => format!("belt {:.2}–{:.2} AU{}", p.inner_au, p.outer_au, geoforge_bodies::asteroids::mix_line(&sys, n.key).map_or_else(String::new, |m| format!(" — {m}"))),
-                NodeKind::Ring(p) => format!("rings {:.0}–{:.0} km", p.inner_au * geoforge_core::body::AU_KM, p.outer_au * geoforge_core::body::AU_KM),
+                NodeKind::Ring(p) => format!("rings {:.0}–{:.0} km", p.inner_au * geoforge_body::AU_KM, p.outer_au * geoforge_body::AU_KM),
             };
             let mark = if n.key == w.manifest.focus { " ← focus" } else { "" };
             writeln!(out, "  {:<14} {kind} {a}{mark}", n.name)?;
@@ -50,7 +50,7 @@ pub fn show_text(w: &World) -> R<String> {
         // The universe's fictional materials, if it lists any.
         let exotics = match &w.universe {
             Some(u) => geoforge_store::UniverseDir::open(u)?.exotics()?,
-            None => geoforge_core::exotics::Exotics::default(),
+            None => geoforge_body::exotics::Exotics::default(),
         };
         let finds = geoforge_universe::exotics::in_system(&exotics, &sys, true);
         if !finds.is_empty() {
@@ -135,7 +135,7 @@ fn describe_field(body: &BodyContext) -> String {
 /// Whether people could breathe it: O₂ 0.16–0.5 bar (thin enough air starves, more is
 /// toxic over time), CO₂ under 0.005 bar (5000 ppm at sea level), N₂ under 3 bar (narcosis).
 fn describe_air(body: &BodyContext) -> String {
-    use geoforge_core::body::Species;
+    use geoforge_body::Species;
     let pp = |s| body.interior.partial_pressure_bar(s);
     let (o2, co2, n2) = (pp(Species::Oxygen), pp(Species::CarbonDioxide), pp(Species::Nitrogen));
     let mut problems = Vec::new();
@@ -207,12 +207,12 @@ pub fn positions(w: &World, day: f64, to: Option<&Path>) -> R<()> {
     let unit = if calendar.solar_day_h.is_some() { "local day" } else { "day" };
     println!("day {day} (Earth days from the present): {}, year {year}, {unit} {local:.2}", body.name);
     let placed = geoforge_almanac::ephemeris::positions(&sys, day);
-    let at = |k: geoforge_core::Key| placed.iter().find(|p| p.key == k).map(|p| p.position_au);
+    let at = |k: geoforge_core::key::Key| placed.iter().find(|p| p.key == k).map(|p| p.position_au);
     println!("  {:<16} {:>11} {:>11} {:>11} {:>13} {:>11}", "", "x AU", "y AU", "z AU", "from parent", "period d");
     for p in &placed {
         let (from, period) = match p.period_days {
             0.0 => ("—".to_string(), "—".to_string()),
-            d if p.distance_au < 0.01 => (format!("{:.0} km", p.distance_au * geoforge_core::body::AU_KM), format!("{d:.2}")),
+            d if p.distance_au < 0.01 => (format!("{:.0} km", p.distance_au * geoforge_body::AU_KM), format!("{d:.2}")),
             d => (format!("{:.4} AU", p.distance_au), format!("{d:.2}")),
         };
         let [x, y, z] = p.position_au;

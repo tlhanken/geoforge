@@ -45,9 +45,9 @@ impl Recipe {
 mod tests {
     use super::*;
     use geoforge_bodies::{belt_member, body_context, find_body};
-    use geoforge_core::body::{BodyClass, NodeKind, TectonicRegime};
-    use geoforge_core::radiation::balance_temperature_c;
+    use geoforge_body::{BodyClass, NodeKind, TectonicRegime};
     use geoforge_core::seed::Seed;
+    use geoforge_physics::radiation::balance_temperature_c;
 
     #[test]
     fn systems_are_plausible_and_deterministic() {
@@ -88,7 +88,7 @@ mod tests {
                     assert_eq!(moon.irradiance.obliquity_deg, planet.exterior.obliquity_deg);
                     assert_eq!(moon.tides[0].name, giant.name);
                     // Tidally locked.
-                    let period_h = geoforge_core::derived::orbital_period_days(moon.orbit.a_au, planet.exterior.mass_kg) * 24.0;
+                    let period_h = geoforge_body::derived::orbital_period_days(moon.orbit.a_au, planet.exterior.mass_kg) * 24.0;
                     assert!((moon.exterior.rotation_h - period_h).abs() < 1e-6);
                 }
             }
@@ -101,7 +101,7 @@ mod tests {
     /// asteroid belt inside its giant's 2:1 resonance, in both recipes.
     #[test]
     fn orbits_are_spaced_and_moons_held() {
-        use geoforge_core::body::{EARTH_MASS_KG, SOLAR_MASS_KG};
+        use geoforge_body::{EARTH_MASS_KG, SOLAR_MASS_KG};
         let galaxy = Galaxy::milky_way();
         let systems = (0..30u64).map(|s| generate_system(Seed(s))).chain((0..200u64).filter_map(|s| galactic_system(Seed(s), &galaxy).ok()));
         let (mut planets_seen, mut moons_seen) = (0, 0);
@@ -133,7 +133,7 @@ mod tests {
                 let Some(NodeKind::Body(planet)) = sys.node(parent).map(|p| &p.node) else { continue };
                 let p_el = sys.node(parent).and_then(|p| p.elements).unwrap();
                 let moon_density = moon.mass_kg / (4.0 / 3.0 * std::f64::consts::PI * (moon.radius_km * 1e5).powi(3)) * 1000.0;
-                let a_km = e.a_au * geoforge_core::body::AU_KM;
+                let a_km = e.a_au * geoforge_body::AU_KM;
                 let hill = system::hill_km(p_el.a_au, planet.mass_kg, star_mass(sys.node(parent).unwrap().parent.unwrap()));
                 assert!(a_km > system::roche_km(planet, moon_density), "{} inside the Roche limit", n.name);
                 assert!(a_km < system::MOON_HILL_SHARE * hill, "{} outside the Hill sphere", n.name);

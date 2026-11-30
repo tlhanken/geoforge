@@ -2,9 +2,9 @@
 
 use super::SOLAR_MASS_KG;
 use super::matter::Composition;
-use crate::address::Address;
-use crate::key::Key;
-use crate::seed::Seed;
+use geoforge_core::address::Address;
+use geoforge_core::key::Key;
+use geoforge_core::seed::Seed;
 use serde::{Deserialize, Serialize};
 
 /// The world's present moment.
@@ -48,10 +48,10 @@ pub struct GalacticSite {
     pub position_pc: Option<[f64; 3]>,
     /// The seed of the galaxy's stars. `None`: drawn from the system's seed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub galaxy_seed: Option<crate::seed::Seed>,
+    pub galaxy_seed: Option<geoforge_core::seed::Seed>,
     /// The star the system was made at, if any.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub star: Option<crate::galactic::StarId>,
+    pub star: Option<geoforge_core::galactic::StarId>,
     /// How the system's frame sits in the galaxy: its rows are the system frame's axes in
     /// galactic coordinates as seen from the system (x toward the galaxy's centre, z toward
     /// its north pole). `None`: a rotation from the system's seed.
@@ -59,7 +59,7 @@ pub struct GalacticSite {
     pub orientation: Option<[[f64; 3]; 3]>,
     /// The universe around the galaxy. `None`: one seeded from the galaxy's seed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub universe: Option<crate::galactic::UniverseSite>,
+    pub universe: Option<geoforge_core::galactic::UniverseSite>,
 }
 
 /// Keplerian orbital elements. The period is derived from `a_au` and the parent's mass.
@@ -394,7 +394,7 @@ mod tests {
         assert!(kuiper.mean_square_km2() < plain.mean_square_km2());
         assert_eq!(kuiper.count_above(1e9, 3000.0), 0.0);
     }
-    use crate::body::{AU_KM, Species};
+    use crate::{AU_KM, Species};
 
     /// Saturn's rings, as the Solar System gives them: an optical depth of ~0.4 on average.
     #[test]

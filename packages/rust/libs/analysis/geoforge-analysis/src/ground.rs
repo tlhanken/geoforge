@@ -3,8 +3,9 @@
 
 use crate::koppen::{self, Koppen, KoppenRules};
 use geoforge_core::grid::{Cell, Grid};
-use geoforge_core::product::{ProductId, Products};
-use geoforge_core::surface::GeologicProvince;
+use geoforge_core::product::ProductId;
+use geoforge_products::Products;
+use geoforge_products::surface::GeologicProvince;
 
 /// A world's ground, cell by cell.
 pub struct Ground<'a> {

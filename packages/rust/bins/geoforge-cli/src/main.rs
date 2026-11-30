@@ -56,7 +56,7 @@ enum Cmd {
         /// Start from a real body instead of a generated system: earth, mars, venus, mercury,
         /// moon, titan, europa, gas_giant, ice_giant.
         #[arg(long, conflicts_with = "body")]
-        archetype: Option<geoforge_core::Archetype>,
+        archetype: Option<geoforge_body::Archetype>,
         /// Focus on another body of the system: its name (see `show`), or "BELT #N" (a belt and the number of one of its members)
         /// for a belt's n-th largest member.
         #[arg(long, conflicts_with_all = ["body", "archetype"])]

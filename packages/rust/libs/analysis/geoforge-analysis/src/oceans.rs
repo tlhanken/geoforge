@@ -16,8 +16,8 @@
 //!   shallow shelves and river plumes; the subtropical gyres are deserts.
 
 use geoforge_core::grid::{Cell, Grid, cells_within};
-use geoforge_core::product::Products;
-use geoforge_core::surface::GeologicProvince as P;
+use geoforge_products::Products;
+use geoforge_products::surface::GeologicProvince as P;
 
 /// Sea ice over a year.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]

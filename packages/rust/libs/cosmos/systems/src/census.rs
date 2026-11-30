@@ -3,7 +3,7 @@
 
 use crate::galactic::galactic_system;
 use geoforge_bodies::context::any_body;
-use geoforge_core::body::{BodyClass, NodeKind, SolarSystem, Star, StellarStage};
+use geoforge_body::{BodyClass, NodeKind, SolarSystem, Star, StellarStage};
 use geoforge_core::seed::Seed;
 use geoforge_galaxy::Galaxy;
 use geoforge_starfield::population::draw;

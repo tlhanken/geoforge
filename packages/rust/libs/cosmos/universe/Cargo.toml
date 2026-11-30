@@ -1,5 +1,6 @@
 [dependencies]
 geoforge-bodies = { workspace = true }
+geoforge-body = { workspace = true }
 geoforge-core = { workspace = true }
 geoforge-deep-sky = { workspace = true }
 geoforge-draw = { workspace = true }

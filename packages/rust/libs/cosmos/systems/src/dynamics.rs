@@ -28,7 +28,7 @@
 
 use crate::planets::{Belt, Formed};
 use crate::system::planet_radius_earth;
-use geoforge_core::body::{AU_KM, BodyClass, EARTH_MASS_KG, EARTH_RADIUS_KM, SOLAR_MASS_KG};
+use geoforge_body::{AU_KM, BodyClass, EARTH_MASS_KG, EARTH_RADIUS_KM, SOLAR_MASS_KG};
 use geoforge_draw::Draw;
 
 /// Neighbours are kept at least this many mutual Hill radii apart.
@@ -214,7 +214,7 @@ pub(crate) fn trojans(planets: &[Formed], star_mass: f64) -> Vec<(usize, Belt)> 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use geoforge_core::body::BodyClass;
+    use geoforge_body::BodyClass;
 
     fn planet(a_au: f64, mass_earth: f64) -> Formed {
         Formed { a_au, e: 0.02, class: if mass_earth > 50.0 { BodyClass::GasGiant } else { BodyClass::Terrestrial }, mass_earth }
@@ -233,7 +233,7 @@ mod tests {
 
     #[test]
     fn crowded_giants_space_out_or_scatter() {
-        let mut d = Draw::new(geoforge_core::Seed(1));
+        let mut d = Draw::new(geoforge_core::seed::Seed(1));
         // Two Jupiters at a distance ratio of 1.7: pushed apart. At 1.3: one is thrown out.
         let mut spaced = vec![planet(1.0, 318.0), planet(1.7, 318.0), planet(0.4, 1.0)];
         assert_eq!(settle(&mut d, &mut spaced, 1.0, None), 0);
@@ -262,7 +262,7 @@ mod tests {
     fn scattered_giants_go_hot_or_eccentric() {
         let (mut hot, mut e, n) = (0, Vec::new(), 4000);
         for s in 0..n {
-            let mut d = Draw::new(geoforge_core::Seed(s));
+            let mut d = Draw::new(geoforge_core::seed::Seed(s));
             let mut p = vec![planet(0.3, 3.0), planet(3.0, 318.0), planet(3.6, 150.0)];
             settle(&mut d, &mut p, 1.0, None);
             let giant = p.iter().find(|x| x.mass_earth > 300.0).unwrap();
@@ -285,7 +285,7 @@ mod tests {
     fn close_rocky_planets_merge() {
         let (earth, jupiter) = (planet(1.0, 1.0), planet(5.2, 317.8));
         assert!(safronov(&earth, 1.0) < 0.1 && (5.0..15.0).contains(&safronov(&jupiter, 1.0)));
-        let mut d = Draw::new(geoforge_core::Seed(3));
+        let mut d = Draw::new(geoforge_core::seed::Seed(3));
         let mut p = vec![planet(0.10, 2.0), planet(0.105, 1.0)];
         assert_eq!(settle(&mut d, &mut p, 1.0, None), 1);
         assert!((p[0].mass_earth - 3.0).abs() < 1e-12 && p[0].e <= 0.1, "{p:?}");
@@ -305,7 +305,7 @@ mod tests {
 
     #[test]
     fn the_fixed_planet_stays() {
-        let mut d = Draw::new(geoforge_core::Seed(2));
+        let mut d = Draw::new(geoforge_core::seed::Seed(2));
         // An Earth with a Jupiter just outside and another just inside: they give way.
         let mut p = vec![planet(0.8, 318.0), planet(1.0, 1.0), planet(1.25, 318.0)];
         settle(&mut d, &mut p, 1.0, Some(1.0));

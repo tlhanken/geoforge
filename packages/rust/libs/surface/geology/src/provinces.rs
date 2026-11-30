@@ -4,7 +4,7 @@
 //! of a boundary, the total here keeps v1's effective result. Continental collisions are not
 //! v1's: they are built asymmetrically (see [`Collision`]).
 
-use geoforge_core::surface::{GeologicProvince as G, Province};
+use geoforge_products::surface::{GeologicProvince as G, Province};
 
 pub const LIP_PROBABILITY: f64 = 0.10;
 pub const CONTINENTAL_FLOOD_BASALT_AREA_FRACTION: f64 = 0.10;

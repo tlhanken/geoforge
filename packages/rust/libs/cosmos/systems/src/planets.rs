@@ -37,8 +37,8 @@
 //! al. 2022, like PSR B1257+12's); a black hole has none.
 
 use crate::dynamics;
-use geoforge_core::body::{BodyClass, Star, StellarStage};
-use geoforge_core::derived::frost_line_au;
+use geoforge_body::derived::frost_line_au;
+use geoforge_body::{BodyClass, Star, StellarStage};
 use geoforge_draw::Draw;
 
 /// Solar radius in AU.
@@ -267,7 +267,7 @@ pub(crate) fn binary_survival(a_au: f64) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use geoforge_core::derived::main_sequence_luminosity;
+    use geoforge_body::derived::main_sequence_luminosity;
     use geoforge_core::seed::Seed;
     use geoforge_stars::evolve;
 

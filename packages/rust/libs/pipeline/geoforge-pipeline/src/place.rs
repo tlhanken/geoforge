@@ -9,7 +9,7 @@
 use crate::Result;
 use geoforge_almanac::exposure::{self, HazardHere};
 use geoforge_analysis::resources::{self, Deposit};
-use geoforge_core::UnitVec3;
+use geoforge_core::geom::UnitVec3;
 use geoforge_core::grid::{Cell, Grid, cells_within};
 use geoforge_store::World;
 use serde::Serialize;
@@ -43,7 +43,7 @@ pub struct PlaceReport {
     pub days: f64,
     pub deposits: Vec<DepositHere>,
     /// The giant deposits within the area, and how far each is, km.
-    pub giants: Vec<(geoforge_core::surface::GiantDeposit, f64)>,
+    pub giants: Vec<(geoforge_products::surface::GiantDeposit, f64)>,
     pub hazards: Vec<HazardHere>,
     /// Chance of a quake of magnitude 7 and 8 or more in the window, and the largest likely.
     pub quake_7: f64,

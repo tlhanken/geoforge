@@ -20,7 +20,7 @@
 //!   (Nesvorný et al. 2015), fragments of a broken parent sharing its type and, within a
 //!   hundredth of an AU and a few hundredths of eccentricity, its orbit.
 
-use geoforge_core::body::{Elements, Population, SolarSystem, Species};
+use geoforge_body::{Elements, Population, SolarSystem, Species};
 use geoforge_core::key::Key;
 use geoforge_core::seed::Seed;
 use geoforge_draw::Draw;
@@ -456,7 +456,7 @@ pub fn mix_line(system: &SolarSystem, belt: Key) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use geoforge_core::body::{Composition, PowerLaw};
+    use geoforge_body::{Composition, PowerLaw};
 
     /// The Sun's frost line, AU.
     const SOL_FROST_AU: f64 = 2.7;

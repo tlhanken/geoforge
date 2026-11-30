@@ -6,8 +6,8 @@
 //! address.
 
 use crate::{Result, Viewer};
+use geoforge_body::NodeKind;
 use geoforge_core::address::{Address, GalaxyRef, Level, StarRef};
-use geoforge_core::body::NodeKind;
 use geoforge_core::galactic::UniverseSite;
 use serde::Serialize;
 

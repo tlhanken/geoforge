@@ -3,7 +3,7 @@
 //! Profiles are functions of `x = r / R` (distance from the centre over the feature's
 //! radius) returning height in units of the feature's depth or height.
 
-use geoforge_core::UnitVec3;
+use geoforge_core::geom::UnitVec3;
 use geoforge_core::grid::{Cell, Grid, cells_within};
 use rand::rngs::StdRng;
 use rand::{Rng, SeedableRng};
@@ -159,8 +159,9 @@ pub fn corona(x: f64) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use geoforge_body::Archetype;
     use geoforge_core::grid::{Grid, GridSpec};
-    use geoforge_core::{Archetype, Key};
+    use geoforge_core::key::Key;
 
     #[test]
     fn production_is_front_loaded() {

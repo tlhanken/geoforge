@@ -20,7 +20,7 @@ use geoforge_core::Error;
 use geoforge_core::grid::{Cell, Grid};
 use geoforge_core::key::Key;
 use geoforge_core::shapes::{Field, Partition, Table};
-use geoforge_core::surface::{CrustType, GeologicProvince as G, Province, Rock};
+use geoforge_products::surface::{CrustType, GeologicProvince as G, Province, Rock};
 use geoforge_surface_common::noise::{TerrainNoise, uniform_ranks};
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
@@ -339,7 +339,7 @@ mod tests {
     #[test]
     fn earth_mixes_are_normalisable_and_pick_covers_them() {
         let cat = Catalog::new(&[]).unwrap();
-        for kind in <G as geoforge_core::surface::Category>::ALL.iter().map(|k| Some(*k)).chain([None]) {
+        for kind in <G as geoforge_products::surface::Category>::ALL.iter().map(|k| Some(*k)).chain([None]) {
             for cont in [true, false] {
                 let m = cat.mix(kind, cont);
                 assert!(m.iter().all(|x| x.weight > 0.0));

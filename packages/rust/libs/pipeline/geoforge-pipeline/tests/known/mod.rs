@@ -7,10 +7,15 @@
 //! `cargo test -- --ignored` lists what is still wrong.
 #![allow(dead_code)]
 
+use geoforge_body::BodyContext;
+use geoforge_core::geom::UnitVec3;
 use geoforge_core::grid::{AnyGrid, GridSpec};
-use geoforge_core::product::{LayerId, ProductData, Products, RunContext};
-use geoforge_core::{BodyContext, Cell, Field, Grid, Seed, UnitVec3};
+use geoforge_core::grid::{Cell, Grid};
+use geoforge_core::product::LayerId;
+use geoforge_core::seed::Seed;
+use geoforge_core::shapes::Field;
 use geoforge_pipeline::registry;
+use geoforge_products::{ProductData, Products, RunContext};
 use std::fmt::Write;
 use std::ops::RangeInclusive;
 use std::path::{Path, PathBuf};

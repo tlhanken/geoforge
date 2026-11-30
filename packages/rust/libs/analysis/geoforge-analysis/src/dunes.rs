@@ -19,7 +19,7 @@
 //! year's winds.
 
 use geoforge_core::grid::{Cell, Grid};
-use geoforge_core::product::Products;
+use geoforge_products::Products;
 use std::collections::VecDeque;
 
 /// Rain under which sand seas form, mm/yr.

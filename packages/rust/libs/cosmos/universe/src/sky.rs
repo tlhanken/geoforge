@@ -14,8 +14,8 @@
 
 use super::{Universe, UniverseGalaxy};
 use geoforge_bodies::sol::GALACTIC;
+use geoforge_body::GalacticSite;
 use geoforge_core::address::Address;
-use geoforge_core::body::GalacticSite;
 use geoforge_core::galactic::GalaxyId;
 use geoforge_core::seed::Seed;
 use geoforge_draw::Draw;

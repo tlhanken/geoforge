@@ -11,9 +11,13 @@ mod known;
 
 use geoforge_analysis::koppen::{self, Koppen, KoppenRules};
 use geoforge_biomes::{BiomesParams, CellClimate, classify};
+use geoforge_body::Archetype;
 use geoforge_core::grid::AnyGrid;
-use geoforge_core::product::{LayerId, Products};
-use geoforge_core::{Archetype, Cell, Field, Grid, Key};
+use geoforge_core::grid::{Cell, Grid};
+use geoforge_core::key::Key;
+use geoforge_core::product::LayerId;
+use geoforge_core::shapes::Field;
+use geoforge_products::Products;
 use known::{Scorecard, cells_in, mean, near};
 use std::collections::BTreeMap;
 use std::ops::RangeInclusive;
@@ -439,7 +443,7 @@ fn oceans(s: &mut Scorecard, e: &Earth) {
     s.range("oceans", "Arctic sea ice in September, million km² (NSIDC ~6)", min_n / 1e6, 4.0..=9.0, "");
     s.range("oceans", "Antarctic sea ice in September, million km² (NSIDC ~18.5)", max_s / 1e6, 14.0..=22.0, "");
     s.range("oceans", "Antarctic sea ice in February, million km² (NSIDC ~3)", min_s / 1e6, 0.5..=5.0, "").gap_if_listed("Antarctic February", OCEAN_GAPS);
-    let at = |lat: f64, lon: f64| e.grid.locate(geoforge_core::UnitVec3::from_lat_lon(lat, lon)) as usize;
+    let at = |lat: f64, lon: f64| e.grid.locate(geoforge_core::geom::UnitVec3::from_lat_lon(lat, lon)) as usize;
     let ice_name = |i: SeaIce| i.info().0;
     for (name, lat, lon, want) in [
         ("central Arctic (85°N 0°)", 85.0, 0.0, SeaIce::Perennial),
@@ -564,7 +568,7 @@ fn cyclones(s: &mut Scorecard, e: &Earth) {
 fn storm_field(s: &mut Scorecard, e: &Earth) {
     let body = Archetype::Earth.context(Key(1), "Earth");
     let season = geoforge_almanac::weather::season_of(None, Key(1), &body, 365.25);
-    let atm = geoforge_almanac::storms::Atmosphere::read(&e.p, &e.grid, &body, 365.25, season, geoforge_core::Seed(1)).expect("climate");
+    let atm = geoforge_almanac::storms::Atmosphere::read(&e.p, &e.grid, &body, 365.25, season, geoforge_core::seed::Seed(1)).expect("climate");
     let rates = atm.cyclone_rates(10.0);
     for (name, lat, lon, want) in [
         ("Philippine Sea (15°N 130°E)", 15.0, 130.0, 0.3..=5.0),

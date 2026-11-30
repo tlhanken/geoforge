@@ -31,10 +31,11 @@
 //! A storm's track is worked out from its birth, which is seeded by its day, so the storms
 //! on a date are the same however they are asked for.
 
+use geoforge_body::BodyContext;
+use geoforge_core::geom::UnitVec3;
 use geoforge_core::grid::Grid;
-use geoforge_core::product::Products;
 use geoforge_core::seed::{Seed, unit};
-use geoforge_core::{BodyContext, UnitVec3};
+use geoforge_products::Products;
 use serde::Serialize;
 
 /// The longest a storm lives, days.

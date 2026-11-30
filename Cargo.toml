@@ -34,8 +34,9 @@ geoforge-atmosphere = { default-features = false, path = "packages/rust/libs/sur
 geoforge-bands = { default-features = false, path = "packages/rust/libs/surface/bands" }
 geoforge-biomes = { default-features = false, path = "packages/rust/libs/surface/biomes" }
 geoforge-bodies = { default-features = false, path = "packages/rust/libs/cosmos/bodies" }
+geoforge-body = { default-features = false, path = "packages/rust/libs/core/body" }
 geoforge-climate = { default-features = false, path = "packages/rust/libs/surface/climate" }
-geoforge-core = { default-features = false, path = "packages/rust/libs/core/geoforge-core" }
+geoforge-core = { default-features = false, path = "packages/rust/libs/core/core" }
 geoforge-deep-sky = { default-features = false, path = "packages/rust/libs/cosmos/deep-sky" }
 geoforge-draw = { default-features = false, path = "packages/rust/libs/cosmos/draw" }
 geoforge-elevation = { default-features = false, path = "packages/rust/libs/surface/elevation" }
@@ -44,7 +45,9 @@ geoforge-geology = { default-features = false, path = "packages/rust/libs/surfac
 geoforge-hydrology = { default-features = false, path = "packages/rust/libs/surface/hydrology" }
 geoforge-lid = { default-features = false, path = "packages/rust/libs/surface/lid" }
 geoforge-names = { default-features = false, path = "packages/rust/libs/names/geoforge-names" }
+geoforge-physics = { default-features = false, path = "packages/rust/libs/core/physics" }
 geoforge-pipeline = { default-features = false, path = "packages/rust/libs/pipeline/geoforge-pipeline" }
+geoforge-products = { default-features = false, path = "packages/rust/libs/core/products" }
 geoforge-starfield = { default-features = false, path = "packages/rust/libs/cosmos/starfield" }
 geoforge-stars = { default-features = false, path = "packages/rust/libs/cosmos/stars" }
 geoforge-store = { default-features = false, path = "packages/rust/libs/store/geoforge-store" }

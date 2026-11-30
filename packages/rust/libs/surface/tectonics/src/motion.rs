@@ -37,7 +37,7 @@ pub fn euler_pole_for(p: UnitVec3, dir_deg: f64, speed_cm_yr: f64, radius_km: f6
 #[cfg(test)]
 mod tests {
     use super::*;
-    use geoforge_core::surface::Plate;
+    use geoforge_products::surface::Plate;
 
     #[test]
     fn pole_reproduces_seed_velocity() {

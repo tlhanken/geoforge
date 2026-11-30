@@ -18,7 +18,7 @@
 use crate::Starfield;
 use crate::sectors::bins::{BINS, LIT_BINS, bright_edge};
 use crate::sectors::dust::DustView;
-use geoforge_core::body::{SolarSystem, Star, StellarStage};
+use geoforge_body::{SolarSystem, Star, StellarStage};
 use geoforge_core::galactic::StarId;
 use geoforge_draw::Draw;
 use rayon::prelude::*;

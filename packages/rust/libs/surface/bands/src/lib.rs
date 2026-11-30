@@ -26,12 +26,14 @@
 //! Products: `zonal_wind` (m/s, eastward) and `cloud_bands` (cloud-top brightness, 0 for the
 //! darkest belt to 1 for the brightest zone or oval).
 
-use geoforge_core::body::BodyClass;
+use geoforge_body::BodyClass;
+use geoforge_body::BodyContext;
+use geoforge_core::Error;
 use geoforge_core::grid::Cell;
-use geoforge_core::product::{Generator, LayerId, Precondition, ProductData, ProductId, Products, RunContext};
+use geoforge_core::product::{LayerId, Precondition, ProductId};
 use geoforge_core::seed::{Seed, unit};
 use geoforge_core::shapes::Field;
-use geoforge_core::{BodyContext, Error};
+use geoforge_products::{Generator, ProductData, Products, RunContext};
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 use std::f64::consts::PI;
@@ -319,7 +321,8 @@ impl Generator for GiantBands {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use geoforge_core::{Archetype, Key};
+    use geoforge_body::Archetype;
+    use geoforge_core::key::Key;
 
     #[test]
     fn jets_of_the_solar_system_giants() {

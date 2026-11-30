@@ -9,9 +9,10 @@
 
 use crate::{PipelineError, Result, View, stats, views};
 use geoforge_almanac::ephemeris::{Calendar, real_date};
-use geoforge_core::BodyContext;
+use geoforge_body::BodyContext;
 use geoforge_core::grid::{AnyGrid, Grid};
-use geoforge_core::product::{ProductId, Products};
+use geoforge_core::product::ProductId;
+use geoforge_products::Products;
 use geoforge_store::World;
 use geoforge_store::render::{self, Legend};
 use image::RgbImage;
@@ -184,7 +185,7 @@ pub fn build(world: &World, opts: &Options) -> Result<Report> {
 
     // Cover and numbers.
     let star = system.as_ref().and_then(|s| geoforge_almanac::ephemeris::light_source(s, world.manifest.focus).and_then(|k| s.node(k))).and_then(|n| match &n.node {
-        geoforge_core::body::NodeKind::Star(st) => Some(st.spectral_class.clone()),
+        geoforge_body::NodeKind::Star(st) => Some(st.spectral_class.clone()),
         _ => None,
     });
     let title = format!("{}: {}", body.name, geoforge_bodies::worlds::describe(&body));

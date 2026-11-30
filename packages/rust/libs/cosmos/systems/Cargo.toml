@@ -1,11 +1,15 @@
 [dependencies]
 geoforge-bodies = { workspace = true }
+geoforge-body = { workspace = true }
 geoforge-core = { workspace = true }
 geoforge-draw = { workspace = true }
 geoforge-galaxy = { workspace = true }
 geoforge-names = { workspace = true }
 geoforge-starfield = { workspace = true }
 geoforge-stars = { workspace = true }
+
+[dev-dependencies]
+geoforge-physics = { workspace = true }
 
 [package]
 description = "Geoforge solar systems: the orbital tree of a system drawn from a galaxy or made habitable, its planets, moons and dynamics, and censuses"

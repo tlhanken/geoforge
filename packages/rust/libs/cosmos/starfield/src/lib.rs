@@ -11,7 +11,7 @@ pub mod sky;
 
 use crate::sectors::tables::Table;
 use crate::sectors::{GalacticStar, Sectors};
-use geoforge_core::body::SolarSystem;
+use geoforge_body::SolarSystem;
 use geoforge_core::galactic::{ClusterEdit, StarEdits, StarId, StarKind};
 use geoforge_core::seed::Seed;
 use geoforge_draw::Draw;

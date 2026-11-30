@@ -3,17 +3,18 @@
 
 use crate::R;
 use crate::system::show;
-use geoforge_core::Address;
+use geoforge_body::BodyContext;
+use geoforge_core::address::Address;
 use geoforge_core::grid::GridSpec;
 use geoforge_core::product::{LayerId, ProductId};
-use geoforge_core::{BodyContext, Seed};
+use geoforge_core::seed::Seed;
 use geoforge_galaxy::GalaxyPreset;
 use geoforge_pipeline::{self as pipe, GenerateOptions, LayerAction, NewWorld, State, View};
 use geoforge_store::{UniverseDir, World};
 use geoforge_systems::Recipe;
 use std::path::{Path, PathBuf};
 
-pub fn new_world(dir: &Path, seed: u64, at: Option<&str>, width: u32, body: Option<PathBuf>, archetype: Option<geoforge_core::Archetype>, focus: Option<&str>) -> R<()> {
+pub fn new_world(dir: &Path, seed: u64, at: Option<&str>, width: u32, body: Option<PathBuf>, archetype: Option<geoforge_body::Archetype>, focus: Option<&str>) -> R<()> {
     if seed > i64::MAX as u64 {
         return Err("seed must be at most 9223372036854775807".into());
     }
@@ -159,7 +160,7 @@ pub fn status(dir: &Path) -> R<()> {
 pub fn seed(dir: &Path, name: &str, owner: Option<u64>) -> R<()> {
     let w = World::open(dir)?;
     let p = product(name)?;
-    let key = owner.map_or(w.manifest.focus, geoforge_core::Key);
+    let key = owner.map_or(w.manifest.focus, geoforge_core::key::Key);
     println!("{}", w.manifest.root_seed.for_product(p, key).0);
     Ok(())
 }

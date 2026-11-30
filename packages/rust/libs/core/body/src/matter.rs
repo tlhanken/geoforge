@@ -82,17 +82,17 @@ pub struct Composition(Vec<(Species, f64)>);
 impl Composition {
     /// # Errors
     /// Fractions must be non-negative, species unique, and sum to 1 within 1e-6.
-    pub fn new(mut parts: Vec<(Species, f64)>) -> Result<Self, crate::Error> {
+    pub fn new(mut parts: Vec<(Species, f64)>) -> Result<Self, geoforge_core::Error> {
         parts.sort_by_key(|a| a.0);
         if parts.windows(2).any(|w| w[0].0 == w[1].0) {
-            return Err(crate::Error::Invalid("composition lists a species twice".into()));
+            return Err(geoforge_core::Error::Invalid("composition lists a species twice".into()));
         }
         if parts.iter().any(|p| p.1 < 0.0 || !p.1.is_finite()) {
-            return Err(crate::Error::Invalid("composition fractions must be >= 0".into()));
+            return Err(geoforge_core::Error::Invalid("composition fractions must be >= 0".into()));
         }
         let sum: f64 = parts.iter().map(|p| p.1).sum();
         if (sum - 1.0).abs() > 1e-6 {
-            return Err(crate::Error::Invalid(format!("composition sums to {sum}, not 1")));
+            return Err(geoforge_core::Error::Invalid(format!("composition sums to {sum}, not 1")));
         }
         Ok(Self(parts))
     }
@@ -133,7 +133,7 @@ impl Composition {
 }
 
 impl TryFrom<Vec<(Species, f64)>> for Composition {
-    type Error = crate::Error;
+    type Error = geoforge_core::Error;
     fn try_from(v: Vec<(Species, f64)>) -> Result<Self, Self::Error> {
         Self::new(v)
     }

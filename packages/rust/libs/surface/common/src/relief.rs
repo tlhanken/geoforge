@@ -5,7 +5,7 @@
 //! as `1/g` (Mars at 0.38 g holds Olympus Mons, 2.5× Mauna Loa). Landform heights are set
 //! for Earth and multiplied by [`relief_scale`]; widths stay in km.
 
-use geoforge_core::BodyContext;
+use geoforge_body::BodyContext;
 
 /// Relief multiplier from gravity, Earth = 1: weaker gravity holds taller topography.
 #[must_use]

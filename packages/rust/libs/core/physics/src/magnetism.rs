@@ -27,8 +27,8 @@
 //! has a dynamo inside its ice shell; Saturn's field is weak (21 µT) for its mass; and moons
 //! inside a giant's magnetosphere feel the giant's plasma, not the star's wind.
 
-use crate::body::{BodyClass, BodyContext, EARTH_MASS_KG, ShellKind, TectonicRegime};
-use crate::seed::{Seed, unit};
+use geoforge_body::{BodyClass, BodyContext, EARTH_MASS_KG, ShellKind, TectonicRegime};
+use geoforge_core::seed::{Seed, unit};
 
 const EARTH_FIELD_UT: f64 = 30.0;
 const JUPITER_FIELD_UT: f64 = 420.0;
@@ -101,8 +101,8 @@ impl MagneticField {
 
     /// The northern magnetic pole.
     #[must_use]
-    pub fn pole(&self) -> crate::geom::UnitVec3 {
-        crate::geom::UnitVec3::from_lat_lon(90.0 - self.tilt_deg, self.pole_lon_deg)
+    pub fn pole(&self) -> geoforge_core::geom::UnitVec3 {
+        geoforge_core::geom::UnitVec3::from_lat_lon(90.0 - self.tilt_deg, self.pole_lon_deg)
     }
 }
 
@@ -127,7 +127,8 @@ pub fn magnetopause_radii(b_ut: f64, p_npa: f64) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{Archetype, Key};
+    use geoforge_body::Archetype;
+    use geoforge_core::key::Key;
 
     fn field(a: Archetype) -> MagneticField {
         MagneticField::of(&a.context(Key(1), "x"))

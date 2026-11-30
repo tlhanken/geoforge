@@ -20,13 +20,15 @@
 //! host rock's age. Edit them like any table.
 
 use crate::ground::{self, Ground};
+use geoforge_body::BodyContext;
+use geoforge_core::Error;
 use geoforge_core::grid::Cell;
 use geoforge_core::key::Key;
-use geoforge_core::product::{Generator, LayerId, Precondition, ProductData, ProductId, Products, RunContext};
+use geoforge_core::product::{LayerId, Precondition, ProductId};
 use geoforge_core::seed::{Seed, unit};
 use geoforge_core::shapes::Table;
-use geoforge_core::surface::{GeologicProvince as P, GiantDeposit};
-use geoforge_core::{BodyContext, Error};
+use geoforge_products::surface::{GeologicProvince as P, GiantDeposit};
+use geoforge_products::{Generator, ProductData, Products, RunContext};
 use serde::{Deserialize, Serialize};
 
 /// A kind of deposit.

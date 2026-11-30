@@ -7,6 +7,7 @@ clap = { workspace = true }
 geoforge-almanac = { workspace = true }
 geoforge-analysis = { workspace = true }
 geoforge-bodies = { workspace = true }
+geoforge-body = { workspace = true }
 geoforge-core = { workspace = true }
 geoforge-deep-sky = { workspace = true }
 geoforge-galaxy = { workspace = true }

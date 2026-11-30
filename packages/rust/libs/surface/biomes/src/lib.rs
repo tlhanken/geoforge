@@ -11,13 +11,15 @@
 //! checked first, in order. The biome partition's table is the catalog, so a painted edit can
 //! use any of its biomes.
 
+use geoforge_body::BodyContext;
 use geoforge_climate::pet_mm;
+use geoforge_core::Error;
 use geoforge_core::grid::Cell;
 use geoforge_core::key::Key;
-use geoforge_core::product::{Generator, LayerId, Precondition, ProductData, ProductId, Products, RunContext};
+use geoforge_core::product::{LayerId, Precondition, ProductId};
 use geoforge_core::shapes::{Field, Partition, Table};
-use geoforge_core::surface::BiomeClass;
-use geoforge_core::{BodyContext, Error};
+use geoforge_products::surface::BiomeClass;
+use geoforge_products::{Generator, ProductData, Products, RunContext};
 use geoforge_surface_common::noise::{TerrainNoise, uniform_ranks};
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};

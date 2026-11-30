@@ -1,10 +1,12 @@
 //! Run tectonics → geology → elevation for a few seeds; print realism stats and dump fields.
+use geoforge_body::Archetype;
 use geoforge_core::grid::{EquirectGrid, Grid};
-use geoforge_core::product::{Generator, Products, RunContext};
-use geoforge_core::surface::{Category, CrustType};
-use geoforge_core::{Archetype, Key, Seed};
+use geoforge_core::key::Key;
+use geoforge_core::seed::Seed;
 use geoforge_elevation::Elevation;
 use geoforge_geology::Geology;
+use geoforge_products::surface::{Category, CrustType};
+use geoforge_products::{Generator, Products, RunContext};
 use geoforge_tectonics::Tectonics;
 use std::io::Write;
 

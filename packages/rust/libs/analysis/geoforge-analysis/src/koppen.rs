@@ -13,7 +13,7 @@
 //! warm-half share. The rules that count months or need a driest or wettest month read these,
 //! so a peaky continental summer or a two-season rain regime reads as a smoother one.
 
-use geoforge_core::product::Products;
+use geoforge_products::Products;
 use rayon::prelude::*;
 use std::f64::consts::PI;
 

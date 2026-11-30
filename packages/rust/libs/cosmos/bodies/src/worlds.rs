@@ -18,11 +18,11 @@
 //!
 //! On Earth-like worlds the carbonate–silicate cycle sets CO₂: [`regulate_co2`].
 
-use geoforge_core::body::{Archetype, BodyClass, BodyContext, BodyExterior, BodyInterior, Composition, EARTH_MASS_KG, Phase, Shell, ShellKind, Species, TectonicRegime};
-use geoforge_core::derived::{MAXIMUM_GREENHOUSE_FLUX, RUNAWAY_GREENHOUSE_FLUX};
-use geoforge_core::energy_balance::{EARTH_HEAT_TRANSPORT, Radiation, WEATHERING_E_FOLD_K};
+use geoforge_body::derived::{MAXIMUM_GREENHOUSE_FLUX, RUNAWAY_GREENHOUSE_FLUX};
+use geoforge_body::{Archetype, BodyClass, BodyContext, BodyExterior, BodyInterior, Composition, EARTH_MASS_KG, Phase, Shell, ShellKind, Species, TectonicRegime};
 use geoforge_core::seed::Seed;
 use geoforge_draw::Draw;
+use geoforge_physics::energy_balance::{EARTH_HEAT_TRANSPORT, Radiation, WEATHERING_E_FOLD_K};
 use std::sync::OnceLock;
 
 /// Where a body formed and what it receives.
@@ -298,8 +298,8 @@ pub fn describe(body: &BodyContext) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use geoforge_core::Key;
-    use geoforge_core::body::EARTH_RADIUS_KM;
+    use geoforge_body::EARTH_RADIUS_KM;
+    use geoforge_core::key::Key;
 
     fn ext(m: f64) -> BodyExterior {
         BodyExterior { class: BodyClass::Terrestrial, mass_kg: m * EARTH_MASS_KG, radius_km: m.powf(0.27) * EARTH_RADIUS_KM, rotation_h: 24.0, obliquity_deg: 20.0 }
