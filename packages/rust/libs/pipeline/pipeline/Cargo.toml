@@ -1,0 +1,37 @@
+[dependencies]
+geoforge-analysis = { workspace = true }
+geoforge-bands = { workspace = true }
+geoforge-biomes = { workspace = true }
+geoforge-bodies = { workspace = true }
+geoforge-body = { workspace = true }
+geoforge-climate = { workspace = true }
+geoforge-core = { workspace = true }
+geoforge-elevation = { workspace = true }
+geoforge-ephemeris = { workspace = true }
+geoforge-geology = { workspace = true }
+geoforge-hydrology = { workspace = true }
+geoforge-lid = { workspace = true }
+geoforge-products = { workspace = true }
+geoforge-render = { workspace = true }
+geoforge-store = { workspace = true }
+geoforge-systems = { workspace = true }
+geoforge-tectonics = { workspace = true }
+geoforge-universe = { workspace = true }
+geoforge-weather = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+
+[dev-dependencies]
+geoforge-galaxy = { workspace = true }
+geoforge-starfield = { workspace = true }
+geoforge-stars = { workspace = true }
+image = { workspace = true }
+
+[package]
+description = "Geoforge pipeline: plan, provenance, generate, export and import edits, derived views, place reports"
+edition.workspace = true
+license.workspace = true
+name = "geoforge-pipeline"
+rust-version.workspace = true
+version.workspace = true

@@ -4,8 +4,8 @@
 //! and distance (light-years); stars by identity or by name.
 
 use crate::R;
-use geoforge_almanac::sky::{Frame, starfield};
 use geoforge_core::galactic::{ClusterEdit, Constellation, StarId, StarKind, StarRecord};
+use geoforge_ephemeris::sky::{Frame, starfield};
 use geoforge_starfield::Starfield;
 use geoforge_starfield::sky::{NAKED_EYE, neighbourhood};
 use geoforge_store::World;
@@ -336,7 +336,7 @@ pub fn constellation_auto(dir: &Path, replace: bool) -> R<()> {
     }
     let system = w.load_system()?.ok_or("this world has no solar system (a hand-made body)")?;
     let field = starfield(&w)?;
-    let s = geoforge_almanac::sky::sky(&system, w.manifest.focus, 0.0, 0.0, &field)?;
+    let s = geoforge_ephemeris::sky::sky(&system, w.manifest.focus, 0.0, 0.0, &field)?;
     let figures = s.automatic_constellations();
     for f in &figures {
         println!("{}: {} lines", f.name, f.lines.len());

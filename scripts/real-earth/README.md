@@ -51,7 +51,7 @@ sets it beside Earth's real result, so a miss belongs to that layer alone:
 
 | World | Real inputs | Model layers compared |
 |---|---|---|
-| `plates` | PB2002 plates and Euler poles (the `known_earth_tectonics` run, 720 × 360) | geology and elevation, against ETOPO1 |
+| `plates` | PB2002 plates and Euler poles (the `known_cases::earth_tectonics` run, 720 × 360) | geology and elevation, against ETOPO1 |
 | `chain` | ETOPO1 (`run.sh`) | winds and currents, against ERA-Interim and ERSST |
 | `air` | ETOPO1, ERA-Interim 850 hPa winds, ERSST departures (`inject_obs.py air`) | climate, against ERA-Interim 2 m temperature and GPCP |
 | `real` | all of the above plus real temperature and rain (`inject_obs.py climate`) | the Köppen classifier, rivers, biomes |

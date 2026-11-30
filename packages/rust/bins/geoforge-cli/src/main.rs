@@ -255,7 +255,7 @@ enum Cmd {
         /// The calendar dates are shown in: `world` (its own `calendar.json`, else
         /// twelfths), `twelfths`, `lunar` (the heaviest moon) or `lunar:<moon>`.
         #[arg(long, default_value = "world")]
-        calendar: geoforge_almanac::calendar::Choice,
+        calendar: geoforge_ephemeris::calendar::Choice,
         /// Print JSON instead.
         #[arg(long)]
         json: bool,

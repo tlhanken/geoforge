@@ -130,7 +130,7 @@ report list those brighter than magnitude 8 and how they are seen:
 ```bash
 geoforge universe worlds/demo --radius-mpc 5     # the home galaxy, its satellites and neighbours
 ```
-A galaxy's model (components, arms, dust; see `geoforge_cosmos::galaxy`) can be edited:
+A galaxy's model (components, arms, dust; see `geoforge_galaxy`) can be edited:
 put it as `galaxies/<galaxy>/galaxy.json` in the universe directory, and every body made
 there after draws its stars from it.
 

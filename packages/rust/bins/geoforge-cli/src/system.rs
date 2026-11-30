@@ -1,10 +1,10 @@
 //! The solar system and the focus: `show`, `positions`, `census`.
 
 use crate::R;
-use geoforge_almanac::ephemeris::Calendar;
 use geoforge_body::BodyContext;
 use geoforge_body::{NodeKind, Star, StellarStage};
 use geoforge_core::grid::GridSpec;
+use geoforge_ephemeris::Calendar;
 use geoforge_physics::magnetism::MagneticField;
 use geoforge_store::World;
 use std::fmt::Write;
@@ -22,7 +22,7 @@ pub fn show_text(w: &World) -> R<String> {
     if let Some(sys) = w.load_system()? {
         writeln!(out, "system {} (seed {}), {:.2} Gyr old", sys.root.name, w.manifest.root_seed.0, sys.root.epoch.system_age_gyr)?;
         if let Some(jd) = sys.root.present_jd_tt {
-            writeln!(out, "  the present: {} (its real calendar)", geoforge_almanac::ephemeris::utc_date(jd))?;
+            writeln!(out, "  the present: {} (its real calendar)", geoforge_ephemeris::utc_date(jd))?;
         }
         if let Some(site) = &sys.root.site {
             writeln!(out, "  drawn from the {}, {:.1} kpc from its centre", site.galaxy, site.radius_kpc)?;
@@ -206,7 +206,7 @@ pub fn positions(w: &World, day: f64, to: Option<&Path>) -> R<()> {
     let (year, local) = calendar.date(day);
     let unit = if calendar.solar_day_h.is_some() { "local day" } else { "day" };
     println!("day {day} (Earth days from the present): {}, year {year}, {unit} {local:.2}", body.name);
-    let placed = geoforge_almanac::ephemeris::positions(&sys, day);
+    let placed = geoforge_ephemeris::positions(&sys, day);
     let at = |k: geoforge_core::key::Key| placed.iter().find(|p| p.key == k).map(|p| p.position_au);
     println!("  {:<16} {:>11} {:>11} {:>11} {:>13} {:>11}", "", "x AU", "y AU", "z AU", "from parent", "period d");
     for p in &placed {
@@ -224,7 +224,7 @@ pub fn positions(w: &World, day: f64, to: Option<&Path>) -> R<()> {
     let mut lit = Vec::new();
     for m in sys.children(w.manifest.focus) {
         if let Some(pos) = at(m.key) {
-            let f = geoforge_almanac::ephemeris::lit_fraction(pos, focus, star);
+            let f = geoforge_ephemeris::lit_fraction(pos, focus, star);
             println!("  {} is {:.0}% lit", m.name, 100.0 * f);
             lit.push(serde_json::json!({ "name": m.name, "lit": f }));
         }

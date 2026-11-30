@@ -9,7 +9,8 @@ use geoforge_core::grid::GridSpec;
 use geoforge_core::product::{LayerId, ProductId};
 use geoforge_core::seed::Seed;
 use geoforge_galaxy::GalaxyPreset;
-use geoforge_pipeline::{self as pipe, GenerateOptions, LayerAction, NewWorld, State, View};
+use geoforge_pipeline::views::View;
+use geoforge_pipeline::{self as pipe, GenerateOptions, LayerAction, NewWorld, State};
 use geoforge_store::{UniverseDir, World};
 use geoforge_systems::Recipe;
 use std::path::{Path, PathBuf};
@@ -170,15 +171,15 @@ pub fn stats(dir: &Path) -> R<()> {
     let products = w.load_products()?;
     let body = w.load_body()?;
     let grid = w.manifest.grid.build()?;
-    let s = geoforge_pipeline::stats::summarize(&products, &grid, body.exterior.radius_km, body.interior.has_surface_liquid_water());
+    let s = geoforge_report::stats::summarize(&products, &grid, body.exterior.radius_km, body.interior.has_surface_liquid_water());
     println!("{}", serde_json::to_string_pretty(&s)?);
     Ok(())
 }
 
 pub fn report(dir: &Path, to: Option<PathBuf>, width: u32, full: bool) -> R<()> {
     let w = World::open(dir)?;
-    let opts = pipe::report::Options { width, system_text: Some(crate::system::show_text(&w)?), full };
-    let r = pipe::report::build(&w, &opts)?;
+    let opts = geoforge_report::Options { width, system_text: Some(crate::system::show_text(&w)?), full };
+    let r = geoforge_report::build(&w, &opts)?;
     let to = to.unwrap_or_else(|| w.root.join("report"));
     let files = geoforge_store::report::write(&to, &r.html, &r.images)?;
     println!("{}: {} files in {} (open index.html)", r.title, files.len(), to.display());
@@ -188,11 +189,11 @@ pub fn report(dir: &Path, to: Option<PathBuf>, width: u32, full: bool) -> R<()> 
 pub fn compare(real: &Path, models: &[PathBuf], labels: &[String], probes: &[String], sources: &[String], to: Option<PathBuf>, width: u32) -> R<()> {
     let reference = World::open(real)?;
     let worlds = models.iter().map(|m| World::open(m)).collect::<Result<Vec<_>, _>>()?;
-    let models: Vec<pipe::compare::Model> = worlds
+    let models: Vec<geoforge_report::compare::Model> = worlds
         .iter()
         .zip(models)
         .enumerate()
-        .map(|(i, (w, dir))| pipe::compare::Model {
+        .map(|(i, (w, dir))| geoforge_report::compare::Model {
             label: labels.get(i).cloned().unwrap_or_else(|| dir.file_name().map_or_else(|| dir.display().to_string(), |n| n.to_string_lossy().into_owned())),
             world: w,
         })
@@ -202,7 +203,7 @@ pub fn compare(real: &Path, models: &[PathBuf], labels: &[String], probes: &[Str
         .iter()
         .map(|s| s.split_once('=').map(|(p, t)| (p.trim().to_string(), t.trim().to_string())).ok_or_else(|| format!("source `{s}`: expected product=text")))
         .collect::<Result<Vec<_>, _>>()?;
-    let c = pipe::compare::build(&reference, &models, &pipe::compare::Options { width, probes, sources })?;
+    let c = geoforge_report::compare::build(&reference, &models, &geoforge_report::compare::Options { width, probes, sources })?;
     let to = to.unwrap_or_else(|| reference.root.join("compare"));
     let files = geoforge_store::report::write(&to, &c.html, &c.images)?;
     println!("{}: {} sections, {} files in {} (open index.html)", c.title, c.sections.len(), files.len(), to.display());
@@ -210,7 +211,7 @@ pub fn compare(real: &Path, models: &[PathBuf], labels: &[String], probes: &[Str
 }
 
 /// "Lima:-12.05,-77.05" or "Rockies:37..50,-115..-104".
-fn parse_probe(s: &str) -> R<pipe::compare::Probe> {
+fn parse_probe(s: &str) -> R<geoforge_report::compare::Probe> {
     let (name, at) = s.rsplit_once(':').ok_or_else(|| format!("probe `{s}`: expected name:lat,lon or name:lat0..lat1,lon0..lon1"))?;
     let (lat, lon) = at.split_once(',').ok_or_else(|| format!("probe `{s}`: expected lat,lon"))?;
     let range = |t: &str| -> R<(f64, f64)> {
@@ -225,7 +226,7 @@ fn parse_probe(s: &str) -> R<pipe::compare::Probe> {
             }
         })
     };
-    Ok(pipe::compare::Probe { name: name.to_string(), lat: range(lat)?, lon: range(lon)? })
+    Ok(geoforge_report::compare::Probe { name: name.to_string(), lat: range(lat)?, lon: range(lon)? })
 }
 
 pub fn parse_galaxy(name: &str) -> Result<GalaxyPreset, String> {

@@ -28,8 +28,7 @@ clap = { default-features = false, features = [
   "suggestions",
   "usage",
 ], version = "4.4.18" }
-geoforge-almanac = { default-features = false, path = "packages/rust/libs/almanac/geoforge-almanac" }
-geoforge-analysis = { default-features = false, path = "packages/rust/libs/analysis/geoforge-analysis" }
+geoforge-analysis = { default-features = false, path = "packages/rust/libs/analysis/analysis" }
 geoforge-atmosphere = { default-features = false, path = "packages/rust/libs/surface/atmosphere" }
 geoforge-bands = { default-features = false, path = "packages/rust/libs/surface/bands" }
 geoforge-biomes = { default-features = false, path = "packages/rust/libs/surface/biomes" }
@@ -40,21 +39,25 @@ geoforge-core = { default-features = false, path = "packages/rust/libs/core/core
 geoforge-deep-sky = { default-features = false, path = "packages/rust/libs/cosmos/deep-sky" }
 geoforge-draw = { default-features = false, path = "packages/rust/libs/cosmos/draw" }
 geoforge-elevation = { default-features = false, path = "packages/rust/libs/surface/elevation" }
+geoforge-ephemeris = { default-features = false, path = "packages/rust/libs/almanac/ephemeris" }
 geoforge-galaxy = { default-features = false, path = "packages/rust/libs/cosmos/galaxy" }
 geoforge-geology = { default-features = false, path = "packages/rust/libs/surface/geology" }
 geoforge-hydrology = { default-features = false, path = "packages/rust/libs/surface/hydrology" }
 geoforge-lid = { default-features = false, path = "packages/rust/libs/surface/lid" }
-geoforge-names = { default-features = false, path = "packages/rust/libs/names/geoforge-names" }
+geoforge-names = { default-features = false, path = "packages/rust/libs/names/names" }
 geoforge-physics = { default-features = false, path = "packages/rust/libs/core/physics" }
-geoforge-pipeline = { default-features = false, path = "packages/rust/libs/pipeline/geoforge-pipeline" }
+geoforge-pipeline = { default-features = false, path = "packages/rust/libs/pipeline/pipeline" }
 geoforge-products = { default-features = false, path = "packages/rust/libs/core/products" }
+geoforge-render = { default-features = false, path = "packages/rust/libs/store/render" }
+geoforge-report = { default-features = false, path = "packages/rust/libs/pipeline/report" }
 geoforge-starfield = { default-features = false, path = "packages/rust/libs/cosmos/starfield" }
 geoforge-stars = { default-features = false, path = "packages/rust/libs/cosmos/stars" }
-geoforge-store = { default-features = false, path = "packages/rust/libs/store/geoforge-store" }
+geoforge-store = { default-features = false, path = "packages/rust/libs/store/store" }
 geoforge-surface-common = { default-features = false, path = "packages/rust/libs/surface/common" }
 geoforge-systems = { default-features = false, path = "packages/rust/libs/cosmos/systems" }
 geoforge-tectonics = { default-features = false, path = "packages/rust/libs/surface/tectonics" }
 geoforge-universe = { default-features = false, path = "packages/rust/libs/cosmos/universe" }
+geoforge-weather = { default-features = false, path = "packages/rust/libs/almanac/weather" }
 image = { default-features = false, features = ["png"], version = "0.24" }
 libc = { default-features = false, features = ["std"], version = "0.2" }
 # Pinned: StdRng's stream is part of the reproducibility contract.

@@ -265,7 +265,7 @@ Still needed:
   derived layers get Riyadh right, so it is the climate's own temperature.
 - Tropical highlands' seasons are too wide: the Brazilian highlands swing 14 °C (observed
   4), the Altiplano 19 (6). The Cerrado leaves the tropical classes for it (a known gap in
-  `known_earth_climate`).
+  `known_cases::earth_climate`).
 - Lima 28 °C on the model's winds (observed 19): no stratus deck, a weak Humboldt current.
 - Reykjavik −4.6 °C on the model's winds (1.8 on observed winds, observed 4.7): too little
   Atlantic air reaches it.

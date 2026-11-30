@@ -1,0 +1,23 @@
+[dependencies]
+geoforge-body = { workspace = true }
+geoforge-core = { workspace = true }
+geoforge-deep-sky = { workspace = true }
+geoforge-galaxy = { workspace = true }
+geoforge-physics = { workspace = true }
+geoforge-starfield = { workspace = true }
+geoforge-store = { workspace = true }
+geoforge-universe = { workspace = true }
+serde = { workspace = true }
+thiserror = { workspace = true }
+
+[dev-dependencies]
+geoforge-bodies = { workspace = true }
+serde_json = { workspace = true }
+
+[package]
+description = "Geoforge in time: where a system's bodies are on any day (Kepler orbits), calendars, eclipses, and the night sky from a world"
+edition.workspace = true
+license.workspace = true
+name = "geoforge-ephemeris"
+rust-version.workspace = true
+version.workspace = true

@@ -268,29 +268,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "geoforge-almanac"
-version = "0.2.0"
-dependencies = [
- "geoforge-analysis",
- "geoforge-bodies",
- "geoforge-body",
- "geoforge-core",
- "geoforge-deep-sky",
- "geoforge-galaxy",
- "geoforge-names",
- "geoforge-physics",
- "geoforge-products",
- "geoforge-starfield",
- "geoforge-store",
- "geoforge-universe",
- "image",
- "rayon",
- "serde",
- "serde_json",
- "thiserror",
-]
-
-[[package]]
 name = "geoforge-analysis"
 version = "0.2.0"
 dependencies = [
@@ -367,20 +344,23 @@ name = "geoforge-cli"
 version = "0.2.0"
 dependencies = [
  "clap",
- "geoforge-almanac",
  "geoforge-atmosphere",
  "geoforge-bands",
  "geoforge-bodies",
  "geoforge-body",
  "geoforge-core",
+ "geoforge-ephemeris",
  "geoforge-galaxy",
  "geoforge-physics",
  "geoforge-pipeline",
+ "geoforge-render",
+ "geoforge-report",
  "geoforge-starfield",
  "geoforge-stars",
  "geoforge-store",
  "geoforge-systems",
  "geoforge-universe",
+ "geoforge-weather",
  "libc",
  "serde_json",
  "toml",
@@ -442,6 +422,24 @@ dependencies = [
  "geoforge-tectonics",
  "rayon",
  "serde",
+]
+
+[[package]]
+name = "geoforge-ephemeris"
+version = "0.2.0"
+dependencies = [
+ "geoforge-bodies",
+ "geoforge-body",
+ "geoforge-core",
+ "geoforge-deep-sky",
+ "geoforge-galaxy",
+ "geoforge-physics",
+ "geoforge-starfield",
+ "geoforge-store",
+ "geoforge-universe",
+ "serde",
+ "serde_json",
+ "thiserror",
 ]
 
 [[package]]
@@ -515,7 +513,6 @@ dependencies = [
 name = "geoforge-pipeline"
 version = "0.2.0"
 dependencies = [
- "geoforge-almanac",
  "geoforge-analysis",
  "geoforge-bands",
  "geoforge-biomes",
@@ -524,17 +521,20 @@ dependencies = [
  "geoforge-climate",
  "geoforge-core",
  "geoforge-elevation",
+ "geoforge-ephemeris",
  "geoforge-galaxy",
  "geoforge-geology",
  "geoforge-hydrology",
  "geoforge-lid",
  "geoforge-products",
+ "geoforge-render",
  "geoforge-starfield",
  "geoforge-stars",
  "geoforge-store",
  "geoforge-systems",
  "geoforge-tectonics",
  "geoforge-universe",
+ "geoforge-weather",
  "image",
  "serde",
  "serde_json",
@@ -548,6 +548,36 @@ dependencies = [
  "geoforge-body",
  "geoforge-core",
  "serde",
+]
+
+[[package]]
+name = "geoforge-render"
+version = "0.2.0"
+dependencies = [
+ "geoforge-body",
+ "geoforge-core",
+ "geoforge-products",
+ "geoforge-store",
+ "image",
+]
+
+[[package]]
+name = "geoforge-report"
+version = "0.2.0"
+dependencies = [
+ "geoforge-bodies",
+ "geoforge-body",
+ "geoforge-core",
+ "geoforge-ephemeris",
+ "geoforge-pipeline",
+ "geoforge-products",
+ "geoforge-render",
+ "geoforge-store",
+ "geoforge-systems",
+ "geoforge-weather",
+ "image",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -645,14 +675,15 @@ name = "geoforge-viewer"
 version = "0.2.0"
 dependencies = [
  "clap",
- "geoforge-almanac",
  "geoforge-analysis",
  "geoforge-bodies",
  "geoforge-body",
  "geoforge-core",
  "geoforge-deep-sky",
+ "geoforge-ephemeris",
  "geoforge-galaxy",
  "geoforge-pipeline",
+ "geoforge-report",
  "geoforge-starfield",
  "geoforge-stars",
  "geoforge-store",
@@ -662,6 +693,24 @@ dependencies = [
  "serde",
  "serde_json",
  "tiny_http",
+]
+
+[[package]]
+name = "geoforge-weather"
+version = "0.2.0"
+dependencies = [
+ "geoforge-analysis",
+ "geoforge-body",
+ "geoforge-core",
+ "geoforge-ephemeris",
+ "geoforge-names",
+ "geoforge-physics",
+ "geoforge-products",
+ "geoforge-render",
+ "geoforge-store",
+ "image",
+ "rayon",
+ "serde",
 ]
 
 [[package]]

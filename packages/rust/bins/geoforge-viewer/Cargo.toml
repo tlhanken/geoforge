@@ -4,14 +4,15 @@ path = "src/main.rs"
 
 [dependencies]
 clap = { workspace = true }
-geoforge-almanac = { workspace = true }
 geoforge-analysis = { workspace = true }
 geoforge-bodies = { workspace = true }
 geoforge-body = { workspace = true }
 geoforge-core = { workspace = true }
 geoforge-deep-sky = { workspace = true }
+geoforge-ephemeris = { workspace = true }
 geoforge-galaxy = { workspace = true }
 geoforge-pipeline = { workspace = true }
+geoforge-report = { workspace = true }
 geoforge-starfield = { workspace = true }
 geoforge-stars = { workspace = true }
 geoforge-store = { workspace = true }

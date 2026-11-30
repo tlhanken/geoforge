@@ -437,7 +437,7 @@ impl Viewer {
         let at = address.up_to(Level::System);
         let generated = self.system(&at)?;
         let sys = &generated.system;
-        let placed = geoforge_almanac::ephemeris::positions(sys, 0.0);
+        let placed = geoforge_ephemeris::positions(sys, 0.0);
         let where_is = |k| placed.iter().find(|p| p.key == k).map_or([0.0; 3], |p| p.position_au.map(|v| v as f32));
         let made: Vec<Address> = self.worlds()?.into_iter().filter_map(|w| w.manifest.address).collect();
         let mut stars = Vec::new();
@@ -506,7 +506,7 @@ impl Viewer {
         };
         let mut layers = vec!["appearance".to_string()];
         if let Some(w) = &world {
-            layers.extend(geoforge_pipeline::map_names(w).into_iter().filter(|n| *n != "appearance").map(str::to_string));
+            layers.extend(geoforge_report::map_names(w).into_iter().filter(|n| *n != "appearance").map(str::to_string));
         }
         let i = &body.interior;
         let facts = [
@@ -559,7 +559,7 @@ impl Viewer {
     pub fn texture(&self, address: &Address, layer: &str, width: u32) -> Result<Vec<u8>> {
         let width = width.clamp(64, 4096);
         let img = match self.world(address)? {
-            Some(w) => geoforge_pipeline::map_image(&w, layer)?,
+            Some(w) => geoforge_report::map_image(&w, layer)?,
             None => None,
         };
         let img = match img {

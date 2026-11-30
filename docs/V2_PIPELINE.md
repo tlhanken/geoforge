@@ -114,7 +114,7 @@ So Earth runs everything; Mars and Venus get a surface, winds and a climate but 
 or biomes; the Moon, Mercury, frozen moons and asteroids get a surface only; Europa gets an
 ice-shell surface, and Titan that and its winds and climate. Giants get only the `bands`
 layer. A generator for a
-new kind of body is a new `Generator` registered in `geoforge-pipeline/src/registry.rs`.
+new kind of body is a new `Generator` registered in `packages/rust/libs/pipeline/pipeline/src/registry.rs`.
 
 ## Products
 
@@ -350,7 +350,7 @@ product's randomness. `seed <dir> <product>` prints it.
   sea under 18 °C or a few hundred km inland; tornadoes on warm flat plains at 25–50° near
   both high ground and warm sea; lightning tiers; floods, wildfire, landslides, blizzards,
   dust storms and fog by climate and relief; auroras by magnetic latitude.
-- **Positions and calendar** (`geoforge_almanac::ephemeris`): each node on a fixed Kepler
+- **Positions and calendar** (`geoforge_ephemeris`): each node on a fixed Kepler
   orbit about its parent from its elements (no mutual perturbations); a pair's stars turn
   about their barycentre, opposite each other. Solar day 1/(1/spin − 1/year) (+ for a
   retrograde spinner: Venus 116.75 days), none for a world locked to its star; months are
@@ -364,7 +364,7 @@ product's randomness. `seed <dir> <product>` prints it.
   radius; total, annular or partial by the discs' sizes; lunar when the moon enters the
   world's umbra. Orbits are fixed, so eclipse seasons do not drift (the Moon's nodes turn
   in 18.6 years).
-- **Sky** (`geoforge_cosmos::sky`, `geoforge_almanac::sky`, derived): the naked-eye stars
+- **Sky** (`geoforge_starfield::sky`, `geoforge_ephemeris::sky`, derived): the naked-eye stars
   around the system drawn from its galaxy's population at its radius (0.09 stars pc⁻³ at
   the Sun's, thinning outward with the disk; scale height 50 pc for young stars to 300 pc
   for old; dust 1 mag/kpc; unresolved companions add their light), by importance sampling
@@ -373,7 +373,7 @@ product's randomness. `seed <dir> <product>` prints it.
   sight through the disk and a thinner dust layer. The system's own stars, planets
   (geometric albedos by class, Lambert phases) and moons on the date; a planet within 15°
   of the star is lost in its glare.
-- **Storms** (`geoforge_almanac::storms`, derived): a global, seeded storm field. Lows
+- **Storms** (`geoforge_weather::storms`, derived): a global, seeded storm field. Lows
   form along north–south temperature contrasts at 25–70° (favouring the sea; ~2.5 a day
   per hemisphere on an Earth-sized world, fewer on slow rotators), live 3–7 days, deepen
   10–35 hPa over 1000–1500 km and are steered east by the season's winds; each has a warm
@@ -383,7 +383,7 @@ product's randomness. `seed <dir> <product>` prints it.
   90°), fill them above 1500 m and favour new lows in their lee. Gradient winds about each
   low, with friction and inflow. Tracks
   are seeded by birth day, so a date's storms never depend on how they are asked for.
-- **Weather** (`geoforge_almanac::weather`, derived): the season from the star's
+- **Weather** (`geoforge_weather::weather`, derived): the season from the star's
   declination, lagging a month (1.5 at sea); the day's normal from the climate's rebuilt
   months; an AR(1) temperature anomaly (0.7 a day, 1–5 K by continentality); wet days by a
   two-state Markov chain (wet share r/(r + 4 mm), persistence 0.35) with exponential

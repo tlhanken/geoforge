@@ -8,30 +8,32 @@ workflow in `CLAUDE.md` (API first, then tests, then code).
 
 | It is… | When | Lives in |
 |---|---|---|
-| A **product** of a layer | stored, editable, regenerated when its inputs change (heights, winds, rain, biomes) | a `Generator` in `geoforge-surface` |
-| A **derived view** | worked out from stored products whenever asked, never edited (Köppen, soils, hazards, sea ice) | `geoforge-pipeline/src/views.rs`, its rules in `geoforge-analysis` |
-| An **almanac feature** | depends on the date or a place over time (weather, droughts, sky, tides) | `geoforge-almanac` |
+| A **product** of a layer | stored, editable, regenerated when its inputs change (heights, winds, rain, biomes) | a `Generator` in its layer's crate (`packages/rust/libs/surface`) |
+| A **derived view** | worked out from stored products whenever asked, never edited (Köppen, soils, hazards, sea ice) | `pipeline/pipeline/src/views.rs`, its rules in `geoforge-analysis` |
+| An **almanac feature** | depends on the date or a place over time (weather, droughts, sky, tides) | `geoforge-ephemeris` or `geoforge-weather` |
 
 If it changes with the date, it is not a product.
 
 ## 2. A new product
 
-1. **Declare it** in `geoforge-core/src/product.rs`: a `ProductId` variant, its entry in
-   `ProductId::ALL`, `name()` and `from_name()`; a `ProductData` variant (the shape: `Field<f32>`
+Paths below are under `packages/rust/libs/`.
+
+1. **Declare it** in `core/core/src/product.rs`: a `ProductId` variant, its entry in
+   `ProductId::ALL`, `name()` and `from_name()`; in `core/products/src/lib.rs` a `ProductData` variant (the shape: `Field<f32>`
    for a quantity, `Field<[f32; 2]>` for a flow, a `Partition` or catalog for classes); a
    typed accessor on `Products`.
-2. **Generate it** in the layer's `Generator` (`geoforge-surface`): list it among the layer's
+2. **Generate it** in the layer's `Generator` (its crate under `packages/rust/libs/surface`): list it among the layer's
    products; read only what `needs()`/`wants()` declare; respect products already in the
    inputs (authored or patched); put every tunable number in `Params` with an Earth default.
 3. **Version it**: bump the generator's `VERSION` whenever its output changes for the same
    inputs (this is how stored worlds know they are stale).
-4. **Register a new generator** in `geoforge-pipeline/src/registry.rs` (`Implementation`
+4. **Register a new generator** in `pipeline/pipeline/src/registry.rs` (`Implementation`
    and `dispatch!`). A different kind of body gets a different generator, never a branch.
-5. **Render it** in `geoforge-store/src/render/mod.rs`: a ramp or palette and a `legend`,
+5. **Render it** in `store/render/src/lib.rs`: a ramp or palette and a `legend`,
    with units in the legend.
-6. **Report it**: add its name to `GROUPS` in `geoforge-pipeline/src/report.rs`, in
+6. **Report it**: add its name to `GROUPS` in `pipeline/report/src/lib.rs`, in
    pipeline order inside its layer's group, and a caption in `caption()`.
-7. **Compare it**: add the variant to `Values::of` in `geoforge-pipeline/src/compare.rs`
+7. **Compare it**: add the variant to `Values::of` in `pipeline/report/src/compare.rs`
    (and to `over()` if it belongs to land or sea only), so `geoforge compare` sets it beside
    an observed map.
 8. **Document it** in `docs/V2_PIPELINE.md` (the products table) and, if the export or
@@ -51,7 +53,7 @@ If it changes with the date, it is not a product.
 - Time is `geoforge_core::time` (`Instant`, `Span`, a world's `Clock`); the older APIs
   still take Earth days from the present (the focus's northern spring equinox) until the
   `time-and-calendars` change's tasks 3.x land. Show dates through a `Calendar`
-  (`geoforge_almanac::calendar::of_world`), and keep statistics over months that follow
+  (`geoforge_ephemeris::calendar::of_world`), and keep statistics over months that follow
   the seasons on twelfths of the year (see the `time` spec).
 - Reach it from a command in `geoforge-cli/src/almanac.rs` and from `place` when it is a
   fact about a place.
@@ -61,7 +63,7 @@ If it changes with the date, it is not a product.
 1. **A baseline.** Find the observed data (`docs/REFERENCE_DATA.md`); convert it once into
    a product of the real-Earth world (`scripts/real-earth/`), so `geoforge compare` shows
    the observed map first.
-2. **Known cases.** Add rows to the `known_earth_*` suite for the layer: named places with
+2. **Known cases.** Add rows to the `known_cases` suite for the layer: named places with
    observed values and honest ranges. A case the model misses becomes a gap whose text says
    what was measured and why, never a widened range.
 3. **Before and after.** Run the suite and the A/B page before and after; report both, and

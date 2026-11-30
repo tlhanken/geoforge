@@ -5,7 +5,7 @@
 #   chain   real topography, every later layer the model's (run.sh)
 #   air     chain with real winds and SST departures: the climate on real air
 #   real    air with real temperature and rain: rivers, biomes and Köppen on a real climate
-#   plates  the model's mountains on Earth's real plates (known_earth_tectonics' run, 720×360)
+#   plates  the model's mountains on Earth's real plates (known_cases::earth_tectonics' run, 720×360)
 # then the A/B page, OUT_DIR/page (geoforge compare): every product the real world holds as
 # observed data beside the same product in each model world.
 # Needs the data of fetch.sh in DATA_DIR and NCAR GeoCAT's GPCP and ERA-Interim 2 m
@@ -58,7 +58,7 @@ for p in temperature temperature_range precipitation precipitation_warm_share; d
 python3 -I "$HERE/check.py" "$OUT/real" "$DATA" "$OUT/real/earth_check.json"
 
 echo "plates: mountains on Earth's plates"
-(cd "$ROOT" && KNOWN_CASES_DUMP=1 cargo test -q --release -p geoforge-pipeline --test known_earth_tectonics >/dev/null)
+(cd "$ROOT" && KNOWN_CASES_DUMP=1 cargo test -q --release -p geoforge-pipeline --test known_cases earth_tectonics:: >/dev/null)
 rm -rf "${OUT:?}/plates"
 "$G" new "$OUT/plates" --seed 1 --width 720 --archetype earth >/dev/null
 "$G" generate "$OUT/plates" --until elevation >/dev/null

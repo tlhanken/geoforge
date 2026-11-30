@@ -1,0 +1,21 @@
+[dependencies]
+geoforge-analysis = { workspace = true }
+geoforge-body = { workspace = true }
+geoforge-core = { workspace = true }
+geoforge-ephemeris = { workspace = true }
+geoforge-names = { workspace = true }
+geoforge-physics = { workspace = true }
+geoforge-products = { workspace = true }
+geoforge-render = { workspace = true }
+geoforge-store = { workspace = true }
+image = { workspace = true }
+rayon = { workspace = true }
+serde = { workspace = true }
+
+[package]
+description = "Geoforge weather: the storm field over a world's map, daily weather at a place and its phenomena, droughts, and the hazards near a place"
+edition.workspace = true
+license.workspace = true
+name = "geoforge-weather"
+rust-version.workspace = true
+version.workspace = true

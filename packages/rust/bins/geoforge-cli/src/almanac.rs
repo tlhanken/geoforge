@@ -19,7 +19,7 @@ pub fn place(dir: &Path, lat: f64, lon: f64, radius_km: f64, from_day: f64, days
 }
 
 pub fn weather(dir: &Path, lat: f64, lon: f64, day: f64, days: usize, json: bool) -> R<()> {
-    let f = geoforge_almanac::weather::forecast(&World::open(dir)?, lat, lon, day, days)?;
+    let f = geoforge_weather::weather::forecast(&World::open(dir)?, lat, lon, day, days)?;
     if json {
         println!("{}", serde_json::to_string_pretty(&f)?);
     } else {
@@ -28,10 +28,10 @@ pub fn weather(dir: &Path, lat: f64, lon: f64, day: f64, days: usize, json: bool
     Ok(())
 }
 
-pub fn almanac(dir: &Path, lat: f64, lon: f64, year: i64, calendar: &geoforge_almanac::calendar::Choice, json: bool) -> R<()> {
+pub fn almanac(dir: &Path, lat: f64, lon: f64, year: i64, calendar: &geoforge_ephemeris::calendar::Choice, json: bool) -> R<()> {
     let w = World::open(dir)?;
-    let calendar = geoforge_almanac::calendar::of_world(&w, calendar)?;
-    let a = geoforge_almanac::year::year(&w, lat, lon, year, calendar.as_ref())?;
+    let calendar = geoforge_ephemeris::calendar::of_world(&w, calendar)?;
+    let a = geoforge_weather::year::year(&w, lat, lon, year, calendar.as_ref())?;
     if json {
         println!("{}", serde_json::to_string_pretty(&a)?);
         return Ok(());
@@ -81,7 +81,7 @@ pub fn almanac(dir: &Path, lat: f64, lon: f64, year: i64, calendar: &geoforge_al
             m.day,
             m.rain_mm,
             100.0 * m.soil,
-            m.spi3.filter(|&s| s <= geoforge_almanac::drought::MODERATE_SPI).map_or("", |s| if s <= geoforge_almanac::drought::SEVERE_SPI { "  severe drought" } else { "  drought" })
+            m.spi3.filter(|&s| s <= geoforge_weather::drought::MODERATE_SPI).map_or("", |s| if s <= geoforge_weather::drought::SEVERE_SPI { "  severe drought" } else { "  drought" })
         );
     }
     print_droughts(&a.droughts.years, a.droughts.moderate_share, a.droughts.severe_share, a.droughts.longest_months, a.droughts.dry_soil_share);
@@ -107,10 +107,10 @@ pub fn weather_map(dir: &Path, day: f64, to: Option<PathBuf>, width: u32) -> R<(
     if let Some(parent) = to.parent() {
         std::fs::create_dir_all(parent)?;
     }
-    let storms = geoforge_almanac::weather::weather_map(&w, day, width, &to)?;
+    let storms = geoforge_weather::weather::weather_map(&w, day, width, &to)?;
     println!("{} storms on day {day}:", storms.len());
     for s in &storms {
-        let kind = if s.kind == geoforge_almanac::storms::StormKind::Low { "low" } else { "tropical cyclone" };
+        let kind = if s.kind == geoforge_weather::storms::StormKind::Low { "low" } else { "tropical cyclone" };
         println!("  {:<12} {kind:<16} {:>6.1}° {:>7.1}°  {:>4.0} hPa deep, {:.1} days old", s.name, s.lat, s.lon, s.depth_hpa, s.age_days);
     }
     println!("written {}", to.display());
@@ -158,7 +158,7 @@ fn print_place(r: &pipe::place::PlaceReport) {
     }
 }
 
-fn print_weather(f: &geoforge_almanac::weather::Forecast) {
+fn print_weather(f: &geoforge_weather::weather::Forecast) {
     let step = if (f.step_days - 1.0).abs() < 1e-9 { "Earth day".to_string() } else { format!("local day of {:.1} h", 24.0 * f.step_days) };
     println!("Weather at {:.2}°, {:.2}°{}, one row per {step}", f.lat, f.lon, if f.at_sea { " (at sea)" } else { "" });
     println!("  {:>9} {:>12} {:>6} {:>6} {:>6} {:>8} {:>10} {:>5} {:>5}  sky", "day", "date", "low", "mean", "high", "precip", "wind", "soil", "snow");
@@ -194,24 +194,24 @@ fn compass(deg: f64) -> &'static str {
 
 /// The sky on `day`, printed, and with `to` charted and catalogued.
 pub fn sky(w: &World, day: f64, to: Option<&Path>, width: u32) -> R<()> {
-    use geoforge_almanac::sky::Kind;
+    use geoforge_ephemeris::sky::Kind;
     let sys = w.load_system()?.ok_or("this world has no solar system (a hand-made body)")?;
     let body = w.load_body()?;
     let calendar = calendar_of(&body);
-    let field = geoforge_almanac::sky::starfield(w)?;
-    let s = geoforge_almanac::sky::sky(&sys, w.manifest.focus, day, calendar.year_days, &field)?;
+    let field = geoforge_ephemeris::sky::starfield(w)?;
+    let s = geoforge_ephemeris::sky::sky(&sys, w.manifest.focus, day, calendar.year_days, &field)?;
     let figures = s.figures(&s.constellations_or_automatic(w.load_constellations()?), &field);
     let (year, local) = calendar.date(day);
-    let date = |t: f64| geoforge_almanac::ephemeris::real_date(&sys, t).map_or(String::new(), |d| format!(", {d}"));
+    let date = |t: f64| geoforge_ephemeris::real_date(&sys, t).map_or(String::new(), |d| format!(", {d}"));
     println!("The sky of {} on day {day} (year {year}, day {local:.1}{}): {} naked-eye stars; {} {:.1} kpc from its centre", body.name, date(day), s.stars.len(), s.galaxy, s.radius_kpc);
-    let radec = |o: &geoforge_almanac::sky::Object| format!("RA {:>5.1}° Dec {:>+5.1}°", o.ra_deg, o.dec_deg);
+    let radec = |o: &geoforge_ephemeris::sky::Object| format!("RA {:>5.1}° Dec {:>+5.1}°", o.ra_deg, o.dec_deg);
     println!("Brightest stars:");
     for o in s.stars.iter().take(12) {
         let name = o.name.clone().unwrap_or_default();
         println!("  {name:<12} {:>5.2}  {:<7} {:>6.0} ly  {}", o.v, o.spectral_class.as_deref().unwrap_or(""), o.distance, radec(o));
     }
     if !s.galaxies.is_empty() {
-        println!("Other galaxies (to magnitude {:.0}):", geoforge_almanac::sky::GALAXY_LIMIT);
+        println!("Other galaxies (to magnitude {:.0}):", geoforge_ephemeris::sky::GALAXY_LIMIT);
         for g in &s.galaxies {
             println!(
                 "  {:<24} {:<9} {:>5.1}  {:>7.2} Mly  {:>5.2}° across  RA {:>5.1}° Dec {:>+5.1}°  {:.1} mag/″²: {}",
@@ -276,8 +276,8 @@ pub fn sky(w: &World, day: f64, to: Option<&Path>, width: u32) -> R<()> {
                 date(e.day),
                 e.coverage,
                 e.kind,
-                if e.kind == geoforge_almanac::ephemeris::EclipseKind::Solar { &e.star } else { &e.body },
-                if e.kind == geoforge_almanac::ephemeris::EclipseKind::Solar { &e.body } else { &body.name },
+                if e.kind == geoforge_ephemeris::EclipseKind::Solar { &e.star } else { &e.body },
+                if e.kind == geoforge_ephemeris::EclipseKind::Solar { &e.body } else { &body.name },
                 e.magnitude
             );
         }
@@ -290,18 +290,18 @@ pub fn sky(w: &World, day: f64, to: Option<&Path>, width: u32) -> R<()> {
         let (gw, gh) = (720, 360);
         let glow = s.glow(gw, gh);
         let lines: Vec<[(f64, f64); 2]> = figures.iter().flat_map(|f| f.lines.iter().copied()).collect();
-        let points: Vec<geoforge_store::render::SkyPoint> = s
+        let points: Vec<geoforge_render::SkyPoint> = s
             .stars
             .iter()
             .chain(s.bodies.iter().filter(|b| b.v <= geoforge_starfield::sky::NAKED_EYE))
-            .map(|o| geoforge_store::render::SkyPoint { ra_deg: o.ra_deg, dec_deg: o.dec_deg, v: o.v, temperature_k: o.temperature_k, ring: matches!(o.kind, Kind::Planet | Kind::Moon) })
+            .map(|o| geoforge_render::SkyPoint { ra_deg: o.ra_deg, dec_deg: o.dec_deg, v: o.v, temperature_k: o.temperature_k, ring: matches!(o.kind, Kind::Planet | Kind::Moon) })
             .collect();
         let zodiacal = s.zodiacal(gw, gh);
-        let mut patches: Vec<geoforge_store::render::SkyPatch> = nebulae.iter().filter_map(sky_patch).collect();
+        let mut patches: Vec<geoforge_render::SkyPatch> = nebulae.iter().filter_map(sky_patch).collect();
         patches.extend(clusters.iter().map(|c| {
             let arcsec = c.radius_deg * 3600.0;
             let sb = c.v + 2.5 * (std::f64::consts::PI * arcsec * arcsec).log10();
-            geoforge_store::render::SkyPatch {
+            geoforge_render::SkyPatch {
                 ra_deg: c.ra_deg,
                 dec_deg: c.dec_deg,
                 radius_deg: c.radius_deg,
@@ -310,8 +310,8 @@ pub fn sky(w: &World, day: f64, to: Option<&Path>, width: u32) -> R<()> {
                 shell: false,
             }
         }));
-        let chart = geoforge_store::render::SkyChart { glow: &glow, zodiacal: &zodiacal, glow_width: gw, patches: &patches, points: &points, path: &s.ecliptic, lines: &lines };
-        let img = geoforge_store::render::render_sky(width, &chart);
+        let chart = geoforge_render::SkyChart { glow: &glow, zodiacal: &zodiacal, glow_width: gw, patches: &patches, points: &points, path: &s.ecliptic, lines: &lines };
+        let img = geoforge_render::render_sky(width, &chart);
         let png = dir.join("sky.png");
         img.save(&png)?;
         let json = dir.join("sky.json");
@@ -327,7 +327,7 @@ const NEBULA_LIMIT: f64 = 9.0;
 /// How nebula `n` is drawn on a chart: lit ones by kind, brighter for a higher surface
 /// brightness (full at 21 mag/″², the Milky Way's), dark ones not at all (the glow already
 /// has their dust).
-fn sky_patch(n: &geoforge_almanac::sky::NebulaObject) -> Option<geoforge_store::render::SkyPatch> {
+fn sky_patch(n: &geoforge_ephemeris::sky::NebulaObject) -> Option<geoforge_render::SkyPatch> {
     let sb = n.surface_brightness?;
     let strength = 10f64.powf(-0.4 * (sb - 21.0)).min(1.2) as f32;
     let colour = match n.kind.as_str() {
@@ -337,5 +337,5 @@ fn sky_patch(n: &geoforge_almanac::sky::NebulaObject) -> Option<geoforge_store::
         "supernova_remnant" => [255, 130, 150],
         _ => return None,
     };
-    (strength >= 0.03).then_some(geoforge_store::render::SkyPatch { ra_deg: n.ra_deg, dec_deg: n.dec_deg, radius_deg: n.radius_deg, colour, strength, shell: n.kind == "supernova_remnant" })
+    (strength >= 0.03).then_some(geoforge_render::SkyPatch { ra_deg: n.ra_deg, dec_deg: n.dec_deg, radius_deg: n.radius_deg, colour, strength, shell: n.kind == "supernova_remnant" })
 }

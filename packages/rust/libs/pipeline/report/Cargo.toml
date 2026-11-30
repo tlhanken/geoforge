@@ -1,0 +1,24 @@
+[dependencies]
+geoforge-bodies = { workspace = true }
+geoforge-body = { workspace = true }
+geoforge-core = { workspace = true }
+geoforge-ephemeris = { workspace = true }
+geoforge-pipeline = { workspace = true }
+geoforge-products = { workspace = true }
+geoforge-render = { workspace = true }
+geoforge-store = { workspace = true }
+geoforge-weather = { workspace = true }
+image = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+[dev-dependencies]
+geoforge-systems = { workspace = true }
+
+[package]
+description = "Geoforge reports: a world's report page, the Earth A/B comparison page, realism statistics, and preview maps by name"
+edition.workspace = true
+license.workspace = true
+name = "geoforge-report"
+rust-version.workspace = true
+version.workspace = true

@@ -139,7 +139,7 @@ relative to the mean radius.
 
 The climate model's greenhouse is fitted to Earth, Mars, Venus and Titan presets
 (`cargo run -p geoforge-core --example radiation_check`, and
-`-p geoforge-surface --example zonal_check` for zonal profiles).
+`-p geoforge-climate --example zonal_check` for zonal profiles).
 
 Generated systems also give Venus-like inner worlds (runaway greenhouse, 35–360 bar CO₂),
 cold super-Earths with thin CO₂, ice-shell ocean moons around giants, frozen cratered moons
@@ -307,13 +307,13 @@ Known misses on Earth's map:
 
 Three `cargo test` suites give each layer real inputs and check its output against what the
 real body does. The inputs are small fixtures in
-`packages/rust/libs/pipeline/geoforge-pipeline/tests/fixtures`. Cases the model is known to miss are
+`packages/rust/libs/pipeline/pipeline/tests/fixtures`. Cases the model is known to miss are
 recorded as gaps, each with its reason. Gaps never fail the main tests, and each suite's
 `#[ignore]`d `…_known_gaps` test asserts them:
 
 ```
-cargo test -p geoforge-pipeline known_cases -- --nocapture   # the three scorecards
-cargo test -p geoforge-pipeline --test known_planets          # one suite
+cargo test -p geoforge-pipeline --test known_cases -- --nocapture   # the three scorecards
+cargo test -p geoforge-pipeline --test known_cases planets::        # one suite
 cargo test -p geoforge-pipeline known_gaps -- --ignored       # the open gaps
 ```
 
@@ -321,9 +321,9 @@ Each run writes its scorecard to `target/known-cases/<suite>.txt`.
 
 | Suite | Inputs | Checked against | Cases | Gaps |
 |---|---|---|---|---|
-| `known_earth_tectonics` | PB2002 plates and Euler poles over the hotspots, half-degree; crust from ETOPO1; then circulation, climate and erosion on the model's own heights | PB2002 boundary classes; crust ages; provinces at named places; ETOPO1 heights; earthquake rates and corner magnitudes | 58 | 7 |
-| `known_earth_climate` | ETOPO1, one degree, as authored elevation | winds and currents; SST departures; 31 station normals; Köppen groups and full classes; closed basins and the Nile; biome shares and 20 places; the biome and Köppen classifiers fed station normals directly; cyclone tracks; sea-level pressure; sea ice, reefs, productivity | 253 | 67 |
-| `known_planets` | generated Mars and Moon, median of seeds 1–3 | MOLA, LOLA, InSight and the CO₂ frost point | 15 | 4 |
+| `known_cases::earth_tectonics` | PB2002 plates and Euler poles over the hotspots, half-degree; crust from ETOPO1; then circulation, climate and erosion on the model's own heights | PB2002 boundary classes; crust ages; provinces at named places; ETOPO1 heights; earthquake rates and corner magnitudes | 58 | 7 |
+| `known_cases::earth_climate` | ETOPO1, one degree, as authored elevation | winds and currents; SST departures; 31 station normals; Köppen groups and full classes; closed basins and the Nile; biome shares and 20 places; the biome and Köppen classifiers fed station normals directly; cyclone tracks; sea-level pressure; sea ice, reefs, productivity | 253 | 67 |
+| `known_cases::planets` | generated Mars and Moon, median of seeds 1–3 | MOLA, LOLA, InSight and the CO₂ frost point | 15 | 4 |
 
 Biggest open gaps, by layer:
 
@@ -434,7 +434,7 @@ January colder than the mean less half the range (Beijing).
 ### Pressure
 
 Sea-level pressure recovered from the modelled winds on the ETOPO-forced Earth run
-(`known_earth_climate`), against ERA5's 1991–2020 seasonal means: within 8 hPa at 10 of 12
+(`known_cases::earth_climate`), against ERA5's 1991–2020 seasonal means: within 8 hPa at 10 of 12
 centres: in January the Aleutian (997 hPa) and Icelandic (994) lows, the Azores (1018) and
 South Pacific (1022) highs and the Australian heat low (997); in July the Azores–Bermuda
 (1029) and North Pacific (1028) highs, the Asian heat low (1005), and the South Atlantic and
@@ -456,11 +456,11 @@ Norway); the Maldives' atolls are smaller than a one-degree cell.
 
 ### Hazards
 
-On Earth's real plates (`known_earth_tectonics`): 106 magnitude 6+ quakes a year worldwide
+On Earth's real plates (`known_cases::earth_tectonics`): 106 magnitude 6+ quakes a year worldwide
 (USGS ~140); 0.03 a year per 10,000 km² round Japan (JMA's ~17 a year over 2.6×10⁶ km² is
 0.065), 0.02 in central Chile, under 0.002 in central Australia, the Siberian craton and the
 Brazilian shield; corner magnitudes 9.5 in Chile, 8.5 in the Himalaya and on the San Andreas
-(Fort Tejon 1857: 7.9). On Earth's modelled climate (`known_earth_climate`): cyclones pass
+(Fort Tejon 1857: 7.9). On Earth's modelled climate (`known_cases::earth_climate`): cyclones pass
 0.7 a year per 10,000 km² in the Philippine Sea, 0.6 in the Gulf of Mexico, 0.5 in the Bay
 of Bengal, none off Peru or on the equator. Gap: 0.25 in the South Atlantic, where the
 modelled summer sea is too warm and wet and wind shear (which stops real storms there) is
@@ -519,7 +519,7 @@ per hemisphere drifting ~70° east over their lives (10–15 m/s), tropical cycl
 westward; storm rain at places 100 km apart correlates above 0.7 and 70° of longitude
 apart below 0.3; wet days at the near pair go together while the far pair's do not; ten
 years with storms still give the climate's rain within 15% and its mean within 0.8 K. A
-On the Earth run (`known_earth_climate`, storm field): 87 tropical cyclones a year
+On the Earth run (`known_cases::earth_climate`, storm field): 87 tropical cyclones a year
 (IBTrACS: 80–90) and 6.6 mid-latitude lows formed a day; tropical cyclones passing within
 200 km a year: Gulf of Mexico 2.4, Bay of Bengal 0.7, none in the South Atlantic, off Peru
 or on the equator, as observed; the Philippine Sea gets only 0.12 (observed the world's
@@ -544,7 +544,7 @@ storms; the anomaly's spread does not change with the season.
 
 ### Star systems
 
-`geoforge-cosmos`'s unit tests check systems drawn from the Milky Way model against the
+`geoforge-systems`' unit tests check systems drawn from the Milky Way model against the
 Galaxy's census (`census` prints the same numbers for any galaxy and range of seeds):
 
 | Check | Model | Milky Way |

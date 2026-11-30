@@ -1,0 +1,14 @@
+[dependencies]
+geoforge-body = { workspace = true }
+geoforge-core = { workspace = true }
+geoforge-products = { workspace = true }
+geoforge-store = { workspace = true }
+image = { workspace = true }
+
+[package]
+description = "Geoforge preview renders: RGB images of products, maps of classes, chances and quantities, the sky, the weather, and globes"
+edition.workspace = true
+license.workspace = true
+name = "geoforge-render"
+rust-version.workspace = true
+version.workspace = true
