@@ -2,7 +2,7 @@
 
 use crate::R;
 use geoforge_body::BodyContext;
-use geoforge_body::{NodeKind, Star, StellarStage};
+use geoforge_body::{NodeKind, OrbitalNode, SolarSystem, Star, StellarStage};
 use geoforge_core::grid::GridSpec;
 use geoforge_ephemeris::Calendar;
 use geoforge_physics::magnetism::MagneticField;
@@ -20,6 +20,15 @@ pub fn show_text(w: &World) -> R<String> {
     let mut out = String::new();
     let body = w.load_body()?;
     if let Some(sys) = w.load_system()? {
+        write_system(&mut out, w, &sys)?;
+    }
+    write_focus(&mut out, w, &body)?;
+    Ok(out)
+}
+
+/// The system's tree, its stars' remnants and the universe's fictional materials in it.
+fn write_system(out: &mut String, w: &World, sys: &SolarSystem) -> R<()> {
+    {
         writeln!(out, "system {} (seed {}), {:.2} Gyr old", sys.root.name, w.manifest.root_seed.0, sys.root.epoch.system_age_gyr)?;
         if let Some(jd) = sys.root.present_jd_tt {
             writeln!(out, "  the present: {} (its real calendar)", geoforge_ephemeris::utc_date(jd))?;
@@ -29,21 +38,10 @@ pub fn show_text(w: &World) -> R<String> {
         }
         for n in &sys.nodes {
             let a = n.elements.map_or(String::new(), |e| format!("  a={:.4} AU e={:.3}", e.a_au, e.e));
-            let kind = match &n.node {
-                NodeKind::Star(s) => describe_star(s),
-                NodeKind::Body(b) => {
-                    // A real body without an archetype is not described from a drawn interior.
-                    let context = if sys.root.present_jd_tt.is_some() { geoforge_bodies::sol::known_context(&sys, n.key) } else { geoforge_bodies::context::body_context(&sys, n.key) };
-                    let what = context.map_or_else(|| "measured orbit and size".into(), |c| geoforge_bodies::worlds::describe(&c));
-                    format!("{:?} {:.3} M⊕ {:.0} km — {what}", b.class, b.mass_kg / geoforge_body::EARTH_MASS_KG, b.radius_km)
-                }
-                NodeKind::Barycenter => "barycentre of the pair".into(),
-                NodeKind::Belt(p) => format!("belt {:.2}–{:.2} AU{}", p.inner_au, p.outer_au, geoforge_bodies::asteroids::mix_line(&sys, n.key).map_or_else(String::new, |m| format!(" — {m}"))),
-                NodeKind::Ring(p) => format!("rings {:.0}–{:.0} km", p.inner_au * geoforge_body::AU_KM, p.outer_au * geoforge_body::AU_KM),
-            };
+            let kind = describe_node(sys, n);
             let mark = if n.key == w.manifest.focus { " ← focus" } else { "" };
             writeln!(out, "  {:<14} {kind} {a}{mark}", n.name)?;
-            for note in geoforge_stars::remnants::notes(&sys, n.key) {
+            for note in geoforge_stars::remnants::notes(sys, n.key) {
                 writeln!(out, "  {:<14}   {note}", "")?;
             }
         }
@@ -52,7 +50,7 @@ pub fn show_text(w: &World) -> R<String> {
             Some(u) => geoforge_store::UniverseDir::open(u)?.exotics()?,
             None => geoforge_body::exotics::Exotics::default(),
         };
-        let finds = geoforge_universe::exotics::in_system(&exotics, &sys, true);
+        let finds = geoforge_universe::exotics::in_system(&exotics, sys, true);
         if !finds.is_empty() {
             writeln!(out, "  fictional materials:")?;
             for f in finds {
@@ -60,6 +58,28 @@ pub fn show_text(w: &World) -> R<String> {
             }
         }
     }
+    Ok(())
+}
+
+/// What a node of the tree is, for its line in `show`.
+fn describe_node(sys: &SolarSystem, n: &OrbitalNode) -> String {
+    match &n.node {
+        NodeKind::Star(s) => describe_star(s),
+        NodeKind::Body(b) => {
+            // A real body without an archetype is not described from a drawn interior.
+            let context = if sys.root.present_jd_tt.is_some() { geoforge_bodies::sol::known_context(sys, n.key) } else { geoforge_bodies::context::body_context(sys, n.key) };
+            let what = context.map_or_else(|| "measured orbit and size".into(), |c| geoforge_bodies::worlds::describe(&c));
+            format!("{:?} {:.3} M⊕ {:.0} km — {what}", b.class, b.mass_kg / geoforge_body::EARTH_MASS_KG, b.radius_km)
+        }
+        NodeKind::Barycenter => "barycentre of the pair".into(),
+        NodeKind::Belt(p) => format!("belt {:.2}–{:.2} AU{}", p.inner_au, p.outer_au, geoforge_bodies::asteroids::mix_line(sys, n.key).map_or_else(String::new, |m| format!(" — {m}"))),
+        NodeKind::Ring(p) => format!("rings {:.0}–{:.0} km", p.inner_au * geoforge_body::AU_KM, p.outer_au * geoforge_body::AU_KM),
+    }
+}
+
+/// The focus body: size and light, climate estimate, circulation, field, air, tides,
+/// calendar and grid.
+fn write_focus(out: &mut String, w: &World, body: &BodyContext) -> R<()> {
     writeln!(
         out,
         "
@@ -74,8 +94,8 @@ focus {}: radius {:.0} km, g {:.2} m/s², day {:.1} h, obliquity {:.1}°, flux {
         body.interior.surface_ocean_gel_km(),
         body.interior.surface_pressure_bar()
     )?;
-    if let Some(c) = geoforge_bodies::worlds::climate_estimate(&body) {
-        let h = match geoforge_bodies::worlds::habitability(&body) {
+    if let Some(c) = geoforge_bodies::worlds::climate_estimate(body) {
+        let h = match geoforge_bodies::worlds::habitability(body) {
             geoforge_bodies::worlds::Habitability::Temperate => "temperate",
             geoforge_bodies::worlds::Habitability::Habitable => "habitable",
             geoforge_bodies::worlds::Habitability::None => "not habitable",
@@ -83,29 +103,33 @@ focus {}: radius {:.0} km, g {:.2} m/s², day {:.1} h, obliquity {:.1}°, flux {
         writeln!(out, "climate estimate: mean {:.1} °C, {:.0}% of the surface above freezing: {h}", c.mean_c, (100.0 * c.thawed_share).max(0.0))?;
     }
     if body.interior.has_atmosphere() {
-        let rot = body.exterior.rotation_h;
-        if let Some(s) = geoforge_atmosphere::Substellar::for_body(&body) {
-            writeln!(out, "circulation: tidally locked; air rises under the star (0°N {:.0}°E) and returns along the ground from the night side; equatorial jet {:.1}", s.lon, s.superrotation)?;
-        } else if body.interior.has_solid_surface() {
-            let cells = geoforge_atmosphere::Cells::for_body(rot, body.exterior.radius_km, 0.0, 0.0);
-            writeln!(out, "circulation: {} cells per hemisphere; eddy-driven jets: {}; Hadley cell to {:.0}°", cells.count(), cells.jets, cells.hadley)?;
-        } else {
-            let p = geoforge_bands::Profile::for_body(&body, &geoforge_bands::BandsParams::default());
-            writeln!(out, "bands: jets per hemisphere: {}; equatorial wind {:+.0} m/s", p.jets, p.wind(0.0))?;
-        }
+        writeln!(out, "{}", describe_circulation(body))?;
     }
-    writeln!(out, "magnetic field: {}", describe_field(&body))?;
+    writeln!(out, "magnetic field: {}", describe_field(body))?;
     if body.interior.has_atmosphere() && body.interior.has_solid_surface() {
-        writeln!(out, "air: {}", describe_air(&body))?;
+        writeln!(out, "air: {}", describe_air(body))?;
     }
     if !body.tides.is_empty() {
-        writeln!(out, "tides: {}", describe_tides(&body))?;
+        writeln!(out, "tides: {}", describe_tides(body))?;
     }
-    writeln!(out, "calendar: {}", describe_calendar(&calendar_of(&body)))?;
+    writeln!(out, "calendar: {}", describe_calendar(&calendar_of(body)))?;
     if let GridSpec::Equirect { width, height } = w.manifest.grid {
         writeln!(out, "grid {width}×{height} equirectangular ({:.0} km cells at the equator)", 2.0 * std::f64::consts::PI * body.exterior.radius_km / f64::from(width))?;
     }
-    Ok(out)
+    Ok(())
+}
+
+/// The circulation line: around the substellar point, cells and jets, or a giant's bands.
+fn describe_circulation(body: &BodyContext) -> String {
+    if let Some(s) = geoforge_atmosphere::Substellar::for_body(body) {
+        format!("circulation: tidally locked; air rises under the star (0°N {:.0}°E) and returns along the ground from the night side; equatorial jet {:.1}", s.lon, s.superrotation)
+    } else if body.interior.has_solid_surface() {
+        let cells = geoforge_atmosphere::Cells::for_body(body.exterior.rotation_h, body.exterior.radius_km, 0.0, 0.0);
+        format!("circulation: {} cells per hemisphere; eddy-driven jets: {}; Hadley cell to {:.0}°", cells.count(), cells.jets, cells.hadley)
+    } else {
+        let p = geoforge_bands::Profile::for_body(body, &geoforge_bands::BandsParams::default());
+        format!("bands: jets per hemisphere: {}; equatorial wind {:+.0} m/s", p.jets, p.wind(0.0))
+    }
 }
 
 /// "30 µT dipole tilted 7°; magnetopause 9.5 radii against a 2.0 nPa wind; auroras at 71°

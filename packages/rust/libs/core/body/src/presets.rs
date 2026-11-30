@@ -3,8 +3,7 @@
 
 use super::AU_KM;
 use super::context::{BodyContext, Irradiance, TidalPartner};
-use super::interior::{BodyInterior, Shell, ShellKind, TectonicRegime};
-use super::matter::{Composition, Phase, Species};
+use super::interior::{BodyInterior, TectonicRegime};
 use super::system::{BodyClass, BodyExterior, Elements, Epoch};
 use geoforge_core::key::Key;
 use std::fmt;
@@ -78,83 +77,16 @@ impl Archetype {
     /// The shell stack and regime.
     #[must_use]
     pub fn interior(self) -> BodyInterior {
-        use Phase::{Liquid, Solid, Supercritical};
-        use ShellKind::{Core, Crust, IceShell, Mantle, Ocean};
-        use Species::*;
-        let w = Composition::from_weights;
-        let one = Composition::single;
         let (shells, regime) = match self {
-            Self::Earth => (
-                vec![
-                    Shell::new(Core, Solid, 3480.0, w(&[(Iron, 0.85), (Nickel, 0.05), (Sulfur, 0.10)])),
-                    Shell::new(Mantle, Solid, 2856.0, one(Silicate)),
-                    Shell::new(Crust, Solid, 35.0, w(&[(Basalt, 0.6), (Granite, 0.4)])),
-                    Shell::new(Ocean, Liquid, 2.62, one(Water)),
-                    Shell::atmosphere(1.013, 100.0, Composition::from_moles(&[(Nitrogen, 0.781), (Oxygen, 0.209), (Argon, 0.0093), (CarbonDioxide, 0.00042)])),
-                ],
-                TectonicRegime::Plates,
-            ),
-            Self::Mars => (
-                vec![
-                    Shell::new(Core, Liquid, 1830.0, w(&[(Iron, 0.8), (Sulfur, 0.2)])),
-                    Shell::new(Mantle, Solid, 1509.5, one(Silicate)),
-                    Shell::new(Crust, Solid, 50.0, one(Basalt)),
-                    Shell::atmosphere(0.006, 11.0, Composition::from_moles(&[(CarbonDioxide, 0.953), (Nitrogen, 0.027), (Argon, 0.016)])),
-                ],
-                TectonicRegime::StagnantLid,
-            ),
-            Self::Venus => (
-                vec![
-                    Shell::new(Core, Solid, 3000.0, w(&[(Iron, 0.85), (Nickel, 0.05), (Sulfur, 0.10)])),
-                    Shell::new(Mantle, Solid, 3021.8, one(Silicate)),
-                    Shell::new(Crust, Solid, 30.0, one(Basalt)),
-                    Shell::atmosphere(92.0, 250.0, Composition::from_moles(&[(CarbonDioxide, 0.965), (Nitrogen, 0.035)])),
-                ],
-                TectonicRegime::Episodic,
-            ),
-            Self::Mercury => (
-                vec![Shell::new(Core, Liquid, 2020.0, w(&[(Iron, 0.9), (Nickel, 0.05), (Sulfur, 0.05)])), Shell::new(Mantle, Solid, 384.7, one(Silicate)), Shell::new(Crust, Solid, 35.0, one(Basalt))],
-                TectonicRegime::StagnantLid,
-            ),
-            Self::Moon => (
-                vec![Shell::new(Core, Solid, 350.0, one(Iron)), Shell::new(Mantle, Solid, 1347.4, one(Silicate)), Shell::new(Crust, Solid, 40.0, w(&[(Anorthosite, 0.8), (Basalt, 0.2)]))],
-                TectonicRegime::StagnantLid,
-            ),
-            Self::Titan => (
-                vec![
-                    Shell::new(Core, Solid, 2050.0, one(Silicate)),
-                    Shell::new(Mantle, Solid, 300.0, one(Ice)),
-                    Shell::new(Ocean, Liquid, 100.0, w(&[(Water, 0.9), (Ammonia, 0.1)])),
-                    Shell::new(IceShell, Solid, 124.73, one(Ice)),
-                    Shell::atmosphere(1.467, 600.0, Composition::from_moles(&[(Nitrogen, 0.951), (Methane, 0.049)])),
-                ],
-                TectonicRegime::IceShell,
-            ),
-            Self::Europa => (
-                vec![
-                    Shell::new(Core, Solid, 600.0, w(&[(Iron, 0.7), (Sulfur, 0.3)])),
-                    Shell::new(Mantle, Solid, 840.8, one(Silicate)),
-                    Shell::new(Ocean, Liquid, 100.0, one(Water)),
-                    Shell::new(IceShell, Solid, 20.0, one(Ice)),
-                ],
-                TectonicRegime::IceShell,
-            ),
-            Self::GasGiant => (
-                vec![
-                    Shell::new(Core, Solid, 10_000.0, w(&[(Silicate, 0.5), (Iron, 0.5)])),
-                    Shell::new(Mantle, Liquid, 40_000.0, w(&[(Hydrogen, 0.75), (Helium, 0.25)])),
-                    Shell::atmosphere(1.0e6, 19_911.0, Composition::from_moles(&[(Hydrogen, 0.898), (Helium, 0.102)])),
-                ],
-                TectonicRegime::Inactive,
-            ),
-            Self::IceGiant => (
-                vec![
-                    Shell::new(Core, Solid, 5000.0, w(&[(Silicate, 0.6), (Iron, 0.4)])),
-                    Shell::new(Mantle, Supercritical, 12_000.0, w(&[(Water, 0.65), (Ammonia, 0.15), (Methane, 0.2)])),
-                    Shell::atmosphere(1.0e5, 7622.0, Composition::from_moles(&[(Hydrogen, 0.8), (Helium, 0.19), (Methane, 0.015)])),
-                ],
-                TectonicRegime::Inactive,
-            ),
+            Self::Earth => (shells::earth(), TectonicRegime::Plates),
+            Self::Mars => (shells::mars(), TectonicRegime::StagnantLid),
+            Self::Venus => (shells::venus(), TectonicRegime::Episodic),
+            Self::Mercury => (shells::mercury(), TectonicRegime::StagnantLid),
+            Self::Moon => (shells::moon(), TectonicRegime::StagnantLid),
+            Self::Titan => (shells::titan(), TectonicRegime::IceShell),
+            Self::Europa => (shells::europa(), TectonicRegime::IceShell),
+            Self::GasGiant => (shells::gas_giant(), TectonicRegime::Inactive),
+            Self::IceGiant => (shells::ice_giant(), TectonicRegime::Inactive),
         };
         BodyInterior { shells, regime }
     }
@@ -190,6 +122,94 @@ impl Archetype {
     }
 }
 
+/// Each archetype's shells, inside out.
+mod shells {
+    use super::super::interior::Shell;
+    use super::super::interior::ShellKind::{Core, Crust, IceShell, Mantle, Ocean};
+    use super::super::matter::Phase::{Liquid, Solid, Supercritical};
+    use super::super::matter::Species::*;
+    use super::super::matter::{Composition, Species};
+
+    fn w(weights: &[(Species, f64)]) -> Composition {
+        Composition::from_weights(weights)
+    }
+
+    fn one(species: Species) -> Composition {
+        Composition::single(species)
+    }
+
+    pub(super) fn earth() -> Vec<Shell> {
+        vec![
+            Shell::new(Core, Solid, 3480.0, w(&[(Iron, 0.85), (Nickel, 0.05), (Sulfur, 0.10)])),
+            Shell::new(Mantle, Solid, 2856.0, one(Silicate)),
+            Shell::new(Crust, Solid, 35.0, w(&[(Basalt, 0.6), (Granite, 0.4)])),
+            Shell::new(Ocean, Liquid, 2.62, one(Water)),
+            Shell::atmosphere(1.013, 100.0, Composition::from_moles(&[(Nitrogen, 0.781), (Oxygen, 0.209), (Argon, 0.0093), (CarbonDioxide, 0.00042)])),
+        ]
+    }
+
+    pub(super) fn mars() -> Vec<Shell> {
+        vec![
+            Shell::new(Core, Liquid, 1830.0, w(&[(Iron, 0.8), (Sulfur, 0.2)])),
+            Shell::new(Mantle, Solid, 1509.5, one(Silicate)),
+            Shell::new(Crust, Solid, 50.0, one(Basalt)),
+            Shell::atmosphere(0.006, 11.0, Composition::from_moles(&[(CarbonDioxide, 0.953), (Nitrogen, 0.027), (Argon, 0.016)])),
+        ]
+    }
+
+    pub(super) fn venus() -> Vec<Shell> {
+        vec![
+            Shell::new(Core, Solid, 3000.0, w(&[(Iron, 0.85), (Nickel, 0.05), (Sulfur, 0.10)])),
+            Shell::new(Mantle, Solid, 3021.8, one(Silicate)),
+            Shell::new(Crust, Solid, 30.0, one(Basalt)),
+            Shell::atmosphere(92.0, 250.0, Composition::from_moles(&[(CarbonDioxide, 0.965), (Nitrogen, 0.035)])),
+        ]
+    }
+
+    pub(super) fn mercury() -> Vec<Shell> {
+        vec![Shell::new(Core, Liquid, 2020.0, w(&[(Iron, 0.9), (Nickel, 0.05), (Sulfur, 0.05)])), Shell::new(Mantle, Solid, 384.7, one(Silicate)), Shell::new(Crust, Solid, 35.0, one(Basalt))]
+    }
+
+    pub(super) fn moon() -> Vec<Shell> {
+        vec![Shell::new(Core, Solid, 350.0, one(Iron)), Shell::new(Mantle, Solid, 1347.4, one(Silicate)), Shell::new(Crust, Solid, 40.0, w(&[(Anorthosite, 0.8), (Basalt, 0.2)]))]
+    }
+
+    pub(super) fn titan() -> Vec<Shell> {
+        vec![
+            Shell::new(Core, Solid, 2050.0, one(Silicate)),
+            Shell::new(Mantle, Solid, 300.0, one(Ice)),
+            Shell::new(Ocean, Liquid, 100.0, w(&[(Water, 0.9), (Ammonia, 0.1)])),
+            Shell::new(IceShell, Solid, 124.73, one(Ice)),
+            Shell::atmosphere(1.467, 600.0, Composition::from_moles(&[(Nitrogen, 0.951), (Methane, 0.049)])),
+        ]
+    }
+
+    pub(super) fn europa() -> Vec<Shell> {
+        vec![
+            Shell::new(Core, Solid, 600.0, w(&[(Iron, 0.7), (Sulfur, 0.3)])),
+            Shell::new(Mantle, Solid, 840.8, one(Silicate)),
+            Shell::new(Ocean, Liquid, 100.0, one(Water)),
+            Shell::new(IceShell, Solid, 20.0, one(Ice)),
+        ]
+    }
+
+    pub(super) fn gas_giant() -> Vec<Shell> {
+        vec![
+            Shell::new(Core, Solid, 10_000.0, w(&[(Silicate, 0.5), (Iron, 0.5)])),
+            Shell::new(Mantle, Liquid, 40_000.0, w(&[(Hydrogen, 0.75), (Helium, 0.25)])),
+            Shell::atmosphere(1.0e6, 19_911.0, Composition::from_moles(&[(Hydrogen, 0.898), (Helium, 0.102)])),
+        ]
+    }
+
+    pub(super) fn ice_giant() -> Vec<Shell> {
+        vec![
+            Shell::new(Core, Solid, 5000.0, w(&[(Silicate, 0.6), (Iron, 0.4)])),
+            Shell::new(Mantle, Supercritical, 12_000.0, w(&[(Water, 0.65), (Ammonia, 0.15), (Methane, 0.2)])),
+            Shell::atmosphere(1.0e5, 7622.0, Composition::from_moles(&[(Hydrogen, 0.8), (Helium, 0.19), (Methane, 0.015)])),
+        ]
+    }
+}
+
 impl fmt::Display for Archetype {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(self.slug())
@@ -210,6 +230,7 @@ impl FromStr for Archetype {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::interior::{Shell, ShellKind};
 
     #[test]
     fn shells_fill_the_radius() {

@@ -129,6 +129,57 @@ const MOONS: [Moon; 20] = [
     Moon { name: "Charon", planet: "Pluto", el: [0.000, 0.0, 304.1, 0.0, 0.0, 6.387222, 0.0], plane: (132.993, -6.163), class: Terrestrial, mass_kg: 1.586e21, radius_km: 606.0 },
 ];
 
+/// The Sun.
+fn the_sun() -> Star {
+    Star {
+        mass_solar: 1.0,
+        luminosity_solar: 1.0,
+        radius_solar: 1.0,
+        temperature_k: 5772.0,
+        age_gyr: 4.57,
+        metallicity_dex: 0.0,
+        spectral_class: "G2V".into(),
+        stage: StellarStage::MainSequence,
+        initial_mass_solar: None,
+    }
+}
+
+/// Saturn's rings: the C ring's inner edge to the A ring's outer edge. Particles 1 cm–10 m,
+/// dN/dD ∝ D⁻³, holding the rings' 1.54×10¹⁹ kg (Iess et al. 2019) as ice: ~1.6×10¹⁹ of them.
+fn saturn_rings() -> Population {
+    Population {
+        inner_au: 74_658.0 / AU_KM,
+        outer_au: 136_775.0 / AU_KM,
+        count_estimate: 1.6e19,
+        size_law: PowerLaw { min_km: 1e-5, max_km: 0.01, exponent: 3.0, knee: None },
+        composition: Composition::from_weights(&[(Species::Ice, 0.95), (Species::Silicate, 0.05)]),
+    }
+}
+
+/// The main asteroid belt.
+fn main_belt() -> Population {
+    Population {
+        inner_au: 2.1,
+        outer_au: 3.3,
+        count_estimate: 1.5e6,
+        size_law: PowerLaw { min_km: 1.0, max_km: 939.4, exponent: 3.0, knee: None },
+        composition: Composition::from_weights(&[(Species::Silicate, 0.75), (Species::Iron, 0.15), (Species::Ice, 0.10)]),
+    }
+}
+
+/// The Kuiper belt: ~10⁵ over 100 km; with dN/dD ∝ D⁻³ that is ~10⁹ over 1 km. Past 100 km
+/// it steepens to D⁻⁵ (Fraser et al. 2014), leaving ~10 over 1000 km (Pluto, Eris, Haumea,
+/// Makemake, Gonggong, Quaoar, Sedna, Orcus…). Pluto is the largest.
+fn kuiper_belt() -> Population {
+    Population {
+        inner_au: 30.0,
+        outer_au: 50.0,
+        count_estimate: 1e9,
+        size_law: PowerLaw::new(1.0, 2376.6, 3.0).with_knee(100.0, 5.0),
+        composition: Composition::from_weights(&[(Species::Ice, 0.6), (Species::Silicate, 0.4)]),
+    }
+}
+
 /// The Solar System `jd_tt` (a Julian date, TT) as its present. `seed` only draws the
 /// neighbourhood stars of its sky.
 #[must_use]
@@ -141,18 +192,7 @@ pub fn at(seed: Seed, jd_tt: f64) -> SolarSystem {
         Key(next)
     };
     let sun = key();
-    let star = Star {
-        mass_solar: 1.0,
-        luminosity_solar: 1.0,
-        radius_solar: 1.0,
-        temperature_k: 5772.0,
-        age_gyr: 4.57,
-        metallicity_dex: 0.0,
-        spectral_class: "G2V".into(),
-        stage: StellarStage::MainSequence,
-        initial_mass_solar: None,
-    };
-    nodes.push(OrbitalNode { key: sun, name: "Sun".into(), parent: None, node: NodeKind::Star(star), elements: None, precession: None });
+    nodes.push(OrbitalNode { key: sun, name: "Sun".into(), parent: None, node: NodeKind::Star(the_sun()), elements: None, precession: None });
     let sun_kg = SOLAR_MASS_KG;
     for p in &PLANETS {
         let planet = key();
@@ -168,16 +208,7 @@ pub fn at(seed: Seed, jd_tt: f64) -> SolarSystem {
             nodes.push(OrbitalNode { key: key(), name: "Moon".into(), parent: Some(planet), node: NodeKind::Body(ext), elements: Some(el), precession: Some(MOON_PRECESSION) });
         }
         if p.name == "Saturn" {
-            // C ring's inner edge to A ring's outer edge. Particles 1 cm–10 m, dN/dD ∝ D⁻³,
-            // holding the rings' 1.54×10¹⁹ kg (Iess et al. 2019) as ice: ~1.6×10¹⁹ of them.
-            let rings = Population {
-                inner_au: 74_658.0 / AU_KM,
-                outer_au: 136_775.0 / AU_KM,
-                count_estimate: 1.6e19,
-                size_law: PowerLaw { min_km: 1e-5, max_km: 0.01, exponent: 3.0, knee: None },
-                composition: Composition::from_weights(&[(Species::Ice, 0.95), (Species::Silicate, 0.05)]),
-            };
-            nodes.push(OrbitalNode { key: key(), name: "Saturn's rings".into(), parent: Some(planet), node: NodeKind::Ring(rings), elements: None, precession: None });
+            nodes.push(OrbitalNode { key: key(), name: "Saturn's rings".into(), parent: Some(planet), node: NodeKind::Ring(saturn_rings()), elements: None, precession: None });
         }
         for m in MOONS.iter().filter(|m| m.planet == p.name) {
             let ext = BodyExterior { class: m.class, mass_kg: m.mass_kg, radius_km: m.radius_km, rotation_h: m.el[5] * 24.0, obliquity_deg: 0.0 };
@@ -186,27 +217,10 @@ pub fn at(seed: Seed, jd_tt: f64) -> SolarSystem {
             nodes.push(OrbitalNode { key: key(), name: m.name.into(), parent: Some(planet), node: NodeKind::Body(ext), elements: Some(el), precession: None });
         }
         if p.name == "Mars" {
-            let belt = Population {
-                inner_au: 2.1,
-                outer_au: 3.3,
-                count_estimate: 1.5e6,
-                size_law: PowerLaw { min_km: 1.0, max_km: 939.4, exponent: 3.0, knee: None },
-                composition: Composition::from_weights(&[(Species::Silicate, 0.75), (Species::Iron, 0.15), (Species::Ice, 0.10)]),
-            };
-            nodes.push(OrbitalNode { key: key(), name: "Main Belt".into(), parent: Some(sun), node: NodeKind::Belt(belt), elements: None, precession: None });
+            nodes.push(OrbitalNode { key: key(), name: "Main Belt".into(), parent: Some(sun), node: NodeKind::Belt(main_belt()), elements: None, precession: None });
         }
     }
-    // ~10⁵ over 100 km; with dN/dD ∝ D⁻³ that is ~10⁹ over 1 km. Past 100 km it steepens to
-    // D⁻⁵ (Fraser et al. 2014), leaving ~10 over 1000 km (Pluto, Eris, Haumea, Makemake,
-    // Gonggong, Quaoar, Sedna, Orcus…). Pluto is the largest.
-    let kuiper = Population {
-        inner_au: 30.0,
-        outer_au: 50.0,
-        count_estimate: 1e9,
-        size_law: PowerLaw::new(1.0, 2376.6, 3.0).with_knee(100.0, 5.0),
-        composition: Composition::from_weights(&[(Species::Ice, 0.6), (Species::Silicate, 0.4)]),
-    };
-    nodes.push(OrbitalNode { key: key(), name: "Kuiper Belt".into(), parent: Some(sun), node: NodeKind::Belt(kuiper), elements: None, precession: None });
+    nodes.push(OrbitalNode { key: key(), name: "Kuiper Belt".into(), parent: Some(sun), node: NodeKind::Belt(kuiper_belt()), elements: None, precession: None });
     let root = SystemRoot {
         key: Key(1),
         seed,

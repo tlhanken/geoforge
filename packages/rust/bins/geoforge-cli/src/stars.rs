@@ -75,12 +75,59 @@ fn kind(mass: f64, age_gyr: f64, metallicity_dex: f64, companion_mass: Option<f6
     Ok(StarKind { initial_mass: mass, age_gyr, metallicity_dex, companion_mass })
 }
 
-#[allow(clippy::too_many_arguments)]
-pub fn add(dir: &Path, name: &str, ra: f64, dec: f64, distance_ly: f64, mass: f64, age_gyr: f64, feh: f64, companion: Option<f64>) -> R<()> {
+/// A star to add, where it is in the focus's sky and what it is.
+#[derive(clap::Args)]
+pub struct NewStar {
+    #[arg(long)]
+    name: String,
+    #[arg(long, allow_hyphen_values = true)]
+    ra: f64,
+    #[arg(long, allow_hyphen_values = true)]
+    dec: f64,
+    #[arg(long)]
+    distance_ly: f64,
+    /// Initial mass, M☉.
+    #[arg(long, default_value_t = 1.0)]
+    mass: f64,
+    #[arg(long, default_value_t = 4.6)]
+    age_gyr: f64,
+    /// [Fe/H], dex.
+    #[arg(long, default_value_t = 0.0, allow_hyphen_values = true)]
+    feh: f64,
+    /// An unresolved companion's initial mass, M☉.
+    #[arg(long)]
+    companion: Option<f64>,
+}
+
+/// A cluster of stars born together, where it is in the focus's sky.
+#[derive(clap::Args)]
+pub struct NewCluster {
+    #[arg(long)]
+    name: String,
+    #[arg(long, allow_hyphen_values = true)]
+    ra: f64,
+    #[arg(long, allow_hyphen_values = true)]
+    dec: f64,
+    #[arg(long)]
+    distance_ly: f64,
+    /// Plummer radius, pc.
+    #[arg(long, default_value_t = 2.0)]
+    radius_pc: f64,
+    /// Stars of every brightness.
+    #[arg(long, default_value_t = 500)]
+    members: u32,
+    #[arg(long, default_value_t = 0.1)]
+    age_gyr: f64,
+    #[arg(long, default_value_t = 0.0, allow_hyphen_values = true)]
+    feh: f64,
+}
+
+pub fn add(dir: &Path, star: &NewStar) -> R<()> {
+    let NewStar { name, ra, dec, distance_ly, mass, age_gyr, feh, companion } = star;
     let h = Here::open(dir)?;
     let mut e = h.field.edits().clone();
     let id = e.next_added();
-    e.put(StarRecord { id, name: Some(name.into()), position_pc: h.frame.galactic_of(ra, dec, distance_ly / LY_PER_PC), kind: kind(mass, age_gyr, feh, companion)? });
+    e.put(StarRecord { id, name: Some(name.clone()), position_pc: h.frame.galactic_of(*ra, *dec, distance_ly / LY_PER_PC), kind: kind(*mass, *age_gyr, *feh, *companion)? });
     h.save(&e)?;
     println!("added {name} as {id}");
     Ok(())
@@ -125,12 +172,13 @@ pub fn remove(dir: &Path, star: &str) -> R<()> {
     Ok(())
 }
 
-#[allow(clippy::too_many_arguments)]
-pub fn cluster(dir: &Path, name: &str, ra: f64, dec: f64, distance_ly: f64, radius_pc: f64, members: u32, age_gyr: f64, feh: f64) -> R<()> {
+pub fn cluster(dir: &Path, cluster: &NewCluster) -> R<()> {
+    let NewCluster { name, ra, dec, distance_ly, radius_pc, members, age_gyr, feh } = cluster;
+    let (radius_pc, members) = (*radius_pc, *members);
     let h = Here::open(dir)?;
     let mut e = h.field.edits().clone();
     let n = e.next_cluster();
-    e.clusters.push(ClusterEdit { n, name: name.into(), centre_pc: h.frame.galactic_of(ra, dec, distance_ly / LY_PER_PC), radius_pc, members, age_gyr, metallicity_dex: feh });
+    e.clusters.push(ClusterEdit { n, name: name.clone(), centre_pc: h.frame.galactic_of(*ra, *dec, distance_ly / LY_PER_PC), radius_pc, members, age_gyr: *age_gyr, metallicity_dex: *feh });
     h.save(&e)?;
     println!("added the cluster {name} ({members} stars within ~{radius_pc} pc), its members c{n}:<n>");
     Ok(())

@@ -1,0 +1,544 @@
+//! The rough heightmap, step by step: what each cell stands on (crust age, distance to the
+//! continent's edge and to the axes of its province's boundary, plate speed, plumes), then
+//! the base and province relief, softened edges and trenches, terrain detail, and sea level
+//! with its shelves.
+
+use super::{
+    ARC_PEAK_M, ARC_RIDGE_M, ARC_SEGMENT_KM, ARC_VOLCANO_SPACING_KM, BASEMENT_BLOCK_KM, BASEMENT_EDGE_KM, BASEMENT_RANGE_M, BASEMENT_RISE_M, DYNAMIC_FAR_KM, DYNAMIC_FAST_CM_YR, DYNAMIC_FAST_CUT,
+    DYNAMIC_LOW_SHARE, DYNAMIC_NEAR_KM, DYNAMIC_NOISE_M, DYNAMIC_SLOW_CM_YR, ElevationParams, OROGEN_SWELL_M, PLATEAU_EDGE_KM, PLUME_DOME_M, PLUME_DOME_RADIUS_KM, PLUME_HEAD_MAX_AGE_MA,
+    STRAIGHT_COAST_KM, gdh1_depth_m, plateau_interior_km, sea_level_for_volume, sparse_dist,
+};
+use geoforge_body::BodyContext;
+use geoforge_core::geom::UnitVec3;
+use geoforge_core::grid::{Cell, Grid, distance_field};
+use geoforge_core::key::Key;
+use geoforge_core::product::ProductId;
+use geoforge_core::shapes::Partition;
+use geoforge_geology::provinces as pc;
+use geoforge_products::surface::{BoundarySegment as Segment, CrustType, GeologicProvince as G, Province};
+use geoforge_products::{Products, RunContext};
+use geoforge_surface_common::easing::smoothstep;
+use geoforge_surface_common::noise::TerrainNoise;
+use geoforge_tectonics::boundaries;
+use rayon::prelude::*;
+use std::collections::{BTreeMap, HashMap};
+
+/// A continental margin cell: (distance to the edge, slope width, shelf width), km.
+pub(crate) type Margin = Option<(f64, f64, f64)>;
+
+/// Everything the heightmap is shaped from, worked out once.
+pub(crate) struct Shaper<'a> {
+    grid: &'a dyn Grid,
+    r: f64,
+    p: &'a ElevationParams,
+    crust: &'a [CrustType],
+    provinces: &'a Partition<Province>,
+    age: Vec<f32>,
+    noise: TerrainNoise,
+    plateau_noise: TerrainNoise,
+    basin_noise: TerrainNoise,
+    /// Distance to the continent–ocean crust edge, both sides, km; and the same perturbed
+    /// into bays, capes and banks.
+    edge_raw: Vec<f64>,
+    edge_km: Vec<f64>,
+    behind_margin_km: Vec<f64>,
+    plate_speed_cm_yr: Vec<f64>,
+    by_owner: BTreeMap<Key, Vec<Cell>>,
+    axis_km: BTreeMap<G, HashMap<Cell, f64>>,
+    interior_km: HashMap<Cell, f64>,
+    spacing_km: f64,
+    relief: f64,
+    plumes: Vec<UnitVec3>,
+}
+
+impl<'a> Shaper<'a> {
+    pub(crate) fn new(ctx: &RunContext<'a>, inputs: &Products, crust: &'a [CrustType], provinces: &'a Partition<Province>, p: &'a ElevationParams) -> Self {
+        // Randomness is drawn from the `elevation` seed, as before the heightmap was split
+        // into rough and eroded layers, so the split changed no existing world.
+        let grid = ctx.grid;
+        let r = ctx.radius_km();
+        let n = grid.len();
+        let age: Vec<f32> = inputs.crust_age().map_or_else(|| vec![80.0; n], |f| f.values.clone());
+        let seed = ctx.seed(ProductId::Elevation).value();
+        let segments = inputs.plates().map(|pl| boundaries::analyze(grid, pl, r, &p.boundaries)).unwrap_or_default();
+        let (edge_raw, edge_km) = coast_edges(grid, crust, r, &segments, &TerrainNoise::new(seed ^ 0xC0A57));
+        let by_owner = provinces.cells_by_owner();
+        let axis_km = axis_distances(grid, provinces, &by_owner, &segments, r);
+        let mut interior_km = belt_interiors(grid, provinces, &by_owner, r);
+        interior_km.extend(plateau_interior_km(grid, provinces, r));
+        Self {
+            grid,
+            r,
+            p,
+            crust,
+            provinces,
+            age,
+            noise: TerrainNoise::new(seed),
+            plateau_noise: TerrainNoise::new(seed ^ 0x0071_A7EA),
+            basin_noise: TerrainNoise::new(seed ^ 0xBA51_5E11),
+            edge_raw,
+            edge_km,
+            behind_margin_km: behind_margins(grid, provinces, r),
+            plate_speed_cm_yr: plate_speeds(grid, inputs, r),
+            by_owner,
+            axis_km,
+            interior_km,
+            spacing_km: grid.spacing_rad() * r,
+            relief: geoforge_surface_common::relief::relief_scale(ctx.body),
+            plumes: plumes(provinces),
+        }
+    }
+
+    /// Distance (km) from the nearest source boundary of cell `c`'s province's own kind.
+    fn bdist(&self, c: Cell) -> Option<f64> {
+        let kind = self.provinces.row_at(c)?.kind;
+        Some(self.axis_km.get(&kind)?.get(&c).map_or(f64::INFINITY, |v| v * self.r))
+    }
+
+    fn collision(&self, prov: &Province) -> pc::Collision {
+        let c = pc::Collision::at_rate(prov.convergence_rate_cm_yr);
+        pc::Collision { range_m: c.range_m * self.relief, plateau_m: c.plateau_m * self.relief, foreland_m: c.foreland_m * self.relief, ..c }
+    }
+
+    /// Arcs rise and fall along their length, in stretches of several hundred km: the
+    /// central Andes stand 2 km above the northern; volcano-free gaps open where the
+    /// factor is lowest.
+    fn along_arc(&self, pt: UnitVec3) -> f64 {
+        (0.85 + 1.4 * self.plateau_noise.fbm(pt, self.r / ARC_SEGMENT_KM, 2)).clamp(0.35, 1.3)
+    }
+
+    /// Plume domes: under every active continental hotspot and young flood basalt.
+    fn dome(&self, pt: UnitVec3) -> f64 {
+        self.plumes.iter().map(|a| (-(a.angle_to(pt) * self.r / PLUME_DOME_RADIUS_KM).powi(2)).exp()).fold(0.0, f64::max)
+    }
+
+    /// Step 1: base and province relief, the smooth part.
+    pub(crate) fn base(&self) -> Vec<f64> {
+        (0..self.grid.len() as Cell).into_par_iter().map(|c| self.base_at(c)).collect()
+    }
+
+    fn base_at(&self, c: Cell) -> f64 {
+        let i = c as usize;
+        let ocean = self.crust[i] == CrustType::Oceanic;
+        let base_cont = self.continental_base(c, ocean);
+        let z = if ocean {
+            // Sediment fill (isostatically compensated) thickens with age and toward
+            // continents (the continental rise).
+            let a = f64::from(self.age[i]);
+            let sediment = 380.0 * (a / 100.0).sqrt().min(1.4) + 1400.0 * (-self.edge_km[i] / 280.0).exp();
+            -gdh1_depth_m(a) + sediment
+        } else {
+            let pt = self.grid.center(c);
+            base_cont + 650.0 * self.noise.fbm(pt, 1.6, 3) + 280.0 * self.noise.fbm(pt, 5.0, 3) + self.relief * PLUME_DOME_M * self.dome(pt)
+        };
+        let Some(key) = self.provinces.owner_of(c) else { return z };
+        let Some(prov) = self.provinces.table.get(key) else { return z };
+        self.province_height(c, prov, z, base_cont, ocean)
+    }
+
+    /// The level continental crust stands at before its province's relief: broad plateaus
+    /// lift every continental province alike (Africa, Iran, Tibet).
+    fn continental_base(&self, c: Cell, ocean: bool) -> f64 {
+        let (p, i) = (self.p, c as usize);
+        let base_cont = p.continental_base_m;
+        let kind = self.provinces.row_at(c).map(|p| p.kind);
+        if ocean {
+            base_cont
+        } else if matches!(kind, Some(G::CollisionOrogen | G::OrogenicPlateau | G::VolcanicArc)) {
+            // Orogens and arcs stand on their own crustal roots; only a broad, smooth
+            // swell lifts some of them further (calibrated with their heights).
+            base_cont + OROGEN_SWELL_M * smoothstep(0.0, 0.3, self.plateau_noise.fbm(self.grid.center(c), 1.1, 2))
+        } else {
+            // Far from any slab and slow over the mantle (Africa) stands high; behind an
+            // active margin (the Amazon) or racing over old slabs (Australia, India), low.
+            let far = smoothstep(DYNAMIC_NEAR_KM, DYNAMIC_FAR_KM, self.behind_margin_km[i]);
+            let slow = 1.0 - DYNAMIC_FAST_CUT * smoothstep(DYNAMIC_SLOW_CM_YR, DYNAMIC_FAST_CM_YR, self.plate_speed_cm_yr[i]);
+            // Upwellings are patchy: the swell covers part of a far, slow interior
+            // (southern and eastern Africa, not the Sahara).
+            let up = (0.65 + 0.45 * self.plateau_noise.fbm(self.grid.center(c), 1.1, 3) / 0.3).clamp(0.3, 1.0);
+            let swell = (self.plateau_noise.fbm(self.grid.center(c), 2.3, 3) / 0.3).clamp(-0.2, 1.5);
+            // Basins and swells on old, stable crust; subdued where a sinking slab
+            // drags the whole interior down (the Amazon), absent in flexural forelands
+            // (Mesopotamia) and rifts, which have their own shapes.
+            let stable = matches!(kind, Some(G::Craton | G::Platform | G::PaleoOrogen | G::IntracratonicBasin) | None);
+            let basins = if stable { p.basin_swell_m * (0.4 + 0.6 * far) * self.basin_noise.fbm(self.grid.center(c), self.r / p.basin_swell_km.max(1.0), 3) } else { 0.0 };
+            base_cont + p.plateau_m * (far * slow * up - DYNAMIC_LOW_SHARE) + DYNAMIC_NOISE_M * swell + basins
+        }
+    }
+
+    /// Cell `c`'s height in its province `prov`, from `z` (its height before the province)
+    /// and `base_cont` (its continental base).
+    fn province_height(&self, c: Cell, prov: &Province, z: f64, base_cont: f64, ocean: bool) -> f64 {
+        let d = self.bdist(c).unwrap_or(0.0);
+        match prov.kind {
+            G::CollisionOrogen | G::OrogenicPlateau | G::ForelandBasin | G::VolcanicArc => self.collision_height(c, prov, z, base_cont, ocean, d),
+            G::AccretionaryWedge => {
+                if ocean {
+                    z * 0.45
+                } else {
+                    base_cont + 300.0
+                }
+            }
+            // Onshore at an Andean margin: the coastal range and central valley.
+            G::ForearcBasin => {
+                if ocean {
+                    z.max(-3200.0)
+                } else {
+                    base_cont + 300.0 * self.relief
+                }
+            }
+            G::BackarcBasin => {
+                if ocean {
+                    z.min(-2800.0)
+                } else {
+                    base_cont - 300.0
+                }
+            }
+            G::MidOceanRidge | G::OceanicPlateau | G::OceanicHotspotTrack => self.oceanic_height(c, prov, z, d),
+            G::ContinentalHotspotTrack => base_cont + 1100.0,
+            G::ContinentalFloodBasalt => base_cont + 600.0,
+            G::Craton => base_cont + 120.0,
+            G::Platform => base_cont - 60.0,
+            G::IntracratonicBasin => base_cont - 230.0,
+            G::ContinentalRift => base_cont + 900.0 * (1.0 - (-(d / 90.0).powi(2)).exp()) - 1300.0 * (-(d / 30.0).powi(2)).exp() + 250.0,
+            G::PaleoOrogen | G::BasementUplift => self.old_belt_height(c, prov, base_cont),
+            G::OceanTrench | G::ExtendedCrust | G::AbyssalPlain | G::OceanicFractureZone | G::HotspotTrack => z,
+            // Rigid-lid kinds: drawn by `lid::LidElevation`.
+            G::CrateredHighlands
+            | G::CrateredIce
+            | G::VolcanicPlains
+            | G::ImpactBasin
+            | G::VolcanicRise
+            | G::ShieldVolcano
+            | G::Corona
+            | G::Tessera
+            | G::RidgedPlains
+            | G::ChaosTerrain
+            | G::DilationalBand
+            | G::RidgeLinea
+            | G::GroovedTerrain => z,
+        }
+    }
+
+    /// Ranges, plateaus, forelands and arcs where plates converge.
+    fn collision_height(&self, c: Cell, prov: &Province, z: f64, base_cont: f64, ocean: bool, d: f64) -> f64 {
+        match prov.kind {
+            // Steep front from the foreland up to the crest, then down the back to the
+            // plateau (or to the plain behind, where there is none).
+            G::CollisionOrogen => {
+                let shape = self.collision(prov);
+                let crest = 0.25 * shape.range_km;
+                if d < crest { base_cont + shape.range_m * smoothstep(0.0, crest, d) } else { base_cont + shape.range_m + (shape.plateau_m - shape.range_m) * smoothstep(crest, shape.range_km, d) }
+            }
+            G::OrogenicPlateau => {
+                // Ragged margins: the edge ramp starts early or late along the edge.
+                let inside = self.interior_km.get(&c).copied().unwrap_or(2.0 * PLATEAU_EDGE_KM) + PLATEAU_EDGE_KM * self.noise.fbm(self.grid.center(c), 12.0, 3);
+                base_cont + self.collision(prov).plateau_m * prov.elevation_intensity * smoothstep(0.0, PLATEAU_EDGE_KM, inside)
+            }
+            // Bent down under the range's load and filled with its debris.
+            G::ForelandBasin => {
+                let shape = self.collision(prov);
+                base_cont - shape.foreland_m * (1.0 - smoothstep(0.0, shape.foreland_km, d))
+            }
+            _ => {
+                let seg = self.along_arc(self.grid.center(c));
+                if ocean {
+                    // The submarine ridge an island arc's volcanoes stand on (step 3);
+                    // its strongest stretches have thickened into larger islands.
+                    z.max(ARC_RIDGE_M + 600.0 * prov.intensity + 1600.0 * smoothstep(0.9, 1.3, seg))
+                } else {
+                    // A continental cordillera: ~1.5 km on a slow margin (the
+                    // Cascades), ~4 km where convergence is fast (the Andes).
+                    // Cordilleras vary less along strike than island arcs (±20%).
+                    let fast = smoothstep(2.0, 8.0, prov.convergence_rate_cm_yr);
+                    base_cont + self.relief * (1000.0 + 3000.0 * fast) * (1.0 + 0.6 * (seg - 0.85)).clamp(0.75, 1.15)
+                }
+            }
+        }
+    }
+
+    /// Slow ridges' axial valleys, oceanic plateaus and seamount chains.
+    fn oceanic_height(&self, c: Cell, prov: &Province, z: f64, d: f64) -> f64 {
+        let pa = prov.anchor.map(|a| a.angle_to(self.grid.center(c)) * self.r);
+        match prov.kind {
+            G::MidOceanRidge => {
+                if prov.convergence_rate_cm_yr.abs() < 5.0 {
+                    z - 900.0 * (-(d / 18.0).powi(2)).exp()
+                } else {
+                    z
+                }
+            }
+            G::OceanicPlateau => {
+                let rad = (prov.width_km / std::f64::consts::PI.sqrt()).max(self.spacing_km);
+                z + 2400.0 * smoothstep(0.0, 1.0, 1.0 - pa.unwrap_or(0.0) / rad).max(0.25)
+            }
+            // Seamounts sink as they age (they ride away from the hotspot).
+            _ => {
+                let along = pa.unwrap_or(0.0);
+                let age_ma = along / 80.0;
+                z + (4200.0 * (-age_ma / 22.0).exp() + 1200.0)
+            }
+        }
+    }
+
+    /// Old belts and basement uplifts, rounded from their edges inward.
+    fn old_belt_height(&self, c: Cell, prov: &Province, base_cont: f64) -> f64 {
+        let inside = self.interior_km.get(&c).copied().unwrap_or(0.0);
+        if prov.kind == G::PaleoOrogen {
+            let s = smoothstep(0.0, (prov.width_km * 0.5).max(self.spacing_km), inside);
+            // Higher and lower stretches along the belt (the Appalachians reach 2 km in
+            // the Smokies and 600 m in Pennsylvania's ridges).
+            let along = (0.6 + 1.6 * self.plateau_noise.fbm(self.grid.center(c), 9.0, 2)).clamp(0.25, 1.4);
+            base_cont + (250.0 + 1400.0 * (-prov.age_ma / 450.0).exp()) * s * along
+        } else {
+            // Block ranges of old basement ~100–200 km long between broad basins
+            // (the Wind River and Bighorn ranges), on a gentle regional rise.
+            let s = smoothstep(0.0, BASEMENT_EDGE_KM.max(self.spacing_km), inside);
+            let blocks = smoothstep(0.45, 0.8, self.plateau_noise.ridged(self.grid.center(c), self.r / BASEMENT_BLOCK_KM, 2));
+            base_cont + self.relief * (BASEMENT_RISE_M + BASEMENT_RANGE_M * blocks) * s
+        }
+    }
+
+    /// Step 2: two diffusion passes soften province edges.
+    pub(crate) fn soften(&self, e: &mut Vec<f64>) {
+        let grid = self.grid;
+        for _ in 0..2 {
+            let prev = e.clone();
+            *e = (0..grid.len() as Cell)
+                .into_par_iter()
+                .map(|c| {
+                    let nb = grid.neighbors(c);
+                    let m: f64 = nb.iter().map(|x| prev[x as usize]).sum::<f64>() / nb.len() as f64;
+                    0.5 * prev[c as usize] + 0.5 * m
+                })
+                .collect();
+        }
+    }
+
+    /// Step 2, then: trenches cut along their axes.
+    pub(crate) fn cut_trenches(&self, e: &mut [f64]) {
+        for (key, cells) in &self.by_owner {
+            let Some(prov) = self.provinces.table.get(*key) else { continue };
+            if prov.kind != G::OceanTrench {
+                continue;
+            }
+            let depth = 7000.0 + 2500.0 * prov.intensity;
+            for &c in cells {
+                let d = self.bdist(c).unwrap_or(0.0);
+                let z = -depth * (-(d / 35.0).powi(2)).exp().max(0.55);
+                e[c as usize] = e[c as usize].min(z);
+            }
+        }
+    }
+
+    /// Continental margin zone: continental crust within slope + shelf width of the
+    /// continent–ocean edge. Shelves are built relative to sea level (step 4).
+    pub(crate) fn margins(&self) -> Vec<Margin> {
+        self.grid
+            .cells()
+            .map(|c| {
+                let i = c as usize;
+                let (slope, shelf, bays) = self.margin_widths(c);
+                let d = if bays { self.edge_km[i] } else { self.edge_raw[i] };
+                (self.crust[i] == CrustType::Continental && d < slope + shelf).then_some((d, slope, shelf))
+            })
+            .collect()
+    }
+
+    /// Slope and shelf widths (km), and whether the margin has bays: at an active margin the
+    /// slope drops straight from a shelf only a few tens of km wide into the trench (Chile's
+    /// is 5–30 km, and the land ~50 km from the 2 km isobath already stands 1–2 km high).
+    /// Thickened crust (ranges, plateaus) is not drowned into bays: its margin follows the
+    /// true edge.
+    fn margin_widths(&self, c: Cell) -> (f64, f64, bool) {
+        let sw = self.p.slope_width_km;
+        match self.provinces.owner_of(c).and_then(|k| self.provinces.table.get(k)).map(|p| p.kind) {
+            Some(G::ExtendedCrust) => (sw, 380.0, true),
+            Some(G::VolcanicArc | G::AccretionaryWedge | G::ForearcBasin) => (0.3 * sw, 15.0, true),
+            Some(G::CollisionOrogen | G::OrogenicPlateau) => (0.5 * sw, 50.0, false),
+            _ => (sw, 200.0, true),
+        }
+    }
+
+    /// Step 3: terrain detail scaled by province roughness, quiet on shelves.
+    pub(crate) fn detail(&self, e: &[f64], margin: &[Margin]) -> Vec<f64> {
+        (0..self.grid.len() as Cell).into_par_iter().map(|c| self.detail_at(c, e[c as usize], margin[c as usize].is_some())).collect()
+    }
+
+    fn detail_at(&self, c: Cell, e: f64, on_margin: bool) -> f64 {
+        let (i, rs) = (c as usize, self.p.roughness_scale);
+        let pt = self.grid.center(c);
+        let prov = self.provinces.owner_of(c).and_then(|k| self.provinces.table.get(k));
+        let rough = prov.map_or(0.2, |p| p.roughness);
+        let kind = prov.map(|p| p.kind);
+        let base = self.noise.fbm(pt, DETAIL_FREQ, 7);
+        let land = self.crust[i] == CrustType::Continental;
+        let amp = if on_margin {
+            60.0
+        } else if land {
+            120.0 + 900.0 * rough
+        } else {
+            120.0 + 350.0 * rough
+        };
+        let mut z = e + rs * amp * base;
+        if matches!(kind, Some(G::CollisionOrogen | G::OrogenicPlateau | G::VolcanicArc | G::PaleoOrogen | G::ContinentalRift)) {
+            let ridges = self.noise.ridged(pt, DETAIL_FREQ * 3.0, 6);
+            z += rs * self.mountain_amplitude(prov, self.crust[i] == CrustType::Oceanic) * (ridges - 0.35);
+        }
+        // An island arc is a chain of volcanoes, ~70 km apart, on its ridge: a few reach
+        // the surface (the Marianas, Tonga, the Aleutians), not one smooth ridge.
+        if kind == Some(G::VolcanicArc) && self.crust[i] == CrustType::Oceanic {
+            let cone = smoothstep(0.1, 0.55, self.noise.fbm(pt, self.r / ARC_VOLCANO_SPACING_KM, 2));
+            // Stretches with few or no volcanoes where the arc is weakest.
+            let seg = smoothstep(0.45, 1.2, self.along_arc(pt));
+            z += rs * (ARC_PEAK_M - ARC_RIDGE_M) * cone * seg * prov.map_or(0.6, |p| 0.6 + 0.4 * p.intensity);
+        }
+        if matches!(kind, Some(G::OceanicHotspotTrack)) {
+            z += rs * 900.0 * (self.noise.ridged(pt, DETAIL_FREQ * 8.0, 3) - 0.5);
+        }
+        z
+    }
+
+    /// How far a mountain province's ridges stand above and below its smooth relief, m.
+    fn mountain_amplitude(&self, prov: Option<&Province>, oceanic: bool) -> f64 {
+        match prov.map(|p| p.kind) {
+            Some(G::CollisionOrogen) => 2600.0 * prov.map_or(0.0, |p| 0.5 + 0.5 * p.intensity),
+            // Ranges and basins across the plateau (Tibet's ~1 km internal relief).
+            Some(G::OrogenicPlateau) => 1100.0,
+            Some(G::VolcanicArc) => {
+                if oceanic {
+                    300.0
+                } else {
+                    1800.0
+                }
+            }
+            Some(G::PaleoOrogen) => 700.0,
+            _ => 500.0,
+        }
+    }
+
+    /// Step 4: sea level from the ocean's volume, with shelves planed to sea level (wave
+    /// base), iterating shelves ↔ sea level to a fixed point; heights then from sea level.
+    pub(crate) fn sea_level(&self, mut e: Vec<f64>, margin: &[Margin], body: &BodyContext) -> Vec<f32> {
+        let grid = self.grid;
+        let rs = self.p.roughness_scale;
+        let gel_m = body.interior.surface_ocean_gel_km() * 1000.0;
+        let areas: Vec<f64> = grid.cells().map(|c| grid.area_sr(c)).collect();
+        let interior = e.clone();
+        let detail: Vec<f64> = grid.cells().map(|c| 60.0 * rs * self.noise.fbm(grid.center(c), DETAIL_FREQ * 2.0, 4)).collect();
+        let mut sea = if gel_m > 0.0 { sea_level_for_volume(&e, &areas, gel_m) } else { 0.0 };
+        for _ in 0..6 {
+            for (i, m) in margin.iter().enumerate() {
+                let Some((d, sw, shelf)) = *m else { continue };
+                e[i] = if d < sw {
+                    let t = smoothstep(0.0, sw, d);
+                    sea - 3000.0 + (3000.0 - 130.0) * t + detail[i]
+                } else {
+                    let t = (d - sw) / shelf;
+                    let shelf_z = sea - 130.0 + 140.0 * t + detail[i];
+                    let w = smoothstep(0.75, 1.0, t);
+                    shelf_z * (1.0 - w) + interior[i].max(shelf_z) * w
+                };
+            }
+            if gel_m <= 0.0 {
+                break;
+            }
+            let next = sea_level_for_volume(&e, &areas, gel_m);
+            let done = (next - sea).abs() < 1.0;
+            sea = next;
+            if done {
+                break;
+            }
+        }
+        e.iter().map(|z| (z - sea) as f32).collect()
+    }
+}
+
+/// Frequency of the terrain detail noise, per radian.
+const DETAIL_FREQ: f64 = 6.0;
+
+/// Distance to the continent–ocean crust edge, both sides (km), raw and perturbed.
+///
+/// Coastlines are fractal: the distance is perturbed so margins form bays, capes and
+/// offshore banks instead of following the smooth plate boundary. Not at active margins:
+/// there the coast runs straight along the trench (Chile, Peru, Sumatra).
+fn coast_edges(grid: &dyn Grid, crust: &[CrustType], r: f64, segments: &[Segment], coast_noise: &TerrainNoise) -> (Vec<f64>, Vec<f64>) {
+    let coast: Vec<Cell> = grid.cells().filter(|&c| grid.neighbors(c).iter().any(|nb| crust[nb as usize] != crust[c as usize])).collect();
+    let edge_raw: Vec<f64> = distance_field(grid, coast, 1.0, |_| true).into_iter().map(|d| d * r).collect();
+    let convergent: Vec<Cell> = segments.iter().filter(|s| s.kind == geoforge_products::surface::BoundaryKind::Convergent).flat_map(|s| s.cells.iter().copied()).collect();
+    let near_trench = sparse_dist(grid, &convergent, STRAIGHT_COAST_KM / r);
+    let edge_km: Vec<f64> = grid
+        .cells()
+        .map(|c| {
+            let pt = grid.center(c);
+            // fbm is roughly ±0.3; these give ~±300 km capes and bays at ~800 km scale
+            // plus ~±90 km detail at ~250 km scale.
+            let n1 = coast_noise.fbm(pt, 8.0, 3);
+            let n2 = coast_noise.fbm(pt, 25.0, 4);
+            let open = near_trench.get(&c).map_or(1.0, |d| smoothstep(0.5 * STRAIGHT_COAST_KM, STRAIGHT_COAST_KM, d * r));
+            (edge_raw[c as usize] + open * 1000.0 * n1 + (0.3 + 0.7 * open) * 300.0 * n2).max(0.0)
+        })
+        .collect();
+    (edge_raw, edge_km)
+}
+
+/// Distance behind the nearest active margin's upper plate (its arc or orogen), where the
+/// sinking slab drags the surface down, km.
+fn behind_margins(grid: &dyn Grid, provinces: &Partition<Province>, r: f64) -> Vec<f64> {
+    let upper: Vec<Cell> = grid.cells().filter(|&c| provinces.row_at(c).is_some_and(|p| matches!(p.kind, G::VolcanicArc | G::CollisionOrogen | G::OrogenicPlateau))).collect();
+    if upper.is_empty() { vec![DYNAMIC_FAR_KM; grid.len()] } else { distance_field(grid, upper, 1.05 * DYNAMIC_FAR_KM / r, |_| true).into_iter().map(|d| (d * r).min(DYNAMIC_FAR_KM)).collect() }
+}
+
+/// How fast each cell's plate moves, cm/yr.
+fn plate_speeds(grid: &dyn Grid, inputs: &Products, r: f64) -> Vec<f64> {
+    match inputs.plates() {
+        Some(pl) => grid.cells().map(|c| pl.table.get(Key(u64::from(pl.owner.values[c as usize]))).map_or(0.0, |p| p.velocity_km_per_myr(grid.center(c), r).norm() / 10.0)).collect(),
+        None => vec![0.0; grid.len()],
+    }
+}
+
+/// Distance (km) from the nearest source boundary of each province kind. Measured per kind
+/// rather than per province so that where rifts or belts meet at a junction their valleys
+/// and crests merge, instead of one branch's flank crossing another's axis.
+fn axis_distances(grid: &dyn Grid, provinces: &Partition<Province>, by_owner: &BTreeMap<Key, Vec<Cell>>, segments: &[Segment], r: f64) -> BTreeMap<G, HashMap<Cell, f64>> {
+    let mut axes: BTreeMap<G, (Vec<Cell>, f64)> = BTreeMap::new();
+    for key in by_owner.keys() {
+        let Some(prov) = provinces.table.get(*key) else { continue };
+        let Some(seg) = prov.boundary.and_then(|si| segments.get(si)) else { continue };
+        let reach_km = match prov.kind {
+            G::CollisionOrogen | G::ForelandBasin => prov.width_km * 1.2 + 50.0,
+            G::ContinentalRift => 450.0,
+            G::MidOceanRidge => 200.0,
+            G::OceanTrench => 80.0,
+            _ => continue,
+        };
+        let axis = axes.entry(prov.kind).or_default();
+        axis.0.extend_from_slice(&seg.cells);
+        axis.1 = axis.1.max(reach_km);
+    }
+    axes.into_iter().map(|(kind, (cells, reach_km))| (kind, sparse_dist(grid, &cells, reach_km / r))).collect()
+}
+
+/// Depth inside each paleo-orogen and basement uplift (distance from the belt's edge), km,
+/// for a rounded profile.
+fn belt_interiors(grid: &dyn Grid, provinces: &Partition<Province>, by_owner: &BTreeMap<Key, Vec<Cell>>, r: f64) -> HashMap<Cell, f64> {
+    let mut interior_km: HashMap<Cell, f64> = HashMap::new();
+    for (key, cells) in by_owner {
+        let Some(prov) = provinces.table.get(*key) else { continue };
+        if !matches!(prov.kind, G::PaleoOrogen | G::BasementUplift) {
+            continue;
+        }
+        let set: std::collections::HashSet<Cell> = cells.iter().copied().collect();
+        let rim: Vec<Cell> = cells.iter().copied().filter(|&c| grid.neighbors(c).iter().any(|n| !set.contains(&n))).collect();
+        let d = sparse_dist(grid, &rim, prov.width_km / r);
+        for &c in cells {
+            interior_km.insert(c, d.get(&c).map_or(prov.width_km, |v| v * r));
+        }
+    }
+    interior_km
+}
+
+/// The plumes under every active continental hotspot and young flood basalt.
+fn plumes(provinces: &Partition<Province>) -> Vec<UnitVec3> {
+    provinces.table.rows.values().filter(|p| p.kind == G::ContinentalHotspotTrack || (p.kind == G::ContinentalFloodBasalt && p.age_ma < PLUME_HEAD_MAX_AGE_MA)).filter_map(|p| p.anchor).collect()
+}

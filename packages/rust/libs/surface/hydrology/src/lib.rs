@@ -212,7 +212,6 @@ impl Generator for Hydrology {
         geoforge_surface_common::preconditions::surface_water(body)
     }
 
-    #[allow(clippy::too_many_lines)]
     fn run(ctx: &RunContext<'_>, inputs: &Products, p: &HydrologyParams) -> Result<Products, Error> {
         if inputs.rivers().is_some() && inputs.lakes().is_some() && inputs.watersheds().is_some() {
             return Ok(Products::new());
@@ -244,168 +243,255 @@ pub(crate) struct Water<'a> {
 }
 
 /// Rivers, lakes and watersheds of `w`, those `inputs` lack.
-#[allow(clippy::too_many_lines)]
 pub(crate) fn drain(ctx: &RunContext<'_>, inputs: &Products, w: &Water, p: &HydrologyParams) -> Products {
     let mut out = Products::new();
-    let grid = ctx.grid;
-    let r = ctx.radius_km();
-    let n = grid.len();
-    // Without a sea, heights from just under the lowest point, which takes what reaches it.
-    let datum = if w.sea { 0.0 } else { w.elev.iter().copied().fold(f32::INFINITY, f32::min) + 1e-3 };
-    let shifted: Vec<f32>;
-    let elev: &[f32] = if w.sea {
-        w.elev
-    } else {
-        shifted = w.elev.iter().map(|&e| e - datum).collect();
-        &shifted
-    };
-    let (precip, pet) = (w.precip, w.pet);
-    let area_km2: Vec<f64> = (0..n).map(|c| grid.area_sr(c as Cell) * r * r).collect();
-    let runoff: Vec<f64> = (0..n).map(|c| runoff_mm(precip[c], pet[c], p.budyko_w)).collect();
-    let e_lake: Vec<f64> = pet.iter().map(|v| v * p.lake_evaporation_factor).collect();
-    // Fraction of flow kept crossing each cell (channel losses where the land is arid).
-    let keep: Vec<f64> = (0..n)
-        .map(|c| {
-            let aridity = if pet[c] > 0.0 { (1.0 - precip[c] / pet[c]).clamp(0.0, 1.0) } else { 0.0 };
-            let len_km = (area_km2[c]).sqrt();
-            (1.0 - p.arid_channel_loss_per_1000km).max(1e-6).powf(aridity * len_km / 1000.0)
-        })
-        .collect();
-    let jitter = flat_jitter(grid, ctx.seed(ProductId::Rivers).value());
-    let d = drainage_with(grid, elev, Some(&jitter));
-    let land = |c: usize| elev[c] >= 0.0;
+    let g = Ground::new(ctx, w, p);
+    let mut basins = Basins::find(&g, inputs, w, p);
+    let (acc, lake_cells) = basins.accumulate(&g, p);
+    let (lake_owner, lake_table) = lakes(&g, lake_cells, w);
+    let spec = ctx.grid.spec();
+    if inputs.rivers().is_none() {
+        out.insert(ProductData::Rivers(rivers(&g, &acc, &lake_owner, p)));
+    }
+    if inputs.lakes().is_none() {
+        out.insert(ProductData::Lakes(Partition { owner: Field::from_values(spec, lake_owner), table: lake_table }));
+    }
+    if inputs.watersheds().is_none() {
+        out.insert(ProductData::Watersheds(watersheds(&g, &basins, w, p)));
+    }
+    out
+}
 
-    // Depressions deep enough to hold a lake.
-    let raised: Vec<bool> = (0..n).map(|c| land(c) && d.filled[c] - f64::from(elev[c]) > 0.5).collect();
-    let mut comp = vec![u32::MAX; n];
-    let mut basins: Vec<Basin> = Vec::new();
-    let mut open_ok: Vec<bool> = Vec::new();
-    let rift_cell =
-        |c: Cell| inputs.provinces().is_some_and(|pv| pv.owner_of(c).and_then(|k| pv.table.get(k)).is_some_and(|pr| pr.kind == geoforge_products::surface::GeologicProvince::ContinentalRift));
-    for s in 0..n {
-        if !raised[s] || comp[s] != u32::MAX {
-            continue;
+/// A world's ground as the water sees it: heights from the datum, cell areas, what runs off
+/// each cell and what a lake on it loses, the share of flow kept crossing it, its drainage.
+struct Ground<'a> {
+    grid: &'a dyn Grid,
+    /// Heights above the datum: sea level, or just under the lowest point of a world without a sea.
+    elev: Vec<f32>,
+    datum: f32,
+    precip: &'a [f64],
+    pet: &'a [f64],
+    area_km2: Vec<f64>,
+    runoff: Vec<f64>,
+    e_lake: Vec<f64>,
+    /// Fraction of flow kept crossing each cell (channel losses where the land is arid).
+    keep: Vec<f64>,
+    d: Drainage,
+}
+
+impl<'a> Ground<'a> {
+    fn new(ctx: &RunContext<'a>, w: &Water<'a>, p: &HydrologyParams) -> Self {
+        let grid = ctx.grid;
+        let r = ctx.radius_km();
+        let n = grid.len();
+        // Without a sea, heights from just under the lowest point, which takes what reaches it.
+        let datum = if w.sea { 0.0 } else { w.elev.iter().copied().fold(f32::INFINITY, f32::min) + 1e-3 };
+        let elev: Vec<f32> = if w.sea { w.elev.to_vec() } else { w.elev.iter().map(|&e| e - datum).collect() };
+        let (precip, pet) = (w.precip, w.pet);
+        let area_km2: Vec<f64> = (0..n).map(|c| grid.area_sr(c as Cell) * r * r).collect();
+        let runoff: Vec<f64> = (0..n).map(|c| runoff_mm(precip[c], pet[c], p.budyko_w)).collect();
+        let e_lake: Vec<f64> = pet.iter().map(|v| v * p.lake_evaporation_factor).collect();
+        let keep: Vec<f64> = (0..n)
+            .map(|c| {
+                let aridity = if pet[c] > 0.0 { (1.0 - precip[c] / pet[c]).clamp(0.0, 1.0) } else { 0.0 };
+                let len_km = (area_km2[c]).sqrt();
+                (1.0 - p.arid_channel_loss_per_1000km).max(1e-6).powf(aridity * len_km / 1000.0)
+            })
+            .collect();
+        let jitter = flat_jitter(grid, ctx.seed(ProductId::Rivers).value());
+        let d = drainage_with(grid, &elev, Some(&jitter));
+        Self { grid, elev, datum, precip, pet, area_km2, runoff, e_lake, keep, d }
+    }
+
+    fn len(&self) -> usize {
+        self.elev.len()
+    }
+
+    fn land(&self, c: usize) -> bool {
+        self.elev[c] >= 0.0
+    }
+
+    /// Cells sorted from the lowest up.
+    fn lowest_first(&self, cells: &[Cell]) -> Vec<Cell> {
+        let mut cells = cells.to_vec();
+        cells.sort_by(|a, b| self.elev[*a as usize].total_cmp(&self.elev[*b as usize]));
+        cells
+    }
+}
+
+/// A lake's cells: (basin, cells, endorheic, level).
+type LakeCells = (usize, Vec<Cell>, bool, f64);
+
+/// The depressions deep enough to hold a lake, and what flows through them.
+struct Basins {
+    basins: Vec<Basin>,
+    /// Each cell's basin; `u32::MAX` outside any, `u32::MAX - 1` in one too shallow or frozen.
+    comp: Vec<u32>,
+    /// Whether a basin keeps open water when it overflows.
+    open_ok: Vec<bool>,
+    endorheic: Vec<bool>,
+}
+
+impl Basins {
+    fn find(g: &Ground<'_>, inputs: &Products, w: &Water, p: &HydrologyParams) -> Self {
+        let n = g.len();
+        let raised: Vec<bool> = (0..n).map(|c| g.land(c) && g.d.filled[c] - f64::from(g.elev[c]) > 0.5).collect();
+        let mut comp = vec![u32::MAX; n];
+        let mut basins: Vec<Basin> = Vec::new();
+        let mut open_ok: Vec<bool> = Vec::new();
+        let rift_cell =
+            |c: Cell| inputs.provinces().is_some_and(|pv| pv.owner_of(c).and_then(|k| pv.table.get(k)).is_some_and(|pr| pr.kind == geoforge_products::surface::GeologicProvince::ContinentalRift));
+        for s in 0..n {
+            if !raised[s] || comp[s] != u32::MAX {
+                continue;
+            }
+            let id = basins.len() as u32;
+            let cells = flood(g.grid, s as Cell, &raised, &mut comp, id);
+            let depth = cells.iter().map(|&c| g.d.filled[c as usize] - f64::from(g.elev[c as usize])).fold(0.0, f64::max);
+            let t_mean = w.lake_temp.map(|t| cells.iter().map(|&c| f64::from(t[c as usize])).sum::<f64>() / cells.len() as f64);
+            let rift = cells.iter().any(|&c| rift_cell(c));
+            let persistent = rift || depth >= p.deep_lake_m || t_mean.is_none_or(|t| t < p.glacial_lake_max_c);
+            if depth < p.min_lake_depth_m || t_mean.is_some_and(|t| t < p.ice_c) {
+                for &c in &cells {
+                    comp[c as usize] = u32::MAX - 1; // shallow or frozen: ordinary land
+                }
+            }
+            open_ok.push(persistent);
+            basins.push(Basin { remaining: cells.len(), cells, ext_inflow: 0.0, out: 0.0, exit: NONE });
         }
-        let id = basins.len() as u32;
-        let mut stack = vec![s as Cell];
-        comp[s] = id;
-        let mut cells = Vec::new();
-        while let Some(c) = stack.pop() {
-            cells.push(c);
-            for nb in grid.neighbors(c).iter() {
-                if raised[nb as usize] && comp[nb as usize] == u32::MAX {
-                    comp[nb as usize] = id;
-                    stack.push(nb);
+        let endorheic = vec![false; basins.len()];
+        Self { basins, comp, open_ok, endorheic }
+    }
+
+    fn of(&self, c: usize) -> Option<usize> {
+        if self.comp[c] < u32::MAX - 1 { Some(self.comp[c] as usize) } else { None }
+    }
+
+    /// Accumulate upstream to downstream, resolving each lake when its last cell is done.
+    /// Units: mm/yr × km² = 1000 m³/yr.
+    fn accumulate(&mut self, g: &Ground<'_>, p: &HydrologyParams) -> (Vec<f64>, Vec<LakeCells>) {
+        let mut acc = vec![0.0f64; g.len()];
+        let mut lake_cells: Vec<LakeCells> = Vec::new();
+        for &c in g.d.order.iter().rev() {
+            let ci = c as usize;
+            let b = self.of(ci);
+            acc[ci] += match b {
+                Some(_) => (g.precip[ci] - g.e_lake[ci]) * g.area_km2[ci],
+                None => g.runoff[ci] * g.area_km2[ci],
+            };
+            let par = g.d.parent[ci];
+            if par == NONE {
+                continue;
+            }
+            self.pass_on(g, ci, par, &mut acc);
+            if let Some(k) = b {
+                self.basins[k].remaining -= 1;
+                if self.basins[k].remaining == 0 {
+                    lake_cells.extend(self.resolve(g, k, &mut acc, p));
                 }
             }
         }
-        let depth = cells.iter().map(|&c| d.filled[c as usize] - f64::from(elev[c as usize])).fold(0.0, f64::max);
-        let t_mean = w.lake_temp.map(|t| cells.iter().map(|&c| f64::from(t[c as usize])).sum::<f64>() / cells.len() as f64);
-        let rift = cells.iter().any(|&c| rift_cell(c));
-        let persistent = rift || depth >= p.deep_lake_m || t_mean.is_none_or(|t| t < p.glacial_lake_max_c);
-        if depth < p.min_lake_depth_m || t_mean.is_some_and(|t| t < p.ice_c) {
-            for &c in &cells {
-                comp[c as usize] = u32::MAX - 1; // shallow or frozen: ordinary land
-            }
-        }
-        open_ok.push(persistent);
-        basins.push(Basin { remaining: cells.len(), cells, ext_inflow: 0.0, out: 0.0, exit: NONE });
+        (acc, lake_cells)
     }
-    let in_basin = |c: usize| -> Option<usize> { if comp[c] < u32::MAX - 1 { Some(comp[c] as usize) } else { None } };
 
-    // Accumulate upstream to downstream, resolving each lake when its last cell is done.
-    // Units: mm/yr × km² = 1000 m³/yr.
-    let mut acc = vec![0.0f64; n];
-    let mut lake_cells: Vec<(usize, Vec<Cell>, bool, f64)> = Vec::new(); // (basin, cells, endorheic, level)
-    let mut endorheic = vec![false; basins.len()];
-    for &c in d.order.iter().rev() {
-        let ci = c as usize;
-        let b = in_basin(ci);
-        acc[ci] += match b {
-            Some(_) => (precip[ci] - e_lake[ci]) * area_km2[ci],
-            None => runoff[ci] * area_km2[ci],
-        };
-        let par = d.parent[ci];
-        if par == NONE {
-            continue;
-        }
-        let pb = in_basin(par as usize);
+    /// Hand cell `ci`'s flow to its downstream neighbour `par`, or to its basin's outflow.
+    fn pass_on(&mut self, g: &Ground<'_>, ci: usize, par: u32, acc: &mut [f64]) {
+        let b = self.of(ci);
+        let pb = self.of(par as usize);
         match b {
             Some(k) if pb != Some(k) => {
-                basins[k].out += acc[ci];
-                basins[k].exit = par;
+                self.basins[k].out += acc[ci];
+                self.basins[k].exit = par;
             }
             _ => {
                 if b.is_none() && acc[ci] > 0.0 {
-                    acc[ci] *= keep[ci];
+                    acc[ci] *= g.keep[ci];
                 }
                 if let (Some(k), true) = (pb, b.is_none()) {
-                    basins[k].ext_inflow += acc[ci].max(0.0);
+                    self.basins[k].ext_inflow += acc[ci].max(0.0);
                 }
                 acc[par as usize] += acc[ci];
             }
         }
-        if let Some(k) = b {
-            basins[k].remaining -= 1;
-            if basins[k].remaining == 0 {
-                let bk = &basins[k];
-                let level = bk.cells.iter().map(|&x| d.filled[x as usize]).fold(f64::NEG_INFINITY, f64::max);
-                if bk.out >= 0.0 {
-                    let (exit, outflow) = (bk.exit, bk.out);
-                    if exit != NONE {
-                        acc[exit as usize] += outflow;
-                        if let Some(k2) = in_basin(exit as usize) {
-                            if k2 != k {
-                                basins[k2].ext_inflow += outflow;
-                            }
-                        }
-                    }
-                    if open_ok[k] {
-                        // Large basins keep only their deepest part as open water.
-                        let mut cells = basins[k].cells.clone();
-                        cells.sort_by(|a, b| elev[*a as usize].total_cmp(&elev[*b as usize]));
-                        let mut a = 0.0;
-                        cells.retain(|&x| {
-                            a += area_km2[x as usize];
-                            a <= p.max_open_lake_km2 || a - area_km2[x as usize] == 0.0
-                        });
-                        lake_cells.push((k, cells, false, level));
-                    }
-                } else {
-                    endorheic[k] = true;
-                    // Grow the lake from its lowest cell while inflow still covers evaporation.
-                    let mut cells = bk.cells.clone();
-                    cells.sort_by(|a, b| elev[*a as usize].total_cmp(&elev[*b as usize]));
-                    let dry: f64 = cells.iter().map(|&x| runoff[x as usize] * area_km2[x as usize]).sum();
-                    let mut bal = bk.ext_inflow + dry;
-                    let mut j = 0;
-                    for &x in &cells {
-                        let xi = x as usize;
-                        let next = bal - runoff[xi] * area_km2[xi] + (precip[xi] - e_lake[xi]) * area_km2[xi];
-                        if next < 0.0 {
-                            break;
-                        }
-                        bal = next;
-                        j += 1;
-                    }
-                    cells.truncate(j);
-                    if !cells.is_empty() {
-                        let lvl = f64::from(elev[*cells.last().expect("non-empty") as usize]);
-                        lake_cells.push((k, cells, true, lvl));
-                    }
+    }
+
+    /// Basin `k`, all its cells done: it overflows (on to its exit, open water in its deepest
+    /// part if it keeps any) or holds an endorheic lake as large as its inflow keeps wet.
+    fn resolve(&mut self, g: &Ground<'_>, k: usize, acc: &mut [f64], p: &HydrologyParams) -> Option<LakeCells> {
+        let bk = &self.basins[k];
+        let level = bk.cells.iter().map(|&x| g.d.filled[x as usize]).fold(f64::NEG_INFINITY, f64::max);
+        if bk.out < 0.0 {
+            self.endorheic[k] = true;
+            let cells = closed_lake(g, &self.basins[k]);
+            let lvl = f64::from(g.elev[*cells.last()? as usize]);
+            return Some((k, cells, true, lvl));
+        }
+        let (exit, outflow) = (bk.exit, bk.out);
+        if exit != NONE {
+            acc[exit as usize] += outflow;
+            if let Some(k2) = self.of(exit as usize) {
+                if k2 != k {
+                    self.basins[k2].ext_inflow += outflow;
                 }
             }
         }
+        if !self.open_ok[k] {
+            return None;
+        }
+        // Large basins keep only their deepest part as open water.
+        let mut cells = g.lowest_first(&self.basins[k].cells);
+        let mut a = 0.0;
+        cells.retain(|&x| {
+            a += g.area_km2[x as usize];
+            a <= p.max_open_lake_km2 || a - g.area_km2[x as usize] == 0.0
+        });
+        Some((k, cells, false, level))
     }
-    let q = |c: usize| acc[c].max(0.0) * 1000.0 / 3.155_76e7;
+}
 
-    // Lakes partition, largest first.
-    let mut lakes_sorted: Vec<_> = lake_cells.iter().map(|(k, cs, endo, lvl)| (cs.iter().map(|&c| area_km2[c as usize]).sum::<f64>(), *k, cs, *endo, *lvl)).collect();
-    // A world with only so much liquid fills its lakes where evaporation asks least, the
-    // coldest first, until it runs out; the rest are dry pans.
+/// The cells around `s` that `raised` marks, flooded from it and given `id` in `comp`.
+fn flood(grid: &dyn Grid, s: Cell, raised: &[bool], comp: &mut [u32], id: u32) -> Vec<Cell> {
+    let mut stack = vec![s];
+    comp[s as usize] = id;
+    let mut cells = Vec::new();
+    while let Some(c) = stack.pop() {
+        cells.push(c);
+        for nb in grid.neighbors(c).iter() {
+            if raised[nb as usize] && comp[nb as usize] == u32::MAX {
+                comp[nb as usize] = id;
+                stack.push(nb);
+            }
+        }
+    }
+    cells
+}
+
+/// A closed basin's lake: grown from its lowest cell while inflow still covers evaporation.
+fn closed_lake(g: &Ground<'_>, bk: &Basin) -> Vec<Cell> {
+    let mut cells = g.lowest_first(&bk.cells);
+    let dry: f64 = cells.iter().map(|&x| g.runoff[x as usize] * g.area_km2[x as usize]).sum();
+    let mut bal = bk.ext_inflow + dry;
+    let mut j = 0;
+    for &x in &cells {
+        let xi = x as usize;
+        let next = bal - g.runoff[xi] * g.area_km2[xi] + (g.precip[xi] - g.e_lake[xi]) * g.area_km2[xi];
+        if next < 0.0 {
+            break;
+        }
+        bal = next;
+        j += 1;
+    }
+    cells.truncate(j);
+    cells
+}
+
+/// The lakes partition, largest first. A world with only so much liquid fills its lakes
+/// where evaporation asks least, the coldest first, until it runs out; the rest are dry pans.
+fn lakes(g: &Ground<'_>, lake_cells: Vec<LakeCells>, w: &Water) -> (Vec<u32>, Table<Lake>) {
+    let mut lakes_sorted: Vec<_> = lake_cells.iter().map(|(k, cs, endo, lvl)| (cs.iter().map(|&c| g.area_km2[c as usize]).sum::<f64>(), *k, cs, *endo, *lvl)).collect();
     if let Some(inventory_km3) = w.inventory_km3 {
-        let demand = |cs: &[Cell]| cs.iter().map(|&c| pet[c as usize]).sum::<f64>() / cs.len().max(1) as f64;
-        let volume = |cs: &[Cell], lvl: f64| cs.iter().map(|&c| (lvl - f64::from(elev[c as usize])).max(0.0) / 1000.0 * area_km2[c as usize]).sum::<f64>();
+        let demand = |cs: &[Cell]| cs.iter().map(|&c| g.pet[c as usize]).sum::<f64>() / cs.len().max(1) as f64;
+        let volume = |cs: &[Cell], lvl: f64| cs.iter().map(|&c| (lvl - f64::from(g.elev[c as usize])).max(0.0) / 1000.0 * g.area_km2[c as usize]).sum::<f64>();
         lakes_sorted.sort_by(|a, b| demand(a.2).total_cmp(&demand(b.2)).then(a.1.cmp(&b.1)));
         let mut held = 0.0;
         lakes_sorted.retain(|l| {
@@ -414,47 +500,31 @@ pub(crate) fn drain(ctx: &RunContext<'_>, inputs: &Products, w: &Water, p: &Hydr
         });
     }
     lakes_sorted.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
-    let mut lake_owner = vec![0u32; n];
+    let mut lake_owner = vec![0u32; g.len()];
     let mut lake_table = Table::new();
     for (i, (_, _, cs, endo, lvl)) in lakes_sorted.iter().enumerate() {
         let key = i as u32 + 1;
         for &c in cs.iter() {
             lake_owner[c as usize] = key;
         }
-        lake_table.insert(Key(u64::from(key)), Lake { surface_elevation_m: *lvl + f64::from(datum), endorheic: *endo });
+        lake_table.insert(Key(u64::from(key)), Lake { surface_elevation_m: *lvl + f64::from(g.datum), endorheic: *endo });
     }
+    (lake_owner, lake_table)
+}
 
-    // Rivers: land cells (not lake) above the threshold, plus their mouths. A cell's own
-    // runoff runs off in many small streams, so a river also needs water from upstream:
-    // in a very wet land every cell would otherwise count as one.
-    let own = |c: usize| runoff[c].max(0.0) * area_km2[c] * 1000.0 / 3.155_76e7;
-    let is_river = |c: usize| land(c) && lake_owner[c] == 0 && q(c) >= p.min_river_m3_s && q(c) - own(c) >= RIVER_INFLOW_SHARE * p.min_river_m3_s;
-    let mut strahler = vec![0u8; n];
-    let mut best = vec![(0u8, 0u8); n]; // (max upstream order, how many have it)
-    for &c in d.order.iter().rev() {
-        let ci = c as usize;
-        if is_river(ci) || lake_owner[ci] != 0 {
-            let (m, k) = best[ci];
-            strahler[ci] = if lake_owner[ci] != 0 {
-                m
-            } else if m == 0 {
-                1
-            } else if k >= 2 {
-                m.saturating_add(1)
-            } else {
-                m
-            };
-            let par = d.parent[ci];
-            if par != NONE && strahler[ci] > 0 {
-                let e = &mut best[par as usize];
-                match strahler[ci].cmp(&e.0) {
-                    Ordering::Greater => *e = (strahler[ci], 1),
-                    Ordering::Equal => e.1 = e.1.saturating_add(1),
-                    Ordering::Less => {}
-                }
-            }
-        }
-    }
+/// Discharge of `acc` (1000 m³/yr), m³/s.
+fn discharge(acc: f64) -> f64 {
+    acc.max(0.0) * 1000.0 / 3.155_76e7
+}
+
+/// Rivers: land cells (not lake) above the threshold, plus their mouths. A cell's own runoff
+/// runs off in many small streams, so a river also needs water from upstream: in a very wet
+/// land every cell would otherwise count as one.
+fn rivers(g: &Ground<'_>, acc: &[f64], lake_owner: &[u32], p: &HydrologyParams) -> Network<RiverNode, RiverReach> {
+    let q = |c: usize| discharge(acc[c]);
+    let own = |c: usize| g.runoff[c].max(0.0) * g.area_km2[c] * 1000.0 / 3.155_76e7;
+    let is_river = |c: usize| g.land(c) && lake_owner[c] == 0 && q(c) >= p.min_river_m3_s && q(c) - own(c) >= RIVER_INFLOW_SHARE * p.min_river_m3_s;
+    let strahler = strahler_orders(g, lake_owner, &is_river);
     let mut nodes = Table::new();
     let mut edges = Vec::new();
     for (c, &order) in strahler.iter().enumerate() {
@@ -462,7 +532,7 @@ pub(crate) fn drain(ctx: &RunContext<'_>, inputs: &Products, w: &Water, p: &Hydr
             continue;
         }
         nodes.insert(Key(c as u64 + 1), RiverNode { cell: c as Cell, discharge_m3_s: q(c) });
-        let par = d.parent[c];
+        let par = g.d.parent[c];
         if par == NONE {
             continue;
         }
@@ -472,40 +542,53 @@ pub(crate) fn drain(ctx: &RunContext<'_>, inputs: &Products, w: &Water, p: &Hydr
         }
         edges.push(Edge { from: Key(c as u64 + 1), to: Key(pi as u64 + 1), attrs: RiverReach { strahler_order: order.max(1), discharge_m3_s: q(c) } });
     }
+    Network { nodes, edges }
+}
 
-    // Watersheds: terminal outlet per cell, downstream first.
-    let mut root = vec![NONE; n];
-    let mut roots: Vec<(u32, bool)> = Vec::new(); // (outlet cell, reaches sea)
-    for &c in &d.order {
+/// Each cell's Strahler order, upstream first; lakes pass on the order that enters them.
+fn strahler_orders(g: &Ground<'_>, lake_owner: &[u32], is_river: &dyn Fn(usize) -> bool) -> Vec<u8> {
+    let n = g.len();
+    let mut strahler = vec![0u8; n];
+    let mut best = vec![(0u8, 0u8); n]; // (max upstream order, how many have it)
+    for &c in g.d.order.iter().rev() {
         let ci = c as usize;
-        if !land(ci) {
+        if !(is_river(ci) || lake_owner[ci] != 0) {
             continue;
         }
-        let par = d.parent[ci];
-        let b = in_basin(ci);
-        let new_root = match (par, b) {
-            (NONE, _) => Some((c, false)),
-            (pp, _) if !land(pp as usize) => Some((pp, true)),
-            (pp, Some(k)) if endorheic[k] && in_basin(pp as usize) != Some(k) => {
-                let low = basins[k].cells.iter().copied().min_by(|a, b| elev[*a as usize].total_cmp(&elev[*b as usize])).unwrap_or(c);
-                Some((low, false))
-            }
-            _ => None,
+        let (m, k) = best[ci];
+        strahler[ci] = if lake_owner[ci] != 0 {
+            m
+        } else if m == 0 {
+            1
+        } else if k >= 2 {
+            m.saturating_add(1)
+        } else {
+            m
         };
-        root[ci] = match new_root {
-            Some(rt) => {
-                roots.push(rt);
-                (roots.len() - 1) as u32
+        let par = g.d.parent[ci];
+        if par != NONE && strahler[ci] > 0 {
+            let e = &mut best[par as usize];
+            match strahler[ci].cmp(&e.0) {
+                Ordering::Greater => *e = (strahler[ci], 1),
+                Ordering::Equal => e.1 = e.1.saturating_add(1),
+                Ordering::Less => {}
             }
-            None => root[par as usize],
-        };
+        }
     }
+    strahler
+}
+
+/// Watersheds: the terminal outlet of each cell, downstream first; basins over the size
+/// threshold get a key, largest first.
+fn watersheds(g: &Ground<'_>, basins: &Basins, w: &Water, p: &HydrologyParams) -> Partition<Watershed> {
+    let n = g.len();
+    let (root, mut roots) = outlets(g, basins);
     let mut basin_area = vec![0.0; roots.len()];
     let mut basin_yield = vec![0.0; roots.len()];
     for c in 0..n {
         if root[c] != NONE {
-            basin_area[root[c] as usize] += area_km2[c];
-            basin_yield[root[c] as usize] += runoff[c].max(0.0) * area_km2[c];
+            basin_area[root[c] as usize] += g.area_km2[c];
+            basin_yield[root[c] as usize] += g.runoff[c].max(0.0) * g.area_km2[c];
         }
     }
     // A dry basin's channels die out before the sea: it drains nowhere.
@@ -523,18 +606,38 @@ pub(crate) fn drain(ctx: &RunContext<'_>, inputs: &Products, w: &Water, p: &Hydr
         ws_table.insert(Key(i as u64 + 1), Watershed { outlet: roots[b].0, reaches_sea: w.sea && roots[b].1 });
     }
     let ws_owner: Vec<u32> = (0..n).map(|c| if root[c] == NONE { 0 } else { ws_key[root[c] as usize] }).collect();
+    Partition { owner: Field::from_values(g.grid.spec(), ws_owner), table: ws_table }
+}
 
-    let spec = grid.spec();
-    if inputs.rivers().is_none() {
-        out.insert(ProductData::Rivers(Network { nodes, edges }));
+/// Each land cell's outlet (an index into the outlets) and the outlets: (cell, reaches sea).
+fn outlets(g: &Ground<'_>, basins: &Basins) -> (Vec<u32>, Vec<(u32, bool)>) {
+    let mut root = vec![NONE; g.len()];
+    let mut roots: Vec<(u32, bool)> = Vec::new();
+    for &c in &g.d.order {
+        let ci = c as usize;
+        if !g.land(ci) {
+            continue;
+        }
+        let par = g.d.parent[ci];
+        let b = basins.of(ci);
+        let new_root = match (par, b) {
+            (NONE, _) => Some((c, false)),
+            (pp, _) if !g.land(pp as usize) => Some((pp, true)),
+            (pp, Some(k)) if basins.endorheic[k] && basins.of(pp as usize) != Some(k) => {
+                let low = basins.basins[k].cells.iter().copied().min_by(|a, b| g.elev[*a as usize].total_cmp(&g.elev[*b as usize])).unwrap_or(c);
+                Some((low, false))
+            }
+            _ => None,
+        };
+        root[ci] = match new_root {
+            Some(rt) => {
+                roots.push(rt);
+                (roots.len() - 1) as u32
+            }
+            None => root[par as usize],
+        };
     }
-    if inputs.lakes().is_none() {
-        out.insert(ProductData::Lakes(Partition { owner: Field::from_values(spec, lake_owner), table: lake_table }));
-    }
-    if inputs.watersheds().is_none() {
-        out.insert(ProductData::Watersheds(Partition { owner: Field::from_values(spec, ws_owner), table: ws_table }));
-    }
-    out
+    (root, roots)
 }
 
 #[cfg(test)]

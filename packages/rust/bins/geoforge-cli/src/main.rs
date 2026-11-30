@@ -410,25 +410,8 @@ enum StarCmd {
     /// Add a star.
     Add {
         dir: PathBuf,
-        #[arg(long)]
-        name: String,
-        #[arg(long, allow_hyphen_values = true)]
-        ra: f64,
-        #[arg(long, allow_hyphen_values = true)]
-        dec: f64,
-        #[arg(long)]
-        distance_ly: f64,
-        /// Initial mass, M☉.
-        #[arg(long, default_value_t = 1.0)]
-        mass: f64,
-        #[arg(long, default_value_t = 4.6)]
-        age_gyr: f64,
-        /// [Fe/H], dex.
-        #[arg(long, default_value_t = 0.0, allow_hyphen_values = true)]
-        feh: f64,
-        /// An unresolved companion's initial mass, M☉.
-        #[arg(long)]
-        companion: Option<f64>,
+        #[command(flatten)]
+        star: stars::NewStar,
     },
     /// Move a star (any of RA, Dec, distance).
     Move {
@@ -459,25 +442,21 @@ enum StarCmd {
     /// Add a cluster of stars born together.
     Cluster {
         dir: PathBuf,
-        #[arg(long)]
-        name: String,
-        #[arg(long, allow_hyphen_values = true)]
-        ra: f64,
-        #[arg(long, allow_hyphen_values = true)]
-        dec: f64,
-        #[arg(long)]
-        distance_ly: f64,
-        /// Plummer radius, pc.
-        #[arg(long, default_value_t = 2.0)]
-        radius_pc: f64,
-        /// Stars of every brightness.
-        #[arg(long, default_value_t = 500)]
-        members: u32,
-        #[arg(long, default_value_t = 0.1)]
-        age_gyr: f64,
-        #[arg(long, default_value_t = 0.0, allow_hyphen_values = true)]
-        feh: f64,
+        #[command(flatten)]
+        cluster: stars::NewCluster,
     },
+}
+
+impl StarCmd {
+    fn run(self) -> R<()> {
+        match self {
+            Self::Add { dir, star } => stars::add(&dir, &star),
+            Self::Move { dir, star, ra, dec, distance_ly } => stars::move_star(&dir, &star, ra, dec, distance_ly),
+            Self::Change { dir, star, name, mass, age_gyr, feh } => stars::change(&dir, &star, name, mass, age_gyr, feh),
+            Self::Remove { dir, star } => stars::remove(&dir, &star),
+            Self::Cluster { dir, cluster } => stars::cluster(&dir, &cluster),
+        }
+    }
 }
 
 #[derive(Subcommand)]
@@ -528,6 +507,17 @@ enum ConstellationCmd {
     },
 }
 
+impl ConstellationCmd {
+    fn run(self) -> R<()> {
+        match self {
+            Self::Add { dir, name, lines } => stars::constellation_add(&dir, &name, &lines),
+            Self::Remove { dir, name } => stars::constellation_remove(&dir, &name),
+            Self::List { dir } => stars::constellation_list(&dir),
+            Self::Auto { dir, replace } => stars::constellation_auto(&dir, replace),
+        }
+    }
+}
+
 type R<T> = Result<T, Box<dyn std::error::Error>>;
 
 fn run(cli: Cli) -> R<()> {
@@ -535,24 +525,13 @@ fn run(cli: Cli) -> R<()> {
     match cli.cmd {
         Cmd::New { dir, seed, at, width, body, archetype, focus } => world::new_world(&dir, seed, at.as_deref(), width, body, archetype, focus.as_deref()),
         Cmd::Focus { dir, at } => world::focus(&dir, at.as_deref()),
-        Cmd::Star { action } => match action {
-            StarCmd::Add { dir, name, ra, dec, distance_ly, mass, age_gyr, feh, companion } => stars::add(&dir, &name, ra, dec, distance_ly, mass, age_gyr, feh, companion),
-            StarCmd::Move { dir, star, ra, dec, distance_ly } => stars::move_star(&dir, &star, ra, dec, distance_ly),
-            StarCmd::Change { dir, star, name, mass, age_gyr, feh } => stars::change(&dir, &star, name, mass, age_gyr, feh),
-            StarCmd::Remove { dir, star } => stars::remove(&dir, &star),
-            StarCmd::Cluster { dir, name, ra, dec, distance_ly, radius_pc, members, age_gyr, feh } => stars::cluster(&dir, &name, ra, dec, distance_ly, radius_pc, members, age_gyr, feh),
-        },
+        Cmd::Star { action } => action.run(),
         Cmd::Stars { action } => match action {
             StarsCmd::Near { dir, radius_ly } => stars::near(&dir, radius_ly),
             StarsCmd::Export { dir, to, limit } => stars::export(&dir, &to, limit),
             StarsCmd::Import { dir, from } => stars::import(&dir, &from),
         },
-        Cmd::Constellation { action } => match action {
-            ConstellationCmd::Add { dir, name, lines } => stars::constellation_add(&dir, &name, &lines),
-            ConstellationCmd::Remove { dir, name } => stars::constellation_remove(&dir, &name),
-            ConstellationCmd::List { dir } => stars::constellation_list(&dir),
-            ConstellationCmd::Auto { dir, replace } => stars::constellation_auto(&dir, replace),
-        },
+        Cmd::Constellation { action } => action.run(),
         Cmd::Universe { dir, radius_mpc, limit } => stars::universe(&dir, radius_mpc, limit),
         Cmd::Visit { dir, star, to } => stars::visit(&dir, &star, to.as_deref()),
         Cmd::Generate { dir, force, until, from, render } => world::generate(&dir, force, until, from, render),

@@ -194,7 +194,6 @@ fn compass(deg: f64) -> &'static str {
 
 /// The sky on `day`, printed, and with `to` charted and catalogued.
 pub fn sky(w: &World, day: f64, to: Option<&Path>, width: u32) -> R<()> {
-    use geoforge_ephemeris::sky::Kind;
     let sys = w.load_system()?.ok_or("this world has no solar system (a hand-made body)")?;
     let body = w.load_body()?;
     let calendar = calendar_of(&body);
@@ -204,47 +203,83 @@ pub fn sky(w: &World, day: f64, to: Option<&Path>, width: u32) -> R<()> {
     let (year, local) = calendar.date(day);
     let date = |t: f64| geoforge_ephemeris::real_date(&sys, t).map_or(String::new(), |d| format!(", {d}"));
     println!("The sky of {} on day {day} (year {year}, day {local:.1}{}): {} naked-eye stars; {} {:.1} kpc from its centre", body.name, date(day), s.stars.len(), s.galaxy, s.radius_kpc);
-    let radec = |o: &geoforge_ephemeris::sky::Object| format!("RA {:>5.1}° Dec {:>+5.1}°", o.ra_deg, o.dec_deg);
+    print_stars(&s);
+    print_galaxies(&s);
+    // Nebulae to binoculars' reach (and the dark clouds over a degree).
+    let nebulae = s.nebulae(&field, NEBULA_LIMIT);
+    print_nebulae(&nebulae);
+    // The home galaxy's globular clusters.
+    let galaxy = sys.root.placement.and_then(|a| geoforge_universe::resolve::galaxy(&a).ok());
+    let clusters = galaxy.as_ref().map(|g| s.globulars(g, &field, NEBULA_LIMIT)).unwrap_or_default();
+    print_globulars(&clusters);
+    print_bodies(&s);
+    print_eclipses(&s, day, &|t| calendar.date(t), &date, &body.name);
+    for f in &figures {
+        println!("Constellation {}: {} lines", f.name, f.lines.len());
+    }
+    if let Some(dir) = to {
+        chart_sky(dir, width, &s, &figures, &nebulae, &clusters)?;
+    }
+    Ok(())
+}
+
+fn radec(o: &geoforge_ephemeris::sky::Object) -> String {
+    format!("RA {:>5.1}° Dec {:>+5.1}°", o.ra_deg, o.dec_deg)
+}
+
+fn print_stars(s: &geoforge_ephemeris::sky::Sky) {
     println!("Brightest stars:");
     for o in s.stars.iter().take(12) {
         let name = o.name.clone().unwrap_or_default();
         println!("  {name:<12} {:>5.2}  {:<7} {:>6.0} ly  {}", o.v, o.spectral_class.as_deref().unwrap_or(""), o.distance, radec(o));
     }
-    if !s.galaxies.is_empty() {
-        println!("Other galaxies (to magnitude {:.0}):", geoforge_ephemeris::sky::GALAXY_LIMIT);
-        for g in &s.galaxies {
-            println!(
-                "  {:<24} {:<9} {:>5.1}  {:>7.2} Mly  {:>5.2}° across  RA {:>5.1}° Dec {:>+5.1}°  {:.1} mag/″²: {}",
-                g.name,
-                g.kind,
-                g.v,
-                g.distance_mly,
-                g.size_deg,
-                g.ra_deg,
-                g.dec_deg,
-                g.surface_brightness,
-                g.seen_with()
-            );
-        }
+}
+
+fn print_galaxies(s: &geoforge_ephemeris::sky::Sky) {
+    if s.galaxies.is_empty() {
+        return;
     }
-    // Nebulae to binoculars' reach (and the dark clouds over a degree).
-    let nebulae = s.nebulae(&field, NEBULA_LIMIT);
-    if !nebulae.is_empty() {
-        println!("Nebulae (to magnitude {NEBULA_LIMIT:.0}, and dark clouds over a degree):");
-        for n in nebulae.iter().take(16) {
-            let v = n.v.map_or("dark".to_string(), |v| format!("{v:>5.1}"));
-            println!("  {:<32} {:<17} {v:>5}  {:>7.0} ly  {:>5.2}° across  RA {:>5.1}° Dec {:>+5.1}°", n.name, n.kind, n.distance_ly, 2.0 * n.radius_deg, n.ra_deg, n.dec_deg);
-        }
+    println!("Other galaxies (to magnitude {:.0}):", geoforge_ephemeris::sky::GALAXY_LIMIT);
+    for g in &s.galaxies {
+        println!(
+            "  {:<24} {:<9} {:>5.1}  {:>7.2} Mly  {:>5.2}° across  RA {:>5.1}° Dec {:>+5.1}°  {:.1} mag/″²: {}",
+            g.name,
+            g.kind,
+            g.v,
+            g.distance_mly,
+            g.size_deg,
+            g.ra_deg,
+            g.dec_deg,
+            g.surface_brightness,
+            g.seen_with()
+        );
     }
-    // The home galaxy's globular clusters.
-    let galaxy = sys.root.placement.and_then(|a| geoforge_universe::resolve::galaxy(&a).ok());
-    let clusters = galaxy.as_ref().map(|g| s.globulars(g, &field, NEBULA_LIMIT)).unwrap_or_default();
-    if !clusters.is_empty() {
-        println!("Globular clusters (to magnitude {NEBULA_LIMIT:.0}):");
-        for c in clusters.iter().take(12) {
-            println!("  {:<24} {:>5.1}  {:>7.0} ly  {:.1e} M☉  [Fe/H] {:>+5.2}  RA {:>5.1}° Dec {:>+5.1}°", c.name, c.v, c.distance_ly, c.mass_msun, c.metallicity_dex, c.ra_deg, c.dec_deg);
-        }
+}
+
+fn print_nebulae(nebulae: &[geoforge_ephemeris::sky::NebulaObject]) {
+    if nebulae.is_empty() {
+        return;
     }
+    println!("Nebulae (to magnitude {NEBULA_LIMIT:.0}, and dark clouds over a degree):");
+    for n in nebulae.iter().take(16) {
+        let v = n.v.map_or("dark".to_string(), |v| format!("{v:>5.1}"));
+        println!("  {:<32} {:<17} {v:>5}  {:>7.0} ly  {:>5.2}° across  RA {:>5.1}° Dec {:>+5.1}°", n.name, n.kind, n.distance_ly, 2.0 * n.radius_deg, n.ra_deg, n.dec_deg);
+    }
+}
+
+fn print_globulars(clusters: &[geoforge_ephemeris::sky::ClusterObject]) {
+    if clusters.is_empty() {
+        return;
+    }
+    println!("Globular clusters (to magnitude {NEBULA_LIMIT:.0}):");
+    for c in clusters.iter().take(12) {
+        println!("  {:<24} {:>5.1}  {:>7.0} ly  {:.1e} M☉  [Fe/H] {:>+5.2}  RA {:>5.1}° Dec {:>+5.1}°", c.name, c.v, c.distance_ly, c.mass_msun, c.metallicity_dex, c.ra_deg, c.dec_deg);
+    }
+}
+
+/// The system's own bodies in the sky, and whether each is seen.
+fn print_bodies(s: &geoforge_ephemeris::sky::Sky) {
+    use geoforge_ephemeris::sky::Kind;
     println!("The system:");
     for o in &s.bodies {
         let name = o.name.clone().unwrap_or_default();
@@ -264,61 +299,70 @@ pub fn sky(w: &World, day: f64, to: Option<&Path>, width: u32) -> R<()> {
         let lit = o.lit.map_or(String::new(), |l| format!(", {:.0}% lit", 100.0 * l));
         println!("  {name:<12} {kind:<6} {:>7.2}  {}{elong}{lit}: {seen}", o.v, radec(o));
     }
+}
+
+/// The year's eclipses from `day`, dated by `local` (year, day of year) and `date` (a real
+/// calendar's, if any), as seen from `world`.
+fn print_eclipses(s: &geoforge_ephemeris::sky::Sky, day: f64, local: &dyn Fn(f64) -> (i64, f64), date: &dyn Fn(f64) -> String, world: &str) {
     if s.eclipses.is_empty() {
         println!("No eclipses in the year from day {day}.");
-    } else {
-        println!("Eclipses in the year from day {day}:");
-        for e in &s.eclipses {
-            let (y, d) = calendar.date(e.day);
-            println!(
-                "  day {:>8.2} (year {y}, day {d:.1}{}): {:?} {:?} eclipse of {} by {}, magnitude {:.2}",
-                e.day,
-                date(e.day),
-                e.coverage,
-                e.kind,
-                if e.kind == geoforge_ephemeris::EclipseKind::Solar { &e.star } else { &e.body },
-                if e.kind == geoforge_ephemeris::EclipseKind::Solar { &e.body } else { &body.name },
-                e.magnitude
-            );
-        }
+        return;
     }
-    for f in &figures {
-        println!("Constellation {}: {} lines", f.name, f.lines.len());
+    println!("Eclipses in the year from day {day}:");
+    for e in &s.eclipses {
+        let (y, d) = local(e.day);
+        let solar = e.kind == geoforge_ephemeris::EclipseKind::Solar;
+        println!(
+            "  day {:>8.2} (year {y}, day {d:.1}{}): {:?} {:?} eclipse of {} by {}, magnitude {:.2}",
+            e.day,
+            date(e.day),
+            e.coverage,
+            e.kind,
+            if solar { &e.star } else { &e.body },
+            if solar { &e.body } else { world },
+            e.magnitude
+        );
     }
-    if let Some(dir) = to {
-        std::fs::create_dir_all(dir)?;
-        let (gw, gh) = (720, 360);
-        let glow = s.glow(gw, gh);
-        let lines: Vec<[(f64, f64); 2]> = figures.iter().flat_map(|f| f.lines.iter().copied()).collect();
-        let points: Vec<geoforge_render::SkyPoint> = s
-            .stars
-            .iter()
-            .chain(s.bodies.iter().filter(|b| b.v <= geoforge_starfield::sky::NAKED_EYE))
-            .map(|o| geoforge_render::SkyPoint { ra_deg: o.ra_deg, dec_deg: o.dec_deg, v: o.v, temperature_k: o.temperature_k, ring: matches!(o.kind, Kind::Planet | Kind::Moon) })
-            .collect();
-        let zodiacal = s.zodiacal(gw, gh);
-        let mut patches: Vec<geoforge_render::SkyPatch> = nebulae.iter().filter_map(sky_patch).collect();
-        patches.extend(clusters.iter().map(|c| {
-            let arcsec = c.radius_deg * 3600.0;
-            let sb = c.v + 2.5 * (std::f64::consts::PI * arcsec * arcsec).log10();
-            geoforge_render::SkyPatch {
-                ra_deg: c.ra_deg,
-                dec_deg: c.dec_deg,
-                radius_deg: c.radius_deg,
-                colour: [255, 225, 170],
-                strength: 10f64.powf(-0.4 * (sb - 21.0)).min(1.5) as f32,
-                shell: false,
-            }
-        }));
-        let chart = geoforge_render::SkyChart { glow: &glow, zodiacal: &zodiacal, glow_width: gw, patches: &patches, points: &points, path: &s.ecliptic, lines: &lines };
-        let img = geoforge_render::render_sky(width, &chart);
-        let png = dir.join("sky.png");
-        img.save(&png)?;
-        let json = dir.join("sky.json");
-        std::fs::write(&json, serde_json::to_string_pretty(&s)?)?;
-        println!("written {} and {}", png.display(), json.display());
-    }
+}
+
+/// The sky chart (`sky.png`) and catalogue (`sky.json`) in `dir`.
+fn chart_sky(
+    dir: &Path,
+    width: u32,
+    s: &geoforge_ephemeris::sky::Sky,
+    figures: &[geoforge_ephemeris::sky::Figure],
+    nebulae: &[geoforge_ephemeris::sky::NebulaObject],
+    clusters: &[geoforge_ephemeris::sky::ClusterObject],
+) -> R<()> {
+    use geoforge_ephemeris::sky::Kind;
+    std::fs::create_dir_all(dir)?;
+    let (gw, gh) = (720, 360);
+    let glow = s.glow(gw, gh);
+    let lines: Vec<[(f64, f64); 2]> = figures.iter().flat_map(|f| f.lines.iter().copied()).collect();
+    let points: Vec<geoforge_render::SkyPoint> = s
+        .stars
+        .iter()
+        .chain(s.bodies.iter().filter(|b| b.v <= geoforge_starfield::sky::NAKED_EYE))
+        .map(|o| geoforge_render::SkyPoint { ra_deg: o.ra_deg, dec_deg: o.dec_deg, v: o.v, temperature_k: o.temperature_k, ring: matches!(o.kind, Kind::Planet | Kind::Moon) })
+        .collect();
+    let zodiacal = s.zodiacal(gw, gh);
+    let mut patches: Vec<geoforge_render::SkyPatch> = nebulae.iter().filter_map(sky_patch).collect();
+    patches.extend(clusters.iter().map(cluster_patch));
+    let chart = geoforge_render::SkyChart { glow: &glow, zodiacal: &zodiacal, glow_width: gw, patches: &patches, points: &points, path: &s.ecliptic, lines: &lines };
+    let img = geoforge_render::render_sky(width, &chart);
+    let png = dir.join("sky.png");
+    img.save(&png)?;
+    let json = dir.join("sky.json");
+    std::fs::write(&json, serde_json::to_string_pretty(s)?)?;
+    println!("written {} and {}", png.display(), json.display());
     Ok(())
+}
+
+/// How globular cluster `c` is drawn on a chart: by its surface brightness, as for nebulae.
+fn cluster_patch(c: &geoforge_ephemeris::sky::ClusterObject) -> geoforge_render::SkyPatch {
+    let arcsec = c.radius_deg * 3600.0;
+    let sb = c.v + 2.5 * (std::f64::consts::PI * arcsec * arcsec).log10();
+    geoforge_render::SkyPatch { ra_deg: c.ra_deg, dec_deg: c.dec_deg, radius_deg: c.radius_deg, colour: [255, 225, 170], strength: 10f64.powf(-0.4 * (sb - 21.0)).min(1.5) as f32, shell: false }
 }
 
 /// Nebulae fainter than this are left off the sky's list and chart.
