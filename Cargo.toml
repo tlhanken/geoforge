@@ -1,36 +1,63 @@
-[profile.release]
-lto = "fat"
-codegen-units = 1
-
-# Fast-building optimized profile for iterating on generators: cargo build --profile iter
 [profile.iter]
-inherits = "release"
-lto = false
 codegen-units = 16
 incremental = true
+inherits = "release"
+lto = false
+
+[profile.release]
+codegen-units = 1
+lto = "fat"
+
+# The known-Earth tests run the full generator on 1-degree grids; optimised
+# test builds keep them to minutes rather than hours.
+[profile.test]
+opt-level = 3
 
 [workspace]
-members = [
-    "crates/libs/geoforge-core",
-    "crates/libs/geoforge-names",
-    "crates/libs/geoforge-surface",
-    "crates/libs/geoforge-analysis",
-    "crates/libs/geoforge-cosmos",
-    "crates/libs/geoforge-store",
-    "crates/libs/geoforge-almanac",
-    "crates/libs/geoforge-pipeline",
-    "crates/bins/geoforge-cli",
-    "crates/bins/geoforge-viewer",
-]
+members = ["packages/rust/bins/*", "packages/rust/libs/*/*"]
 resolver = "2"
 
 [workspace.dependencies]
-clap = { version = "4.4.18", features = ["derive"] }
-serde = { version = "1.0", features = ["derive"] }
-thiserror = "2.0"
+blake3 = { default-features = false, features = ["std"], version = "1" }
+clap = { default-features = false, features = [
+  "color",
+  "derive",
+  "error-context",
+  "help",
+  "std",
+  "suggestions",
+  "usage",
+], version = "4.4.18" }
+geoforge-almanac = { default-features = false, path = "packages/rust/libs/almanac/geoforge-almanac" }
+geoforge-analysis = { default-features = false, path = "packages/rust/libs/analysis/geoforge-analysis" }
+geoforge-core = { default-features = false, path = "packages/rust/libs/core/geoforge-core" }
+geoforge-cosmos = { default-features = false, path = "packages/rust/libs/cosmos/geoforge-cosmos" }
+geoforge-names = { default-features = false, path = "packages/rust/libs/names/geoforge-names" }
+geoforge-pipeline = { default-features = false, path = "packages/rust/libs/pipeline/geoforge-pipeline" }
+geoforge-store = { default-features = false, path = "packages/rust/libs/store/geoforge-store" }
+geoforge-surface = { default-features = false, path = "packages/rust/libs/surface/geoforge-surface" }
+image = { default-features = false, features = ["png"], version = "0.24" }
+libc = { default-features = false, features = ["std"], version = "0.2" }
+# Pinned: StdRng's stream is part of the reproducibility contract.
+rand = { default-features = false, features = [
+  "std",
+  "std_rng",
+], version = "=0.8.6" }
+rayon = { default-features = false, version = "1.10" }
+serde = { default-features = false, features = [
+  "derive",
+  "std",
+], version = "1.0" }
+serde_json = { default-features = false, features = ["std"], version = "1" }
+thiserror = { default-features = false, features = ["std"], version = "2.0" }
+tiny_http = { default-features = false, version = "0.12" }
+toml = { default-features = false, features = [
+  "display",
+  "parse",
+], version = "0.8" }
 
 [workspace.package]
-rust-version = "1.85.0"
-version = "0.2.0"
 edition = "2021"
 license = "MIT OR Apache-2.0"
+rust-version = "1.85.0"
+version = "0.2.0"

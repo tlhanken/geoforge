@@ -1,0 +1,16 @@
+[dependencies]
+geoforge-core = { workspace = true }
+rand = { workspace = true }
+rayon = { workspace = true }
+serde = { workspace = true }
+
+[dev-dependencies]
+toml = { workspace = true }
+
+[package]
+description = "Geoforge surface layers: tectonics, geology, elevation, climate, erosion, hydrology, biomes"
+edition.workspace = true
+license.workspace = true
+name = "geoforge-surface"
+rust-version.workspace = true
+version.workspace = true

@@ -40,6 +40,6 @@ report or edit files. `just world 42` makes the full 2048×1024 version (a few m
 - [The pipeline: commands, layers, editing, models](docs/V2_PIPELINE.md)
 - [Realism: how each layer compares with Earth](docs/V2_REALISM.md)
 - [Roadmap](docs/V2_ROADMAP.md)
-- [The crates](crates/libs/README.md)
+- [The crates](packages/rust/libs/README.md)
 
 Licensed under MIT or Apache-2.0.

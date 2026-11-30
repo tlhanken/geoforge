@@ -307,7 +307,7 @@ Known misses on Earth's map:
 
 Three `cargo test` suites give each layer real inputs and check its output against what the
 real body does. The inputs are small fixtures in
-`crates/libs/geoforge-pipeline/tests/fixtures`. Cases the model is known to miss are
+`packages/rust/libs/pipeline/geoforge-pipeline/tests/fixtures`. Cases the model is known to miss are
 recorded as gaps, each with its reason. Gaps never fail the main tests, and each suite's
 `#[ignore]`d `…_known_gaps` test asserts them:
 

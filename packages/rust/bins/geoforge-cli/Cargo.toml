@@ -1,0 +1,25 @@
+[[bin]]
+name = "geoforge"
+path = "src/main.rs"
+
+[dependencies]
+clap = { workspace = true }
+geoforge-almanac = { workspace = true }
+geoforge-core = { workspace = true }
+geoforge-cosmos = { workspace = true }
+geoforge-pipeline = { workspace = true }
+geoforge-store = { workspace = true }
+geoforge-surface = { workspace = true }
+serde_json = { workspace = true }
+toml = { workspace = true }
+
+[package]
+description = "The geoforge command: make a world, generate it layer by layer, look at it, edit any layer, and ask about any place and day"
+edition.workspace = true
+license.workspace = true
+name = "geoforge-cli"
+rust-version.workspace = true
+version.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+libc = { workspace = true }

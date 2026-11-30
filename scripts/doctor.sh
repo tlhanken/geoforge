@@ -5,11 +5,11 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
 echo "Branch: $(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo '?')"
-if [[ ! -d "$ROOT/crates/bins/geoforge-cli" ]]; then
-  echo "ERROR: crates/bins/geoforge-cli missing — check out the right branch."
+if [[ ! -d "$ROOT/packages/rust/bins/geoforge-cli" ]]; then
+  echo "ERROR: packages/rust/bins/geoforge-cli missing — check out the right branch."
   exit 1
 fi
-echo "OK: crates/bins/geoforge-cli exists"
+echo "OK: packages/rust/bins/geoforge-cli exists"
 
 if ! command -v cargo >/dev/null 2>&1; then
   echo "ERROR: cargo not in PATH (nix develop, or install rustup)."

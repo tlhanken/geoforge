@@ -1,0 +1,19 @@
+[dependencies]
+geoforge-almanac = { workspace = true }
+geoforge-analysis = { workspace = true }
+geoforge-core = { workspace = true }
+geoforge-cosmos = { workspace = true }
+geoforge-store = { workspace = true }
+geoforge-surface = { workspace = true }
+image = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+
+[package]
+description = "Geoforge pipeline: plan, provenance, generate, export and import edits, views, place reports"
+edition.workspace = true
+license.workspace = true
+name = "geoforge-pipeline"
+rust-version.workspace = true
+version.workspace = true

@@ -1,0 +1,25 @@
+[[bin]]
+name = "geoforge-viewer"
+path = "src/main.rs"
+
+[dependencies]
+clap = { workspace = true }
+geoforge-almanac = { workspace = true }
+geoforge-analysis = { workspace = true }
+geoforge-core = { workspace = true }
+geoforge-cosmos = { workspace = true }
+geoforge-pipeline = { workspace = true }
+geoforge-store = { workspace = true }
+image = { workspace = true }
+rayon = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tiny_http = { workspace = true }
+
+[package]
+description = "The geoforge viewer: a universe directory's scenes by address, search and maps, served to a browser"
+edition.workspace = true
+license.workspace = true
+name = "geoforge-viewer"
+rust-version.workspace = true
+version.workspace = true

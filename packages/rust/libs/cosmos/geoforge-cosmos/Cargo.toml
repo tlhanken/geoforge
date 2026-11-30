@@ -1,0 +1,13 @@
+[dependencies]
+geoforge-core = { workspace = true }
+geoforge-names = { workspace = true }
+rayon = { workspace = true }
+serde = { workspace = true }
+
+[package]
+description = "Geoforge cosmology: galaxies, stars, solar systems and their bodies, the BodyContext handoff"
+edition.workspace = true
+license.workspace = true
+name = "geoforge-cosmos"
+rust-version.workspace = true
+version.workspace = true

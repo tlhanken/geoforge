@@ -291,7 +291,6 @@ dependencies = [
  "geoforge-surface",
  "rayon",
  "serde",
- "serde_json",
 ]
 
 [[package]]
@@ -370,7 +369,6 @@ dependencies = [
  "rand",
  "rayon",
  "serde",
- "serde_json",
  "toml",
 ]
 

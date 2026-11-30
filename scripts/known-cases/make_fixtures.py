@@ -1,4 +1,4 @@
-"""Build the known-case test fixtures (crates/libs/geoforge-pipeline/tests/fixtures).
+"""Build the known-case test fixtures (packages/rust/libs/pipeline/geoforge-pipeline/tests/fixtures).
 
 usage: python3 -I make_fixtures.py DATA_DIR OUT_DIR
 

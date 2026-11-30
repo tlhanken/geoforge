@@ -1,0 +1,13 @@
+[dependencies]
+geoforge-core = { workspace = true }
+geoforge-surface = { workspace = true }
+rayon = { workspace = true }
+serde = { workspace = true }
+
+[package]
+description = "Geoforge: what a generated surface means — Köppen climates, soils and deposits, hazards, oceans, pressure"
+edition.workspace = true
+license.workspace = true
+name = "geoforge-analysis"
+rust-version.workspace = true
+version.workspace = true

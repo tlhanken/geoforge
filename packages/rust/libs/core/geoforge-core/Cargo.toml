@@ -1,12 +1,12 @@
-[package]
-name = "geoforge-core"
-description = "Geoforge core: identity, seeds, grids, data shapes, body and product types (data only)"
-edition.workspace = true
-rust-version.workspace = true
-version.workspace = true
-license.workspace = true
-
 [dependencies]
 serde = { workspace = true }
-serde_json = { version = "1", features = ["float_roundtrip"] }
+serde_json = { features = ["float_roundtrip"], workspace = true }
 thiserror = { workspace = true }
+
+[package]
+description = "Geoforge core: identity, seeds, grids, data shapes, body and product types (data only)"
+edition.workspace = true
+license.workspace = true
+name = "geoforge-core"
+rust-version.workspace = true
+version.workspace = true

@@ -13,7 +13,7 @@ use geoforge_core::{BodyContext, Cell, Field, Grid, Seed, UnitVec3};
 use geoforge_pipeline::registry;
 use std::fmt::Write;
 use std::ops::RangeInclusive;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 /// The one-degree Earth the climate cases run on.
 pub fn grid() -> AnyGrid {
@@ -141,13 +141,20 @@ pub fn scalar(p: &Products, d: fn(&Products) -> Option<&Field<f32>>) -> Vec<f64>
     d(p).unwrap().values.iter().map(|&v| f64::from(v)).collect()
 }
 
+/// `target/known-cases` in the workspace (the nearest directory above this crate holding
+/// `Cargo.lock`), or beside the crate when there is none, as in a Nix build.
+fn cases_dir() -> PathBuf {
+    let crate_dir = Path::new(env!("CARGO_MANIFEST_DIR"));
+    crate_dir.ancestors().find(|p| p.join("Cargo.lock").is_file()).unwrap_or(crate_dir).join("target/known-cases")
+}
+
 /// With `KNOWN_CASES_DUMP` set, write a field as little-endian f32 in grid-cell order to
 /// `target/known-cases/<name>.f32`, for plotting.
 pub fn dump(name: &str, values: impl IntoIterator<Item = f64>) {
     if std::env::var_os("KNOWN_CASES_DUMP").is_none() {
         return;
     }
-    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../target/known-cases");
+    let dir = cases_dir();
     let _ = std::fs::create_dir_all(&dir);
     let bytes: Vec<u8> = values.into_iter().flat_map(|v| (v as f32).to_le_bytes()).collect();
     let _ = std::fs::write(dir.join(format!("{name}.f32")), bytes);
@@ -243,7 +250,7 @@ impl Scorecard {
     /// `target/known-cases/<name>.txt` (and `.json`) either way.
     pub fn assert_cases(&self, name: &str) {
         let report = self.report();
-        let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../target/known-cases");
+        let dir = cases_dir();
         let _ = std::fs::create_dir_all(&dir);
         let _ = std::fs::write(dir.join(format!("{name}.txt")), &report);
         let rows: Vec<serde_json::Value> =
