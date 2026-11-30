@@ -187,27 +187,13 @@ impl Climate {
     /// Run the atmosphere on the coarse grid. Winds and the sea-surface temperature anomaly
     /// come from the circulation layer when present.
     fn coarse(ctx: &RunContext<'_>, inputs: &Products, elev: &[f32], p: &ClimateParams) -> Coarse {
-        let grid = ctx.grid;
-        let body = ctx.body;
-        let r = ctx.radius_km();
+        let (grid, body, r) = (ctx.grid, ctx.body, ctx.radius_km());
         let wet = body.interior.has_surface_liquid_water();
-        let lapse = p.lapse_rate(body);
         let atmo = Atmo::from_world(grid, elev, p.resolution_deg, wet);
         let g = atmo.g;
         // The rain belt and monsoons follow the circulation layer's defaults.
         let circulation = crate::circulation::CirculationParams::default();
-        let season_winds: Vec<Vec<(f64, f64)>> = match (inputs.wind_jul(), inputs.wind_jan()) {
-            (Some(jul), Some(jan)) => vec![atmo.vectors_from_world(grid, &jul.values, crate::circulation::WIND_REF_M_S), atmo.vectors_from_world(grid, &jan.values, crate::circulation::WIND_REF_M_S)],
-            _ => [1.0, -1.0].into_iter().map(|sign| crate::circulation::season_winds(&atmo, &Season::for_body(&atmo, body, sign, circulation.monsoon), &circulation)).collect(),
-        };
-        // The highs' rising and sinking is read from the winds over flat ground: air turned
-        // round a range has not risen or sunk for it.
-        let flat_winds: Vec<Vec<(f64, f64)>> =
-            [1.0, -1.0].into_iter().map(|sign| crate::circulation::season_winds_flat(&atmo, &Season::for_body(&atmo, body, sign, circulation.monsoon), &circulation)).collect();
-        let sst: Vec<f64> = match inputs.sst_anomaly() {
-            Some(a) => atmo.sea_mean_from_world(grid, &a.values, elev),
-            None => vec![0.0; g.len()],
-        };
+        let (season_winds, flat_winds) = winds(ctx, inputs, &atmo, &circulation);
 
         // 1. Zonal energy balance.
         let lats: Vec<f64> = (0..g.h).map(|y| g.lat(y)).collect();
@@ -220,82 +206,29 @@ impl Climate {
 
         // 2–4. Current-warmed air from annual-mean winds; continentality from each season's.
         let wind_annual: Vec<(f64, f64)> = season_winds[0].iter().zip(&season_winds[1]).map(|(a, b)| (0.5 * (a.0 + b.0), 0.5 * (a.1 + b.1))).collect();
+        let sst = open_water_sst(&atmo, &base, inputs, grid, elev);
+        let (mar_summer, mar_winter) = maritime_air(&atmo, &season_winds, &base, &sst, &swing_z, p.maritime_reach_km, r);
         // Air over warm currents is warmed deep and carries it far inland (Europe); air over
         // cold upwelling is chilled in a shallow marine layer that the first hills stop.
-        // Open water cannot be colder than freezing: where a warm current keeps a high-latitude
-        // sea open, it stands above a zonal mean pulled down by frozen land and ice by that
-        // much more (the Norwegian Sea).
-        let sst: Vec<f64> = sst
-            .iter()
-            .enumerate()
-            .map(|(i, &a)| {
-                let t0 = base.t[i];
-                let open = (a / OPEN_SEA_ANOMALY_C).clamp(0.0, 1.0);
-                a + (SEA_FREEZE_C - t0).max(0.0) * open * (1.0 - atmo.land[i])
-            })
-            .collect();
-        // How far the sea's air reaches inland, by each season's winds, read back by hemisphere
-        // as the local summer's and winter's. A sea frozen in a season (all year on the polar
-        // seas) warms or cools that season's air little: under ice it is no longer maritime.
-        let open_sea = |k: usize| -> Vec<f64> {
-            (0..g.len())
-                .map(|i| {
-                    let lat = g.lat(i / g.w);
-                    let winter = (k == 1) == (lat >= 0.0);
-                    let half = 0.5 * swing_z[i / g.w].abs() * 0.13;
-                    let t_sea = base.t[i] + sst[i] + if winter { -half } else { half };
-                    if t_sea < SEA_FREEZE_C { FROZEN_SEA_WARMTH } else { 1.0 }
-                })
-                .collect()
-        };
-        // (The sea's own air keeps its open-water reckoning: the sea-ice view is set on it.)
-        // Summer sun heats sea air over land within days, so it reaches inland only part as
-        // far as in winter.
-        let maritime = |k: usize, reach: f64| -> Vec<f64> {
-            let (iced, open) = (carry(&atmo, &season_winds[k], reach, r, &open_sea(k)), carry(&atmo, &season_winds[k], reach, r, &vec![1.0; g.len()]));
-            (0..g.len()).map(|i| atmo.land[i] * iced[i] + (1.0 - atmo.land[i]) * open[i]).collect()
-        };
-        let summer_reach = SUMMER_REACH_SHARE * p.maritime_reach_km;
-        let (jul_s, jan_s, jul_w, jan_w) = (maritime(0, summer_reach), maritime(1, summer_reach), maritime(0, p.maritime_reach_km), maritime(1, p.maritime_reach_km));
-        let (mut mar_summer, mut mar_winter) = (vec![0.0; g.len()], vec![0.0; g.len()]);
-        for i in 0..g.len() {
-            let north = g.lat(i / g.w) >= 0.0;
-            (mar_summer[i], mar_winter[i]) = if north { (jul_s[i], jan_w[i]) } else { (jan_s[i], jul_w[i]) };
-        }
         let warm: Vec<f64> = sst.iter().map(|v| v.max(0.0)).collect();
         let cold: Vec<f64> = sst.iter().map(|v| v.min(0.0)).collect();
         let sst_air: Vec<f64> = carry(&atmo, &wind_annual, p.maritime_reach_km * 0.6, r, &warm).iter().zip(carry(&atmo, &wind_annual, COLD_AIR_REACH_KM, r, &cold)).map(|(w, c)| w + c).collect();
         let broad = g.blur(&atmo.elev, 3);
-        let mut t_sl = vec![0.0; g.len()];
-        let mut swing = vec![0.0; g.len()];
         let monsoon = circulation.monsoon;
         let seasons_def = [1.0, -1.0].map(|sign| Season::for_body(&atmo, body, sign, monsoon));
-        let mut t_season = [vec![0.0; g.len()], vec![0.0; g.len()]];
-        let mut t_mean_here = vec![0.0; g.len()];
-        for i in 0..g.len() {
-            let y = i / g.w;
-            let lat = lats[y];
-            let is_land = atmo.land[i] >= 0.5;
-            let coast = if is_land { 400.0 } else { 0.0 };
-            let (cont_s, cont_w) = (continentality(is_land, mar_summer[i], coast), continentality(is_land, mar_winter[i], coast));
-            let t = base.t[i] + sst_air[i];
-            t_sl[i] = t;
-            swing[i] = swing_z[y];
-            let (summer, winter) = summer_winter(t, swing[i], lat, atmo.land[i], cont_s, cont_w, locked.is_none());
-            let mean = 0.5 * (summer + winter);
-            let half = 0.5 * (summer - winter) * swing[i].signum();
-            let t_here = mean - lapse * atmo.elev[i] / 1000.0 + plateau_warming(mean, broad[i].min(atmo.elev[i]));
-            t_mean_here[i] = t_here;
-            t_season[0][i] = t_here + half; // northern summer
-            t_season[1][i] = t_here - half; // northern winter
-            // Summer land under sinking air bakes: clear skies, dry ground, adiabatic warming.
-            for (k, season) in seasons_def.iter().enumerate() {
-                if lat * season.sign > 0.0 {
-                    let sink = ((1.0 - season.convergence(i % g.w, lat, atmo.land[i])) / 0.6).clamp(0.0, 1.0);
-                    t_season[k][i] += DESERT_SUMMER_C * atmo.land[i] * sink;
-                }
-            }
+        let temps = Thermal {
+            atmo: &atmo,
+            lats: &lats,
+            base_t: &base.t,
+            sst_air: &sst_air,
+            swing_z: &swing_z,
+            maritime: (&mar_summer, &mar_winter),
+            broad: &broad,
+            seasons: &seasons_def,
+            lapse: p.lapse_rate(body),
+            seasonal: locked.is_none(),
         }
+        .temperatures();
 
         // 5. Moisture, two solstice seasons; nothing to rain without surface water.
         let mut seasons: Vec<Vec<f64>> = vec![vec![0.0; g.len()]; 2];
@@ -309,33 +242,173 @@ impl Climate {
                     flat_wind: &flat_winds[k],
                     season,
                     monsoon,
-                    temp: &t_season[k],
-                    temp_mean: &t_mean_here,
+                    temp: &temps.season[k],
+                    temp_mean: &temps.mean_here,
                     sst_air: &sst_air,
                     rainout: p.rainout,
                     radius_km: r,
                 })
                 .collect();
-            // Land evaporates from its soil water, which the year's rain sets: the seasons are
-            // run again on the rain they made. The first run starts wet, as if each place's
-            // rain met its evaporative demand, so land that can keep itself wet finds out.
-            let per_year = moisture::steps_per_year(g.res, r);
-            let pet: Vec<[f64; 2]> = (0..g.len()).map(|i| [pet_mm(t_season[0][i]), pet_mm(t_season[1][i])]).collect();
-            let wet_start: Vec<f64> = pet.iter().map(|d| 0.5 * (d[0] + d[1])).collect();
-            let soil = moisture::soil_evaporation(&wet_start, &pet, per_year);
-            let mut runs: Vec<moisture::Run> = air.iter().zip(&soil).map(|(a, e)| moisture::moisture(a, e, None, FIRST_RUN_STEPS)).collect();
-            for _ in 0..SOIL_PASSES {
-                let annual: Vec<f64> = (0..g.len()).map(|i| 0.5 * (runs[0].rain[i] + runs[1].rain[i]) * per_year).collect();
-                let soil = moisture::soil_evaporation(&annual, &pet, per_year);
-                runs = air.iter().zip(&soil).zip(&runs).map(|((a, e), run)| moisture::moisture(a, e, Some(&run.vapour), SOIL_PASS_STEPS)).collect();
-            }
-            seasons = runs.into_iter().map(|run| run.rain).collect();
+            seasons = rain(&air, &temps.season, &g, r);
         }
         let precip: Vec<f64> = seasons[0].iter().zip(&seasons[1]).map(|(a, b)| 0.5 * (a + b)).collect();
         let precip_jan = seasons.pop().expect("two seasons");
         let precip_jul = seasons.pop().expect("two seasons");
-        Coarse { grid: g, t_sl, swing, maritime_summer: mar_summer, maritime_winter: mar_winter, precip, precip_jul, precip_jan, elev: atmo.elev, broad_elev: broad, global_mean_t: tmean }
+        Coarse {
+            grid: g,
+            t_sl: temps.sea_level,
+            swing: temps.swing,
+            maritime_summer: mar_summer,
+            maritime_winter: mar_winter,
+            precip,
+            precip_jul,
+            precip_jan,
+            elev: atmo.elev,
+            broad_elev: broad,
+            global_mean_t: tmean,
+        }
     }
+}
+
+/// A season's wind on the coarse grid, (east, north) m/s by cell.
+type Wind = Vec<(f64, f64)>;
+
+/// The two solstice seasons' winds on the coarse grid (from the circulation layer, or worked
+/// out here), and the same over flat ground: the highs' rising and sinking is read from the
+/// latter, as air turned round a range has not risen or sunk for it.
+fn winds(ctx: &RunContext<'_>, inputs: &Products, atmo: &Atmo, circulation: &crate::circulation::CirculationParams) -> (Vec<Wind>, Vec<Wind>) {
+    let (grid, body) = (ctx.grid, ctx.body);
+    let season_winds: Vec<Wind> = match (inputs.wind_jul(), inputs.wind_jan()) {
+        (Some(jul), Some(jan)) => vec![atmo.vectors_from_world(grid, &jul.values, crate::circulation::WIND_REF_M_S), atmo.vectors_from_world(grid, &jan.values, crate::circulation::WIND_REF_M_S)],
+        _ => [1.0, -1.0].into_iter().map(|sign| crate::circulation::season_winds(atmo, &Season::for_body(atmo, body, sign, circulation.monsoon), circulation)).collect(),
+    };
+    let flat_winds: Vec<Wind> = [1.0, -1.0].into_iter().map(|sign| crate::circulation::season_winds_flat(atmo, &Season::for_body(atmo, body, sign, circulation.monsoon), circulation)).collect();
+    (season_winds, flat_winds)
+}
+
+/// The sea-surface temperature anomaly on the coarse grid. Open water cannot be colder than
+/// freezing: where a warm current keeps a high-latitude sea open, it stands above a zonal mean
+/// pulled down by frozen land and ice by that much more (the Norwegian Sea).
+fn open_water_sst(atmo: &Atmo, base: &Baseline, inputs: &Products, grid: &dyn geoforge_core::grid::Grid, elev: &[f32]) -> Vec<f64> {
+    let sst: Vec<f64> = match inputs.sst_anomaly() {
+        Some(a) => atmo.sea_mean_from_world(grid, &a.values, elev),
+        None => vec![0.0; atmo.g.len()],
+    };
+    sst.iter()
+        .enumerate()
+        .map(|(i, &a)| {
+            let t0 = base.t[i];
+            let open = (a / OPEN_SEA_ANOMALY_C).clamp(0.0, 1.0);
+            a + (SEA_FREEZE_C - t0).max(0.0) * open * (1.0 - atmo.land[i])
+        })
+        .collect()
+}
+
+/// How maritime the air is in the local summer and winter: how far the sea's air reaches
+/// inland, by each season's winds, read back by hemisphere. A sea frozen in a season (all
+/// year on the polar seas) warms or cools that season's air little: under ice it is no longer
+/// maritime. (The sea's own air keeps its open-water reckoning: the sea-ice view is set on
+/// it.) Summer sun heats sea air over land within days, so it reaches inland only part as far
+/// as in winter.
+fn maritime_air(atmo: &Atmo, season_winds: &[Wind], base: &Baseline, sst: &[f64], swing_z: &[f64], reach_km: f64, r: f64) -> (Vec<f64>, Vec<f64>) {
+    let g = atmo.g;
+    let open_sea = |k: usize| -> Vec<f64> {
+        (0..g.len())
+            .map(|i| {
+                let lat = g.lat(i / g.w);
+                let winter = (k == 1) == (lat >= 0.0);
+                let half = 0.5 * swing_z[i / g.w].abs() * 0.13;
+                let t_sea = base.t[i] + sst[i] + if winter { -half } else { half };
+                if t_sea < SEA_FREEZE_C { FROZEN_SEA_WARMTH } else { 1.0 }
+            })
+            .collect()
+    };
+    let maritime = |k: usize, reach: f64| -> Vec<f64> {
+        let (iced, open) = (carry(atmo, &season_winds[k], reach, r, &open_sea(k)), carry(atmo, &season_winds[k], reach, r, &vec![1.0; g.len()]));
+        (0..g.len()).map(|i| atmo.land[i] * iced[i] + (1.0 - atmo.land[i]) * open[i]).collect()
+    };
+    let summer_reach = SUMMER_REACH_SHARE * reach_km;
+    let (jul_s, jan_s, jul_w, jan_w) = (maritime(0, summer_reach), maritime(1, summer_reach), maritime(0, reach_km), maritime(1, reach_km));
+    let (mut mar_summer, mut mar_winter) = (vec![0.0; g.len()], vec![0.0; g.len()]);
+    for i in 0..g.len() {
+        let north = g.lat(i / g.w) >= 0.0;
+        (mar_summer[i], mar_winter[i]) = if north { (jul_s[i], jan_w[i]) } else { (jan_s[i], jul_w[i]) };
+    }
+    (mar_summer, mar_winter)
+}
+
+/// What the coarse temperatures are made from.
+struct Thermal<'a> {
+    atmo: &'a Atmo,
+    lats: &'a [f64],
+    base_t: &'a [f64],
+    sst_air: &'a [f64],
+    swing_z: &'a [f64],
+    /// How maritime the air is in the local summer and winter.
+    maritime: (&'a [f64], &'a [f64]),
+    broad: &'a [f64],
+    seasons: &'a [Season; 2],
+    lapse: f64,
+    /// Whether the world has seasons (it is not locked to its star).
+    seasonal: bool,
+}
+
+/// The coarse temperatures: at sea level, the seasonal swing, and on the ground in the mean
+/// and in each solstice season, °C.
+struct Temps {
+    sea_level: Vec<f64>,
+    swing: Vec<f64>,
+    season: [Vec<f64>; 2],
+    mean_here: Vec<f64>,
+}
+
+impl Thermal<'_> {
+    fn temperatures(&self) -> Temps {
+        let (atmo, g) = (self.atmo, self.atmo.g);
+        let mut t = Temps { sea_level: vec![0.0; g.len()], swing: vec![0.0; g.len()], season: [vec![0.0; g.len()], vec![0.0; g.len()]], mean_here: vec![0.0; g.len()] };
+        for i in 0..g.len() {
+            let y = i / g.w;
+            let lat = self.lats[y];
+            let is_land = atmo.land[i] >= 0.5;
+            let coast = if is_land { 400.0 } else { 0.0 };
+            let (cont_s, cont_w) = (continentality(is_land, self.maritime.0[i], coast), continentality(is_land, self.maritime.1[i], coast));
+            let sl = self.base_t[i] + self.sst_air[i];
+            t.sea_level[i] = sl;
+            t.swing[i] = self.swing_z[y];
+            let (summer, winter) = summer_winter(sl, t.swing[i], lat, atmo.land[i], cont_s, cont_w, self.seasonal);
+            let mean = 0.5 * (summer + winter);
+            let half = 0.5 * (summer - winter) * t.swing[i].signum();
+            let t_here = mean - self.lapse * atmo.elev[i] / 1000.0 + plateau_warming(mean, self.broad[i].min(atmo.elev[i]));
+            t.mean_here[i] = t_here;
+            t.season[0][i] = t_here + half; // northern summer
+            t.season[1][i] = t_here - half; // northern winter
+            // Summer land under sinking air bakes: clear skies, dry ground, adiabatic warming.
+            for (k, season) in self.seasons.iter().enumerate() {
+                if lat * season.sign > 0.0 {
+                    let sink = ((1.0 - season.convergence(i % g.w, lat, atmo.land[i])) / 0.6).clamp(0.0, 1.0);
+                    t.season[k][i] += DESERT_SUMMER_C * atmo.land[i] * sink;
+                }
+            }
+        }
+        t
+    }
+}
+
+/// Each solstice season's rain. Land evaporates from its soil water, which the year's rain
+/// sets: the seasons are run again on the rain they made. The first run starts wet, as if each
+/// place's rain met its evaporative demand, so land that can keep itself wet finds out.
+fn rain(air: &[moisture::SeasonAir<'_>], t_season: &[Vec<f64>; 2], g: &AtmoGrid, r: f64) -> Vec<Vec<f64>> {
+    let per_year = moisture::steps_per_year(g.res, r);
+    let pet: Vec<[f64; 2]> = (0..g.len()).map(|i| [pet_mm(t_season[0][i]), pet_mm(t_season[1][i])]).collect();
+    let wet_start: Vec<f64> = pet.iter().map(|d| 0.5 * (d[0] + d[1])).collect();
+    let soil = moisture::soil_evaporation(&wet_start, &pet, per_year);
+    let mut runs: Vec<moisture::Run> = air.iter().zip(&soil).map(|(a, e)| moisture::moisture(a, e, None, FIRST_RUN_STEPS)).collect();
+    for _ in 0..SOIL_PASSES {
+        let annual: Vec<f64> = (0..g.len()).map(|i| 0.5 * (runs[0].rain[i] + runs[1].rain[i]) * per_year).collect();
+        let soil = moisture::soil_evaporation(&annual, &pet, per_year);
+        runs = air.iter().zip(&soil).zip(&runs).map(|((a, e), run)| moisture::moisture(a, e, Some(&run.vapour), SOIL_PASS_STEPS)).collect();
+    }
+    runs.into_iter().map(|run| run.rain).collect()
 }
 
 impl Generator for Climate {

@@ -201,86 +201,129 @@ fn build(ctx: &RunContext<'_>, crust: &[CrustType], age: &[f32], p: &LidGeologyP
     let episodic = body.interior.regime == TectonicRegime::Episodic;
     let icy = body.interior.surface_shell().is_some_and(|s| s.composition.fraction(Species::Ice) > 0.5);
     let counts = p.counts(body);
-    let mut rng = StdRng::seed_from_u64(ctx.seed(ProductId::Provinces).value());
-    let mut paint = Painter::new(grid, r);
-    let mean_age = |cells: &[Cell]| cells.iter().map(|&c| f64::from(age[c as usize])).sum::<f64>() / cells.len().max(1) as f64;
+    let mut lid = Lid { grid, r, age, episodic, rng: StdRng::seed_from_u64(ctx.seed(ProductId::Provinces).value()), paint: Painter::new(grid, r) };
+    lid.regions(crust, icy);
+    lid.impact_basins(ctx.seed(ProductId::Provinces).child(b"basins").value());
+    let rises = lid.volcanic_rises(counts.rises);
+    lid.rifts(counts.rifts, &rises);
+    lid.coronae(counts.coronae);
+    lid.shields(counts.rises, p.shields_per_rise, &rises);
+    lid.paint.finish()
+}
 
-    // 1. The crust's own regions.
-    let all: Vec<Cell> = grid.cells().collect();
-    for high in [true, false] {
-        let member = |c: Cell| (crust[c as usize] == CrustType::Continental) == high;
-        for region in components(grid, &all, member) {
-            let kind = match (high, episodic, icy) {
-                (true, _, true) => G::CrateredIce,
-                (true, true, false) => G::Tessera,
-                (true, false, false) => G::CrateredHighlands,
-                (false, ..) => G::VolcanicPlains,
-            };
-            let a = mean_age(&region);
-            let width = (region.iter().map(|&c| grid.area_sr(c)).sum::<f64>()).sqrt() * r;
-            paint.add(Painter::province(kind, width, 0.5, a, None), &region, None);
+/// A rigid lid being painted, its features drawn in order from one stream.
+struct Lid<'a> {
+    grid: &'a dyn Grid,
+    r: f64,
+    age: &'a [f32],
+    episodic: bool,
+    rng: StdRng,
+    paint: Painter<'a>,
+}
+
+impl Lid<'_> {
+    fn mean_age(&self, cells: &[Cell]) -> f64 {
+        cells.iter().map(|&c| f64::from(self.age[c as usize])).sum::<f64>() / cells.len().max(1) as f64
+    }
+
+    fn age_at(&self, at: UnitVec3) -> f64 {
+        f64::from(self.age[self.grid.locate(at) as usize])
+    }
+
+    /// First, the crust's own regions.
+    fn regions(&mut self, crust: &[CrustType], icy: bool) {
+        let all: Vec<Cell> = self.grid.cells().collect();
+        for high in [true, false] {
+            let member = |c: Cell| (crust[c as usize] == CrustType::Continental) == high;
+            for region in components(self.grid, &all, member) {
+                let kind = match (high, self.episodic, icy) {
+                    (true, _, true) => G::CrateredIce,
+                    (true, true, false) => G::Tessera,
+                    (true, false, false) => G::CrateredHighlands,
+                    (false, ..) => G::VolcanicPlains,
+                };
+                let a = self.mean_age(&region);
+                let width = (region.iter().map(|&c| self.grid.area_sr(c)).sum::<f64>()).sqrt() * self.r;
+                self.paint.add(Painter::province(kind, width, 0.5, a, None), &region, None);
+            }
         }
     }
 
-    // 2. Impact basins, oldest (largest) first.
-    // The largest known (the Moon's South Pole–Aitken) is about 1.5 body radii across.
-    let basins = craters(grid, age, r, BASIN_MIN_KM, 1.5 * r, ctx.seed(ProductId::Provinces).child(b"basins").value());
-    for b in &basins {
-        let a = f64::from(age[grid.locate(b.at) as usize]) * rng.gen_range(0.9..1.0);
-        paint.circle(G::ImpactBasin, b.at, b.diameter_km / 2.0, 1.0, a, Some(EventKind::ImpactBasin));
+    /// Impact basins, oldest (largest) first. The largest known (the Moon's South Pole–Aitken)
+    /// is about 1.5 body radii across.
+    fn impact_basins(&mut self, seed: u64) {
+        let basins = craters(self.grid, self.age, self.r, BASIN_MIN_KM, 1.5 * self.r, seed);
+        for b in &basins {
+            let a = self.age_at(b.at) * self.rng.gen_range(0.9..1.0);
+            self.paint.circle(G::ImpactBasin, b.at, b.diameter_km / 2.0, 1.0, a, Some(EventKind::ImpactBasin));
+        }
     }
 
-    // 3. Volcanic rises, each with shield volcanoes; the first is the largest.
-    let mut rises: Vec<(UnitVec3, f64)> = Vec::new();
-    for i in 0..counts.rises {
-        let radius_km = if episodic {
-            r * 0.12 * rng.gen_range(0.6..1.4)
-        } else if i == 0 {
-            r * 0.45 * rng.gen_range(0.8..1.1)
-        } else {
-            r * 0.2 * rng.gen_range(0.7..1.3)
-        };
-        let at = spaced_point(&mut rng, &rises, radius_km / r);
-        let a = f64::from(age[grid.locate(at) as usize]).min(3700.0) * rng.gen_range(0.3..0.9);
-        paint.circle(G::VolcanicRise, at, radius_km, rng.gen_range(0.6..1.0), a, Some(EventKind::VolcanicRise));
-        rises.push((at, radius_km / r));
+    /// Volcanic rises, each with shield volcanoes; the first is the largest. Returns each rise's
+    /// centre and radius (radians).
+    fn volcanic_rises(&mut self, count: u32) -> Vec<(UnitVec3, f64)> {
+        let r = self.r;
+        let mut rises: Vec<(UnitVec3, f64)> = Vec::new();
+        for i in 0..count {
+            let radius_km = if self.episodic {
+                r * 0.12 * self.rng.gen_range(0.6..1.4)
+            } else if i == 0 {
+                r * 0.45 * self.rng.gen_range(0.8..1.1)
+            } else {
+                r * 0.2 * self.rng.gen_range(0.7..1.3)
+            };
+            let at = spaced_point(&mut self.rng, &rises, radius_km / r);
+            let a = self.age_at(at).min(3700.0) * self.rng.gen_range(0.3..0.9);
+            let intensity = self.rng.gen_range(0.6..1.0);
+            self.paint.circle(G::VolcanicRise, at, radius_km, intensity, a, Some(EventKind::VolcanicRise));
+            rises.push((at, radius_km / r));
+        }
+        rises
     }
 
-    // 4. Rifts: from a rise's flank outward along a great circle.
-    for i in 0..counts.rifts as usize {
-        let Some(&(centre, rise_rad)) = rises.get(i % rises.len().max(1)) else { break };
-        let bearing = rng.gen_range(0.0..360.0);
-        let start = centre.travel(bearing, rise_rad * 0.5);
-        let length = rng.gen_range(0.6..1.0); // radians: 0.6–1.0 body radii
-        let half_km = rng.gen_range(80.0..130.0);
-        let steps = (length / grid.spacing_rad()).ceil().max(1.0) as usize;
-        let spine: Vec<Cell> = (0..=steps).map(|k| grid.locate(start.travel(bearing, length * k as f64 / steps as f64))).collect();
-        let cells = cells_within(grid, &spine, half_km / r, |_| true);
-        let a = rng.gen_range(1500.0..3500.0_f64).min(f64::from(age[spine[0] as usize]));
-        paint.add(Painter::province(G::ContinentalRift, 2.0 * half_km, rng.gen_range(0.6..1.0), a, Some(start)), &cells, None);
+    /// Rifts: from a rise's flank outward along a great circle.
+    fn rifts(&mut self, count: u32, rises: &[(UnitVec3, f64)]) {
+        let grid = self.grid;
+        for i in 0..count as usize {
+            let Some(&(centre, rise_rad)) = rises.get(i % rises.len().max(1)) else { break };
+            let bearing = self.rng.gen_range(0.0..360.0);
+            let start = centre.travel(bearing, rise_rad * 0.5);
+            let length = self.rng.gen_range(0.6..1.0); // radians: 0.6–1.0 body radii
+            let half_km = self.rng.gen_range(80.0..130.0);
+            let steps = (length / grid.spacing_rad()).ceil().max(1.0) as usize;
+            let spine: Vec<Cell> = (0..=steps).map(|k| grid.locate(start.travel(bearing, length * k as f64 / steps as f64))).collect();
+            let cells = cells_within(grid, &spine, half_km / self.r, |_| true);
+            let a = self.rng.gen_range(1500.0..3500.0_f64).min(f64::from(self.age[spine[0] as usize]));
+            let intensity = self.rng.gen_range(0.6..1.0);
+            self.paint.add(Painter::province(G::ContinentalRift, 2.0 * half_km, intensity, a, Some(start)), &cells, None);
+        }
     }
 
-    // 5. Coronae.
-    for _ in 0..counts.coronae {
-        let radius_km = rng.gen_range(80.0..300.0);
-        let at = spaced_point(&mut rng, &[], 0.0);
-        let a = f64::from(age[grid.locate(at) as usize]) * rng.gen_range(0.2..0.9);
-        paint.circle(G::Corona, at, radius_km, rng.gen_range(0.5..1.0), a, None);
+    /// Coronae.
+    fn coronae(&mut self, count: u32) {
+        for _ in 0..count {
+            let radius_km = self.rng.gen_range(80.0..300.0);
+            let at = spaced_point(&mut self.rng, &[], 0.0);
+            let a = self.age_at(at) * self.rng.gen_range(0.2..0.9);
+            let intensity = self.rng.gen_range(0.5..1.0);
+            self.paint.circle(G::Corona, at, radius_km, intensity, a, None);
+        }
     }
 
-    // 6. Shields: on their rises, plus a few scattered.
-    let scattered = counts.rises / 2;
-    for i in 0..counts.rises * p.shields_per_rise + scattered {
-        let (at, rise_age) = match rises.get((i / p.shields_per_rise.max(1)) as usize) {
-            Some(&(c, rr)) if i < counts.rises * p.shields_per_rise => (c.travel(rng.gen_range(0.0..360.0), rr * 0.7 * rng.r#gen::<f64>().sqrt()), 3000.0),
-            _ => (spaced_point(&mut rng, &[], 0.0), 2000.0),
-        };
-        let radius_km = rng.gen_range(80.0..300.0) * if episodic { 0.7 } else { 1.0 };
-        let a = rng.gen_range(0.05..0.6) * rise_age;
-        paint.circle(G::ShieldVolcano, at, radius_km, rng.gen_range(0.4..1.0), a, None);
+    /// Shields: on their rises, plus a few scattered.
+    fn shields(&mut self, count_rises: u32, per_rise: u32, rises: &[(UnitVec3, f64)]) {
+        let scattered = count_rises / 2;
+        for i in 0..count_rises * per_rise + scattered {
+            let (at, rise_age) = match rises.get((i / per_rise.max(1)) as usize) {
+                Some(&(c, rr)) if i < count_rises * per_rise => (c.travel(self.rng.gen_range(0.0..360.0), rr * 0.7 * self.rng.r#gen::<f64>().sqrt()), 3000.0),
+                _ => (spaced_point(&mut self.rng, &[], 0.0), 2000.0),
+            };
+            let radius_km = self.rng.gen_range(80.0..300.0) * if self.episodic { 0.7 } else { 1.0 };
+            let a = self.rng.gen_range(0.05..0.6) * rise_age;
+            let intensity = self.rng.gen_range(0.4..1.0);
+            self.paint.circle(G::ShieldVolcano, at, radius_km, intensity, a, None);
+        }
     }
-
-    paint.finish()
 }
 
 #[cfg(test)]

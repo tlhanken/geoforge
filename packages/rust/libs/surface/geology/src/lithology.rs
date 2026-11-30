@@ -148,44 +148,67 @@ impl Earth {
 
     /// The built-in rock mix of a setting (province kind, continental or oceanic crust).
     fn mix(kind: Option<G>, continental: bool) -> &'static [(Self, f64)] {
+        if let Some(m) = kind.and_then(Self::any_crust_mix) {
+            return m;
+        }
+        if continental { Self::continental_mix(kind) } else { Self::oceanic_mix(kind) }
+    }
+
+    /// The mix of a province that has the same rocks on either crust.
+    fn any_crust_mix(kind: G) -> Option<&'static [(Self, f64)]> {
         use Earth as L;
-        match (kind, continental) {
-            (Some(G::Craton), true) => &[(L::CratonicBasement, 0.62), (L::Greenstone, 0.16), (L::Granitoid, 0.12), (L::ClasticSedimentary, 0.10)],
-            (Some(G::Platform), true) | (None, true) => &[(L::ClasticSedimentary, 0.48), (L::Carbonate, 0.32), (L::Evaporite, 0.04), (L::CratonicBasement, 0.10), (L::Granitoid, 0.06)],
-            (Some(G::IntracratonicBasin), true) => &[(L::ClasticSedimentary, 0.55), (L::Carbonate, 0.25), (L::Evaporite, 0.15), (L::FloodBasalt, 0.05)],
-            (Some(G::ContinentalRift), _) => &[(L::RiftFill, 0.65), (L::FloodBasalt, 0.20), (L::Granitoid, 0.05), (L::Evaporite, 0.10)],
-            (Some(G::ExtendedCrust), true) => &[(L::ClasticSedimentary, 0.35), (L::Metamorphic, 0.30), (L::RiftFill, 0.25), (L::Granitoid, 0.10)],
-            (Some(G::CollisionOrogen), true) => &[(L::Metamorphic, 0.38), (L::Granitoid, 0.20), (L::ClasticSedimentary, 0.24), (L::Carbonate, 0.12), (L::Ophiolite, 0.06)],
-            (Some(G::OrogenicPlateau), true) => &[(L::ClasticSedimentary, 0.30), (L::Metamorphic, 0.24), (L::Granitoid, 0.20), (L::Carbonate, 0.14), (L::ArcVolcanic, 0.12)],
-            (Some(G::ForelandBasin), true) => &[(L::ClasticSedimentary, 0.78), (L::Carbonate, 0.12), (L::Evaporite, 0.10)],
-            (Some(G::PaleoOrogen), true) => &[(L::Metamorphic, 0.42), (L::Granitoid, 0.25), (L::ClasticSedimentary, 0.27), (L::Ophiolite, 0.06)],
-            // Old basement thrust up through its sedimentary cover, which fills the basins between.
-            (Some(G::BasementUplift), true) => &[(L::CratonicBasement, 0.30), (L::Granitoid, 0.20), (L::Metamorphic, 0.15), (L::ClasticSedimentary, 0.30), (L::Carbonate, 0.05)],
-            (Some(G::VolcanicArc), true) => &[(L::ArcVolcanic, 0.58), (L::Granitoid, 0.30), (L::ClasticSedimentary, 0.12)],
-            (Some(G::VolcanicArc), false) => &[(L::ArcVolcanic, 0.85), (L::Granitoid, 0.10), (L::PelagicSediment, 0.05)],
-            (Some(G::AccretionaryWedge), _) => &[(L::AccretionaryMelange, 0.70), (L::Ophiolite, 0.15), (L::ClasticSedimentary, 0.15)],
-            (Some(G::ForearcBasin), true) => &[(L::ClasticSedimentary, 0.80), (L::ArcVolcanic, 0.20)],
-            (Some(G::BackarcBasin), true) => &[(L::ClasticSedimentary, 0.50), (L::ArcVolcanic, 0.30), (L::RiftFill, 0.20)],
-            (Some(G::ContinentalFloodBasalt), true) => &[(L::FloodBasalt, 0.85), (L::ClasticSedimentary, 0.15)],
-            (Some(G::ContinentalHotspotTrack), true) => &[(L::FloodBasalt, 0.55), (L::ArcVolcanic, 0.20), (L::Granitoid, 0.10), (L::ClasticSedimentary, 0.15)],
-            (Some(G::OceanicPlateau | G::OceanicHotspotTrack | G::HotspotTrack), false) => &[(L::FloodBasalt, 0.80), (L::PelagicSediment, 0.20)],
-            (Some(G::MidOceanRidge | G::OceanicFractureZone), false) => &[(L::OceanicBasalt, 1.0)],
-            (Some(G::OceanTrench | G::ForearcBasin | G::BackarcBasin), false) => &[(L::PelagicSediment, 0.85), (L::OceanicBasalt, 0.15)],
+        match kind {
+            G::ContinentalRift => Some(&[(L::RiftFill, 0.65), (L::FloodBasalt, 0.20), (L::Granitoid, 0.05), (L::Evaporite, 0.10)]),
+            G::AccretionaryWedge => Some(&[(L::AccretionaryMelange, 0.70), (L::Ophiolite, 0.15), (L::ClasticSedimentary, 0.15)]),
             // Rigid-lid worlds: battered old crust, lava plains, volcanic constructs.
-            (Some(G::CrateredHighlands), _) => &[(L::ImpactBreccia, 0.6), (L::FloodBasalt, 0.25), (L::Anorthosite, 0.15)],
-            (Some(G::CrateredIce), _) => &[(L::WaterIce, 0.8), (L::ImpactBreccia, 0.2)],
+            G::CrateredHighlands => Some(&[(L::ImpactBreccia, 0.6), (L::FloodBasalt, 0.25), (L::Anorthosite, 0.15)]),
+            G::CrateredIce => Some(&[(L::WaterIce, 0.8), (L::ImpactBreccia, 0.2)]),
             // Ice shells: old plains keep a little impact debris; renewed ice is clean.
-            (Some(G::RidgedPlains | G::GroovedTerrain), _) => &[(L::WaterIce, 0.9), (L::ImpactBreccia, 0.1)],
-            (Some(G::ChaosTerrain | G::DilationalBand | G::RidgeLinea), _) => &[(L::WaterIce, 1.0)],
-            (Some(G::VolcanicPlains | G::VolcanicRise), _) => &[(L::FloodBasalt, 0.85), (L::ImpactBreccia, 0.15)],
-            (Some(G::ImpactBasin), _) => &[(L::ImpactBreccia, 0.6), (L::FloodBasalt, 0.3), (L::Anorthosite, 0.1)],
-            (Some(G::ShieldVolcano), _) => &[(L::FloodBasalt, 1.0)],
-            (Some(G::Corona), _) => &[(L::FloodBasalt, 0.7), (L::Metamorphic, 0.3)],
-            (Some(G::Tessera), _) => &[(L::Metamorphic, 0.5), (L::FloodBasalt, 0.3), (L::Granitoid, 0.2)],
-            // Remaining oceanic settings; young abyssal floor is bare basalt (see `build`).
-            (_, false) => &[(L::PelagicSediment, 1.0)],
+            G::RidgedPlains | G::GroovedTerrain => Some(&[(L::WaterIce, 0.9), (L::ImpactBreccia, 0.1)]),
+            G::ChaosTerrain | G::DilationalBand | G::RidgeLinea => Some(&[(L::WaterIce, 1.0)]),
+            G::VolcanicPlains | G::VolcanicRise => Some(&[(L::FloodBasalt, 0.85), (L::ImpactBreccia, 0.15)]),
+            G::ImpactBasin => Some(&[(L::ImpactBreccia, 0.6), (L::FloodBasalt, 0.3), (L::Anorthosite, 0.1)]),
+            G::ShieldVolcano => Some(&[(L::FloodBasalt, 1.0)]),
+            G::Corona => Some(&[(L::FloodBasalt, 0.7), (L::Metamorphic, 0.3)]),
+            G::Tessera => Some(&[(L::Metamorphic, 0.5), (L::FloodBasalt, 0.3), (L::Granitoid, 0.2)]),
+            _ => None,
+        }
+    }
+
+    /// The mix of a province on continental crust (`None`: no province).
+    fn continental_mix(kind: Option<G>) -> &'static [(Self, f64)] {
+        use Earth as L;
+        match kind {
+            Some(G::Craton) => &[(L::CratonicBasement, 0.62), (L::Greenstone, 0.16), (L::Granitoid, 0.12), (L::ClasticSedimentary, 0.10)],
+            Some(G::Platform) | None => &[(L::ClasticSedimentary, 0.48), (L::Carbonate, 0.32), (L::Evaporite, 0.04), (L::CratonicBasement, 0.10), (L::Granitoid, 0.06)],
+            Some(G::IntracratonicBasin) => &[(L::ClasticSedimentary, 0.55), (L::Carbonate, 0.25), (L::Evaporite, 0.15), (L::FloodBasalt, 0.05)],
+            Some(G::ExtendedCrust) => &[(L::ClasticSedimentary, 0.35), (L::Metamorphic, 0.30), (L::RiftFill, 0.25), (L::Granitoid, 0.10)],
+            Some(G::CollisionOrogen) => &[(L::Metamorphic, 0.38), (L::Granitoid, 0.20), (L::ClasticSedimentary, 0.24), (L::Carbonate, 0.12), (L::Ophiolite, 0.06)],
+            Some(G::OrogenicPlateau) => &[(L::ClasticSedimentary, 0.30), (L::Metamorphic, 0.24), (L::Granitoid, 0.20), (L::Carbonate, 0.14), (L::ArcVolcanic, 0.12)],
+            Some(G::ForelandBasin) => &[(L::ClasticSedimentary, 0.78), (L::Carbonate, 0.12), (L::Evaporite, 0.10)],
+            Some(G::PaleoOrogen) => &[(L::Metamorphic, 0.42), (L::Granitoid, 0.25), (L::ClasticSedimentary, 0.27), (L::Ophiolite, 0.06)],
+            // Old basement thrust up through its sedimentary cover, which fills the basins between.
+            Some(G::BasementUplift) => &[(L::CratonicBasement, 0.30), (L::Granitoid, 0.20), (L::Metamorphic, 0.15), (L::ClasticSedimentary, 0.30), (L::Carbonate, 0.05)],
+            Some(G::VolcanicArc) => &[(L::ArcVolcanic, 0.58), (L::Granitoid, 0.30), (L::ClasticSedimentary, 0.12)],
+            Some(G::ForearcBasin) => &[(L::ClasticSedimentary, 0.80), (L::ArcVolcanic, 0.20)],
+            Some(G::BackarcBasin) => &[(L::ClasticSedimentary, 0.50), (L::ArcVolcanic, 0.30), (L::RiftFill, 0.20)],
+            Some(G::ContinentalFloodBasalt) => &[(L::FloodBasalt, 0.85), (L::ClasticSedimentary, 0.15)],
+            Some(G::ContinentalHotspotTrack) => &[(L::FloodBasalt, 0.55), (L::ArcVolcanic, 0.20), (L::Granitoid, 0.10), (L::ClasticSedimentary, 0.15)],
             // Remaining continental settings on unusual provinces.
-            (Some(_), true) => &[(L::ClasticSedimentary, 0.5), (L::Granitoid, 0.2), (L::Metamorphic, 0.3)],
+            Some(_) => &[(L::ClasticSedimentary, 0.5), (L::Granitoid, 0.2), (L::Metamorphic, 0.3)],
+        }
+    }
+
+    /// The mix of a province on oceanic crust.
+    fn oceanic_mix(kind: Option<G>) -> &'static [(Self, f64)] {
+        use Earth as L;
+        match kind {
+            Some(G::VolcanicArc) => &[(L::ArcVolcanic, 0.85), (L::Granitoid, 0.10), (L::PelagicSediment, 0.05)],
+            Some(G::OceanicPlateau | G::OceanicHotspotTrack | G::HotspotTrack) => &[(L::FloodBasalt, 0.80), (L::PelagicSediment, 0.20)],
+            Some(G::MidOceanRidge | G::OceanicFractureZone) => &[(L::OceanicBasalt, 1.0)],
+            Some(G::OceanTrench | G::ForearcBasin | G::BackarcBasin) => &[(L::PelagicSediment, 0.85), (L::OceanicBasalt, 0.15)],
+            // Remaining oceanic settings; young abyssal floor is bare basalt (see `build`).
+            _ => &[(L::PelagicSediment, 1.0)],
         }
     }
 }

@@ -90,7 +90,11 @@ impl Generator for Geology {
             None
         } else {
             let segments = boundaries::analyze(ctx.grid, plates, ctx.radius_km(), &p.boundaries);
-            let (provinces, timeline) = build(ctx.grid, plates, &crust.values, inputs.crust_age().map(|f| f.values.as_slice()), &segments, ctx.radius_km(), ctx.seed(ProductId::Provinces).value(), p);
+            let (provinces, timeline) = build(
+                &Plates { grid: ctx.grid, plates, crust: &crust.values, age: inputs.crust_age().map(|f| f.values.as_slice()), segments: &segments, radius_km: ctx.radius_km() },
+                ctx.seed(ProductId::Provinces).value(),
+                p,
+            );
             if inputs.geology_events().is_none() {
                 out.insert(ProductData::GeologyEvents(timeline));
             }
@@ -891,19 +895,21 @@ fn kind_name(k: GeologicProvince) -> &'static str {
     k.name()
 }
 
+/// What a geology is built on: the plates, their crust and its age, and their boundaries.
+#[derive(Clone, Copy)]
+pub struct Plates<'a> {
+    pub grid: &'a dyn Grid,
+    pub plates: &'a Partition<Plate>,
+    pub crust: &'a [CrustType],
+    pub age: Option<&'a [f32]>,
+    pub segments: &'a [BoundarySegment],
+    pub radius_km: f64,
+}
+
 /// Build provinces and the geology timeline (v1's layer order: oldest first, overlays last).
-#[allow(clippy::too_many_arguments)]
 #[must_use]
-pub fn build(
-    grid: &dyn Grid,
-    plates: &Partition<Plate>,
-    crust: &[CrustType],
-    age: Option<&[f32]>,
-    segments: &[BoundarySegment],
-    radius_km: f64,
-    seed: u64,
-    p: &GeologyParams,
-) -> (Partition<Province>, Timeline) {
+pub fn build(on: &Plates<'_>, seed: u64, p: &GeologyParams) -> (Partition<Province>, Timeline) {
+    let Plates { grid, plates, crust, age, segments, radius_km } = *on;
     let owner = &plates.owner.values;
     let r2 = radius_km * radius_km;
     let mut info: BTreeMap<u32, PlateInfo> = BTreeMap::new();

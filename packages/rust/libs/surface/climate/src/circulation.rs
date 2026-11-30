@@ -218,165 +218,31 @@ impl OceanJet {
 fn currents(a: &Atmo, annual: &[(f64, f64)], radius_km: f64, p: &CirculationParams, jet: Option<&OceanJet>, jets: u32) -> (Vec<(f64, f64)>, Vec<f64>) {
     let g = &a.g;
     let b = basins(a, radius_km);
-    // Zonal wind stress (quadratic drag) averaged over each row's sea.
-    let tau: Vec<f64> = (0..g.h)
-        .map(|y| {
-            let (mut s, mut n) = (0.0, 0.0);
-            for x in 0..g.w {
-                let i = y * g.w + x;
-                if a.land[i] < 0.5 {
-                    s += annual[i].0 * annual[i].0.abs();
-                    n += 1.0;
-                }
-            }
-            if n > 0.0 { s / n } else { 0.0 }
-        })
-        .collect();
     // Basin-scale stress varies smoothly with latitude (eddies and storms average out the
     // idealised cell pattern's kinks), over a share of each jet's band.
     let band_share = 1.0 / f64::from(jets.max(1));
-    let sigma = (10.0 * band_share / g.res).max(1.0);
-    let rad = (3.0 * sigma).ceil() as i64;
-    let tau: Vec<f64> = (0..g.h as i64)
-        .map(|y| {
-            let (mut s, mut wsum) = (0.0, 0.0);
-            for k in -rad..=rad {
-                let yy = (y + k).clamp(0, g.h as i64 - 1) as usize;
-                let w = (-0.5 * (k as f64 / sigma).powi(2)).exp();
-                s += tau[yy] * w;
-                wsum += w;
-            }
-            s / wsum
-        })
-        .collect();
-    // Curl of the stress over the Coriolis gradient β ∝ cos(lat).
-    let c: Vec<f64> = (0..g.h)
-        .map(|y| {
-            let (yn, ys) = (y.saturating_sub(1), (y + 1).min(g.h - 1));
-            let curl = -(tau[yn] - tau[ys]) / ((ys - yn).max(1) as f64 * g.res);
-            curl / g.lat(y).to_radians().cos().max(0.05)
-        })
-        .collect();
-    let sig = (5.0 / g.res).max(1.0);
-    let open_band: Vec<f64> = (0..g.h as i64)
-        .map(|y| {
-            let r = (2.0 * sig).ceil() as i64;
-            let (mut s, mut w) = (0.0, 0.0);
-            for k in -r..=r {
-                let yy = (y + k).clamp(0, g.h as i64 - 1) as usize;
-                let wt = (-0.5 * (k as f64 / sig).powi(2)).exp();
-                s += wt * if b.open_row[yy] { 1.0 } else { 0.0 };
-                w += wt;
-            }
-            s / w
-        })
-        .collect();
+    let tau = smooth_rows(g, &row_stress(a, annual), (10.0 * band_share / g.res).max(1.0), 3.0);
+    let open_band = smooth_rows(g, &b.open_row.iter().map(|&o| if o { 1.0 } else { 0.0 }).collect::<Vec<f64>>(), (5.0 / g.res).max(1.0), 2.0);
     let fronts = gyre_fronts(g, &tau, jets);
-    // Sverdrup interior closed by a Stommel western boundary layer.
-    let psi: Vec<f64> = (0..g.len())
-        .map(|i| {
-            let y = i / g.w;
-            let lat = g.lat(y);
-            if a.land[i] >= 0.5 || b.open_row[y] || lat.abs() < 8.0 {
-                return 0.0;
-            }
-            // Gyres span at most an ocean's width, and fade out next to a circumpolar band.
-            let east = b.east_km[i].min(MAX_GYRE_KM);
-            -c[y] * east * (1.0 - (-b.west_km[i] / p.boundary_current_km).exp()) * (1.0 - open_band[y])
-        })
-        .collect();
+    let psi = sverdrup(a, &b, &stress_curl(g, &tau), &open_band, p);
     let sea: Vec<bool> = a.land.iter().map(|&l| l < 0.5).collect();
     // The gyres' flow follows ψ's streamlines: fast and narrow along western shores, slow and
     // broad across the interior, and along a shore wherever one stands across its path, so
     // whatever flows into a stretch of sea flows out and none crosses a coast.
-    let cur = flow::from_streamfunction(g, radius_km, &sea, &psi);
+    let mut cur = scaled(&flow::from_streamfunction(g, radius_km, &sea, &psi), p.boundary_current_m_s);
     // Deep water forms only beyond the most poleward gyres.
     let reach = overturning_reach(a, &b, (fronts[0].last().copied(), fronts[1].last().copied()), radius_km);
+    let ctx = Gyres { a, b: &b, annual, open_band: &open_band, fronts: &fronts, reach: &reach, band_share, radius_km, p };
     let mut overturning = vec![0.0; g.len()];
-    // Scale so the strongest western boundary currents (meridional flow) reach the set speed.
-    let mut speeds: Vec<f64> = cur.iter().map(|v| v.1.abs()).filter(|s| *s > 0.0).collect();
-    speeds.sort_by(f64::total_cmp);
-    let top = speeds.get(speeds.len().saturating_sub(1 + speeds.len() / 500)).copied().unwrap_or(0.0);
-    let k = if top > 0.0 { p.boundary_current_m_s / top } else { 0.0 };
-    let mut cur: Vec<(f64, f64)> = cur.iter().map(|v| (v.0 * k, v.1 * k)).collect();
     let mut drifts = vec![(0.0, 0.0); g.len()];
     let mut jets = vec![(0.0, 0.0); g.len()];
     for (i, v) in cur.iter_mut().enumerate() {
-        let y = i / g.w;
         if a.land[i] >= 0.5 {
             continue;
         }
-        let lat = g.lat(y);
-        let hemi = lat.signum();
-        let gyres = if hemi > 0.0 { &fronts[0] } else { &fronts[1] };
-        // Poleward of where the western boundary current separates, the cold current coming
-        // down from the subpolar gyre takes its place along the coast (the Labrador Current,
-        // Oyashio and Malvinas Current), slower than the warm current it meets. (Where the
-        // warm current stops, its water has turned offshore into the jet below.)
-        if let Some(f) = gyres.iter().find(|f| lat.abs() < f.front + 1.0) {
-            if v.1 * hemi > 0.0 {
-                v.1 *= 1.0 - (1.0 + SUBPOLAR_COAST_SHARE) * smoothstep(f.separation, f.separation + 3.0, lat.abs());
-            }
-        }
-        let drift = wind_drift(annual[i], lat);
-        let d = &mut drifts[i];
-        d.0 += drift.0;
-        d.1 += drift.1;
-        // Equatorial currents are faster than drift alone; a countercurrent just north of the
-        // equator.
-        let eq = (-(lat / 7.0).powi(2)).exp();
-        let counter = (-((lat - 6.0) / 2.5).powi(2)).exp();
-        d.0 += 0.3 * annual[i].0.min(0.0) * eq + 0.35 * counter;
-        let j = &mut jets[i];
-        // An equatorward jet along shores where the winds upwell: the eastern legs that close
-        // the subtropical gyres.
-        if !b.open_row[y] {
-            j.1 -= lat.signum() * EASTERN_CURRENT_M_S * upwelling_drive([annual[i]; 2], lat, b.west_km[i] + b.east_km[i]) * (-b.east_km[i] / EASTERN_CURRENT_KM).exp();
-        }
-        // A circumpolar current where the ocean band has no shores (spread over the band).
-        if open_band[y] > 0.0 {
-            d.0 += 0.6 * open_band[y] * annual[i].0.max(0.0);
-        }
-        // Where the subtropical and subpolar gyres meet (under the strongest westerlies) the
-        // western boundary current leaves the coast and crosses the basin, turning poleward
-        // as it nears the far side and running on up the eastern shore (the Gulf Stream, North
-        // Atlantic Drift and Norwegian Current; the Kuroshio, North Pacific and Alaska
-        // Currents). Only in a basin of a gyre's width: across a wider stretch of open water
-        // (the Atlantic and Indian Oceans together at 45°S) the current joins the circumpolar
-        // flow instead.
-        // A stack of gyres repeats this under each jet, its widths shrunk with the band.
-        let (jet_deg, beyond_deg) = ((5.0 * band_share).max(1.5 * g.res), 28.0 * band_share);
-        for (k, &GyreFront { front, separation }) in gyres.iter().enumerate() {
-            let basin = 1.0 - open_band[y];
-            let width = b.west_km[i] + b.east_km[i];
-            let crossing = 1.0 - smoothstep(MAX_GYRE_KM, 1.5 * MAX_GYRE_KM, width);
-            let x_rel = if b.open_row[y] { 0.0 } else { b.west_km[i] / width.max(1.0) };
-            // The jet leaves the coast at the separation latitude and climbs to the front over
-            // the first part of the basin (Cape Hatteras to the Grand Banks), flowing along
-            // its path.
-            let path = separation + (front - separation) * smoothstep(0.0, JET_RISE_SHARE, x_rel);
-            let rise_km = (front - separation) * smoothstep_slope(0.0, JET_RISE_SHARE, x_rel) / width.max(1.0) * radius_km.to_radians();
-            let jet = (-((lat.abs() - path) / jet_deg).powi(2)).exp();
-            j.1 += hemi * basin * crossing * p.drift_m_s * jet * (1.0 - 0.5 * x_rel) * rise_km.min(1.0);
-            let beyond = ((lat.abs() - front) / jet_deg).clamp(0.0, 1.0) * ((front + beyond_deg - lat.abs()) / (6.0 * band_share)).clamp(0.0, 1.0);
-            // An eastern shore the current can run up: a coast that also reaches ~5° toward
-            // the equator (Norway, Alaska, southern Chile), not Antarctica's, which runs
-            // east–west.
-            let (x, dx) = (i % g.w, g.res.to_radians() * radius_km * lat.to_radians().cos().max(0.02));
-            let y_eq = (y as i64 + (hemi * 5.0 / g.res).round() as i64).clamp(0, g.h as i64 - 1) as usize;
-            let runs_equatorward = !b.open_row[y] && a.land[y_eq * g.w + (x + (b.east_km[i] / dx).round() as usize + 1) % g.w] >= 0.5;
-            let shore = if runs_equatorward { (-b.east_km[i] / 700.0).exp() } else { 0.0 };
-            j.0 += basin * crossing * p.drift_m_s * jet * (1.0 - 0.5 * x_rel);
-            j.1 += basin * p.drift_m_s * hemi * (0.6 * crossing * jet * x_rel + 0.8 * beyond * shore);
-            // Where the subpolar sea opens wide onto a polar sea, water sinking there draws
-            // warm water poleward along the basin's eastern side (the North Atlantic Current
-            // into the Norwegian Sea).
-            if reach[i] && k + 1 == gyres.len() {
-                let band = smoothstep(front - 5.0, front + 2.0, lat.abs()) * (1.0 - smoothstep(front + 18.0, front + 25.0, lat.abs()));
-                overturning[i] = band * (-b.east_km[i] / OVERTURNING_EAST_KM).exp();
-                j.1 += hemi * OVERTURNING_M_S * overturning[i];
-            }
-        }
+        ctx.cold_coast(i, v);
+        drifts[i] = ctx.drift(i);
+        (jets[i], overturning[i]) = ctx.jets(i);
     }
     // The jets are geostrophic currents like the gyres: none runs into a coast; what one
     // pushes against a shore is turned along it, and only the overturning's sinking stays. The
@@ -390,6 +256,200 @@ fn currents(a: &Atmo, annual: &[(f64, f64)], radius_km: f64, p: &CirculationPara
     let jets = flow::conserve(g, radius_km, &sea, &vec![1.0; g.len()], &jets, Keep::Interior);
     let cur: Vec<(f64, f64)> = (0..g.len()).map(|i| (cur[i].0 + drifts[i].0 + jets[i].0, cur[i].1 + drifts[i].1 + jets[i].1)).collect();
     (cur, overturning)
+}
+
+/// Zonal wind stress (quadratic drag) averaged over each row's sea.
+fn row_stress(a: &Atmo, annual: &[(f64, f64)]) -> Vec<f64> {
+    let g = &a.g;
+    (0..g.h)
+        .map(|y| {
+            let (mut s, mut n) = (0.0, 0.0);
+            for x in 0..g.w {
+                let i = y * g.w + x;
+                if a.land[i] < 0.5 {
+                    s += annual[i].0 * annual[i].0.abs();
+                    n += 1.0;
+                }
+            }
+            if n > 0.0 { s / n } else { 0.0 }
+        })
+        .collect()
+}
+
+/// `v` by row, smoothed with a Gaussian of `sigma` rows cut off at `reach` sigmas.
+fn smooth_rows(g: &AtmoGrid, v: &[f64], sigma: f64, reach: f64) -> Vec<f64> {
+    let rad = (reach * sigma).ceil() as i64;
+    (0..g.h as i64)
+        .map(|y| {
+            let (mut s, mut wsum) = (0.0, 0.0);
+            for k in -rad..=rad {
+                let yy = (y + k).clamp(0, g.h as i64 - 1) as usize;
+                let w = (-0.5 * (k as f64 / sigma).powi(2)).exp();
+                s += w * v[yy];
+                wsum += w;
+            }
+            s / wsum
+        })
+        .collect()
+}
+
+/// Curl of the stress over the Coriolis gradient β ∝ cos(lat), by row.
+fn stress_curl(g: &AtmoGrid, tau: &[f64]) -> Vec<f64> {
+    (0..g.h)
+        .map(|y| {
+            let (yn, ys) = (y.saturating_sub(1), (y + 1).min(g.h - 1));
+            let curl = -(tau[yn] - tau[ys]) / ((ys - yn).max(1) as f64 * g.res);
+            curl / g.lat(y).to_radians().cos().max(0.05)
+        })
+        .collect()
+}
+
+/// The streamfunction of the Sverdrup interior closed by a Stommel western boundary layer.
+fn sverdrup(a: &Atmo, b: &Basins, c: &[f64], open_band: &[f64], p: &CirculationParams) -> Vec<f64> {
+    let g = &a.g;
+    (0..g.len())
+        .map(|i| {
+            let y = i / g.w;
+            let lat = g.lat(y);
+            if a.land[i] >= 0.5 || b.open_row[y] || lat.abs() < 8.0 {
+                return 0.0;
+            }
+            // Gyres span at most an ocean's width, and fade out next to a circumpolar band.
+            let east = b.east_km[i].min(MAX_GYRE_KM);
+            -c[y] * east * (1.0 - (-b.west_km[i] / p.boundary_current_km).exp()) * (1.0 - open_band[y])
+        })
+        .collect()
+}
+
+/// `cur` scaled so the strongest western boundary currents (meridional flow) reach `speed`.
+fn scaled(cur: &[(f64, f64)], speed: f64) -> Vec<(f64, f64)> {
+    let mut speeds: Vec<f64> = cur.iter().map(|v| v.1.abs()).filter(|s| *s > 0.0).collect();
+    speeds.sort_by(f64::total_cmp);
+    let top = speeds.get(speeds.len().saturating_sub(1 + speeds.len() / 500)).copied().unwrap_or(0.0);
+    let k = if top > 0.0 { speed / top } else { 0.0 };
+    cur.iter().map(|v| (v.0 * k, v.1 * k)).collect()
+}
+
+/// What shapes the currents of a sea cell besides the gyres' streamfunction.
+struct Gyres<'a> {
+    a: &'a Atmo,
+    b: &'a Basins,
+    annual: &'a [(f64, f64)],
+    open_band: &'a [f64],
+    fronts: &'a [Vec<GyreFront>; 2],
+    reach: &'a [bool],
+    band_share: f64,
+    radius_km: f64,
+    p: &'a CirculationParams,
+}
+
+impl Gyres<'_> {
+    fn lat(&self, i: usize) -> f64 {
+        self.a.g.lat(i / self.a.g.w)
+    }
+
+    fn hemisphere(&self, lat: f64) -> &[GyreFront] {
+        if lat.signum() > 0.0 { &self.fronts[0] } else { &self.fronts[1] }
+    }
+
+    /// Poleward of where the western boundary current separates, the cold current coming
+    /// down from the subpolar gyre takes its place along the coast (the Labrador Current,
+    /// Oyashio and Malvinas Current), slower than the warm current it meets. (Where the
+    /// warm current stops, its water has turned offshore into the jet below.)
+    fn cold_coast(&self, i: usize, v: &mut (f64, f64)) {
+        let lat = self.lat(i);
+        let hemi = lat.signum();
+        if let Some(f) = self.hemisphere(lat).iter().find(|f| lat.abs() < f.front + 1.0) {
+            if v.1 * hemi > 0.0 {
+                v.1 *= 1.0 - (1.0 + SUBPOLAR_COAST_SHARE) * smoothstep(f.separation, f.separation + 3.0, lat.abs());
+            }
+        }
+    }
+
+    /// The wind drift, faster equatorial currents with a countercurrent just north of the
+    /// equator, and a circumpolar current where the ocean band has no shores.
+    fn drift(&self, i: usize) -> (f64, f64) {
+        let (y, lat, wind) = (i / self.a.g.w, self.lat(i), self.annual[i]);
+        let mut d = (0.0, 0.0);
+        let drift = wind_drift(wind, lat);
+        d.0 += drift.0;
+        d.1 += drift.1;
+        let eq = (-(lat / 7.0).powi(2)).exp();
+        let counter = (-((lat - 6.0) / 2.5).powi(2)).exp();
+        d.0 += 0.3 * wind.0.min(0.0) * eq + 0.35 * counter;
+        // Spread over the band.
+        if self.open_band[y] > 0.0 {
+            d.0 += 0.6 * self.open_band[y] * wind.0.max(0.0);
+        }
+        d
+    }
+
+    /// The jets of cell `i` and its share of the overturning's sinking.
+    fn jets(&self, i: usize) -> ((f64, f64), f64) {
+        let (g, b) = (&self.a.g, self.b);
+        let (y, lat) = (i / g.w, self.lat(i));
+        let mut j = (0.0, 0.0);
+        let mut overturning = 0.0;
+        // An equatorward jet along shores where the winds upwell: the eastern legs that close
+        // the subtropical gyres.
+        if !b.open_row[y] {
+            j.1 -= lat.signum() * EASTERN_CURRENT_M_S * upwelling_drive([self.annual[i]; 2], lat, b.west_km[i] + b.east_km[i]) * (-b.east_km[i] / EASTERN_CURRENT_KM).exp();
+        }
+        let gyres = self.hemisphere(lat);
+        for (k, front) in gyres.iter().enumerate() {
+            self.separated_jet(i, front, &mut j);
+            // Where the subpolar sea opens wide onto a polar sea, water sinking there draws
+            // warm water poleward along the basin's eastern side (the North Atlantic Current
+            // into the Norwegian Sea).
+            if self.reach[i] && k + 1 == gyres.len() {
+                let band = smoothstep(front.front - 5.0, front.front + 2.0, lat.abs()) * (1.0 - smoothstep(front.front + 18.0, front.front + 25.0, lat.abs()));
+                overturning = band * (-b.east_km[i] / OVERTURNING_EAST_KM).exp();
+                j.1 += lat.signum() * OVERTURNING_M_S * overturning;
+            }
+        }
+        (j, overturning)
+    }
+
+    /// Where the subtropical and subpolar gyres meet (under the strongest westerlies) the
+    /// western boundary current leaves the coast and crosses the basin, turning poleward
+    /// as it nears the far side and running on up the eastern shore (the Gulf Stream, North
+    /// Atlantic Drift and Norwegian Current; the Kuroshio, North Pacific and Alaska
+    /// Currents). Only in a basin of a gyre's width: across a wider stretch of open water
+    /// (the Atlantic and Indian Oceans together at 45°S) the current joins the circumpolar
+    /// flow instead. A stack of gyres repeats this under each jet, its widths shrunk with
+    /// the band.
+    fn separated_jet(&self, i: usize, &GyreFront { front, separation }: &GyreFront, j: &mut (f64, f64)) {
+        let (g, b, p, radius_km) = (&self.a.g, self.b, self.p, self.radius_km);
+        let (y, lat) = (i / g.w, self.lat(i));
+        let hemi = lat.signum();
+        let (jet_deg, beyond_deg) = ((5.0 * self.band_share).max(1.5 * g.res), 28.0 * self.band_share);
+        let basin = 1.0 - self.open_band[y];
+        let width = b.west_km[i] + b.east_km[i];
+        let crossing = 1.0 - smoothstep(MAX_GYRE_KM, 1.5 * MAX_GYRE_KM, width);
+        let x_rel = if b.open_row[y] { 0.0 } else { b.west_km[i] / width.max(1.0) };
+        // The jet leaves the coast at the separation latitude and climbs to the front over
+        // the first part of the basin (Cape Hatteras to the Grand Banks), flowing along
+        // its path.
+        let path = separation + (front - separation) * smoothstep(0.0, JET_RISE_SHARE, x_rel);
+        let rise_km = (front - separation) * smoothstep_slope(0.0, JET_RISE_SHARE, x_rel) / width.max(1.0) * radius_km.to_radians();
+        let jet = (-((lat.abs() - path) / jet_deg).powi(2)).exp();
+        j.1 += hemi * basin * crossing * p.drift_m_s * jet * (1.0 - 0.5 * x_rel) * rise_km.min(1.0);
+        let beyond = ((lat.abs() - front) / jet_deg).clamp(0.0, 1.0) * ((front + beyond_deg - lat.abs()) / (6.0 * self.band_share)).clamp(0.0, 1.0);
+        let shore = if self.runs_equatorward(i) { (-b.east_km[i] / 700.0).exp() } else { 0.0 };
+        j.0 += basin * crossing * p.drift_m_s * jet * (1.0 - 0.5 * x_rel);
+        j.1 += basin * p.drift_m_s * hemi * (0.6 * crossing * jet * x_rel + 0.8 * beyond * shore);
+    }
+
+    /// Whether cell `i`'s basin has an eastern shore the current can run up: a coast that also
+    /// reaches ~5° toward the equator (Norway, Alaska, southern Chile), not Antarctica's,
+    /// which runs east–west.
+    fn runs_equatorward(&self, i: usize) -> bool {
+        let (g, b) = (&self.a.g, self.b);
+        let (y, lat) = (i / g.w, self.lat(i));
+        let (x, dx) = (i % g.w, g.res.to_radians() * self.radius_km * lat.to_radians().cos().max(0.02));
+        let y_eq = (y as i64 + (lat.signum() * 5.0 / g.res).round() as i64).clamp(0, g.h as i64 - 1) as usize;
+        !b.open_row[y] && self.a.land[y_eq * g.w + (x + (b.east_km[i] / dx).round() as usize + 1) % g.w] >= 0.5
+    }
 }
 
 /// Wind drift (m/s): ~3% of the wind speed, turned 30° to the right of the wind in the north
