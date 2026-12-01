@@ -63,6 +63,7 @@ pub(crate) fn encode(data: &ProductData) -> Result<(Option<Vec<u8>>, Option<serd
     Ok(match data {
         ProductData::CrustType(f) => (Some(cat_bytes(&f.values)), None),
         ProductData::Plates(p) => (Some(u32_bytes(&p.owner.values)), Some(serde_json::to_value(&p.table)?)),
+        ProductData::Blocks(p) => (Some(u32_bytes(&p.owner.values)), Some(serde_json::to_value(&p.table)?)),
         ProductData::Lithology(p) => (Some(u32_bytes(&p.owner.values)), Some(serde_json::to_value(&p.table)?)),
         ProductData::Biome(p) => (Some(u32_bytes(&p.owner.values)), Some(serde_json::to_value(&p.table)?)),
         ProductData::Provinces(p) => (Some(u32_bytes(&p.owner.values)), Some(serde_json::to_value(&p.table)?)),
@@ -169,6 +170,7 @@ pub fn decode(p: ProductId, grid: GridSpec, bin: Option<&[u8]>, doc: Option<serd
         ProductId::Lithology => ProductData::Lithology(Partition { owner: part(need_bin(4)?), table: table(doc)? }),
         ProductId::Biome => ProductData::Biome(Partition { owner: part(need_bin(4)?), table: table(doc)? }),
         ProductId::Plates => ProductData::Plates(Partition { owner: part(need_bin(4)?), table: table(doc)? }),
+        ProductId::Blocks => ProductData::Blocks(Partition { owner: part(need_bin(4)?), table: table(doc)? }),
         ProductId::Provinces => ProductData::Provinces(Partition { owner: part(need_bin(4)?), table: table(doc)? }),
         ProductId::Lakes => ProductData::Lakes(Partition { owner: part(need_bin(4)?), table: table(doc)? }),
         ProductId::Watersheds => ProductData::Watersheds(Partition { owner: part(need_bin(4)?), table: table(doc)? }),
@@ -203,6 +205,7 @@ pub fn validate(data: &ProductData) -> Result<()> {
     }
     match data {
         ProductData::Plates(p) => p.validate()?,
+        ProductData::Blocks(p) => p.validate()?,
         ProductData::Provinces(p) => p.validate()?,
         ProductData::Lithology(p) => p.validate()?,
         ProductData::Biome(p) => p.validate()?,

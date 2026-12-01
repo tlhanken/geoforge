@@ -321,7 +321,7 @@ Each run writes its scorecard to `target/known-cases/<suite>.txt`.
 
 | Suite | Inputs | Checked against | Cases | Gaps |
 |---|---|---|---|---|
-| `known_cases::earth_tectonics` | PB2002 plates and Euler poles over the hotspots, half-degree; crust from ETOPO1; then circulation, climate and erosion on the model's own heights | PB2002 boundary classes; crust ages; provinces at named places; ETOPO1 heights; earthquake rates and corner magnitudes | 58 | 7 |
+| `known_cases::earth_tectonics` | PB2002 plates and Euler poles over the hotspots, half-degree; crust from ETOPO1; then circulation, climate and erosion on the model's own heights | PB2002 boundary classes; crust ages; provinces at named places; ETOPO1 heights; earthquake rates and corner magnitudes | 65 | 10 |
 | `known_cases::earth_climate` | ETOPO1, one degree, as authored elevation | winds and currents; SST departures; 31 station normals; Köppen groups and full classes; closed basins and the Nile; biome shares and 20 places; the biome and Köppen classifiers fed station normals directly; cyclone tracks; sea-level pressure; sea ice, reefs, productivity | 253 | 67 |
 | `known_cases::planets` | generated Mars and Moon, median of seeds 1–3 | MOLA, LOLA, InSight and the CO₂ frost point | 15 | 4 |
 
@@ -333,8 +333,17 @@ Biggest open gaps, by layer:
     and wears the wet-in-the-model Andes and Cascades too low.
   - No flat-slab segments: the Andean plateau runs on south of the Altiplano over the
     Pampean ranges (2.7 km, ETOPO1 0.7), and Peru's cordillera is half as wide as it should be.
-  - No plume uplift (Ethiopia), no intraplate ranges (the Rockies); the Amazon lowland
-    beyond the Andean foreland sits at the continental base (~300 m).
+  - No plume uplift (Ethiopia). Inland ranges rise where a plate edge pushes weak old
+    blocks (proposal 0004), enough for the Tian Shan but not the Rockies, whose margin
+    pushes too weakly, nor Mongolia, whose real crust is young and weak where the model's
+    blocks are old. The West Siberian plain stands on the interior swell (946 m, ETOPO1
+    80). The Amazon lowland beyond the Andean foreland sits at the continental base (~300 m).
+  - Old blocks and inland ranges (proposal 0004), PB2002 plates, model m before → after
+    (ETOPO1): Tian Shan 1356 → 1711 (1973); Mongolia 386 → 267 (1620); Rockies 113 → 185
+    (2335); central Australia 387 → 398 (527); West Siberian plain 924 → 946 (80);
+    Canadian Shield 155 → 145 (123); Siberian craton 511 → 504 (437); Amazon 279 → 270 (72);
+    Brazilian highlands 80 → 178 (734); East Africa 530 → 776 (1330); land above 1000 m,
+    share of land 60°S–60°N, 0.092 → 0.105 (0.211); above 500 m 0.278 → 0.294 (0.417).
   - Ridge–transform staircases are smoothed into ridges.
 - **Rain:**
   - Winter storms still drench the interior Southwest (Phoenix 930 mm, and the Great Basin

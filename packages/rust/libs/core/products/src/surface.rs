@@ -153,6 +153,24 @@ pub struct Province {
     pub anchor: Option<UnitVec3>,
 }
 
+category!(BlockKind {
+    Craton = 0, "Craton", [150, 110, 90],
+    Terrane = 1, "Terrane", [200, 170, 120],
+    Lid = 2, "Lid", [140, 140, 150],
+});
+
+/// An old block of crust: one region of the blocks partition. Continents are mosaics of
+/// cratons and the terranes welded to them; a rigid lid or ice shell is one block. Blocks
+/// ride their plates and never move on their own.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Block {
+    pub kind: BlockKind,
+    /// When the block formed or was welded on, Ma.
+    pub age_ma: f64,
+    /// Resistance to being squeezed into ranges, 0 (weak) to 1 (a craton).
+    pub strength: f64,
+}
+
 /// One rock type: a row of the lithology partition's table. Earth's rocks are built in; a
 /// world adds its own (fantasy or otherwise) as more rows (see the geology layer's catalog).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

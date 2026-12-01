@@ -152,7 +152,7 @@ pub(crate) fn spaced_point(rng: &mut StdRng, taken: &[(UnitVec3, f64)], radius_r
 impl Generator for LidGeology {
     type Params = LidGeologyParams;
     const NAME: &'static str = "lid_geology";
-    const VERSION: u32 = 1;
+    const VERSION: u32 = 2;
     const LAYER: LayerId = LayerId::Geology;
 
     fn needs() -> &'static [ProductId] {
@@ -188,6 +188,9 @@ impl Generator for LidGeology {
             if inputs.rock_age().is_none() {
                 out.insert(ProductData::RockAge(Field::from_values(grid.spec(), rock_age)));
             }
+        }
+        if inputs.blocks().is_none() {
+            out.insert(ProductData::Blocks(geoforge_geology::blocks::lid(grid, ctx.body.epoch.system_age_gyr * 1000.0)));
         }
         Ok(out)
     }
@@ -370,5 +373,16 @@ mod tests {
         lith.validate().unwrap();
         assert!(lith.owner.values.iter().all(|&o| o != 0));
         assert!(mars.rock_age().unwrap().values.iter().all(|a| (0.0..=4400.0).contains(a)));
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-LID-LIDS-003"))]
+    fn a_lid_is_one_block() {
+        let b = run(Archetype::Mars);
+        let blocks = b.blocks().unwrap();
+        assert!(blocks.owner.values.iter().all(|&k| k == 1));
+        let row = blocks.table.get(Key(1)).unwrap();
+        assert_eq!(row.kind, geoforge_products::surface::BlockKind::Lid);
+        assert!((row.age_ma - 4570.0).abs() < 1.0 && row.strength == 1.0, "{row:?}");
     }
 }

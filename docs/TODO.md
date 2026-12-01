@@ -15,9 +15,10 @@ largest remaining gaps in the model's own circulation. In order:
    sinks.
 3. **Temperatures that follow** (item 4): dry subtropical land 5–9 °C cold, tropical
    highlands' seasons too wide, Lima warm, Reykjavik cold on the model's winds.
-4. **Inland mountains** (item 10): proposal 0004 (old blocks, inland ranges where plate
-   edges push weak ground), drafted for review with its Earth baseline; then **river
-   routing** (item 11).
+4. **Inland mountains** (item 10): proposal 0004 is in (old blocks, inland ranges where
+   plate edges push weak ground; the Tian Shan now stands). It left the Rockies under
+   500 m, so the next step is plate-edge width (deformation as wide as an old flat slab's),
+   then plateaus from light or thin blocks; then **river routing** (item 11).
 5. **Bloomery all the way** (item 18) is done; lock the flake and run `bloomery check` in full.
 Items further down that say "done" are kept as history.
 
@@ -148,10 +149,19 @@ Languages and cultures in `geoforge-names`.
 - Some sutures as sag basins rather than belts (the Amazon).
 - Island arcs maturing to 2–2.5 km.
 - Great escarpments (optional).
-- Mountains away from plate edges: on PB2002 plates the Rockies average 190 m (observed
-  1720), the Colorado Plateau 255 (2010), the Brazilian highlands 120 (770) and the East
-  African plateau 600 (1260); land above 1 km is 3% of the surface (observed 7%). Uplift
-  comes only at plate boundaries (flat-slab and intraplate uplift, plateaus).
+- Done (proposal 0004): continents are mosaics of old blocks (the `blocks` product);
+  sutures follow block boundaries; a converging edge pushes into the continent and raises
+  weak seams and terranes as basement ranges (Tian Shan 1356 → 1711 m, ETOPO1 1973).
+- Next, plate-edge width: on PB2002 plates the Rockies stand at 185 m (observed 2335) and
+  the Colorado Plateau 227 (1873): North America's western margin pushes too weakly (~0.2
+  against terranes of 0.35), so the Laramide uplift needs deformation as wide as the old
+  flat slab's.
+- Then plateaus from light or thin blocks: Mongolia 267 m (1620), the Brazilian highlands
+  178 (734), southern Africa −5 (1248); land above 1 km is 3.4% of the surface (observed
+  7.3%).
+- Block strength from real history: the model's interior blocks are old and strong where
+  Earth's (the Central Asian belt) are young and weak; the West Siberian plain stands on
+  the interior swell (946 m, observed 80) where the real one sank over a rift.
 
 ## 11. Rivers and lakes — partly done (OpenSpec `basins-swells-and-dying-rivers`)
 - Done: basins near Earth's sizes (the five largest drain 19% of land, Earth 14%; was 28%);

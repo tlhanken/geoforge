@@ -87,6 +87,7 @@ pub enum ProductId {
     GeologyEvents,
     Lithology,
     RockAge,
+    Blocks,
     RoughElevation,
     WindJan,
     WindJul,
@@ -107,7 +108,7 @@ pub enum ProductId {
 }
 
 impl ProductId {
-    pub const ALL: [ProductId; 25] = [
+    pub const ALL: [ProductId; 26] = [
         ProductId::Plates,
         ProductId::CrustType,
         ProductId::CrustAge,
@@ -116,6 +117,7 @@ impl ProductId {
         ProductId::GeologyEvents,
         ProductId::Lithology,
         ProductId::RockAge,
+        ProductId::Blocks,
         ProductId::RoughElevation,
         ProductId::WindJan,
         ProductId::WindJul,
@@ -147,6 +149,7 @@ impl ProductId {
             ProductId::GeologyEvents => "geology_events",
             ProductId::Lithology => "lithology",
             ProductId::RockAge => "rock_age",
+            ProductId::Blocks => "blocks",
             ProductId::RoughElevation => "rough_elevation",
             ProductId::Elevation => "elevation",
             ProductId::WindJan => "wind_jan",
@@ -176,7 +179,7 @@ impl ProductId {
     pub fn layer(self) -> LayerId {
         match self {
             ProductId::Plates | ProductId::CrustType | ProductId::CrustAge | ProductId::TectonicEvents => LayerId::Tectonics,
-            ProductId::Provinces | ProductId::GeologyEvents | ProductId::Lithology | ProductId::RockAge => LayerId::Geology,
+            ProductId::Provinces | ProductId::GeologyEvents | ProductId::Lithology | ProductId::RockAge | ProductId::Blocks => LayerId::Geology,
             ProductId::RoughElevation => LayerId::Elevation,
             ProductId::Elevation => LayerId::Erosion,
             ProductId::WindJan | ProductId::WindJul | ProductId::OceanCurrents | ProductId::SstAnomaly => LayerId::Circulation,
@@ -191,7 +194,7 @@ impl ProductId {
     #[must_use]
     pub fn shape(self) -> Shape {
         match self {
-            ProductId::Plates | ProductId::Provinces | ProductId::Lithology | ProductId::Lakes | ProductId::Watersheds | ProductId::Biome => Shape::Partition,
+            ProductId::Plates | ProductId::Provinces | ProductId::Lithology | ProductId::Blocks | ProductId::Lakes | ProductId::Watersheds | ProductId::Biome => Shape::Partition,
             ProductId::CrustType
             | ProductId::CrustAge
             | ProductId::RockAge

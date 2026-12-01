@@ -4,9 +4,9 @@
 //! with its shelves.
 
 use super::{
-    ARC_PEAK_M, ARC_RIDGE_M, ARC_SEGMENT_KM, ARC_VOLCANO_SPACING_KM, BASEMENT_BLOCK_KM, BASEMENT_EDGE_KM, BASEMENT_RANGE_M, BASEMENT_RISE_M, DYNAMIC_FAR_KM, DYNAMIC_FAST_CM_YR, DYNAMIC_FAST_CUT,
-    DYNAMIC_LOW_SHARE, DYNAMIC_NEAR_KM, DYNAMIC_NOISE_M, DYNAMIC_SLOW_CM_YR, ElevationParams, OROGEN_SWELL_M, PLATEAU_EDGE_KM, PLUME_DOME_M, PLUME_DOME_RADIUS_KM, PLUME_HEAD_MAX_AGE_MA,
-    STRAIGHT_COAST_KM, gdh1_depth_m, plateau_interior_km, sea_level_for_volume, sparse_dist,
+    ARC_PEAK_M, ARC_RIDGE_M, ARC_SEGMENT_KM, ARC_VOLCANO_SPACING_KM, BASEMENT_BLOCK_KM, BASEMENT_EDGE_KM, BASEMENT_INTENSITY, BASEMENT_RANGE_M, BASEMENT_RISE_M, DYNAMIC_FAR_KM, DYNAMIC_FAST_CM_YR,
+    DYNAMIC_FAST_CUT, DYNAMIC_LOW_SHARE, DYNAMIC_NEAR_KM, DYNAMIC_NOISE_M, DYNAMIC_SLOW_CM_YR, ElevationParams, OROGEN_SWELL_M, PLATEAU_EDGE_KM, PLUME_DOME_M, PLUME_DOME_RADIUS_KM,
+    PLUME_HEAD_MAX_AGE_MA, STRAIGHT_COAST_KM, gdh1_depth_m, plateau_interior_km, sea_level_for_volume, sparse_dist,
 };
 use geoforge_body::BodyContext;
 use geoforge_core::geom::UnitVec3;
@@ -295,7 +295,8 @@ impl<'a> Shaper<'a> {
             // (the Wind River and Bighorn ranges), on a gentle regional rise.
             let s = smoothstep(0.0, BASEMENT_EDGE_KM.max(self.spacing_km), inside);
             let blocks = smoothstep(0.45, 0.8, self.plateau_noise.ridged(self.grid.center(c), self.r / BASEMENT_BLOCK_KM, 2));
-            base_cont + self.relief * (BASEMENT_RISE_M + BASEMENT_RANGE_M * blocks) * s
+            let height = prov.elevation_intensity / BASEMENT_INTENSITY;
+            base_cont + self.relief * (BASEMENT_RISE_M + BASEMENT_RANGE_M * blocks) * s * height
         }
     }
 
@@ -541,4 +542,38 @@ fn belt_interiors(grid: &dyn Grid, provinces: &Partition<Province>, by_owner: &B
 /// The plumes under every active continental hotspot and young flood basalt.
 fn plumes(provinces: &Partition<Province>) -> Vec<UnitVec3> {
     provinces.table.rows.values().filter(|p| p.kind == G::ContinentalHotspotTrack || (p.kind == G::ContinentalFloodBasalt && p.age_ma < PLUME_HEAD_MAX_AGE_MA)).filter_map(|p| p.anchor).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use geoforge_body::Archetype;
+    use geoforge_core::grid::GridSpec;
+    use geoforge_core::seed::Seed;
+    use geoforge_core::shapes::{Field, Table};
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-ELEVATION-HEIGHTS-003"))]
+    fn basement_uplifts_follow_intensity() {
+        let body = Archetype::Earth.context(Key(1), "Earth");
+        let grid = GridSpec::Equirect { width: 180, height: 90 }.build().unwrap();
+        let ctx = RunContext { root_seed: Seed(3), body: &body, grid: &grid };
+        let centre = UnitVec3::from_lat_lon(0.0, 0.0);
+        let crust = vec![CrustType::Continental; grid.len()];
+        let owner: Vec<u32> = grid.cells().map(|c| if grid.center(c).angle_to(centre).to_degrees() < 15.0 { 1 } else { 2 }).collect();
+        let height = |intensity: f64| {
+            let mut uplift = geoforge_geology::provinces::basement_uplift(5.0, 600.0);
+            uplift.elevation_intensity = intensity;
+            let mut table = Table::new();
+            table.insert(Key(1), uplift.clone());
+            table.insert(Key(2), geoforge_geology::provinces::platform(1e7));
+            let provinces = Partition { owner: Field::from_values(grid.spec(), owner.clone()), table };
+            let p = ElevationParams::default();
+            let s = Shaper::new(&ctx, &Products::new(), &crust, &provinces, &p);
+            let c = grid.cells().min_by(|&a, &b| grid.center(a).angle_to(centre).total_cmp(&grid.center(b).angle_to(centre))).unwrap();
+            s.old_belt_height(c, &uplift, 0.0)
+        };
+        let (low, full, high) = (height(0.35), height(BASEMENT_INTENSITY), height(1.05));
+        assert!(full > 0.0 && (low - full / 2.0).abs() < 1e-6 && (high - full * 1.5).abs() < 1e-6, "{low} {full} {high}");
+    }
 }

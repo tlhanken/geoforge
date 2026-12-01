@@ -2,7 +2,7 @@
 
 - Proposal #: 0004
 - Start Date: 2026-11-30
-- Status: draft
+- Status: implemented
 - Origin: emerged in discussion (TODO item 10, "mountains away from plate edges")
 
 ## Summary
@@ -149,3 +149,25 @@ with ice (today's 8–42% spread narrowing), and Earth-like worlds keep draining
   of scope here, kept open in TODO item 10.
 - Block ages come from the craton and accretion order; whether they should also set crust
   age for the resources layer (banded iron, kimberlites) is a later choice.
+
+## Outcome
+
+Implemented as designed. On Earth's real plates (`known_cases`, model m, ETOPO1 in
+brackets):
+
+| Check | Before | After | Target |
+|---|---|---|---|
+| Tian Shan | 1356 | 1711 (1973) | 1500–2500: met |
+| Mongolian plateau | 386 | 267 (1620) | 800 or more: missed |
+| Rocky Mountains | 113 | 185 (2335) | 500 or more: missed |
+| Central Australian ranges | 387 | 398 (527) | 300–900: met |
+| West Siberian plain | 924 | 946 (80) | under 300: missed |
+| Canadian Shield, Siberian craton, Amazon basin | 155, 511, 279 | 145, 504, 270 | stay under 500, 700, 300: met |
+| Land above 1000 m, share of land | 0.092 | 0.105 (0.211) | 0.13 or more: missed |
+| Every case that passed | — | still passes | met |
+
+- The West Siberian plain's height was not the suture's: it stands on the interior swell
+  (far from every slab, slow over the mantle), which the blocks do not touch.
+- Mongolia's real crust is young and weak (the Central Asian belt); the model's blocks
+  there are old and strong, since their ages follow distance from the plate edges.
+- The Rockies stay under 500 m, so plate-edge width is the next step, before plateaus.

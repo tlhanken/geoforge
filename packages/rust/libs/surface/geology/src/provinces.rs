@@ -5,6 +5,7 @@
 //! v1's: they are built asymmetrically (see [`Collision`]).
 
 use geoforge_products::surface::{GeologicProvince as G, Province};
+use geoforge_surface_common::easing::smoothstep;
 
 pub const LIP_PROBABILITY: f64 = 0.10;
 pub const CONTINENTAL_FLOOD_BASALT_AREA_FRACTION: f64 = 0.10;
@@ -293,6 +294,51 @@ pub fn basement_uplift(rate: f64, width_km: f64) -> Province {
 
 pub fn paleo_orogen(width_km: f64) -> Province {
     p(G::PaleoOrogen, 0.6, 0.6, width_km, 0.3, 0.0)
+}
+
+// Inland ranges: a converging plate edge pushes into the continent behind it, and where the
+// push exceeds the ground's strength (a seam between old blocks, a young terrane) the basement
+// breaks into block ranges far from the edge (the Tian Shan 2000 km from India's collision,
+// central Australia's ranges across a whole plate).
+
+/// The push's e-folding distance across a continent, km, and for a fast collision like
+/// India's (the Tian Shan rose ~2000 km from the Himalayan front).
+pub const PUSH_REACH_KM: f64 = 1000.0;
+pub const PUSH_REACH_FAST_KM: f64 = 2500.0;
+/// Collision rates over which the reach grows from the first to the second, cm/yr.
+pub const PUSH_FAST_RATE_CM_PER_YEAR: (f64, f64) = (2.0, 5.0);
+/// The push at the edge is the convergence rate over this, capped at [`PUSH_MAX`].
+pub const PUSH_RATE_REF_CM_PER_YEAR: f64 = 4.0;
+pub const PUSH_MAX: f64 = 1.5;
+/// An ocean slab couples to the plate over it more weakly than a colliding continent.
+pub const SLAB_PUSH_SHARE: f64 = 0.5;
+/// How far either side of a seam between blocks the ground is weak, km, and its strength.
+pub const SEAM_WIDTH_KM: f64 = 150.0;
+pub const SEAM_STRENGTH: f64 = 0.2;
+/// The push's excess over strength at which a range stands as high as a flat slab's.
+pub const RANGE_EXCESS_FULL: f64 = 0.3;
+/// The tallest a range stands against a flat slab's.
+pub const RANGE_MAX_HEIGHT: f64 = 1.5;
+/// How far a range's height is rounded off from its edge, km.
+pub const RANGE_WIDTH_KM: f64 = 600.0;
+
+/// How far a push reaches across a continent: farther for a faster collision, km.
+#[must_use]
+pub fn push_reach_km(rate: f64, collision: bool) -> f64 {
+    if !collision {
+        return PUSH_REACH_KM;
+    }
+    let (a, b) = PUSH_FAST_RATE_CM_PER_YEAR;
+    PUSH_REACH_KM + (PUSH_REACH_FAST_KM - PUSH_REACH_KM) * smoothstep(a, b, rate)
+}
+
+/// An inland range raised by a push exceeding the ground's strength by `excess`: a basement
+/// uplift whose height grows with the excess.
+#[must_use]
+pub fn inland_range(rate: f64, excess: f64) -> Province {
+    let mut prov = basement_uplift(rate, RANGE_WIDTH_KM);
+    prov.elevation_intensity *= (excess / RANGE_EXCESS_FULL).clamp(0.0, RANGE_MAX_HEIGHT);
+    prov
 }
 
 // Flat slabs: a buoyant ridge or plateau entering a trench under a continent lifts the slab

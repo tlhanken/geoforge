@@ -41,6 +41,9 @@ const BASEMENT_RISE_M: f64 = 1200.0;
 const BASEMENT_RANGE_M: f64 = 2200.0;
 const BASEMENT_BLOCK_KM: f64 = 180.0;
 const BASEMENT_EDGE_KM: f64 = 120.0;
+/// A flat slab's basement uplift's elevation intensity: the full height above. Inland ranges
+/// stand higher or lower by their own intensity against it.
+const BASEMENT_INTENSITY: f64 = 0.7;
 /// Peaks of an island arc's strongest stretches: the Aleutians' reach 2.9 km, the Lesser
 /// Antilles' 1.5 km, the Marianas' 1 km.
 const ARC_PEAK_M: f64 = 2400.0;
@@ -119,7 +122,7 @@ pub struct Elevation;
 impl Generator for Elevation {
     type Params = ElevationParams;
     const NAME: &'static str = "elevation";
-    const VERSION: u32 = 9;
+    const VERSION: u32 = 10;
     const LAYER: LayerId = LayerId::Elevation;
 
     fn needs() -> &'static [ProductId] {

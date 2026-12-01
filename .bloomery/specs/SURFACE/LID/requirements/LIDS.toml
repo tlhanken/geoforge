@@ -24,6 +24,17 @@ action = "paint each rigid-lid world its own provinces, Mars two volcanic rises 
 
 [[requirements]]
 id = "SURFACE-LID-LIDS-003"
+title = "A lid is one block"
+manual = false
+design = "design/lids.md#geology"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-lid"
+action = "make a rigid lid or an ice shell a single block as old as the world"
+
+[[requirements]]
+id = "SURFACE-LID-LIDS-004"
 title = "Crater production"
 manual = false
 design = "design/lids.md#craters"
@@ -34,7 +45,7 @@ system = "geoforge-lid"
 action = "front-load crater production in time and saturate the oldest ground"
 
 [[requirements]]
-id = "SURFACE-LID-LIDS-004"
+id = "SURFACE-LID-LIDS-005"
 title = "Craters follow surface age"
 manual = false
 design = "design/lids.md#craters"
@@ -45,7 +56,7 @@ system = "geoforge-lid"
 action = "place craters by surface age, largest first, the same every time"
 
 [[requirements]]
-id = "SURFACE-LID-LIDS-005"
+id = "SURFACE-LID-LIDS-006"
 title = "Landform profiles"
 manual = false
 design = "design/lids.md#craters"
@@ -56,7 +67,7 @@ system = "geoforge-lid"
 action = "shape craters, basins, domes and shields by their profiles, shields with summit calderas"
 
 [[requirements]]
-id = "SURFACE-LID-LIDS-006"
+id = "SURFACE-LID-LIDS-007"
 title = "Gravity scales relief"
 manual = false
 design = "design/lids.md#craters"
@@ -67,7 +78,7 @@ system = "geoforge-lid"
 action = "scale landform relief inversely with surface gravity, capped for the smallest bodies"
 
 [[requirements]]
-id = "SURFACE-LID-LIDS-007"
+id = "SURFACE-LID-LIDS-008"
 title = "Relief matches real bodies"
 manual = false
 design = "design/lids.md#relief"

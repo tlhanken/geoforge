@@ -23,6 +23,7 @@
 //!   [`provinces::ANDEAN_WEDGE_BASE_WIDTH_KM`]).
 //! - Rifts do not cut across belts already built at convergent margins.
 
+pub mod blocks;
 pub mod lithology;
 pub mod provinces;
 
@@ -33,7 +34,7 @@ use geoforge_core::grid::{Cell, Grid, distance_field};
 use geoforge_core::key::Key;
 use geoforge_core::product::{LayerId, Precondition, ProductId};
 use geoforge_core::shapes::{Event, EventKind, Field, Partition, Place, Table, Timeline};
-use geoforge_products::surface::{BoundaryKind, BoundarySegment, CrustType, GeologicProvince, Plate, Province};
+use geoforge_products::surface::{Block, BlockKind, BoundaryKind, BoundarySegment, CrustType, GeologicProvince, Plate, Province};
 use geoforge_products::{Generator, ProductData, Products, RunContext};
 use geoforge_surface_common::easing::smoothstep;
 use geoforge_tectonics::boundaries::{self, BoundaryParams};
@@ -69,7 +70,7 @@ pub struct Geology;
 impl Generator for Geology {
     type Params = GeologyParams;
     const NAME: &'static str = "geology";
-    const VERSION: u32 = 8;
+    const VERSION: u32 = 9;
     const LAYER: LayerId = LayerId::Geology;
 
     fn needs() -> &'static [ProductId] {
@@ -86,19 +87,23 @@ impl Generator for Geology {
         let plates = inputs.plates().ok_or(Error::MissingInput(ProductId::Plates))?;
         let crust = inputs.crust_type().ok_or(Error::MissingInput(ProductId::CrustType))?;
         let mut out = Products::new();
-        let provinces = if inputs.provinces().is_some() && inputs.geology_events().is_some() {
+        let provinces = if inputs.provinces().is_some() && inputs.geology_events().is_some() && inputs.blocks().is_some() {
             None
         } else {
             let segments = boundaries::analyze(ctx.grid, plates, ctx.radius_km(), &p.boundaries);
-            let (provinces, timeline) = build(
+            let built = build(
                 &Plates { grid: ctx.grid, plates, crust: &crust.values, age: inputs.crust_age().map(|f| f.values.as_slice()), segments: &segments, radius_km: ctx.radius_km() },
-                ctx.seed(ProductId::Provinces).value(),
+                &Seeds { provinces: ctx.seed(ProductId::Provinces).value(), blocks: ctx.seed(ProductId::Blocks).value() },
+                inputs.blocks(),
                 p,
             );
             if inputs.geology_events().is_none() {
-                out.insert(ProductData::GeologyEvents(timeline));
+                out.insert(ProductData::GeologyEvents(built.timeline));
             }
-            Some(provinces)
+            if inputs.blocks().is_none() {
+                out.insert(ProductData::Blocks(built.blocks));
+            }
+            Some(built.provinces)
         };
         let provinces = match (inputs.provinces(), provinces) {
             (Some(pv), _) => pv.clone(),
@@ -171,8 +176,8 @@ struct B<'a> {
     width_noise: geoforge_surface_common::noise::TerrainNoise,
     /// Each plate's cratons: their middle and cells.
     cratons: BTreeMap<u32, (UnitVec3, Vec<Cell>)>,
-    /// Each plate's craton centres, in order along the continent's long axis.
-    craton_centres: BTreeMap<u32, Vec<UnitVec3>>,
+    /// Each plate's shields (one per craton) and their age.
+    shields: blocks::Cratons,
 }
 
 impl B<'_> {
@@ -315,6 +320,7 @@ impl B<'_> {
             let theta = (1.0 - target / (2.0 * std::f64::consts::PI * self.r * self.r)).clamp(-1.0, 1.0).acos();
             let max_age = self.age.map_or(2500.0, |a| cont.iter().map(|&c| f64::from(a[c as usize])).fold(0.0, f64::max));
             let mut all = Vec::new();
+            let mut shields = Vec::new();
             for (j, &pc0) in centres.iter().enumerate() {
                 let shield: Vec<Cell> = cont
                     .iter()
@@ -330,11 +336,12 @@ impl B<'_> {
                 let mut prov = pc::craton(self.area(&shield));
                 prov.anchor = Some(pc0);
                 all.extend_from_slice(&shield);
+                shields.push(shield.clone());
                 self.push(shield, prov, None, max_age);
             }
             let middle = UnitVec3::centroid(centres.iter().copied()).unwrap_or(centres[0]);
             self.cratons.insert(k, (middle, all));
-            self.craton_centres.insert(k, centres);
+            self.shields.insert(k, (shields, max_age));
             // Intracratonic basin.
             if cont_area > pc::INTRACRATONIC_BASIN_MIN_AREA_KM2 && self.rng.r#gen::<f64>() < pc::INTRACRATONIC_BASIN_PROBABILITY {
                 let c0 = cont[self.rng.gen_range(0..cont.len())];
@@ -354,7 +361,7 @@ impl B<'_> {
             let w = if s.kind == BoundaryKind::Divergent { pc::PASSIVE_MARGIN_DIVERGENT_WIDTH_KM } else { pc::PASSIVE_MARGIN_OTHER_WIDTH_KM };
             let m = self.reach(&s.cells, w, |_| true);
             let cells = Self::cells_of(&m, |c, _| self.crust[c as usize] == CrustType::Continental);
-            self.push(cells, pc::extended_crust(s.length_km), Some(i), 100.0);
+            self.push(cells, pc::extended_crust(s.length_km), Some(i), 150.0);
         }
         // Coastlines inside a plate (authored or mixed-crust plates) are passive margins too.
         let interior_edges: Vec<Cell> = self
@@ -369,7 +376,7 @@ impl B<'_> {
             let m = self.reach(&interior_edges, 250.0, |c| self.crust[c as usize] == CrustType::Continental);
             let cells = Self::cells_of(&m, |_, _| true);
             let len = cells.len() as f64;
-            self.push(cells, pc::extended_crust(len), None, 100.0);
+            self.push(cells, pc::extended_crust(len), None, 150.0);
         }
     }
 
@@ -381,11 +388,11 @@ impl B<'_> {
     /// beyond the craton; a large continent's second on another side, older and closer in.
     /// Belts wander, swell and pinch along their length, thin out at their ends, break where
     /// there is no room, and never cross a craton or each other.
-    fn paleo_orogens(&mut self) {
+    fn paleo_orogens(&mut self, blocks: &Partition<Block>, seed: u64) {
         const BINS: usize = 72;
         let plates: Vec<(u32, f64)> = self.info.iter().filter(|(_, i)| i.cont_area_km2 >= pc::PALEO_OROGEN_MIN_AREA_KM2).map(|(&k, i)| (k, i.area_km2)).collect();
         let mut taken: std::collections::HashSet<Cell> = std::collections::HashSet::new();
-        self.sutures(&mut taken);
+        self.sutures(blocks, seed, &mut taken);
         for (k, area) in plates {
             let Some((centre, craton)) = self.cratons.get(&k).cloned() else { continue };
             let in_craton: std::collections::HashSet<Cell> = craton.iter().copied().collect();
@@ -464,49 +471,116 @@ impl B<'_> {
         }
     }
 
-    /// Where a continent's cratons were welded together, an old belt runs across it between
-    /// each neighbouring pair, along the line midway between them (the Urals between the East
-    /// European and Siberian cratons, the Trans-Hudson between the Superior and the Slave).
-    fn sutures(&mut self, taken: &mut std::collections::HashSet<Cell>) {
-        let pairs: Vec<(u32, UnitVec3, UnitVec3)> = self.craton_centres.iter().flat_map(|(&k, cs)| cs.windows(2).map(move |w| (k, w[0], w[1]))).collect();
-        for (k, a, b) in pairs {
-            let (owner, crust, grid) = (self.owner, self.crust, self.grid);
-            let in_craton: std::collections::HashSet<Cell> = self.cratons.get(&k).map(|(_, cs)| cs.iter().copied().collect()).unwrap_or_default();
+    /// Where blocks were welded together, a worn-down belt runs along their shared edge, as
+    /// old as the younger of the two (the Urals, the Trans-Hudson, the Grenville front). The
+    /// belt swells, pinches and breaks along its length; it keeps off a craton's shield unless
+    /// two cratons meet.
+    fn sutures(&mut self, blocks: &Partition<Block>, seed: u64, taken: &mut std::collections::HashSet<Cell>) {
+        let (grid, crust) = (self.grid, self.crust);
+        let o = &blocks.owner.values;
+        let mut seams: BTreeMap<(u32, u32), Vec<Cell>> = BTreeMap::new();
+        for c in blocks::seams(grid, blocks) {
+            for n in grid.neighbors(c).iter() {
+                let (a, b) = (o[c as usize], o[n as usize]);
+                if b != 0 && b != a {
+                    seams.entry((a.min(b), a.max(b))).or_default().push(c);
+                }
+            }
+        }
+        let mut rng = StdRng::seed_from_u64(seed ^ 0x5u64.rotate_left(60));
+        let row = |k: u32| blocks.table.get(Key(u64::from(k))).cloned();
+        for ((a, b), mut seam) in seams {
+            seam.sort_unstable();
+            seam.dedup();
+            let (Some(ra), Some(rb)) = (row(a), row(b)) else { continue };
+            let cratons = ra.kind == BlockKind::Craton && rb.kind == BlockKind::Craton;
             let (w0, w1) = pc::SUTURE_WIDTH_KM;
-            let width = w0 + (w1 - w0) * self.rng.r#gen::<f64>();
+            let width = w0 + (w1 - w0) * rng.r#gen::<f64>();
             let (a0, a1) = pc::SUTURE_AGE_MA;
-            let age = a0 + (a1 - a0) * self.rng.r#gen::<f64>();
-            let wander = geoforge_surface_common::noise::TerrainNoise::new(self.rng.r#gen());
-            let swell = geoforge_surface_common::noise::TerrainNoise::new(self.rng.r#gen());
-            let r = self.r;
-            let mut cells: Vec<Cell> = self.info[&k]
-                .cont
-                .iter()
-                .copied()
-                .filter(|&c| owner[c as usize] == k && crust[c as usize] == CrustType::Continental && !in_craton.contains(&c) && !taken.contains(&c))
-                .filter(|&c| {
-                    let q = grid.center(c);
-                    // Signed distance from the midline, and the belt's own course and width.
-                    let off = (q.angle_to(a) - q.angle_to(b)) * r / 2.0 + pc::SUTURE_WANDER_KM * wander.fbm(q, 4.0, 2);
-                    let w = width * (1.0 + 0.8 * swell.fbm(q, 6.0, 2)).clamp(0.5, 1.5);
-                    off.abs() <= w / 2.0
-                })
-                .collect();
-            cells.sort_unstable();
+            let age = if cratons { a0 + (a1 - a0) * rng.r#gen::<f64>() } else { ra.age_ma.min(rb.age_ma).clamp(a0, a1) };
+            let swell = geoforge_surface_common::noise::TerrainNoise::new(rng.r#gen());
+            let allowed = |c: Cell| {
+                let k = o[c as usize];
+                crust[c as usize] == CrustType::Continental && (k == a || k == b) && (cratons || row(k).is_some_and(|r| r.kind != BlockKind::Craton))
+            };
+            let near = self.reach(&seam, w1 * 0.75, allowed);
+            let cells = Self::cells_of(&near, |c, d| {
+                let sw = swell.fbm(grid.center(c), 6.0, 2);
+                allowed(c) && sw >= -0.35 && d <= width / 2.0 * (1.0 + 0.8 * sw).clamp(0.5, 1.5) && !taken.contains(&c)
+            });
             if self.area(&cells) < 50_000.0 {
                 continue;
             }
             taken.extend(cells.iter().copied());
-            let mid = UnitVec3::centroid(cells.iter().map(|&c| self.grid.center(c))).unwrap_or(UnitVec3::NORTH);
+            let mid = UnitVec3::centroid(cells.iter().map(|&c| grid.center(c))).unwrap_or(UnitVec3::NORTH);
             self.events.push(Event {
                 t_ma: age.round(),
                 kind: EventKind::PaleoOrogeny,
                 at: Place::Point { at: mid },
                 magnitude: width,
                 causes: vec![],
-                note: "two cratons welded together; the belt is worn down".into(),
+                note: "two old blocks welded together; the belt is worn down".into(),
             });
             self.push(cells, pc::paleo_orogen(width), None, age);
+        }
+    }
+
+    /// Ranges far inland where a converging plate edge pushes weak ground (see
+    /// [`pc::inland_range`]): the push from every convergent edge into the continent behind
+    /// it, against each cell's strength (a seam's, else its block's); cratons never rise.
+    /// One range per block, as high as its mean excess.
+    fn inland_ranges(&mut self, segments: &[BoundarySegment], blocks: &Partition<Block>) {
+        let arc_fronts = self.arc_fronts(segments);
+        let (owner, crust) = (self.owner, self.crust);
+        let mut push: BTreeMap<Cell, (f64, f64)> = BTreeMap::new();
+        for s in segments.iter().filter(|s| s.kind == BoundaryKind::Convergent && s.rate_cm_yr > 0.0) {
+            let (a, b) = self.sides(s);
+            let (plate, share, collision) = match self.subduction(s) {
+                None => (self.lower_and_upper(s, a, b, &arc_fronts).1.plate, 1.0, true),
+                Some((_, over)) if over.continental => (over.plate, pc::SLAB_PUSH_SHARE, false),
+                Some(_) => continue,
+            };
+            let reach = pc::push_reach_km(s.rate_cm_yr, collision);
+            let p0 = share * (s.rate_cm_yr / pc::PUSH_RATE_REF_CM_PER_YEAR).min(pc::PUSH_MAX);
+            let edge: Vec<Cell> = s.cells.iter().copied().filter(|&c| owner[c as usize] == plate).collect();
+            for (c, d) in self.reach(&edge, 4.0 * reach, |c| owner[c as usize] == plate && crust[c as usize] == CrustType::Continental) {
+                let p = p0 * (-d / reach).exp();
+                let e = push.entry(c).or_insert((0.0, 0.0));
+                if p > e.0 {
+                    *e = (p, s.rate_cm_yr);
+                }
+            }
+        }
+        let o = &blocks.owner.values;
+        let weak = |k: u32| blocks.table.get(Key(u64::from(k))).filter(|r| r.kind != BlockKind::Craton);
+        let seams = self.reach(&blocks::seams(self.grid, blocks), pc::SEAM_WIDTH_KM, |c| o[c as usize] != 0);
+        let mut ranges: BTreeMap<u32, (Vec<Cell>, f64, f64)> = BTreeMap::new();
+        for (c, (p, rate)) in push {
+            let k = o[c as usize];
+            let Some(row) = weak(k) else { continue };
+            let strength = if seams.contains_key(&c) { row.strength.min(pc::SEAM_STRENGTH) } else { row.strength };
+            if p > strength {
+                let r = ranges.entry(k).or_default();
+                r.0.push(c);
+                r.1 += p - strength;
+                r.2 = r.2.max(rate);
+            }
+        }
+        for (cells, excess, rate) in ranges.into_values() {
+            if self.area(&cells) < 50_000.0 {
+                continue;
+            }
+            let excess = excess / cells.len() as f64;
+            let at = UnitVec3::centroid(cells.iter().map(|&c| self.grid.center(c))).unwrap_or(UnitVec3::NORTH);
+            self.events.push(Event {
+                t_ma: 0.0,
+                kind: EventKind::InlandUplift,
+                at: Place::Point { at },
+                magnitude: excess,
+                causes: vec![],
+                note: "a distant plate edge squeezes weak old blocks into ranges".into(),
+            });
+            self.push(cells, pc::inland_range(rate, excess), None, 0.0);
         }
     }
 
@@ -906,9 +980,25 @@ pub struct Plates<'a> {
     pub radius_km: f64,
 }
 
-/// Build provinces and the geology timeline (v1's layer order: oldest first, overlays last).
+/// The seed streams a geology is drawn from.
+#[derive(Clone, Copy)]
+pub struct Seeds {
+    pub provinces: u64,
+    pub blocks: u64,
+}
+
+/// What [`build`] makes.
+pub struct Built {
+    pub provinces: Partition<Province>,
+    pub timeline: Timeline,
+    pub blocks: Partition<Block>,
+}
+
+/// Build provinces, the geology timeline and the blocks (v1's layer order: oldest first,
+/// overlays last). Given `blocks` (edited) are used in place of drawing them.
 #[must_use]
-pub fn build(on: &Plates<'_>, seed: u64, p: &GeologyParams) -> (Partition<Province>, Timeline) {
+pub fn build(on: &Plates<'_>, seeds: &Seeds, blocks: Option<&Partition<Block>>, p: &GeologyParams) -> Built {
+    let seed = seeds.provinces;
     let Plates { grid, plates, crust, age, segments, radius_km } = *on;
     let owner = &plates.owner.values;
     let r2 = radius_km * radius_km;
@@ -948,7 +1038,7 @@ pub fn build(on: &Plates<'_>, seed: u64, p: &GeologyParams) -> (Partition<Provin
         rng: StdRng::seed_from_u64(seed),
         width_noise: geoforge_surface_common::noise::TerrainNoise::new(seed ^ 0x0B1D_7A11),
         cratons: BTreeMap::new(),
-        craton_centres: BTreeMap::new(),
+        shields: BTreeMap::new(),
     };
 
     if p.oceanic {
@@ -960,8 +1050,16 @@ pub fn build(on: &Plates<'_>, seed: u64, p: &GeologyParams) -> (Partition<Provin
     if p.extensional {
         b.passive_margins(segments);
     }
+    let blocks = blocks.cloned().unwrap_or_else(|| {
+        let ground = blocks::Ground { grid, owner, crust, age, radius_km, cratons: &b.shields };
+        let cont: Vec<Cell> = grid.cells().filter(|&c| crust[c as usize] == CrustType::Continental).collect();
+        let n = cont.len().max(1) as f64;
+        let cont_age = age.map_or(blocks::EARTH_CONTINENT_AGE_MA, |a| cont.iter().map(|&c| f64::from(a[c as usize])).sum::<f64>() / n);
+        ground.blocks(blocks::block_area_km2(blocks::activity(segments, radius_km), cont_age), seeds.blocks)
+    });
     if p.stable_regions {
-        b.paleo_orogens();
+        b.paleo_orogens(&blocks, seeds.blocks);
+        b.inland_ranges(segments, &blocks);
     }
     b.collision_orogens(segments);
     if p.arc_systems {
@@ -1000,5 +1098,178 @@ pub fn build(on: &Plates<'_>, seed: u64, p: &GeologyParams) -> (Partition<Provin
     for (i, e) in evs.into_iter().enumerate() {
         events.insert(Key(i as u64 + 1), e);
     }
-    (part, Timeline { events })
+    Built { provinces: part, timeline: Timeline { events }, blocks }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use geoforge_core::grid::{AnyGrid, GridSpec};
+
+    const R: f64 = 6371.0;
+
+    /// Two plates meeting at the prime meridian within 60° of the equator, in a still ocean
+    /// plate, each carrying a continent across it within 55° of the equator (the eastern one
+    /// 90° wide, the western 40°): the western plate drives east into the eastern at `cm_yr`
+    /// on the equator (negative: they part).
+    struct World {
+        grid: AnyGrid,
+        plates: Partition<Plate>,
+        crust: Vec<CrustType>,
+    }
+
+    fn world(cm_yr: f64) -> World {
+        let grid = GridSpec::Equirect { width: 180, height: 90 }.build().unwrap();
+        let ll = |c: Cell| grid.center(c).to_lat_lon();
+        let owner: Vec<u32> = grid
+            .cells()
+            .map(|c| {
+                let l = ll(c);
+                match (l.lat_deg.abs() < 60.0, l.lon_deg) {
+                    (true, lon) if (0.0..100.0).contains(&lon) => 1,
+                    (true, lon) if (-60.0..0.0).contains(&lon) => 2,
+                    _ => 3,
+                }
+            })
+            .collect();
+        let crust = grid
+            .cells()
+            .map(|c| {
+                let l = ll(c);
+                if l.lat_deg.abs() < 55.0 && (-40.0..90.0).contains(&l.lon_deg) { CrustType::Continental } else { CrustType::Oceanic }
+            })
+            .collect();
+        let mut table = Table::new();
+        let deg_per_myr = cm_yr * 10.0 / R;
+        for (k, rate, lon) in [(1u64, 0.0, 45.0), (2, deg_per_myr.to_degrees(), -30.0), (3, 0.0, 180.0)] {
+            table.insert(Key(k), Plate { name: format!("P{k}"), euler_pole: UnitVec3::NORTH, rate_deg_per_myr: rate, seed_point: UnitVec3::from_lat_lon(0.0, lon) });
+        }
+        World { plates: Partition { owner: Field::from_values(grid.spec(), owner), table }, grid, crust }
+    }
+
+    fn geology(w: &World, blocks: Option<&Partition<Block>>) -> Built {
+        let segments = boundaries::analyze(&w.grid, &w.plates, R, &BoundaryParams::default());
+        build(&Plates { grid: &w.grid, plates: &w.plates, crust: &w.crust, age: None, segments: &segments, radius_km: R }, &Seeds { provinces: 1, blocks: 2 }, blocks, &GeologyParams::default())
+    }
+
+    fn kind_at(b: &Built, c: Cell) -> Option<GeologicProvince> {
+        b.provinces.row_at(c).map(|p| p.kind)
+    }
+
+    /// The eastern continent cut into blocks by `which`, each block a row.
+    fn blocks_by(w: &World, which: impl Fn(f64, f64) -> u32, rows: &[Block]) -> Partition<Block> {
+        let owner = w
+            .grid
+            .cells()
+            .map(|c| {
+                let l = w.grid.center(c).to_lat_lon();
+                if w.crust[c as usize] == CrustType::Continental && l.lon_deg >= 0.0 { which(l.lat_deg, l.lon_deg) } else { 0 }
+            })
+            .collect();
+        let mut table = Table::new();
+        for (i, r) in rows.iter().enumerate() {
+            table.insert(Key(i as u64 + 1), r.clone());
+        }
+        Partition { owner: Field::from_values(w.grid.spec(), owner), table }
+    }
+
+    /// Share of the cells within `km` of the line where `f` changes sign, between 25°E and
+    /// 80°E, that are of `kind`.
+    fn share_near(w: &World, b: &Built, kind: GeologicProvince, f: impl Fn(f64, f64) -> f64, km: f64) -> f64 {
+        let cells: Vec<Cell> = w
+            .grid
+            .cells()
+            .filter(|&c| {
+                let l = w.grid.center(c).to_lat_lon();
+                (25.0..80.0).contains(&l.lon_deg) && l.lat_deg.abs() < 45.0 && f(l.lat_deg, l.lon_deg).abs() * 111.0 < km
+            })
+            .collect();
+        cells.iter().filter(|&&c| kind_at(b, c) == Some(kind)).count() as f64 / cells.len() as f64
+    }
+
+    fn uplift_cells(w: &World, b: &Built) -> Vec<Cell> {
+        w.grid.cells().filter(|&c| kind_at(b, c) == Some(GeologicProvince::BasementUplift)).collect()
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-GEOLOGY-BLOCKS-005"))]
+    fn sutures_follow_block_boundaries() {
+        // A quiet world (no push): blocks split north and south at the equator.
+        let w = world(0.0);
+        let halves = blocks_by(&w, |lat, _| if lat >= 0.0 { 1 } else { 2 }, &[blocks::terrane(1200.0), blocks::terrane(800.0)]);
+        let b = geology(&w, Some(&halves));
+        let on_seam = share_near(&w, &b, GeologicProvince::PaleoOrogen, |lat, _| lat, 150.0);
+        let off_seam = share_near(&w, &b, GeologicProvince::PaleoOrogen, |lat, _| lat - 25.0, 150.0);
+        assert!(on_seam > 0.4 && on_seam > 2.0 * off_seam, "belts along the seam: {on_seam:.2} on it, {off_seam:.2} away");
+        // As old as the younger block.
+        assert!(b.timeline.events.rows.values().any(|e| e.kind == EventKind::PaleoOrogeny && e.t_ma == 800.0));
+        // The generated blocks come back as they were given.
+        assert_eq!(b.blocks, halves);
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-GEOLOGY-BLOCKS-006"))]
+    fn edited_blocks_feed_back() {
+        let w = world(5.0);
+        let generated = geology(&w, None);
+        assert!(!generated.blocks.table.rows.is_empty());
+        // Edited: a seam along 50°E instead, and the block nearer the collision made weak.
+        let edited = blocks_by(&w, |_, lon| if lon < 50.0 { 1 } else { 2 }, &[blocks::terrane(300.0), Block { kind: BlockKind::Craton, age_ma: 2500.0, strength: 1.0 }]);
+        let b = geology(&w, Some(&edited));
+        let near_seam = share_near(&w, &b, GeologicProvince::PaleoOrogen, |_, lon| lon - 50.0, 150.0);
+        assert!(near_seam > 0.3, "sutures on the edited seam: {near_seam:.2}");
+        let lon = |c: Cell| w.grid.center(c).to_lat_lon().lon_deg;
+        let up = uplift_cells(&w, &b);
+        assert!(!up.is_empty() && up.iter().all(|&c| lon(c) < 50.0), "ranges only on the weak edited block");
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-GEOLOGY-RANGES-001"))]
+    fn the_push_raises_weak_ground() {
+        let w = world(5.0);
+        let b = geology(&w, None);
+        let up = uplift_cells(&w, &b);
+        let lon = |c: Cell| w.grid.center(c).to_lat_lon().lon_deg;
+        assert!(up.len() > 20, "{} cells of inland ranges", up.len());
+        // On the pushed (upper) plate, inland of the collision belt, and on weak ground only.
+        assert!(up.iter().all(|&c| w.plates.owner.values[c as usize] == 1 && lon(c) > 2.0));
+        for &c in &up {
+            let row = b.blocks.row_at(c).unwrap();
+            assert!(row.kind != BlockKind::Craton);
+        }
+        assert!(b.timeline.events.rows.values().any(|e| e.kind == EventKind::InlandUplift));
+        // A harder push raises the ranges higher.
+        let mean_intensity = |b: &Built| {
+            let rows: Vec<f64> = b.provinces.table.rows.values().filter(|p| p.kind == GeologicProvince::BasementUplift).map(|p| p.elevation_intensity).collect();
+            rows.iter().sum::<f64>() / rows.len().max(1) as f64
+        };
+        let weak = blocks_by(&w, |_, _| 1, &[blocks::terrane(300.0)]);
+        let (slow, fast) = (geology(&world(3.0), Some(&weak)), geology(&w, Some(&weak)));
+        assert!(mean_intensity(&fast) > mean_intensity(&slow), "{} vs {}", mean_intensity(&fast), mean_intensity(&slow));
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-GEOLOGY-RANGES-002"))]
+    fn cratons_stay_low() {
+        // However hard the push and however weak its strength reads, a craton does not rise.
+        let w = world(9.0);
+        let craton = blocks_by(&w, |_, _| 1, &[Block { kind: BlockKind::Craton, age_ma: 3000.0, strength: 0.0 }]);
+        assert!(uplift_cells(&w, &geology(&w, Some(&craton))).is_empty());
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-GEOLOGY-RANGES-003"))]
+    fn no_push_no_ranges() {
+        // Plates parting, or standing still: nothing pushes, nothing rises, however weak.
+        for cm_yr in [0.0, -5.0] {
+            let w = world(cm_yr);
+            let weak = blocks_by(&w, |_, _| 1, &[blocks::terrane(300.0)]);
+            assert!(uplift_cells(&w, &geology(&w, Some(&weak))).is_empty(), "{cm_yr} cm/yr");
+        }
+        // Pushed, the same ground rises only within reach of the edge.
+        let w = world(5.0);
+        let weak = blocks_by(&w, |_, _| 1, &[blocks::terrane(300.0)]);
+        let reach_deg = 4.0 * pc::push_reach_km(5.0, true) / 111.0;
+        assert!(uplift_cells(&w, &geology(&w, Some(&weak))).iter().all(|&c| w.grid.center(c).to_lat_lon().lon_deg < reach_deg));
+    }
 }

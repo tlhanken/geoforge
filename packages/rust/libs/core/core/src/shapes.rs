@@ -208,6 +208,8 @@ pub enum EventKind {
     VolcanicRise,
     /// Part of an ice shell renewed from the ocean below: chaos, bands, grooved terrain.
     ShellRenewal,
+    /// A distant plate edge squeezes weak old blocks of a continent into ranges far inland.
+    InlandUplift,
 }
 
 /// Where an event happened.

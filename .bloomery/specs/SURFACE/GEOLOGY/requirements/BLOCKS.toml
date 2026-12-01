@@ -1,0 +1,68 @@
+group = "BLOCKS"
+
+[[requirements]]
+id = "SURFACE-GEOLOGY-BLOCKS-001"
+title = "Continents are mosaics of old blocks"
+manual = false
+design = "design/blocks.md#blocks"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-geology"
+action = "divide each continent's crust into blocks, each with a kind, an age and a strength, and leave ocean floor in none"
+
+[[requirements]]
+id = "SURFACE-GEOLOGY-BLOCKS-002"
+title = "Blocks ride their plates"
+manual = false
+design = "design/blocks.md#blocks"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-geology"
+action = "keep each block within one plate and leave the plates, their boundaries and their motion unchanged"
+
+[[requirements]]
+id = "SURFACE-GEOLOGY-BLOCKS-003"
+title = "Blocks are deterministic"
+manual = false
+design = "design/blocks.md#blocks"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-geology"
+action = "draw the same blocks from the same seed, from a seed stream of their own"
+
+[[requirements]]
+id = "SURFACE-GEOLOGY-BLOCKS-004"
+title = "Block sizes follow the world's history"
+manual = false
+design = "design/blocks.md#block-sizes"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-geology"
+action = "make more and smaller blocks for worlds with more and faster plates and for older crust"
+
+[[requirements]]
+id = "SURFACE-GEOLOGY-BLOCKS-005"
+title = "Sutures follow block boundaries"
+manual = false
+design = "design/blocks.md#sutures"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-geology"
+action = "run old belts along the boundaries between blocks, as old as the younger block"
+
+[[requirements]]
+id = "SURFACE-GEOLOGY-BLOCKS-006"
+title = "Edited blocks feed back"
+manual = false
+design = "design/blocks.md#sutures"
+
+[requirements.ears]
+type = "event"
+trigger = "the block map is edited"
+system = "geoforge-geology"
+action = "place sutures and ranges on the edited blocks"

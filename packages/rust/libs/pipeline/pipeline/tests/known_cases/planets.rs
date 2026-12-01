@@ -158,7 +158,7 @@ fn planets_known_cases() {
 
 #[test]
 #[ignore = "known gaps: run with --ignored"]
-#[cfg_attr(any(), bloomery("PIPELINE-GENERATION-KNOWN_CASES-002"))]
+#[cfg_attr(any(), bloomery("PIPELINE-GENERATION-KNOWN_CASES-003"))]
 fn planets_known_gaps() {
     scorecard().assert_gaps();
 }

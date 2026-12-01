@@ -13,6 +13,17 @@ action = "feed layers real inputs and match the real Earth's, Mars's and the Moo
 
 [[requirements]]
 id = "PIPELINE-GENERATION-KNOWN_CASES-002"
+title = "Inland ranges as Earth has them"
+manual = false
+design = "design/results.md#known-cases"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-pipeline"
+action = "on Earth's plates raise the Tian Shan inland of the collision while the Canadian and Siberian shields, central Australia and the Amazon stay within Earth's heights"
+
+[[requirements]]
+id = "PIPELINE-GENERATION-KNOWN_CASES-003"
 title = "Known gaps are recorded"
 manual = false
 design = "design/results.md#known-cases"

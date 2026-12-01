@@ -144,6 +144,7 @@ pub fn legend(p: ProductId, ctx: &Products, sea: bool) -> Option<Legend> {
         ProductData::Lithology(pt) => classes(pt.table.rows.values().map(|r| (r.name.clone(), r.color)).collect()),
         ProductData::Biome(pt) => classes(pt.table.rows.values().map(|r| (r.name.clone(), r.color)).collect()),
         ProductData::Provinces(pt) => classes(pt.table.rows.values().map(|r| (r.kind.name().to_string(), r.kind.color())).collect()),
+        ProductData::Blocks(pt) => classes(pt.table.rows.values().map(|r| (r.kind.name().to_string(), r.kind.color())).collect()),
         ProductData::Lakes(_) | ProductData::Rivers(_) => {
             Some(Legend::Classes(vec![("Lake".into(), LAKE), ("Salt lake (no outlet)".into(), SALT_LAKE), ("Stream".into(), STREAM), ("Great river".into(), GREAT_RIVER)]))
         }
@@ -284,18 +285,11 @@ impl Canvas<'_> {
                 if self.is_sea(i) { blend(c, [30, 40, 70], 0.55) } else { self.lit(i, c) }
             })?,
             ProductData::CrustType(f) => image_of(spec, |i| f.values[i].color())?,
-            ProductData::Lithology(pt) => image_of(spec, |i| self.lit(i, pt.row_at(i as u32).map_or([30, 30, 30], |r| r.color)))?,
+            ProductData::Lithology(_) | ProductData::Biome(_) | ProductData::Plates(_) | ProductData::Blocks(_) | ProductData::Provinces(_) | ProductData::Watersheds(_) => return self.regions(data),
             ProductData::RockAge(f) => image_of(spec, |i| ramp(&ROCK_AGE, f64::from(f.values[i])))?,
             ProductData::SstAnomaly(f) => image_of(spec, |i| if self.is_sea(i) { ramp(&SST_ANOMALY, f64::from(f.values[i])) } else { [215, 210, 200] })?,
             ProductData::PrecipitationWarmShare(f) => image_of(spec, |i| if self.is_sea(i) { [40, 50, 75] } else { self.lit(i, ramp(&WARM_SHARE, f64::from(f.values[i]))) })?,
             ProductData::WindJan(f) | ProductData::WindJul(f) | ProductData::OceanCurrents(f) => self.flow(&f.values, p == ProductId::OceanCurrents)?,
-            ProductData::Biome(pt) => image_of(spec, |i| self.lit(i, pt.row_at(i as u32).map_or([30, 30, 30], |r| r.color)))?,
-            ProductData::Plates(pt) => image_of(spec, |i| key_color(pt.owner.values[i]))?,
-            ProductData::Provinces(pt) => image_of(spec, |i| pt.row_at(i as u32).map_or([30, 30, 30], |prov| prov.kind.color()))?,
-            ProductData::Watersheds(pt) => image_of(spec, |i| match pt.owner.values[i] {
-                0 => [20, 30, 60],
-                k => self.lit(i, key_color(k)),
-            })?,
             // Drawn as an overlay on the elevation map. On a dry world ground under the
             // datum is land too (Titan's lowlands).
             ProductData::Lakes(_) | ProductData::Rivers(_) => self.backdrop([190, 205, 220], |v| blend(elevation_color(v), [235, 235, 235], 0.6))?,
@@ -310,6 +304,25 @@ impl Canvas<'_> {
             ProductData::TectonicEvents(_) | ProductData::GeologyEvents(_) => return Ok(None),
         };
         Ok(Some(img))
+    }
+
+    /// A partition's picture: each region or class in its colour.
+    fn regions(&self, data: &ProductData) -> Result<Option<RgbImage>> {
+        let spec = self.grid.spec();
+        let img = match data {
+            ProductData::Lithology(pt) => image_of(spec, |i| self.lit(i, pt.row_at(i as u32).map_or([30, 30, 30], |r| r.color))),
+            ProductData::Biome(pt) => image_of(spec, |i| self.lit(i, pt.row_at(i as u32).map_or([30, 30, 30], |r| r.color))),
+            ProductData::Plates(pt) => image_of(spec, |i| key_color(pt.owner.values[i])),
+            // Each block in its kind's colour, tinted so neighbours tell apart; no block is sea.
+            ProductData::Blocks(pt) => image_of(spec, |i| pt.row_at(i as u32).map_or([20, 30, 60], |b| blend(b.kind.color(), key_color(pt.owner.values[i]), 0.35))),
+            ProductData::Provinces(pt) => image_of(spec, |i| pt.row_at(i as u32).map_or([30, 30, 30], |prov| prov.kind.color())),
+            ProductData::Watersheds(pt) => image_of(spec, |i| match pt.owner.values[i] {
+                0 => [20, 30, 60],
+                k => self.lit(i, key_color(k)),
+            }),
+            _ => return Ok(None),
+        };
+        img.map(Some)
     }
 
     /// Heights: by the sea's palette on a wet world, else relative to the world's own relief.

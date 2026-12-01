@@ -97,12 +97,7 @@ pub fn diff(baseline: &ProductData, view: &View) -> Result<Patch> {
             PatchValues::Delta(d)
         }
         (ProductData::CrustType(f), ViewValues::U8(v)) => PatchValues::Set(set_diff(f.values.iter().map(|c| c.to_u8()), v.iter().copied(), &mut cells)),
-        (ProductData::Biome(pt), ViewValues::U32(v)) => PatchValues::Set(set_diff(pt.owner.values.iter().copied(), v.iter().copied(), &mut cells)),
-        (ProductData::Lithology(pt), ViewValues::U32(v)) => PatchValues::Set(set_diff(pt.owner.values.iter().copied(), v.iter().copied(), &mut cells)),
-        (ProductData::Plates(pt), ViewValues::U32(v)) => PatchValues::Set(set_diff(pt.owner.values.iter().copied(), v.iter().copied(), &mut cells)),
-        (ProductData::Provinces(pt), ViewValues::U32(v)) => PatchValues::Set(set_diff(pt.owner.values.iter().copied(), v.iter().copied(), &mut cells)),
-        (ProductData::Lakes(pt), ViewValues::U32(v)) => PatchValues::Set(set_diff(pt.owner.values.iter().copied(), v.iter().copied(), &mut cells)),
-        (ProductData::Watersheds(pt), ViewValues::U32(v)) => PatchValues::Set(set_diff(pt.owner.values.iter().copied(), v.iter().copied(), &mut cells)),
+        (d, ViewValues::U32(v)) if owners(d).is_some() => PatchValues::Set(set_diff(owners(d).expect("partition").iter().copied(), v.iter().copied(), &mut cells)),
         _ => return Err(StoreError::Invalid(format!("{}: only raster views can be imported as patches; import documents as authored", p.name()))),
     };
     // Rows the edit added or changed.
@@ -118,6 +113,21 @@ pub fn diff(baseline: &ProductData, view: &View) -> Result<Patch> {
         }
     }
     Ok(Patch { product: p, base, runs: runs_of(&cells), values, rows })
+}
+
+/// A partition's owner per cell.
+fn owners(d: &ProductData) -> Option<&[u32]> {
+    let o = match d {
+        ProductData::Biome(pt) => &pt.owner,
+        ProductData::Lithology(pt) => &pt.owner,
+        ProductData::Plates(pt) => &pt.owner,
+        ProductData::Blocks(pt) => &pt.owner,
+        ProductData::Provinces(pt) => &pt.owner,
+        ProductData::Lakes(pt) => &pt.owner,
+        ProductData::Watersheds(pt) => &pt.owner,
+        _ => return None,
+    };
+    Some(&o.values)
 }
 
 fn set_diff(base: impl Iterator<Item = impl Into<u32>>, edited: impl Iterator<Item = impl Into<u32>>, cells: &mut Vec<u32>) -> Vec<u32> {
@@ -178,6 +188,7 @@ pub fn apply(data: &mut ProductData, patch: &Patch, fill: &Fill) -> Result<Appli
         (ProductData::Biome(pt), PatchValues::Set(s)) => orphaned += set_part(p, &mut pt.owner, &mut pt.table.rows, patch, s, fill)?,
         (ProductData::Lithology(pt), PatchValues::Set(s)) => orphaned += set_part(p, &mut pt.owner, &mut pt.table.rows, patch, s, fill)?,
         (ProductData::Plates(pt), PatchValues::Set(s)) => orphaned += set_part(p, &mut pt.owner, &mut pt.table.rows, patch, s, fill)?,
+        (ProductData::Blocks(pt), PatchValues::Set(s)) => orphaned += set_part(p, &mut pt.owner, &mut pt.table.rows, patch, s, fill)?,
         (ProductData::Provinces(pt), PatchValues::Set(s)) => orphaned += set_part(p, &mut pt.owner, &mut pt.table.rows, patch, s, fill)?,
         (ProductData::Lakes(pt), PatchValues::Set(s)) => orphaned += set_part(p, &mut pt.owner, &mut pt.table.rows, patch, s, fill)?,
         (ProductData::Watersheds(pt), PatchValues::Set(s)) => orphaned += set_part(p, &mut pt.owner, &mut pt.table.rows, patch, s, fill)?,

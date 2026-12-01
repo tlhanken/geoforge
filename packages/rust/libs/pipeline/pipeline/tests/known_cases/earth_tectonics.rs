@@ -256,6 +256,9 @@ fn elevation(s: &mut Scorecard, e: &Earth, steps: &[Step]) {
     s.range("elevation", format!("mean ocean depth (ETOPO1 {r:.0})"), m, -4200.0..=-3200.0, "m");
     let (m, r) = both(&|v| where_mean(v, &mid, &|x| x >= 0.0));
     s.range("elevation", format!("mean land height, 60°S–60°N (ETOPO1 {r:.0})"), m, 450.0..=950.0, "m");
+    let (m, r) = both(&|v| mean(g, &land, |c| f64::from(u8::from(v[c as usize] > 1000.0))));
+    s.range("elevation", format!("land above 1000 m, 60°S–60°N (ETOPO1 {r:.2})"), m, 0.13..=0.30, "")
+        .gap("inland ranges rise only within reach of a fast collision: no plateaus from light or thin blocks yet, no wide plate-edge deformation (the Rockies), no plume domes (Ethiopia)");
     let (m, r) = both(&|v| mean(g, &land, |c| f64::from(u8::from(v[c as usize] > 2000.0))));
     s.range("elevation", format!("land above 2000 m, 60°S–60°N (ETOPO1 {r:.2})"), m, 0.03..=0.10, "");
     let ridge: Vec<Cell> = steps.iter().filter(|st| st.class == "OSR").map(|st| at(g, st.lat, st.lon)).collect();
@@ -297,7 +300,36 @@ fn elevation(s: &mut Scorecard, e: &Earth, steps: &[Step]) {
         ),
         ("Cascades, 43–48°N 123–120°W", 43.0..=48.0, -123.0, -120.0, 400.0..=1500.0, Some("a slow margin's cordillera stands only one or two cells wide, and erodes")),
         ("Amazon basin, 5°S–0 65–55°W", -5.0..=0.0, -65.0, -55.0, 0.0..=300.0, None),
-        ("Rocky Mountains, 38–42°N 110–105°W", 38.0..=42.0, -110.0, -105.0, 1500.0..=3000.0, Some("no mountain building far inland of a plate boundary (the Laramide uplift, Tian Shan)")),
+        (
+            "Rocky Mountains, 38–42°N 110–105°W",
+            38.0..=42.0,
+            -110.0,
+            -105.0,
+            1500.0..=3000.0,
+            Some(
+                "North America's western edge is mostly transform with a slow slab: its push (~0.2) stays under the terranes' strength, so no inland ranges rise; the Laramide uplift needs deformation as wide as the old flat slab's",
+            ),
+        ),
+        ("Tian Shan, 40–44°N 74–88°E", 40.0..=44.0, 74.0, 88.0, 1500.0..=2500.0, None),
+        (
+            "Mongolian plateau, 44–50°N 95–110°E",
+            44.0..=50.0,
+            95.0,
+            110.0,
+            800.0..=2500.0,
+            Some("~2500 km from the collision the push is ~0.2, under the strength of the old interior blocks the model draws there; Mongolia's real crust is young and weak (the Central Asian belt)"),
+        ),
+        ("Central Australian ranges, 25–22°S 128–136°E", -25.0..=-22.0, 128.0, 136.0, 300.0..=900.0, None),
+        ("Canadian Shield, 50–60°N 100–80°W", 50.0..=60.0, -100.0, -80.0, 0.0..=500.0, None),
+        ("Siberian craton, 60–70°N 95–115°E", 60.0..=70.0, 95.0, 115.0, 0.0..=700.0, None),
+        (
+            "West Siberian plain, 55–65°N 65–80°E",
+            55.0..=65.0,
+            65.0,
+            80.0,
+            -100.0..=300.0,
+            Some("far from every slab and slow over the mantle, the interior swell lifts it as it lifts Africa; the real plain sank over a Triassic rift and filled with sediment"),
+        ),
         ("Ethiopian highlands, 5–10°N 36–40°E", 5.0..=10.0, 36.0, 40.0, 1000.0..=2600.0, Some("no plume uplift: the Ethiopian and East African domes are 1.5–2 km over 1000 km")),
     ] {
         let cells = cells_in(g, lat, lon0, lon1);
@@ -342,6 +374,10 @@ fn dump(e: &Earth, kind_at: &BTreeMap<(Cell, String, String), BoundaryKind>) {
     crate::known::dump("tectonics_precipitation", crate::known::scalar(&e.products, Products::precipitation));
     crate::known::dump("tectonics_temperature", crate::known::scalar(&e.products, Products::temperature));
     crate::known::dump("tectonics_crust_age", crate::known::scalar(&e.products, Products::crust_age));
+    if let Some(b) = e.products.blocks() {
+        crate::known::dump("tectonics_blocks", b.owner.values.iter().map(|&k| f64::from(k)));
+        crate::known::dump("tectonics_block_strength", e.grid.cells().map(|c| b.row_at(c).map_or(-1.0, |r| r.strength)));
+    }
     crate::known::dump("tectonics_provinces", e.grid.cells().map(|c| prov.row_at(c).map_or(-1.0, |r| f64::from(r.kind as u8))));
     let mut kinds = vec![-1.0; e.grid.len()];
     for ((c, _, _), k) in kind_at {
@@ -369,6 +405,7 @@ fn scorecard() -> &'static Scorecard {
 
 #[test]
 #[cfg_attr(any(), bloomery("PIPELINE-GENERATION-KNOWN_CASES-001"))]
+#[cfg_attr(any(), bloomery("PIPELINE-GENERATION-KNOWN_CASES-002"))]
 fn tectonics_known_cases() {
     let s = scorecard();
     println!("{}", s.report());
@@ -377,7 +414,7 @@ fn tectonics_known_cases() {
 
 #[test]
 #[ignore = "known gaps: run with --ignored"]
-#[cfg_attr(any(), bloomery("PIPELINE-GENERATION-KNOWN_CASES-002"))]
+#[cfg_attr(any(), bloomery("PIPELINE-GENERATION-KNOWN_CASES-003"))]
 fn tectonics_known_gaps() {
     scorecard().assert_gaps();
 }

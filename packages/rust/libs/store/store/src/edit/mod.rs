@@ -251,6 +251,7 @@ pub fn raster(data: &ProductData) -> Result<Option<Raster>> {
         ProductData::Lithology(pt) => partition_raster(p, &pt.owner, &pt.table.rows, |r| Some(r.color)).map(Some),
         ProductData::Biome(pt) => partition_raster(p, &pt.owner, &pt.table.rows, |r| Some(r.color)).map(Some),
         ProductData::Plates(pt) => partition_raster(p, &pt.owner, &pt.table.rows, |_| None).map(Some),
+        ProductData::Blocks(pt) => partition_raster(p, &pt.owner, &pt.table.rows, |_| None).map(Some),
         ProductData::Provinces(pt) => partition_raster(p, &pt.owner, &pt.table.rows, |_| None).map(Some),
         ProductData::Lakes(pt) => partition_raster(p, &pt.owner, &pt.table.rows, |_| None).map(Some),
         ProductData::Watersheds(pt) => partition_raster(p, &pt.owner, &pt.table.rows, |_| None).map(Some),

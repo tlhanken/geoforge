@@ -1,0 +1,35 @@
+group = "RANGES"
+
+[[requirements]]
+id = "SURFACE-GEOLOGY-RANGES-001"
+title = "The push raises weak ground"
+manual = false
+design = "design/blocks.md#inland-ranges"
+
+[requirements.ears]
+type = "state"
+state = "a convergent edge pushes a continent"
+system = "geoforge-geology"
+action = "raise block seams and weak blocks where the push exceeds their strength, higher for a harder push"
+
+[[requirements]]
+id = "SURFACE-GEOLOGY-RANGES-002"
+title = "Strong blocks stay low"
+manual = false
+design = "design/blocks.md#inland-ranges"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-geology"
+action = "not raise a craton by the push alone"
+
+[[requirements]]
+id = "SURFACE-GEOLOGY-RANGES-003"
+title = "No push, no ranges"
+manual = false
+design = "design/blocks.md#inland-ranges"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-geology"
+action = "raise no ground by the push beyond the reach of every convergent edge"

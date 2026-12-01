@@ -82,11 +82,11 @@
     {
       "manifest_path": "packages/rust/libs/core/core/Cargo.toml",
       "name": "geoforge-core",
-      "overall_score": 97.22,
-      "sloc": 1624,
+      "overall_score": 97.12,
+      "sloc": 1629,
       "subscores": {
         "complexity": 0.28,
-        "crateSize": 2.48,
+        "crateSize": 2.58,
         "duplication": 0.0,
         "nesting": 0.0,
         "size": 0.02
@@ -108,14 +108,14 @@
     {
       "manifest_path": "packages/rust/libs/core/products/Cargo.toml",
       "name": "geoforge-products",
-      "overall_score": 96.64,
-      "sloc": 524,
+      "overall_score": 96.56,
+      "sloc": 544,
       "subscores": {
-        "complexity": 1.11,
+        "complexity": 1.2,
         "crateSize": 0.0,
-        "duplication": 1.93,
+        "duplication": 1.88,
         "nesting": 0.0,
-        "size": 0.31
+        "size": 0.36
       }
     },
     {
@@ -238,21 +238,21 @@
     {
       "manifest_path": "packages/rust/libs/pipeline/pipeline/Cargo.toml",
       "name": "geoforge-pipeline",
-      "overall_score": 97.16,
-      "sloc": 1299,
+      "overall_score": 97.17,
+      "sloc": 1303,
       "subscores": {
-        "complexity": 1.52,
+        "complexity": 1.5,
         "crateSize": 0.0,
         "duplication": 0.0,
         "nesting": 0.0,
-        "size": 1.32
+        "size": 1.33
       }
     },
     {
       "manifest_path": "packages/rust/libs/pipeline/report/Cargo.toml",
       "name": "geoforge-report",
       "overall_score": 99.17,
-      "sloc": 1249,
+      "sloc": 1250,
       "subscores": {
         "complexity": 0.07,
         "crateSize": 0.0,
@@ -264,27 +264,27 @@
     {
       "manifest_path": "packages/rust/libs/store/render/Cargo.toml",
       "name": "geoforge-render",
-      "overall_score": 98.3,
-      "sloc": 922,
+      "overall_score": 98.38,
+      "sloc": 933,
       "subscores": {
-        "complexity": 0.61,
+        "complexity": 0.6,
         "crateSize": 0.0,
         "duplication": 0.0,
         "nesting": 0.04,
-        "size": 1.04
+        "size": 0.99
       }
     },
     {
       "manifest_path": "packages/rust/libs/store/store/Cargo.toml",
       "name": "geoforge-store",
-      "overall_score": 91.08,
-      "sloc": 1857,
+      "overall_score": 90.77,
+      "sloc": 1871,
       "subscores": {
-        "complexity": 0.9,
-        "crateSize": 7.14,
+        "complexity": 0.92,
+        "crateSize": 7.42,
         "duplication": 0.0,
         "nesting": 0.0,
-        "size": 0.88
+        "size": 0.89
       }
     },
     {
@@ -356,7 +356,7 @@
       "manifest_path": "packages/rust/libs/surface/elevation/Cargo.toml",
       "name": "geoforge-elevation",
       "overall_score": 99.29,
-      "sloc": 707,
+      "sloc": 711,
       "subscores": {
         "complexity": 0.19,
         "crateSize": 0.0,
@@ -368,14 +368,14 @@
     {
       "manifest_path": "packages/rust/libs/surface/geology/Cargo.toml",
       "name": "geoforge-geology",
-      "overall_score": 97.2,
-      "sloc": 1551,
+      "overall_score": 90.33,
+      "sloc": 1904,
       "subscores": {
-        "complexity": 0.42,
-        "crateSize": 1.02,
-        "duplication": 0.24,
+        "complexity": 0.37,
+        "crateSize": 8.08,
+        "duplication": 0.12,
         "nesting": 0.0,
-        "size": 1.13
+        "size": 1.09
       }
     },
     {
@@ -394,14 +394,14 @@
     {
       "manifest_path": "packages/rust/libs/surface/lid/Cargo.toml",
       "name": "geoforge-lid",
-      "overall_score": 96.68,
-      "sloc": 1172,
+      "overall_score": 96.45,
+      "sloc": 1178,
       "subscores": {
-        "complexity": 0.17,
+        "complexity": 0.22,
         "crateSize": 0.0,
-        "duplication": 2.15,
+        "duplication": 2.28,
         "nesting": 0.0,
-        "size": 0.99
+        "size": 1.06
       }
     },
     {
@@ -418,7 +418,7 @@
       }
     }
   ],
-  "input_digest": "d1693bf4d384f22c9502e180a1155e644d1c32cc9fea08fc42714ac4d0af1e63",
+  "input_digest": "45672b496aceae194e7bae5d46a2e3a50c02a38d14f8c53210c06c1f4a7150f4",
   "policy": {
     "scoring": {
       "crateSlocLimit": 1500,
@@ -443,11 +443,11 @@
   "schema_version": 4,
   "workspace": {
     "crate_count": 32,
-    "overall_score": 96.33,
-    "sloc": 35061,
+    "overall_score": 95.94,
+    "sloc": 35479,
     "subscores": {
       "complexity": 0.39,
-      "crateSize": 2.39,
+      "crateSize": 2.77,
       "duplication": 0.12,
       "nesting": 0.01,
       "size": 0.76

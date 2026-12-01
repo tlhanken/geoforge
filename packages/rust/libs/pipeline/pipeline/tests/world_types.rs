@@ -180,11 +180,10 @@ fn flat_slabs_lift_block_ranges_inland() {
         let (provinces, crust) = (p.provinces().unwrap(), p.crust_type().unwrap());
         for (key, cells) in provinces.cells_by_owner() {
             let prov = provinces.table.get(key).unwrap();
-            if prov.kind != GeologicProvince::BasementUplift {
-                continue;
-            }
+            // Inland ranges are basement uplifts too, raised by no one margin.
+            let (GeologicProvince::BasementUplift, Some(boundary)) = (prov.kind, prov.boundary) else { continue };
             found += 1;
-            let seg = &segments[prov.boundary.expect("built from a margin")];
+            let seg = &segments[boundary];
             assert_eq!(seg.kind, BoundaryKind::Convergent);
             let margin: Vec<_> = seg.cells.iter().map(|&c| grid.center(c)).collect();
             for c in cells {

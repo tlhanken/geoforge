@@ -3,7 +3,7 @@
 
 pub mod surface;
 
-use crate::surface::{BiomeClass, CrustType, GiantDeposit, Lake, Plate, Province, RiverNode, RiverReach, Rock, Watershed};
+use crate::surface::{BiomeClass, Block, CrustType, GiantDeposit, Lake, Plate, Province, RiverNode, RiverReach, Rock, Watershed};
 use geoforge_body::BodyContext;
 use geoforge_core::grid::Grid;
 use geoforge_core::product::{LayerId, Precondition, ProductId};
@@ -23,6 +23,7 @@ pub enum ProductData {
     GeologyEvents(Timeline),
     Lithology(Partition<Rock>),
     RockAge(Field<f32>),
+    Blocks(Partition<Block>),
     RoughElevation(Field<f32>),
     WindJan(Field<[f32; 2]>),
     WindJul(Field<[f32; 2]>),
@@ -54,6 +55,7 @@ impl ProductData {
             ProductData::GeologyEvents(_) => ProductId::GeologyEvents,
             ProductData::Lithology(_) => ProductId::Lithology,
             ProductData::RockAge(_) => ProductId::RockAge,
+            ProductData::Blocks(_) => ProductId::Blocks,
             ProductData::RoughElevation(_) => ProductId::RoughElevation,
             ProductData::Elevation(_) => ProductId::Elevation,
             ProductData::WindJan(_) => ProductId::WindJan,
@@ -171,6 +173,7 @@ impl ProductData {
             ProductData::CrustType(f) => Some(f.grid),
             ProductData::Plates(p) => Some(p.owner.grid),
             ProductData::Lithology(p) => Some(p.owner.grid),
+            ProductData::Blocks(p) => Some(p.owner.grid),
             ProductData::Biome(p) => Some(p.owner.grid),
             ProductData::Provinces(p) => Some(p.owner.grid),
             ProductData::Lakes(p) => Some(p.owner.grid),
@@ -208,6 +211,7 @@ getters! {
     geology_events => GeologyEvents: Timeline,
     lithology => Lithology: Partition<Rock>,
     rock_age => RockAge: Field<f32>,
+    blocks => Blocks: Partition<Block>,
     rough_elevation => RoughElevation: Field<f32>,
     elevation => Elevation: Field<f32>,
     wind_jan => WindJan: Field<[f32; 2]>,

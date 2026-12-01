@@ -21,3 +21,14 @@ design = "design/heights.md#sea-level"
 type = "ubiquitous"
 system = "geoforge-elevation"
 action = "set sea level so the ocean holds the body's water volume"
+
+[[requirements]]
+id = "SURFACE-ELEVATION-HEIGHTS-003"
+title = "Basement uplifts follow their push"
+manual = false
+design = "design/heights.md#basement-uplifts"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-elevation"
+action = "raise basement uplifts in proportion to their elevation intensity"

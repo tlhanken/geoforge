@@ -10,7 +10,8 @@ about a third of its surface.
 ## Geology
 
 Provinces follow the body: Mars has cratered highlands, volcanic plains, two volcanic rises,
-shields and a rift; old ground keeps its basins.
+shields and a rift; old ground keeps its basins. A rigid lid or an ice shell is a single
+block, as old as the world and at full strength.
 
 ## Craters
 

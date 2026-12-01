@@ -164,7 +164,7 @@ mod tests {
     use geoforge_core::key::Key;
 
     #[test]
-    #[cfg_attr(any(), bloomery("SURFACE-LID-LIDS-003"))]
+    #[cfg_attr(any(), bloomery("SURFACE-LID-LIDS-004"))]
     fn production_is_front_loaded() {
         assert!((production(4000.0) - 1.0).abs() < 1e-9);
         assert!(production(3500.0) < 0.2, "{}", production(3500.0));
@@ -173,7 +173,7 @@ mod tests {
     }
 
     #[test]
-    #[cfg_attr(any(), bloomery("SURFACE-LID-LIDS-006"))]
+    #[cfg_attr(any(), bloomery("SURFACE-LID-LIDS-007"))]
     fn gravity_scales_relief() {
         let s = |a: Archetype| relief_scale(&a.context(Key(1), "x"));
         assert!((s(Archetype::Earth) - 1.0).abs() < 0.01);
@@ -182,7 +182,7 @@ mod tests {
     }
 
     #[test]
-    #[cfg_attr(any(), bloomery("SURFACE-LID-LIDS-004"))]
+    #[cfg_attr(any(), bloomery("SURFACE-LID-LIDS-005"))]
     fn craters_follow_surface_age() {
         let grid = GridSpec::Equirect { width: 256, height: 128 }.build().unwrap();
         // Old north, young south.
@@ -196,7 +196,7 @@ mod tests {
     }
 
     #[test]
-    #[cfg_attr(any(), bloomery("SURFACE-LID-LIDS-005"))]
+    #[cfg_attr(any(), bloomery("SURFACE-LID-LIDS-006"))]
     fn profiles() {
         assert!(crater(0.0, false) < -0.9 && crater(1.0, false) > 0.2 && crater(3.0, false).abs() < 0.01);
         assert!(basin(0.0) < -0.99 && basin(1.0) > 0.15);

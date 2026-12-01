@@ -377,6 +377,11 @@ pub fn filler<'a>(root_seed: Seed, body: &'a BodyContext, grid: &'a AnyGrid, ctx
             let (pole, rate) = geoforge_tectonics::motion::euler_pole_for(seed_point, dir, speed, body.exterior.radius_km);
             serde_json::to_value(geoforge_products::surface::Plate { name: format!("Plate {key}"), euler_pole: pole, rate_deg_per_myr: rate, seed_point }).ok()
         }
+        // A painted new block is a terrane as old as its crust.
+        ProductId::Blocks => {
+            let age = ctx.crust_age().map_or(geoforge_geology::blocks::EARTH_CONTINENT_AGE_MA, |a| cells.iter().map(|&c| f64::from(a.values[c as usize])).sum::<f64>() / cells.len().max(1) as f64);
+            serde_json::to_value(geoforge_geology::blocks::terrane(age)).ok()
+        }
         ProductId::Lakes => {
             let e = ctx.elevation()?;
             let top = cells.iter().map(|&c| e.values[c as usize]).fold(f32::NEG_INFINITY, f32::max);
