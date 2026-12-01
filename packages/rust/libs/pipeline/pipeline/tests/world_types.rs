@@ -148,7 +148,7 @@ fn giant_deposits_follow_the_ground() {
     assert!(!deposits.rows.is_empty());
     let body = w1.load_body().unwrap();
     let grid = w1.manifest.grid.build().unwrap();
-    let g = geoforge_analysis::ground::Ground::read(&p1, &grid, body.exterior.radius_km, true).unwrap();
+    let g = geoforge_analysis::ground::Ground::read(&p1, &grid, &body).unwrap();
     for d in deposits.rows.values() {
         let c = geoforge_core::grid::Grid::locate(&grid, geoforge_core::geom::UnitVec3::from_lat_lon(d.lat_deg, d.lon_deg)) as usize;
         let kind = geoforge_analysis::resources::Deposit::from_slug(&d.kind).unwrap();

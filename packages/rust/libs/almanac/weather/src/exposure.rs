@@ -39,12 +39,15 @@ pub struct HazardsNear {
     pub thunder_days: f64,
 }
 
-/// The per-cell ground of a snapshot.
+/// The per-cell ground of a snapshot, from whatever layers the world has.
 ///
 /// # Errors
-/// If the world's layers are not generated yet.
+/// If the world has no solid surface, or its surface is not generated yet.
 pub fn ground(w: &Snapshot) -> Result<Ground<'_>> {
-    Ground::read(&w.products, &w.grid, w.body.exterior.radius_km, w.body.interior.has_surface_liquid_water()).ok_or_else(|| Error::Invalid("the world is not generated yet: run generate".into()))
+    if !w.body.interior.has_solid_surface() {
+        return Err(Error::Invalid("this world has no solid surface to stand on".into()));
+    }
+    Ground::read_partial(&w.products, &w.grid, &w.body).ok_or_else(|| Error::Invalid("the world is not generated yet: run generate".into()))
 }
 
 /// An area and a stretch of days: within `radius_km` of (`lat`, `lon`), over `days` from
@@ -127,7 +130,7 @@ pub fn hazards_near(world: &World, lat: f64, lon: f64, radius_km: f64) -> Result
 }
 
 /// Version of the cached hazard fields: bump when a hazard formula changes.
-const HAZARD_VERSION: u32 = 1;
+const HAZARD_VERSION: u32 = 2;
 
 /// Hazard rates are per year of this many Earth days.
 pub const EARTH_YEAR_DAYS: f64 = 365.25;

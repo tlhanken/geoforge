@@ -43,11 +43,11 @@
     {
       "manifest_path": "packages/rust/libs/almanac/weather/Cargo.toml",
       "name": "geoforge-weather",
-      "overall_score": 93.31,
-      "sloc": 1782,
+      "overall_score": 93.25,
+      "sloc": 1785,
       "subscores": {
         "complexity": 0.18,
-        "crateSize": 5.64,
+        "crateSize": 5.7,
         "duplication": 0.0,
         "nesting": 0.01,
         "size": 0.87
@@ -56,14 +56,14 @@
     {
       "manifest_path": "packages/rust/libs/analysis/analysis/Cargo.toml",
       "name": "geoforge-analysis",
-      "overall_score": 87.21,
-      "sloc": 2086,
+      "overall_score": 86.34,
+      "sloc": 2133,
       "subscores": {
-        "complexity": 0.55,
-        "crateSize": 11.72,
+        "complexity": 0.49,
+        "crateSize": 12.66,
         "duplication": 0.0,
         "nesting": 0.01,
-        "size": 0.52
+        "size": 0.5
       }
     },
     {
@@ -238,14 +238,14 @@
     {
       "manifest_path": "packages/rust/libs/pipeline/pipeline/Cargo.toml",
       "name": "geoforge-pipeline",
-      "overall_score": 97.17,
+      "overall_score": 97.16,
       "sloc": 1299,
       "subscores": {
         "complexity": 1.52,
         "crateSize": 0.0,
         "duplication": 0.0,
         "nesting": 0.0,
-        "size": 1.31
+        "size": 1.32
       }
     },
     {
@@ -418,7 +418,7 @@
       }
     }
   ],
-  "input_digest": "de0f6c97f7fff279ff99cf452af91a843c3a61a0a177fe92ac20f0f8aa3034d5",
+  "input_digest": "6d1cbdda4219d4525966330a4c35d82a46cc122989f461ad61820f507b03d513",
   "policy": {
     "scoring": {
       "crateSlocLimit": 1500,
@@ -443,12 +443,12 @@
   "schema_version": 4,
   "workspace": {
     "crate_count": 32,
-    "overall_score": 96.42,
-    "sloc": 34998,
+    "overall_score": 96.35,
+    "sloc": 35048,
     "subscores": {
       "complexity": 0.39,
-      "crateSize": 2.29,
-      "duplication": 0.13,
+      "crateSize": 2.37,
+      "duplication": 0.12,
       "nesting": 0.01,
       "size": 0.76
     }

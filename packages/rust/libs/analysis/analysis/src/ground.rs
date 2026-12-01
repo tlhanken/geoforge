@@ -2,10 +2,13 @@
 //! cell, gathered once from the stored products.
 
 use crate::koppen::{self, Koppen, KoppenRules};
+use geoforge_body::BodyContext;
 use geoforge_core::grid::{Cell, Grid};
 use geoforge_core::product::ProductId;
+use geoforge_physics::energy_balance::{EARTH_HEAT_TRANSPORT, Radiation};
 use geoforge_products::Products;
 use geoforge_products::surface::GeologicProvince;
+use std::borrow::Cow;
 
 /// A world's ground, cell by cell.
 pub struct Ground<'a> {
@@ -20,9 +23,12 @@ pub struct Ground<'a> {
     pub rock: Vec<&'a str>,
     /// Rock age, Ma.
     pub rock_age: &'a [f32],
-    pub temperature: &'a [f32],
-    pub temperature_range: &'a [f32],
-    pub precipitation: &'a [f32],
+    /// Whether the climate layer ran; if not, temperatures are the energy balance's, with no
+    /// rain, no Köppen class, and no soil, timber or weather hazards.
+    pub climate: bool,
+    pub temperature: Cow<'a, [f32]>,
+    pub temperature_range: Cow<'a, [f32]>,
+    pub precipitation: Cow<'a, [f32]>,
     pub koppen: Vec<Option<Koppen>>,
     /// Highest Strahler order of a river through the cell, 0 for none.
     pub river_order: Vec<u8>,
@@ -55,42 +61,51 @@ pub const READS: [ProductId; 12] = [
 impl<'a> Ground<'a> {
     /// `None` until every product in [`READS`] is stored.
     #[must_use]
-    pub fn read(p: &'a Products, grid: &'a dyn Grid, radius_km: f64, sea_world: bool) -> Option<Self> {
+    pub fn read(p: &'a Products, grid: &'a dyn Grid, body: &BodyContext) -> Option<Self> {
+        if READS.iter().all(|&id| p.contains(id)) { Self::read_partial(p, grid, body) } else { None }
+    }
+
+    /// The ground of whatever layers the body has: `None` until its solid surface (elevation,
+    /// provinces, lithology, rock age) is stored. Where hydrology or biomes did not run there
+    /// are no rivers, lakes, closed basins or biomes; where the climate did not run, each
+    /// latitude has the temperature and seasons of the body's energy balance, no rain and no
+    /// Köppen class.
+    #[must_use]
+    pub fn read_partial(p: &'a Products, grid: &'a dyn Grid, body: &BodyContext) -> Option<Self> {
         let elev: Vec<f64> = p.elevation()?.values.iter().map(|&v| f64::from(v)).collect();
         let n = grid.len();
-        let provinces = p.provinces()?;
-        let lithology = p.lithology()?;
-        let biome = p.biome()?;
-        let lakes = p.lakes()?;
-        let rivers = p.rivers()?;
-        let watersheds = p.watersheds()?;
-        let mut river_order = vec![0u8; n];
-        for e in &rivers.edges {
-            for k in [e.from, e.to] {
-                if let Some(node) = rivers.nodes.get(k) {
-                    let o = &mut river_order[node.cell as usize];
-                    *o = (*o).max(e.attrs.strahler_order);
-                }
-            }
-        }
+        let (provinces, lithology) = (p.provinces()?, p.lithology()?);
+        let rock_age = &p.rock_age()?.values;
+        let radius_km = body.exterior.radius_km;
+        let sea_world = body.interior.has_surface_liquid_water();
+        let lat: Vec<f64> = (0..n).map(|c| grid.center(c as Cell).to_lat_lon().lat_deg).collect();
         let spacing_km = grid.spacing_rad() * radius_km;
         let slope = (0..n).map(|c| grid.neighbors(c as Cell).iter().map(|nb| (elev[c] - elev[nb as usize]).max(0.0)).fold(0.0, f64::max) / spacing_km).collect();
+        let (climate, temperature, temperature_range, precipitation) = match (p.temperature(), p.temperature_range(), p.precipitation()) {
+            (Some(t), Some(r), Some(w)) => (true, Cow::Borrowed(t.values.as_slice()), Cow::Borrowed(r.values.as_slice()), Cow::Borrowed(w.values.as_slice())),
+            _ => {
+                let (t, r) = balance_climate(body, &lat);
+                (false, Cow::Owned(t), Cow::Owned(r), Cow::Owned(vec![0.0; n]))
+            }
+        };
+        let (river_order, salt_lake, closed_basin) = waters(p, n);
         Some(Self {
             grid,
             radius_km,
             sea: elev.iter().map(|&e| sea_world && e < 0.0).collect(),
-            lat: (0..n).map(|c| grid.center(c as Cell).to_lat_lon().lat_deg).collect(),
             province: (0..n).map(|c| provinces.row_at(c as Cell).map(|r| r.kind)).collect(),
             rock: (0..n).map(|c| lithology.row_at(c as Cell).map_or("", |r| r.slug.as_str())).collect(),
-            rock_age: &p.rock_age()?.values,
-            temperature: &p.temperature()?.values,
-            temperature_range: &p.temperature_range()?.values,
-            precipitation: &p.precipitation()?.values,
-            koppen: koppen::map(p, sea_world, &KoppenRules::default())?,
+            rock_age,
+            climate,
+            temperature,
+            temperature_range,
+            precipitation,
+            koppen: koppen::map(p, sea_world, &KoppenRules::default()).unwrap_or_else(|| vec![None; n]),
             river_order,
-            salt_lake: (0..n).map(|c| lakes.row_at(c as Cell).is_some_and(|l| l.endorheic)).collect(),
-            closed_basin: (0..n).map(|c| watersheds.row_at(c as Cell).is_some_and(|w| !w.reaches_sea)).collect(),
-            biome: (0..n).map(|c| biome.row_at(c as Cell).map_or("", |r| r.slug.as_str())).collect(),
+            salt_lake,
+            closed_basin,
+            biome: p.biome().map_or_else(|| vec![""; n], |biome| (0..n).map(|c| biome.row_at(c as Cell).map_or("", |r| r.slug.as_str())).collect()),
+            lat,
             elevation: elev,
             slope,
         })
@@ -163,4 +178,36 @@ impl<'a> Ground<'a> {
     pub fn distance_over_land_or_sea_km(&self, sources: impl IntoIterator<Item = Cell>, max_km: f64) -> Vec<f64> {
         geoforge_core::grid::distance_field(self.grid, sources, max_km / self.radius_km, |_| true).into_iter().map(|d| d * self.radius_km).collect()
     }
+}
+
+/// Each cell's river order, closed lakes and closed basins; none where hydrology did not run.
+fn waters(p: &Products, n: usize) -> (Vec<u8>, Vec<bool>, Vec<bool>) {
+    let mut river_order = vec![0u8; n];
+    if let Some(rivers) = p.rivers() {
+        for e in &rivers.edges {
+            for k in [e.from, e.to] {
+                if let Some(node) = rivers.nodes.get(k) {
+                    let o = &mut river_order[node.cell as usize];
+                    *o = (*o).max(e.attrs.strahler_order);
+                }
+            }
+        }
+    }
+    let salt_lake = p.lakes().map_or_else(|| vec![false; n], |lakes| (0..n).map(|c| lakes.row_at(c as Cell).is_some_and(|l| l.endorheic)).collect());
+    let closed_basin = p.watersheds().map_or_else(|| vec![false; n], |w| (0..n).map(|c| w.row_at(c as Cell).is_some_and(|w| !w.reaches_sea)).collect());
+    (river_order, salt_lake, closed_basin)
+}
+
+/// Annual mean temperature (°C) and seasonal range (°C) at each latitude from the body's
+/// energy balance, for a body whose climate layer did not run.
+fn balance_climate(body: &BodyContext, lat: &[f64]) -> (Vec<f32>, Vec<f32>) {
+    let radiation = Radiation::for_body(body, EARTH_HEAT_TRANSPORT, 0.0);
+    let degrees: Vec<f64> = (-90..=90).map(f64::from).collect();
+    let (zonal, _) = radiation.zonal_temperature(&degrees);
+    let at = |l: f64| {
+        let x = (l + 90.0).clamp(0.0, 180.0);
+        let (i, f) = (x.floor().min(179.0) as usize, x - x.floor().min(179.0));
+        zonal[i] + f * (zonal[i + 1] - zonal[i])
+    };
+    lat.iter().map(|&l| (at(l) as f32, radiation.seasonal_range(l).abs() as f32)).unzip()
 }

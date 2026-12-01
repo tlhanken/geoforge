@@ -299,7 +299,7 @@ impl Generator for GiantDeposits {
         if inputs.deposits().is_some() {
             return Ok(out);
         }
-        let g = Ground::read(inputs, ctx.grid, ctx.radius_km(), ctx.body.interior.has_surface_liquid_water()).ok_or(Error::MissingInput(ProductId::Biome))?;
+        let g = Ground::read(inputs, ctx.grid, ctx.body).ok_or(Error::MissingInput(ProductId::Biome))?;
         let mut table = Table::new();
         let seed = ctx.seed(ProductId::Deposits);
         for kind in Deposit::ALL {
@@ -402,10 +402,11 @@ impl Soil {
     }
 }
 
-/// The soil at a cell, `None` at sea: from climate, rock, relief and rivers.
+/// The soil at a cell, `None` at sea or where no climate ran: from climate, rock, relief and
+/// rivers.
 #[must_use]
 pub fn soil(g: &Ground, c: usize) -> Option<Soil> {
-    if g.sea[c] {
+    if g.sea[c] || !g.climate {
         return None;
     }
     let code = g.code(c);
@@ -440,10 +441,11 @@ pub fn tree_line_m(lat_deg: f64) -> f64 {
     }
 }
 
-/// Standing timber, 0–1, by biome, below the tree line and outside dry and polar climates.
+/// Standing timber, 0–1, by biome, below the tree line and outside dry and polar climates;
+/// `None` at sea or where no climate ran.
 #[must_use]
 pub fn timber(g: &Ground, c: usize) -> Option<f64> {
-    if g.sea[c] {
+    if g.sea[c] || !g.climate {
         return None;
     }
     let treeless = matches!(g.group(c), 'B' | 'E') || g.elevation[c] > tree_line_m(g.lat[c]);

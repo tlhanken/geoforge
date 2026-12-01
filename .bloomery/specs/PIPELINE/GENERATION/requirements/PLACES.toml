@@ -1,0 +1,48 @@
+group = "PLACES"
+
+[[requirements]]
+id = "PIPELINE-GENERATION-PLACES-001"
+title = "Places on every solid world"
+manual = false
+design = "design/results.md#places"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-pipeline"
+action = "report a place on any generated solid world from the layers it has"
+
+[[requirements]]
+id = "PIPELINE-GENERATION-PLACES-002"
+title = "No climate readings without a climate"
+manual = false
+design = "design/results.md#places"
+
+[requirements.ears]
+type = "state"
+state = "a world's climate layer did not run"
+system = "geoforge-pipeline"
+action = "report no Köppen class, soil, timber or weather hazard at its places"
+
+[[requirements]]
+id = "PIPELINE-GENERATION-PLACES-003"
+title = "Droughts are of water"
+manual = false
+design = "design/results.md#places"
+
+[requirements.ears]
+type = "state"
+state = "a world has no surface liquid water"
+system = "geoforge-pipeline"
+action = "report no droughts at its places"
+
+[[requirements]]
+id = "PIPELINE-GENERATION-PLACES-004"
+title = "No place on a giant"
+manual = false
+design = "design/results.md#places"
+
+[requirements.ears]
+type = "unwanted_behavior"
+trigger = "a place is asked for on a world without a solid surface"
+system = "geoforge-pipeline"
+action = "refuse it, saying the world has no solid surface"

@@ -197,7 +197,7 @@ impl<'a> Source<'a> {
     }
 
     fn ground(&self) -> Option<&Ground<'a>> {
-        self.ground.get_or_init(|| Ground::read(self.products, self.grid, self.body.exterior.radius_km, self.sea_world())).as_ref()
+        self.ground.get_or_init(|| Ground::read(self.products, self.grid, self.body)).as_ref()
     }
 
     /// Cells below sea level on a world with seas.

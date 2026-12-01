@@ -22,6 +22,14 @@ Class, chance and quantity maps are pure functions of stored products, worked ou
 rendered or exported and never stored. View names read back and each view is in one group. A
 class map's legend shares land by area.
 
+## Places
+
+A place on any solid world reports what its layers hold: its ground, rock, deposits and
+quakes always; its climate, soil, timber and weather hazards where the climate ran; droughts
+where liquid water rains. Where no climate ran, the latitude energy balance gives the
+temperatures other readings need. A world without a solid surface has no place to report on,
+and says so.
+
 ## A year at a place
 
 A place's year lists each local day of the calendar's year with its date, weather, sun and

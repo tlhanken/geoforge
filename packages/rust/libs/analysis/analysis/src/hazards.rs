@@ -265,7 +265,7 @@ pub fn rate(g: &Ground, s: &Setting, hazard: Hazard) -> Vec<f64> {
         Hazard::Earthquakes => s.quakes(g.grid, g.radius_km).0.clone(),
         Hazard::Tsunamis => tsunamis(g, s),
         Hazard::Volcanoes => volcanoes(g, s),
-        Hazard::Cyclones => cyclones(g.grid, g.radius_km, &g.sea, g.temperature, g.temperature_range),
+        Hazard::Cyclones => cyclones(g.grid, g.radius_km, &g.sea, &g.temperature, &g.temperature_range),
         Hazard::Tornadoes => tornadoes(g),
         Hazard::Auroras => auroras(g, s),
         Hazard::Floods => floods(g, s),
@@ -300,6 +300,7 @@ fn local(g: &Ground, s: &Setting, hazard: Hazard, c: usize) -> f64 {
     let p = f64::from(g.precipitation[c]);
     let code = g.code(c);
     match hazard {
+        Hazard::Wildfire if !g.climate => 0.0,
         Hazard::Wildfire => match code {
             "Csa" | "Csb" | "Aw" => 0.3,
             "BSh" | "BSk" | "Cwa" | "Cwb" => 0.15,

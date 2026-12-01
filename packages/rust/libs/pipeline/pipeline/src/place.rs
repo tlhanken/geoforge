@@ -125,7 +125,8 @@ pub fn report(world: &World, lat: f64, lon: f64, radius_km: f64, from_day: f64, 
         quake_7: near.quake_7,
         quake_8: near.quake_8,
         largest_quake: near.largest_quake,
-        droughts: if g.sea[c] {
+        // Droughts are of water: none at sea, nor on a world without liquid water or rain.
+        droughts: if g.sea[c] || !w.body.interior.has_surface_liquid_water() || w.products.precipitation().is_none() {
             None
         } else {
             let d = geoforge_weather::drought::droughts(world, lat, lon, from_day, geoforge_weather::year::DROUGHT_YEARS)?;

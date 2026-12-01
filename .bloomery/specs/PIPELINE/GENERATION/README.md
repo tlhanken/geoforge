@@ -34,4 +34,5 @@ Owned by `packages/rust/libs/pipeline/pipeline`.
 - `REGISTRY`
 - `RUNS`
 - `RESULTS`
+- `PLACES`
 - `KNOWN_CASES`
