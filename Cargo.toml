@@ -72,7 +72,6 @@ serde = { default-features = false, features = [
 ], version = "1.0" }
 serde_json = { default-features = false, features = ["std"], version = "1" }
 thiserror = { default-features = false, features = ["std"], version = "2.0" }
-tiny_http = { default-features = false, version = "0.12" }
 toml = { default-features = false, features = [
   "display",
   "parse",

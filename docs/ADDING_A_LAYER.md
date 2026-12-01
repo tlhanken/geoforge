@@ -79,6 +79,9 @@ Paths below are under `packages/rust/libs/`.
   requirements it checks with `#[cfg_attr(any(), bloomery("ID"))]`.
 - A new crate is mapped to the features it owns in `.bloomery/config.toml`
   (`checks.specifications.crates`); then `bloomery sync`.
+- A change the viewer's page shows gets Playwright tests in `packages/playwright/viewer`
+  (tagged `@bloomery:ID`, run by the `viewer:playwright` check); the page exposes what it
+  draws as `window.geoforge` for them.
 - Physical constants carry units in their names (`_km`, `_m_s`, `_days`, `_ma`) and a doc
   comment with what they mean and where the value comes from.
 - `bloomery check` green: formatting, code health, Clippy, unused dependencies, the spec's

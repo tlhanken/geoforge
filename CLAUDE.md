@@ -41,7 +41,8 @@ daily weather) are worked out from the stored world. Everything is deterministic
   - Integration tests: `/tests/stageN_*_integration.rs` for pipeline stages
   - Examples: `/examples/` for user-facing demonstrations
 - **Tie every test to its requirements** - `#[cfg_attr(any(), bloomery("ID"))]` above the
-  `fn`, one ID per attribute; no test stays untied
+  `fn`, one ID per attribute; Playwright tests (`packages/playwright/<suite>/*.spec.ts`)
+  carry `tag: ['@bloomery:ID', …]`; no test stays untied
 - **Test before implementation** - Tests should fail initially (Red-Green-Refactor)
 
 ### 3. Implementation
@@ -132,7 +133,7 @@ just build        # target/release/geoforge and target/release/geoforge-viewer
 just view worlds/world-42   # the viewer at http://127.0.0.1:8137/
 just world 42     # make worlds/world-42 and generate it with previews
 just check        # bloomery check: the gate (below)
-just test         # bloomery check --check '*:test': every crate's tests
+just test         # every crate's tests and the viewer page's Playwright tests
 bloomery check    # formats, then the static checks (code health, Clippy suppressions, unused
                   # dependencies, spec structure and traceability) and every Nix check: each
                   # crate's check, clippy, doc, doctest and tests, licences, bans, vulnerabilities
@@ -167,7 +168,7 @@ dependency order:
 | `store` | `store` (the universe and world directories: manifest, products, edit views and patches, derived cache), `render` (preview renders) |
 | `almanac` | `ephemeris` (orbits, calendars, eclipses, the night sky), `weather` (storms, daily weather, droughts, hazards near a place) |
 | `pipeline` | `pipeline` (registry, plan, provenance, generation, export/import, views, place reports), `report` (the report page, the Earth A/B page, realism stats, maps by name) |
-| bins | `geoforge-cli` (the `geoforge` command), `geoforge-viewer` (scenes by address, search, maps; a local web server and its page in `web/`, three.js) |
+| bins | `geoforge-cli` (the `geoforge` command), `geoforge-viewer` (scenes by address, search, maps; a local web server and its page in `web/`, three.js, tested in a browser by `packages/playwright/viewer`, the `viewer:playwright` check) |
 
 Everything in a universe has an address (`7/h6:0,0,-1:17.0/f12:3,-4,0:5/4`: universe /
 galaxy / star's system / body) and is generated from the seed and that address alone

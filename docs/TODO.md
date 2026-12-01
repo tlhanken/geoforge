@@ -21,12 +21,18 @@ Items further down that say "done" are kept as history.
 
 ## 18. Bloomery all the way [proposal 0002] — done
 Bloomery's opinions, all taken:
-- **Specifications**: `.bloomery/specs/` holds 10 areas, 32 features and 303 EARS
+- **Specifications**: `.bloomery/specs/` holds 10 areas, 33 features and 334 EARS
   requirements with their design documents, written from the 15 OpenSpec changes and the
-  code as it stands (the changes are in git history before this commit). All 302 tests are
-  tied to requirement IDs; every crate is mapped to the features it owns
-  (`requireCrateOwnership`); untied tests are denied. OpenSpec, its skills and Node are gone;
-  `CLAUDE.md`, `AGENTS.md` and `docs/ADDING_A_LAYER.md` work through `bloomery spec`.
+  code as it stands (the changes are in git history before commit a743338). Every test is
+  tied to requirement IDs (304 Rust tests, 24 Playwright tests) and every requirement has a
+  test; every crate is mapped to the features it owns (`requireCrateOwnership`); untied
+  tests are denied. OpenSpec, its skills and Node are gone; `CLAUDE.md`, `AGENTS.md` and
+  `docs/ADDING_A_LAYER.md` work through `bloomery spec`.
+- **The viewer's page**: Playwright tests in `packages/playwright/viewer`, run in Chromium by
+  the `viewer:playwright` check (Bloomery's `playwrightTest`) against universe 42 with its
+  default world generated. They found textures that never loaded: tiny_http's connection
+  pool could leave a new connection unserved behind idle keep-alive ones, so the viewer now
+  answers one request per connection with the standard library, and tiny_http is gone.
 - **Layout**: `packages/rust/{bins,libs}`, 32 crates by group; the name generator is its own
   crate (`geoforge-names`).
 - **Code health**: 96.4, every crate at 87 or more and under the hard limits, baseline
@@ -39,7 +45,8 @@ Bloomery's opinions, all taken:
 - **Commands**: `bloomery check` is the gate; `just check` and `just test` call it.
 - Still to do on a machine with Nix and the network: `nix flake lock` (or `bloomery sync
   --update=nix`), commit `flake.lock`, and run `bloomery check` in full. Only the static
-  checks have run here.
+  checks have run here, and the page's tests against a local Chrome rather than the
+  check's Nix Chromium.
 
 ## 17. A visualization tool
 An interactive viewer for a world:

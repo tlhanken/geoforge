@@ -32,3 +32,26 @@ design = "design/server.md#server"
 type = "ubiquitous"
 system = "geoforge-viewer"
 action = "percent-decode query strings with + as a space and keep a stray percent sign"
+
+[[requirements]]
+id = "VIEWER-SCENES-SERVER-004"
+title = "Every connection is answered"
+manual = false
+design = "design/server.md#connections"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-viewer"
+action = "answer each connection's request and close it, however many other connections are open"
+
+[[requirements]]
+id = "VIEWER-SCENES-SERVER-005"
+title = "Requests are read whole"
+manual = false
+design = "design/server.md#connections"
+
+[requirements.ears]
+type = "unwanted_behavior"
+trigger = "a connection closes before its request is whole"
+system = "geoforge-viewer"
+action = "give it no answer"

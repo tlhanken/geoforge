@@ -1,0 +1,71 @@
+group = "BODIES"
+
+[[requirements]]
+id = "VIEWER-PAGE-BODIES-001"
+title = "A body in true colour"
+manual = false
+design = "design/page.md#bodies"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "the viewer page"
+action = "show a body as a globe in true colour and say whether it is made"
+
+[[requirements]]
+id = "VIEWER-PAGE-BODIES-002"
+title = "Layers on the globe"
+manual = false
+design = "design/page.md#bodies"
+
+[requirements.ears]
+type = "event"
+trigger = "a layer of a generated body is chosen"
+system = "the viewer page"
+action = "draw that layer on the globe"
+
+[[requirements]]
+id = "VIEWER-PAGE-BODIES-003"
+title = "Maps"
+manual = false
+design = "design/page.md#bodies"
+
+[requirements.ears]
+type = "event"
+trigger = "Map is chosen"
+system = "the viewer page"
+action = "lay the layer flat, and wrap it on the globe again when Globe is chosen"
+
+[[requirements]]
+id = "VIEWER-PAGE-BODIES-004"
+title = "Deposits pinned"
+manual = false
+design = "design/page.md#bodies"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "the viewer page"
+action = "pin a body's fictional deposits on its globe and its map"
+
+[[requirements]]
+id = "VIEWER-PAGE-BODIES-005"
+title = "Making a world"
+manual = false
+design = "design/page.md#bodies"
+
+[requirements.ears]
+type = "event"
+trigger = "Make this world is chosen"
+system = "the viewer page"
+action = "make the body's world and say it is not generated yet"
+
+[[requirements]]
+id = "VIEWER-PAGE-BODIES-006"
+title = "Generating a world"
+manual = false
+design = "design/page.md#bodies"
+
+[requirements.ears]
+type = "event"
+trigger = "generating is chosen"
+system = "the viewer page"
+action = "generate the world, saying so meanwhile, and then offer every layer"

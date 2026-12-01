@@ -97,7 +97,10 @@ untiedTests = "deny"         # Untied-test policy: off, advisory reporting, or a
 features = ["CLI/COMMANDS"] # Feature identifiers owned by this crate.
 
 [checks.specifications.crates."packages/rust/bins/geoforge-viewer/Cargo.toml"]
-features = ["VIEWER/SCENES"] # Feature identifiers owned by this crate.
+features = [
+  "VIEWER/PAGE",
+  "VIEWER/SCENES",
+] # Feature identifiers owned by this crate.
 
 [checks.specifications.crates."packages/rust/libs/almanac/ephemeris/Cargo.toml"]
 features = ["ALMANAC/EPHEMERIS"] # Feature identifiers owned by this crate.

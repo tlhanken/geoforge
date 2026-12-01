@@ -12,3 +12,10 @@ part. Breadcrumbs lead back up.
 
 A local web server serves the page and an API by address; query strings are percent-decoded,
 with `+` as a space.
+
+## Connections
+
+Each connection carries one request and is closed once it is answered, each on its own
+thread, so no request waits behind a connection a browser keeps open. A request's headers
+and body are read and passed over; a connection that closes before its request is whole gets
+no answer.

@@ -599,7 +599,7 @@ function panel(s) {
     p.innerHTML = head(s.name, s.address) + facts(s.facts) +
       `<div class="row"><select id="layer">${layerOpts}</select><button id="sphere" class="${state.flat ? '' : 'on'}">Globe</button><button id="flat" class="${state.flat ? 'on' : ''}">Map</button></div>` +
       `<div class="row">${make}</div>` +
-      `<div class="note">${s.job ? `Generating: ${esc(s.job)}` : s.made ? (s.layers.length > 1 ? 'Generated here: every layer can be shown.' : 'Made, not generated yet: true colour is drawn from what it is.') : 'Not made: true colour is drawn from what it is.'}</div>`;
+      `<div class="note">${s.job && s.job !== 'done' ? `Generating: ${esc(s.job)}` : s.made ? (s.layers.length > 1 ? 'Generated here: every layer can be shown.' : 'Made, not generated yet: true colour is drawn from what it is.') : 'Not made: true colour is drawn from what it is.'}</div>`;
     $('layer').onchange = (e) => { state.layer = e.target.value; draw(s, false); };
     $('sphere').onclick = () => { state.flat = false; draw(s, true); };
     $('flat').onclick = () => { state.flat = true; draw(s, true); };
@@ -700,6 +700,9 @@ function loop() {
   placeLabels();
   requestAnimationFrame(loop);
 }
+
+// What is drawn, for the page's tests and the browser's console.
+window.geoforge = { get scene() { return scene; }, state };
 
 resize();
 loop();

@@ -1,0 +1,72 @@
+group = "NAVIGATION"
+
+[[requirements]]
+id = "VIEWER-PAGE-NAVIGATION-001"
+title = "Opens at the home galaxy"
+manual = false
+design = "design/page.md#navigation"
+
+[requirements.ears]
+type = "event"
+trigger = "the page opens without an address"
+system = "the viewer page"
+action = "show the home galaxy with breadcrumbs from the universe"
+
+[[requirements]]
+id = "VIEWER-PAGE-NAVIGATION-002"
+title = "Opens at a linked address"
+manual = false
+design = "design/page.md#navigation"
+
+[requirements.ears]
+type = "event"
+trigger = "the page opens with an address in its link"
+system = "the viewer page"
+action = "show the scene at that address"
+
+[[requirements]]
+id = "VIEWER-PAGE-NAVIGATION-003"
+title = "The link follows the scene"
+manual = false
+design = "design/page.md#navigation"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "the viewer page"
+action = "keep the address of the scene shown in the page's link"
+
+[[requirements]]
+id = "VIEWER-PAGE-NAVIGATION-004"
+title = "Breadcrumbs lead back up"
+manual = false
+design = "design/page.md#navigation"
+
+[requirements.ears]
+type = "event"
+trigger = "a breadcrumb is chosen"
+system = "the viewer page"
+action = "show that level and mark its breadcrumb as the one shown"
+
+[[requirements]]
+id = "VIEWER-PAGE-NAVIGATION-005"
+title = "Back returns to the scene before"
+manual = false
+design = "design/page.md#navigation"
+
+[requirements.ears]
+type = "event"
+trigger = "the browser goes back"
+system = "the viewer page"
+action = "show the scene shown before"
+
+[[requirements]]
+id = "VIEWER-PAGE-NAVIGATION-006"
+title = "A bad address keeps the scene"
+manual = false
+design = "design/page.md#navigation"
+
+[requirements.ears]
+type = "unwanted_behavior"
+trigger = "an address cannot be shown"
+system = "the viewer page"
+action = "say why in the tip and keep the scene shown"

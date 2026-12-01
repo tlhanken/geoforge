@@ -1,0 +1,52 @@
+# The page
+
+A universe directory seen in a browser.
+
+## Navigation
+
+The page shows the scene at the address in its link (`#at=ADDRESS`, with `&stars=1` for the
+stars around a system), or the home galaxy when the link has none, and keeps the link in
+step with what it shows, so the browser's Back and Forward and shared links work.
+Breadcrumbs lead from the universe down to the scene shown. An address that cannot be shown
+is explained in the tip and the scene stays.
+
+## Search
+
+Typing lists the matching names, each with its kind and a note; an address typed in is a
+match too. Clicking a match or pressing Enter opens it. When nothing matches the list says
+so and suggests an address.
+
+## The sky
+
+The universe is its galaxies as points in their colours, the home galaxy and the big ones
+labelled, Seyfert nuclei and quasars ringed in violet. A galaxy is clouds of old and young
+stars with gold marks on its made systems, its globular clusters, its centre and the nebulae
+round its home star. The stars around a system are drawn by kind and brightness: systems
+with open water circled, green where temperate and blue elsewhere; systems with a fictional
+material marked in its colour; the nearest nebulae listed, each telling its facts until
+Back. The side panel counts what is shown.
+
+## Picking
+
+Resting the pointer on something drawn names it in the tip; clicking it opens it: a galaxy,
+the stars around a made system, a star's system, a body.
+
+## Systems
+
+A system is its stars, each body as a globe in true colour, each orbit as a loop, moons on
+rings by their planet and belts as bands. Distances are squeezed (√ of AU). A planet's rings
+lie in its equator, in bands as its optical depth makes them; they are drawn in the system
+and up close. The focus is marked ★. A system's fictional finds are listed, each leading to
+its body.
+
+## Bodies
+
+A body is a turning globe in true colour, made or not. A generated body offers each of its
+layers, on the globe or laid flat as a map. Fictional deposits are pinned where they are, on
+globe and map. A body not made can be made, and a made body generated in the background, the
+panel saying so until every layer is offered.
+
+## What is drawn
+
+The page exposes its three.js scene and state as `window.geoforge`, for its tests and the
+browser's console.

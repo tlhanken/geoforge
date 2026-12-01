@@ -1,0 +1,79 @@
+group = "SKY"
+
+[[requirements]]
+id = "VIEWER-PAGE-SKY-001"
+title = "The universe's galaxies"
+manual = false
+design = "design/page.md#the-sky"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "the viewer page"
+action = "draw a universe's galaxies as points, label the home galaxy and count the galaxies shown"
+
+[[requirements]]
+id = "VIEWER-PAGE-SKY-002"
+title = "Active nuclei ringed"
+manual = false
+design = "design/page.md#the-sky"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "the viewer page"
+action = "ring the galaxies with a Seyfert nucleus or a quasar"
+
+[[requirements]]
+id = "VIEWER-PAGE-SKY-003"
+title = "A galaxy's stars and facts"
+manual = false
+design = "design/page.md#the-sky"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "the viewer page"
+action = "draw a galaxy as clouds of old and young stars and tell its type, centre and globular clusters"
+
+[[requirements]]
+id = "VIEWER-PAGE-SKY-004"
+title = "The stars around a system"
+manual = false
+design = "design/page.md#the-sky"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "the viewer page"
+action = "draw the stars around a system and count them by kind"
+
+[[requirements]]
+id = "VIEWER-PAGE-SKY-005"
+title = "Habitable systems circled"
+manual = false
+design = "design/page.md#the-sky"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "the viewer page"
+action = "circle the systems with open water, green where temperate and blue elsewhere, and count each"
+
+[[requirements]]
+id = "VIEWER-PAGE-SKY-006"
+title = "Nebulae tell about themselves"
+manual = false
+design = "design/page.md#the-sky"
+
+[requirements.ears]
+type = "event"
+trigger = "a listed nebula is chosen"
+system = "the viewer page"
+action = "tell its facts and distance until Back is chosen"
+
+[[requirements]]
+id = "VIEWER-PAGE-SKY-007"
+title = "Fictional materials around a system"
+manual = false
+design = "design/page.md#the-sky"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "the viewer page"
+action = "mark the systems around a system that hold a fictional material, in its colour, and count them"

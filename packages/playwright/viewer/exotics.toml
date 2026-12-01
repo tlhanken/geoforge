@@ -1,0 +1,9 @@
+# The fictional material the viewer's tests look for: on every world.
+[[material]]
+colour = "#ff40a0"
+name = "Aurorite"
+note = "a glowing crystal"
+
+[[material.found]]
+chance = 1.0
+in = "world"

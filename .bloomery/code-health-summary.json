@@ -17,14 +17,14 @@
     {
       "manifest_path": "packages/rust/bins/geoforge-viewer/Cargo.toml",
       "name": "geoforge-viewer",
-      "overall_score": 99.25,
-      "sloc": 1362,
+      "overall_score": 99.27,
+      "sloc": 1403,
       "subscores": {
-        "complexity": 0.11,
+        "complexity": 0.14,
         "crateSize": 0.0,
         "duplication": 0.0,
         "nesting": 0.01,
-        "size": 0.62
+        "size": 0.58
       }
     },
     {
@@ -418,7 +418,7 @@
       }
     }
   ],
-  "input_digest": "78cf4e1c5e44d928270c9af78102c4f38ccf7d6d8497357e3c3c09a59ae9989e",
+  "input_digest": "de0f6c97f7fff279ff99cf452af91a843c3a61a0a177fe92ac20f0f8aa3034d5",
   "policy": {
     "scoring": {
       "crateSlocLimit": 1500,
@@ -444,10 +444,10 @@
   "workspace": {
     "crate_count": 32,
     "overall_score": 96.42,
-    "sloc": 34957,
+    "sloc": 34998,
     "subscores": {
       "complexity": 0.39,
-      "crateSize": 2.3,
+      "crateSize": 2.29,
       "duplication": 0.13,
       "nesting": 0.01,
       "size": 0.76

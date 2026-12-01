@@ -21,7 +21,6 @@ image = { workspace = true }
 rayon = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
-tiny_http = { workspace = true }
 
 [package]
 description = "The geoforge viewer: a universe directory's scenes by address, search and maps, served to a browser"

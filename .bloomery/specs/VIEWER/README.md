@@ -16,3 +16,4 @@ only draws it with three.js.
 ## Features
 
 - [Scenes and Server](SCENES/README.md): Scenes by address, textures, search and a local web server.
+- [The Page](PAGE/README.md): What the browser page draws and does: navigation, search, every level, picking, making and generating.

@@ -14,9 +14,9 @@ build:
 view dir port="8137": build
     ./target/release/geoforge-viewer {{dir}} --port {{port}}
 
-# Run every crate's tests, each as its own Nix check.
+# Run every crate's tests, each as its own Nix check, and the viewer page's browser tests.
 test:
-    bloomery check --check '*:test'
+    bloomery check --check '*:test' --check '*:playwright'
 
 # The gate: formatting, the static checks (code health, Clippy suppressions, unused
 # dependencies, the spec's structure and traceability) and every Nix check.
