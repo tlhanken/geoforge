@@ -15,7 +15,9 @@ largest remaining gaps in the model's own circulation. In order:
    sinks.
 3. **Temperatures that follow** (item 4): dry subtropical land 5–9 °C cold, tropical
    highlands' seasons too wide, Lima warm, Reykjavik cold on the model's winds.
-4. **Inland mountains** (item 10) and **river routing** (item 11).
+4. **Inland mountains** (item 10): proposal 0004 (old blocks, inland ranges where plate
+   edges push weak ground), drafted for review with its Earth baseline; then **river
+   routing** (item 11).
 5. **Bloomery all the way** (item 18) is done; lock the flake and run `bloomery check` in full.
 Items further down that say "done" are kept as history.
 
