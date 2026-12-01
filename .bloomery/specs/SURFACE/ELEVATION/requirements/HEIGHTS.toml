@@ -32,3 +32,14 @@ design = "design/heights.md#basement-uplifts"
 type = "ubiquitous"
 system = "geoforge-elevation"
 action = "raise basement uplifts in proportion to their elevation intensity"
+
+[[requirements]]
+id = "SURFACE-ELEVATION-HEIGHTS-004"
+title = "Neighbouring uplifts are one rise"
+manual = false
+design = "design/heights.md#basement-uplifts"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-elevation"
+action = "round neighbouring basement uplifts off together, from the edge of all the uplifted ground"

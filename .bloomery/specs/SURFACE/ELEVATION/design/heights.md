@@ -14,4 +14,5 @@ Sea level is set so the ocean holds the body's volume of surface water.
 
 A basement uplift is block ranges on a regional rise, its height scaled by the province's
 elevation intensity: a flat slab's uplift at full height, an inland range by how far the
-push exceeded the ground's strength.
+push exceeded the ground's strength. Neighbouring basement uplifts round off together, from
+the edge of all the uplifted ground, so a graded range rises as one slope.

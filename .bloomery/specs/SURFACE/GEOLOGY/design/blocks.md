@@ -34,7 +34,8 @@ Each convergent edge pushes into the continent behind it: a collision into the u
 an ocean slab (half as hard) into the plate riding over it. The push grows with the
 convergence rate and falls off with distance across the continent, e-folding over about 1000
 km, up to about 2500 km for a fast collision like India's. Where it exceeds the ground's
-strength, a seam or weak terrane rises as a basement uplift whose height grows with the
-excess (the Tian Shan, central Australia's ranges). Cratons never rise by the push alone,
-and nothing far from every convergent edge rises. Active belts at the plate edge are painted
-over the ranges.
+strength, a seam or weak terrane rises as basement ranges (the Tian Shan, central
+Australia's ranges) whose height follows the excess place by place: highest nearest the
+pushing edge and along weak seams, fading out where the push falls to the ground's strength.
+Cratons never rise by the push alone, and nothing far from every convergent edge rises.
+Active belts at the plate edge are painted over the ranges.

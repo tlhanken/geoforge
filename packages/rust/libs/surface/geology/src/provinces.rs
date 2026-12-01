@@ -316,11 +316,27 @@ pub const SLAB_PUSH_SHARE: f64 = 0.5;
 pub const SEAM_WIDTH_KM: f64 = 150.0;
 pub const SEAM_STRENGTH: f64 = 0.2;
 /// The push's excess over strength at which a range stands as high as a flat slab's.
-pub const RANGE_EXCESS_FULL: f64 = 0.3;
+pub const RANGE_EXCESS_FULL: f64 = 0.2;
 /// The tallest a range stands against a flat slab's.
 pub const RANGE_MAX_HEIGHT: f64 = 1.5;
 /// How far a range's height is rounded off from its edge, km.
 pub const RANGE_WIDTH_KM: f64 = 600.0;
+/// Ranges are graded in steps of this much excess: fine enough that, once softened, the
+/// steps read as one slope (a tenth of a full range's height each).
+pub const RANGE_STEP: f64 = 0.02;
+
+/// The step of excess a place's range stands on; excess beyond the tallest range's shares
+/// the top step.
+#[must_use]
+pub fn range_step(excess: f64) -> u32 {
+    (excess.clamp(0.0, RANGE_EXCESS_FULL * RANGE_MAX_HEIGHT) / RANGE_STEP).floor() as u32
+}
+
+/// The excess a step stands for: its middle.
+#[must_use]
+pub fn step_excess(step: u32) -> f64 {
+    (f64::from(step) + 0.5) * RANGE_STEP
+}
 
 /// How far a push reaches across a continent: farther for a faster collision, km.
 #[must_use]

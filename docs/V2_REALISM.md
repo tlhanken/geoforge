@@ -336,14 +336,15 @@ Biggest open gaps, by layer:
   - No plume uplift (Ethiopia). Inland ranges rise where a plate edge pushes weak old
     blocks (proposal 0004), enough for the Tian Shan but not the Rockies, whose margin
     pushes too weakly, nor Mongolia, whose real crust is young and weak where the model's
-    blocks are old. The West Siberian plain stands on the interior swell (943 m, ETOPO1
+    blocks are old. The West Siberian plain stands on the interior swell (953 m, ETOPO1
     80). The Amazon lowland beyond the Andean foreland sits at the continental base (~300 m).
   - Old blocks and inland ranges (proposal 0004), PB2002 plates, model m before → after
-    (ETOPO1): Tian Shan 1356 → 1687 (1973); Mongolia 386 → 308 (1620); Rockies 113 → 192
-    (2335); central Australia 387 → 394 (527); West Siberian plain 924 → 943 (80);
-    Canadian Shield 155 → 154 (123); Siberian craton 511 → 500 (437); Amazon 279 → 270 (72);
-    Brazilian highlands 80 → 118 (734); East Africa 530 → 785 (1330); land above 1000 m,
-    share of land 60°S–60°N, 0.092 → 0.106 (0.211); above 500 m 0.278 → 0.301 (0.417).
+    (ETOPO1), with ranges graded by the push: Tian Shan 1356 → 1557 (1973; 1687 before
+    grading, which lowers its side farther from Tibet); Mongolia 386 → 321 (1620); Rockies
+    113 → 187 (2335); central Australia 387 → 394 (527); West Siberian plain 924 → 953 (80);
+    Canadian Shield 155 → 154 (123); Siberian craton 511 → 501 (437); Amazon 279 → 270 (72);
+    Brazilian highlands 80 → 118 (734); East Africa 530 → 786 (1330); land above 1000 m,
+    share of land 60°S–60°N, 0.092 → 0.105 (0.211); above 500 m 0.278 → 0.302 (0.417).
   - Ridge–transform staircases are smoothed into ridges.
 - **Rain:**
   - Winter storms still drench the interior Southwest (Phoenix 930 mm, and the Great Basin

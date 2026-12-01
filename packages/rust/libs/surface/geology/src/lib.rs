@@ -70,7 +70,7 @@ pub struct Geology;
 impl Generator for Geology {
     type Params = GeologyParams;
     const NAME: &'static str = "geology";
-    const VERSION: u32 = 9;
+    const VERSION: u32 = 10;
     const LAYER: LayerId = LayerId::Geology;
 
     fn needs() -> &'static [ProductId] {
@@ -565,33 +565,44 @@ impl B<'_> {
         let o = &blocks.owner.values;
         let weak = |k: u32| blocks.table.get(Key(u64::from(k))).filter(|r| r.kind != BlockKind::Craton);
         let seams = self.reach(&blocks::seams(self.grid, blocks), pc::SEAM_WIDTH_KM, |c| o[c as usize] != 0);
-        let mut ranges: BTreeMap<u32, (Vec<Cell>, f64, f64)> = BTreeMap::new();
+        let mut ranges: BTreeMap<u32, Vec<(Cell, f64, f64)>> = BTreeMap::new();
         for (c, (p, rate)) in push {
             let k = o[c as usize];
             let Some(row) = weak(k) else { continue };
             let strength = if seams.contains_key(&c) { row.strength.min(pc::SEAM_STRENGTH) } else { row.strength };
             if p > strength {
-                let r = ranges.entry(k).or_default();
-                r.0.push(c);
-                r.1 += p - strength;
-                r.2 = r.2.max(rate);
+                ranges.entry(k).or_default().push((c, p - strength, rate));
             }
         }
-        for (cells, excess, rate) in ranges.into_values() {
-            if self.area(&cells) < 50_000.0 {
-                continue;
-            }
-            let excess = excess / cells.len() as f64;
-            let at = UnitVec3::centroid(cells.iter().map(|&c| self.grid.center(c))).unwrap_or(UnitVec3::NORTH);
-            self.events.push(Event {
-                t_ma: 0.0,
-                kind: EventKind::InlandUplift,
-                at: Place::Point { at },
-                magnitude: excess,
-                causes: vec![],
-                note: "a distant plate edge squeezes weak old blocks into ranges".into(),
-            });
-            self.push(cells, pc::inland_range(rate, excess), None, 0.0);
+        for range in ranges.into_values() {
+            self.inland_range(&range);
+        }
+    }
+
+    /// One block's range from its cells' excess and push rate: an event, and provinces in
+    /// steps of excess (see [`pc::range_step`]), so its height falls away with the push.
+    fn inland_range(&mut self, range: &[(Cell, f64, f64)]) {
+        let cells: Vec<Cell> = range.iter().map(|r| r.0).collect();
+        if self.area(&cells) < 50_000.0 {
+            return;
+        }
+        let excess = range.iter().map(|r| r.1).sum::<f64>() / range.len() as f64;
+        let rate = range.iter().map(|r| r.2).fold(0.0, f64::max);
+        let at = UnitVec3::centroid(cells.iter().map(|&c| self.grid.center(c))).unwrap_or(UnitVec3::NORTH);
+        self.events.push(Event {
+            t_ma: 0.0,
+            kind: EventKind::InlandUplift,
+            at: Place::Point { at },
+            magnitude: excess,
+            causes: vec![],
+            note: "a distant plate edge squeezes weak old blocks into ranges".into(),
+        });
+        let mut steps: BTreeMap<u32, Vec<Cell>> = BTreeMap::new();
+        for &(c, e, _) in range {
+            steps.entry(pc::range_step(e)).or_default().push(c);
+        }
+        for (step, cells) in steps {
+            self.push(cells, pc::inland_range(rate, pc::step_excess(step)), None, 0.0);
         }
     }
 
@@ -1282,5 +1293,27 @@ mod tests {
         let weak = blocks_by(&w, |_, _| 1, &[blocks::terrane(300.0)]);
         let reach_deg = 4.0 * pc::push_reach_km(5.0, true) / 111.0;
         assert!(uplift_cells(&w, &geology(&w, Some(&weak))).iter().all(|&c| w.grid.center(c).to_lat_lon().lon_deg < reach_deg));
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-GEOLOGY-RANGES-004"))]
+    fn ranges_fade_with_the_push() {
+        // One weak terrane pushed from its western edge: along the equator the range is
+        // highest nearest the edge and falls away eastward, in many small steps.
+        let w = world(5.0);
+        let weak = blocks_by(&w, |_, _| 1, &[blocks::terrane(300.0)]);
+        let b = geology(&w, Some(&weak));
+        let mut row: Vec<(f64, f64)> = uplift_cells(&w, &b)
+            .into_iter()
+            .filter(|&c| w.grid.center(c).to_lat_lon().lat_deg.abs() < 1.5)
+            .map(|c| (w.grid.center(c).to_lat_lon().lon_deg, b.provinces.row_at(c).unwrap().elevation_intensity))
+            .collect();
+        row.sort_by(|a, b| a.0.total_cmp(&b.0));
+        assert!(row.len() > 5, "{row:?}");
+        assert!(row.windows(2).all(|p| p[1].1 <= p[0].1 + 1e-9), "falls away from the edge: {row:?}");
+        let (near, far) = (row[0].1, row[row.len() - 1].1);
+        assert!(far < 0.25 * near, "fades out: {near} near the edge, {far} at its end");
+        let steps = row.windows(2).filter(|p| p[1].1 < p[0].1).count();
+        assert!(steps >= 5, "graded, not one height: {steps} steps");
     }
 }

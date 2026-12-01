@@ -520,22 +520,31 @@ fn axis_distances(grid: &dyn Grid, provinces: &Partition<Province>, by_owner: &B
     axes.into_iter().map(|(kind, (cells, reach_km))| (kind, sparse_dist(grid, &cells, reach_km / r))).collect()
 }
 
-/// Depth inside each paleo-orogen and basement uplift (distance from the belt's edge), km,
-/// for a rounded profile.
+/// Depth inside each paleo-orogen (distance from the belt's edge) and inside the uplifted
+/// ground (distance from the edge of all basement uplifts together, so neighbouring
+/// uplifts, such as a graded range's steps, rise as one), km, for a rounded profile.
 fn belt_interiors(grid: &dyn Grid, provinces: &Partition<Province>, by_owner: &BTreeMap<Key, Vec<Cell>>, r: f64) -> HashMap<Cell, f64> {
     let mut interior_km: HashMap<Cell, f64> = HashMap::new();
-    for (key, cells) in by_owner {
-        let Some(prov) = provinces.table.get(*key) else { continue };
-        if !matches!(prov.kind, G::PaleoOrogen | G::BasementUplift) {
-            continue;
-        }
+    let mut depth = |cells: &[Cell], width_km: f64| {
         let set: std::collections::HashSet<Cell> = cells.iter().copied().collect();
         let rim: Vec<Cell> = cells.iter().copied().filter(|&c| grid.neighbors(c).iter().any(|n| !set.contains(&n))).collect();
-        let d = sparse_dist(grid, &rim, prov.width_km / r);
+        let d = sparse_dist(grid, &rim, width_km / r);
         for &c in cells {
-            interior_km.insert(c, d.get(&c).map_or(prov.width_km, |v| v * r));
+            interior_km.insert(c, d.get(&c).map_or(width_km, |v| v * r));
+        }
+    };
+    let (mut uplifted, mut uplift_width) = (Vec::new(), 0.0_f64);
+    for (key, cells) in by_owner {
+        match provinces.table.get(*key) {
+            Some(prov) if prov.kind == G::PaleoOrogen => depth(cells, prov.width_km),
+            Some(prov) if prov.kind == G::BasementUplift => {
+                uplifted.extend_from_slice(cells);
+                uplift_width = uplift_width.max(prov.width_km);
+            }
+            _ => {}
         }
     }
+    depth(&uplifted, uplift_width);
     interior_km
 }
 
@@ -548,32 +557,50 @@ fn plumes(provinces: &Partition<Province>) -> Vec<UnitVec3> {
 mod tests {
     use super::*;
     use geoforge_body::Archetype;
-    use geoforge_core::grid::GridSpec;
+    use geoforge_core::grid::{AnyGrid, GridSpec};
     use geoforge_core::seed::Seed;
     use geoforge_core::shapes::{Field, Table};
+
+    /// The height of the cell nearest (0°, 0°) inside basement uplifts filling a cap 15° in
+    /// radius, cut into provinces by `cut` (each with `uplift`'s row), on a platform.
+    fn uplift_height(uplift: &Province, cut: impl Fn(f64) -> u32) -> f64 {
+        let body = Archetype::Earth.context(Key(1), "Earth");
+        let grid: AnyGrid = GridSpec::Equirect { width: 180, height: 90 }.build().unwrap();
+        let ctx = RunContext { root_seed: Seed(3), body: &body, grid: &grid };
+        let centre = UnitVec3::from_lat_lon(0.0, 0.0);
+        let crust = vec![CrustType::Continental; grid.len()];
+        let owner: Vec<u32> = grid.cells().map(|c| if grid.center(c).angle_to(centre).to_degrees() < 15.0 { cut(grid.center(c).to_lat_lon().lon_deg) } else { 9 }).collect();
+        let mut table = Table::new();
+        for k in owner.iter().filter(|&&k| k != 9) {
+            table.insert(Key(u64::from(*k)), uplift.clone());
+        }
+        table.insert(Key(9), geoforge_geology::provinces::platform(1e7));
+        let provinces = Partition { owner: Field::from_values(grid.spec(), owner), table };
+        let p = ElevationParams::default();
+        let s = Shaper::new(&ctx, &Products::new(), &crust, &provinces, &p);
+        let c = grid.cells().min_by(|&a, &b| grid.center(a).angle_to(centre).total_cmp(&grid.center(b).angle_to(centre))).unwrap();
+        s.old_belt_height(c, uplift, 0.0)
+    }
 
     #[test]
     #[cfg_attr(any(), bloomery("SURFACE-ELEVATION-HEIGHTS-003"))]
     fn basement_uplifts_follow_intensity() {
-        let body = Archetype::Earth.context(Key(1), "Earth");
-        let grid = GridSpec::Equirect { width: 180, height: 90 }.build().unwrap();
-        let ctx = RunContext { root_seed: Seed(3), body: &body, grid: &grid };
-        let centre = UnitVec3::from_lat_lon(0.0, 0.0);
-        let crust = vec![CrustType::Continental; grid.len()];
-        let owner: Vec<u32> = grid.cells().map(|c| if grid.center(c).angle_to(centre).to_degrees() < 15.0 { 1 } else { 2 }).collect();
         let height = |intensity: f64| {
             let mut uplift = geoforge_geology::provinces::basement_uplift(5.0, 600.0);
             uplift.elevation_intensity = intensity;
-            let mut table = Table::new();
-            table.insert(Key(1), uplift.clone());
-            table.insert(Key(2), geoforge_geology::provinces::platform(1e7));
-            let provinces = Partition { owner: Field::from_values(grid.spec(), owner.clone()), table };
-            let p = ElevationParams::default();
-            let s = Shaper::new(&ctx, &Products::new(), &crust, &provinces, &p);
-            let c = grid.cells().min_by(|&a, &b| grid.center(a).angle_to(centre).total_cmp(&grid.center(b).angle_to(centre))).unwrap();
-            s.old_belt_height(c, &uplift, 0.0)
+            uplift_height(&uplift, |_| 1)
         };
         let (low, full, high) = (height(0.35), height(BASEMENT_INTENSITY), height(1.05));
         assert!(full > 0.0 && (low - full / 2.0).abs() < 1e-6 && (high - full * 1.5).abs() < 1e-6, "{low} {full} {high}");
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-ELEVATION-HEIGHTS-004"))]
+    fn neighbouring_uplifts_are_one_rise() {
+        // Cut in two along the meridian through the middle, the rise does not dip there.
+        let uplift = geoforge_geology::provinces::basement_uplift(5.0, 600.0);
+        let whole = uplift_height(&uplift, |_| 1);
+        let halves = uplift_height(&uplift, |lon| if lon < 0.0 { 1 } else { 2 });
+        assert!(whole > 0.0 && (halves - whole).abs() < 1e-6, "{halves} cut, {whole} whole");
     }
 }

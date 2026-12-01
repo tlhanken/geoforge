@@ -33,3 +33,14 @@ design = "design/blocks.md#inland-ranges"
 type = "ubiquitous"
 system = "geoforge-geology"
 action = "raise no ground by the push beyond the reach of every convergent edge"
+
+[[requirements]]
+id = "SURFACE-GEOLOGY-RANGES-004"
+title = "Ranges fade with the push"
+manual = false
+design = "design/blocks.md#inland-ranges"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-geology"
+action = "grade each inland range's height with the push's excess place by place, highest nearest the pushing edge"
