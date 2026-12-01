@@ -26,6 +26,9 @@ pub struct Ground<'a> {
     /// Whether the climate layer ran; if not, temperatures are the energy balance's, with no
     /// rain, no Köppen class, and no soil, timber or weather hazards.
     pub climate: bool,
+    /// Whether the world has surface liquid water: soil is worked by water and life, regolith
+    /// where none ever was.
+    pub wet: bool,
     pub temperature: Cow<'a, [f32]>,
     pub temperature_range: Cow<'a, [f32]>,
     pub precipitation: Cow<'a, [f32]>,
@@ -97,6 +100,7 @@ impl<'a> Ground<'a> {
             rock: (0..n).map(|c| lithology.row_at(c as Cell).map_or("", |r| r.slug.as_str())).collect(),
             rock_age,
             climate,
+            wet: sea_world,
             temperature,
             temperature_range,
             precipitation,

@@ -21,7 +21,7 @@ design = "design/results.md#places"
 type = "state"
 state = "a world's climate layer did not run"
 system = "geoforge-pipeline"
-action = "report no Köppen class, soil, timber or weather hazard at its places"
+action = "report no Köppen class, timber or weather hazard at its places"
 
 [[requirements]]
 id = "PIPELINE-GENERATION-PLACES-003"
@@ -37,6 +37,18 @@ action = "report no droughts at its places"
 
 [[requirements]]
 id = "PIPELINE-GENERATION-PLACES-004"
+title = "Regolith where no water worked"
+manual = false
+design = "design/results.md#places"
+
+[requirements.ears]
+type = "state"
+state = "a world has no surface liquid water"
+system = "geoforge-pipeline"
+action = "report its ground as regolith that nothing grows in"
+
+[[requirements]]
+id = "PIPELINE-GENERATION-PLACES-005"
 title = "No place on a giant"
 manual = false
 design = "design/results.md#places"

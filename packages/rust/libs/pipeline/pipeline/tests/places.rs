@@ -36,7 +36,7 @@ fn dry_worlds_report_without_droughts() {
     for a in [Archetype::Mars, Archetype::Venus, Archetype::Titan] {
         let p = place_on(a).unwrap_or_else(|e| panic!("{a}: {e}"));
         assert!(p.area_km2 > 0.0 && p.elevation_m.is_finite() && !p.at_sea, "{a}");
-        assert!(p.koppen.is_some() && p.soil.is_some(), "{a}: a climate is read");
+        assert!(p.koppen.is_some(), "{a}: a climate is read");
         assert!(p.droughts.is_none(), "{a}: no water, no droughts");
     }
 }
@@ -52,16 +52,27 @@ fn worlds_without_a_climate_report_their_ground() {
         let p = place_on(a).unwrap_or_else(|e| panic!("{a}: {e}"));
         assert!(p.area_km2 > 0.0 && p.elevation_m.is_finite(), "{a}");
         assert!(p.hazards.iter().any(|h| h.hazard == "earthquakes"), "{a}: quakes are read");
-        assert_eq!((p.koppen, p.soil, p.timber), (None, None, None), "{a}");
+        assert_eq!((p.koppen, p.timber), (None, None), "{a}");
         assert!(p.droughts.is_none(), "{a}");
         let weather = ["wildfire", "blizzards", "dust_storms", "fog", "floods", "tornadoes"];
         assert!(p.hazards.iter().all(|h| !weather.contains(&h.hazard)), "{a}: {:?}", p.hazards.iter().map(|h| h.hazard).collect::<Vec<_>>());
     }
 }
 
-/// A giant has no ground to report on, and says so.
+/// No water or life has worked the ground of a world without liquid water: regolith, which
+/// nothing grows in.
 #[test]
 #[cfg_attr(any(), bloomery("PIPELINE-GENERATION-PLACES-004"))]
+fn dry_ground_is_regolith() {
+    for a in [Archetype::Venus, Archetype::Moon] {
+        let p = place_on(a).unwrap_or_else(|e| panic!("{a}: {e}"));
+        assert_eq!((p.soil, p.fertility), (Some("Regolith (dust and broken rock)"), Some(0.0)), "{a}");
+    }
+}
+
+/// A giant has no ground to report on, and says so.
+#[test]
+#[cfg_attr(any(), bloomery("PIPELINE-GENERATION-PLACES-005"))]
 fn a_giant_has_no_ground() {
     let err = place_on(Archetype::GasGiant).expect_err("a giant has no ground");
     assert!(err.to_string().contains("no solid surface"), "{err}");

@@ -25,10 +25,10 @@ class map's legend shares land by area.
 ## Places
 
 A place on any solid world reports what its layers hold: its ground, rock, deposits and
-quakes always; its climate, soil, timber and weather hazards where the climate ran; droughts
-where liquid water rains. Where no climate ran, the latitude energy balance gives the
-temperatures other readings need. A world without a solid surface has no place to report on,
-and says so.
+quakes always; its climate, timber and weather hazards where the climate ran; soil where
+water and life have worked the ground and regolith where none has; droughts where liquid
+water rains. Where no climate ran, the latitude energy balance gives the temperatures other
+readings need. A world without a solid surface has no place to report on, and says so.
 
 ## A year at a place
 

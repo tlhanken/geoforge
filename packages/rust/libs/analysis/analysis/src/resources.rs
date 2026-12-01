@@ -360,10 +360,12 @@ pub enum Soil {
     Ferralsol,
     Podzol,
     ForestSoil,
+    Regolith,
 }
 
 impl Soil {
-    pub const ALL: [Self; 10] = [Self::BareRockAndIce, Self::Cryosol, Self::Histosol, Self::Andosol, Self::Fluvisol, Self::Aridisol, Self::Chernozem, Self::Ferralsol, Self::Podzol, Self::ForestSoil];
+    pub const ALL: [Self; 11] =
+        [Self::BareRockAndIce, Self::Cryosol, Self::Histosol, Self::Andosol, Self::Fluvisol, Self::Aridisol, Self::Chernozem, Self::Ferralsol, Self::Podzol, Self::ForestSoil, Self::Regolith];
 
     #[must_use]
     pub fn code(self) -> &'static str {
@@ -398,15 +400,22 @@ impl Soil {
             Self::Ferralsol => ("ferralsol", "Ferralsol (leached tropical)", [200, 90, 40], 0.3),
             Self::Podzol => ("podzol", "Podzol (acid forest soil)", [150, 150, 130], 0.3),
             Self::ForestSoil => ("luvisol", "Luvisol and cambisol (temperate forest soils)", [150, 110, 70], 0.7),
+            Self::Regolith => ("regolith", "Regolith (dust and broken rock)", [160, 150, 140], 0.0),
         }
     }
 }
 
-/// The soil at a cell, `None` at sea or where no climate ran: from climate, rock, relief and
-/// rivers.
+/// The soil at a cell, `None` at sea: from climate, rock, relief and rivers on a world with
+/// liquid water, regolith on one without (no water or life has worked its ground).
 #[must_use]
 pub fn soil(g: &Ground, c: usize) -> Option<Soil> {
-    if g.sea[c] || !g.climate {
+    if g.sea[c] {
+        return None;
+    }
+    if !g.wet {
+        return Some(Soil::Regolith);
+    }
+    if !g.climate {
         return None;
     }
     let code = g.code(c);
