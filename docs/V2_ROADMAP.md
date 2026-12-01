@@ -584,7 +584,7 @@ reproduce on the ETOPO-forced run or a generated Earth-like world.
   edges and older crust; each has an age and a strength, and a lid is one block. Worn-down
   sutures follow block boundaries. Each convergent edge pushes into the continent behind it
   (e-folding 1000 km, up to 2500 km for a fast collision); where the push beats a seam's or
-  a weak terrane's strength the ground rises as basement ranges (the Tian Shan, 1711 m on
+  a weak terrane's strength the ground rises as basement ranges (the Tian Shan, 1687 m on
   PB2002 plates, ETOPO1 1973). Cratons never rise by the push. Next: plate-edge width (the
   Rockies), then plateaus from light or thin blocks.
 - **Plume domes** — done for generated worlds: every continental hotspot and flood basalt

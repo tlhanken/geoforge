@@ -368,11 +368,11 @@
     {
       "manifest_path": "packages/rust/libs/surface/geology/Cargo.toml",
       "name": "geoforge-geology",
-      "overall_score": 90.33,
-      "sloc": 1904,
+      "overall_score": 90.25,
+      "sloc": 1908,
       "subscores": {
-        "complexity": 0.37,
-        "crateSize": 8.08,
+        "complexity": 0.38,
+        "crateSize": 8.16,
         "duplication": 0.12,
         "nesting": 0.0,
         "size": 1.09
@@ -418,7 +418,7 @@
       }
     }
   ],
-  "input_digest": "45672b496aceae194e7bae5d46a2e3a50c02a38d14f8c53210c06c1f4a7150f4",
+  "input_digest": "31795ca3eed407e247235720bc7bd14f8b686e2fd2baaa1f91258dde2a1105db",
   "policy": {
     "scoring": {
       "crateSlocLimit": 1500,
@@ -444,7 +444,7 @@
   "workspace": {
     "crate_count": 32,
     "overall_score": 95.94,
-    "sloc": 35479,
+    "sloc": 35483,
     "subscores": {
       "complexity": 0.39,
       "crateSize": 2.77,

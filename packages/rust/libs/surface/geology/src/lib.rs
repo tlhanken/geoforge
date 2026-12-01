@@ -391,6 +391,13 @@ impl B<'_> {
     fn paleo_orogens(&mut self, blocks: &Partition<Block>, seed: u64) {
         const BINS: usize = 72;
         let plates: Vec<(u32, f64)> = self.info.iter().filter(|(_, i)| i.cont_area_km2 >= pc::PALEO_OROGEN_MIN_AREA_KM2).map(|(&k, i)| (k, i.area_km2)).collect();
+        // The midline sutures that block sutures replaced drew four numbers for each pair of
+        // neighbouring cratons from this stream; they are drawn still, so every feature drawn
+        // after them (belts, hotspots, flood basalts, flat slabs) keeps its place.
+        let pairs: usize = self.shields.values().map(|(s, _)| s.len().saturating_sub(1)).sum();
+        for _ in 0..pairs {
+            let _: (f64, f64, u64, u64) = (self.rng.r#gen(), self.rng.r#gen(), self.rng.r#gen(), self.rng.r#gen());
+        }
         let mut taken: std::collections::HashSet<Cell> = std::collections::HashSet::new();
         self.sutures(blocks, seed, &mut taken);
         for (k, area) in plates {

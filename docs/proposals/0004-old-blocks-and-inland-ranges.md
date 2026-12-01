@@ -157,13 +157,13 @@ brackets):
 
 | Check | Before | After | Target |
 |---|---|---|---|
-| Tian Shan | 1356 | 1711 (1973) | 1500–2500: met |
-| Mongolian plateau | 386 | 267 (1620) | 800 or more: missed |
-| Rocky Mountains | 113 | 185 (2335) | 500 or more: missed |
-| Central Australian ranges | 387 | 398 (527) | 300–900: met |
-| West Siberian plain | 924 | 946 (80) | under 300: missed |
-| Canadian Shield, Siberian craton, Amazon basin | 155, 511, 279 | 145, 504, 270 | stay under 500, 700, 300: met |
-| Land above 1000 m, share of land | 0.092 | 0.105 (0.211) | 0.13 or more: missed |
+| Tian Shan | 1356 | 1687 (1973) | 1500–2500: met |
+| Mongolian plateau | 386 | 308 (1620) | 800 or more: missed |
+| Rocky Mountains | 113 | 192 (2335) | 500 or more: missed |
+| Central Australian ranges | 387 | 394 (527) | 300–900: met |
+| West Siberian plain | 924 | 943 (80) | under 300: missed |
+| Canadian Shield, Siberian craton, Amazon basin | 155, 511, 279 | 154, 500, 270 | stay under 500, 700, 300: met |
+| Land above 1000 m, share of land | 0.092 | 0.106 (0.211) | 0.13 or more: missed |
 | Every case that passed | — | still passes | met |
 
 - The West Siberian plain's height was not the suture's: it stands on the interior swell
@@ -171,3 +171,8 @@ brackets):
 - Mongolia's real crust is young and weak (the Central Asian belt); the model's blocks
   there are old and strong, since their ages follow distance from the plate edges.
 - The Rockies stay under 500 m, so plate-edge width is the next step, before plateaus.
+- The province stream still makes the four draws per craton pair the midline sutures made,
+  so hotspots, flood basalts and flat slabs keep their places (on Earth's plates 96 ocean
+  cells of 259,200 change by more than 50 m).
+- Seen on generated worlds: a large weak terrane beside a fast collision rises whole, at one
+  height (one range per block); grading range height by the push cell by cell is open.
