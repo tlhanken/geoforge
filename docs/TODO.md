@@ -152,17 +152,21 @@ Languages and cultures in `geoforge-names`.
 - Done (proposal 0004): continents are mosaics of old blocks (the `blocks` product);
   sutures follow block boundaries; a converging edge pushes into the continent and raises
   weak seams and terranes as basement ranges, graded by the push's excess so they fall away
-  from the pushing edge (Tian Shan 1356 → 1557 m, ETOPO1 1973).
-- Next, plate-edge width: on PB2002 plates the Rockies stand at 187 m (observed 2335) and
-  the Colorado Plateau 228 (1873): North America's western margin pushes too weakly (~0.2
+  from the pushing edge (Tian Shan 1356 → 1504 m, ETOPO1 1973). Block edges are drawn in
+  a warped space so they wander instead of running straight.
+- Next, plate-edge width: on PB2002 plates the Rockies stand at 148 m (observed 2335) and
+  the Colorado Plateau 219 (1873): North America's western margin pushes too weakly (~0.2
   against terranes of 0.35), so the Laramide uplift needs deformation as wide as the old
   flat slab's.
-- Then plateaus from light or thin blocks: Mongolia 321 m (1620), the Brazilian highlands
-  118 (734), southern Africa −5 (1248); land above 1 km is 3.4% of the surface (observed
+- Then plateaus from light or thin blocks: Mongolia 342 m (1620), the Brazilian highlands
+  144 (734), southern Africa 58 (1248); land above 1 km is 3.3% of the surface (observed
   7.3%).
 - Block strength from real history: the model's interior blocks are old and strong where
   Earth's (the Central Asian belt) are young and weak; the West Siberian plain stands on
-  the interior swell (953 m, observed 80) where the real one sank over a rift.
+  the interior swell (929 m, observed 80) where the real one sank over a rift.
+- Earth's known case draws its blocks at random, so its inland boxes move with the draw
+  (warping block edges took the Tian Shan from 1557 to 1504 m and East Africa from 786
+  to 533): give it Earth's cratons and terranes as an input, as it is given crust.
 
 ## 11. Rivers and lakes — partly done (OpenSpec `basins-swells-and-dying-rivers`)
 - Done: basins near Earth's sizes (the five largest drain 19% of land, Earth 14%; was 28%);

@@ -35,6 +35,17 @@ action = "draw the same blocks from the same seed, from a seed stream of their o
 
 [[requirements]]
 id = "SURFACE-GEOLOGY-BLOCKS-004"
+title = "Block edges wander"
+manual = false
+design = "design/blocks.md#blocks"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-geology"
+action = "bend the edges between blocks every few hundred kilometres, so none runs straight"
+
+[[requirements]]
+id = "SURFACE-GEOLOGY-BLOCKS-005"
 title = "Block sizes follow the world's history"
 manual = false
 design = "design/blocks.md#block-sizes"
@@ -45,7 +56,7 @@ system = "geoforge-geology"
 action = "make more and smaller blocks for worlds with more and faster plates and for older crust"
 
 [[requirements]]
-id = "SURFACE-GEOLOGY-BLOCKS-005"
+id = "SURFACE-GEOLOGY-BLOCKS-006"
 title = "Sutures follow block boundaries"
 manual = false
 design = "design/blocks.md#sutures"
@@ -56,7 +67,7 @@ system = "geoforge-geology"
 action = "run old belts along the boundaries between blocks, as old as the younger block"
 
 [[requirements]]
-id = "SURFACE-GEOLOGY-BLOCKS-006"
+id = "SURFACE-GEOLOGY-BLOCKS-007"
 title = "Edited blocks feed back"
 manual = false
 design = "design/blocks.md#sutures"

@@ -157,13 +157,13 @@ brackets):
 
 | Check | Before | After | Target |
 |---|---|---|---|
-| Tian Shan | 1356 | 1557 (1973) | 1500–2500: met |
-| Mongolian plateau | 386 | 321 (1620) | 800 or more: missed |
-| Rocky Mountains | 113 | 187 (2335) | 500 or more: missed |
+| Tian Shan | 1356 | 1504 (1973) | 1500–2500: met, barely |
+| Mongolian plateau | 386 | 342 (1620) | 800 or more: missed |
+| Rocky Mountains | 113 | 148 (2335) | 500 or more: missed |
 | Central Australian ranges | 387 | 394 (527) | 300–900: met |
-| West Siberian plain | 924 | 953 (80) | under 300: missed |
-| Canadian Shield, Siberian craton, Amazon basin | 155, 511, 279 | 154, 501, 270 | stay under 500, 700, 300: met |
-| Land above 1000 m, share of land | 0.092 | 0.105 (0.211) | 0.13 or more: missed |
+| West Siberian plain | 924 | 929 (80) | under 300: missed |
+| Canadian Shield, Siberian craton, Amazon basin | 155, 511, 279 | 187, 452, 251 | stay under 500, 700, 300: met |
+| Land above 1000 m, share of land | 0.092 | 0.101 (0.211) | 0.13 or more: missed |
 | Every case that passed | — | still passes | met |
 
 - The West Siberian plain's height was not the suture's: it stands on the interior swell
@@ -179,3 +179,8 @@ brackets):
   falls away from the pushing edge instead of rising whole at one height (first seen on
   generated worlds). It costs the Tian Shan box 130 m (1687 → 1557): its side farther from
   Tibet now stands lower.
+- Block edges are drawn in a warped space (each place moved by noise of ~600 km features,
+  up to ~400 km), so they wander instead of running straight; a cost-weighted noise had
+  bent them only at its own ~1300 km scale. New draws took the Tian Shan to 1504 m and East
+  Africa from 786 to 533: on Earth the inland boxes move with the random blocks, which is
+  why Earth's real cratons and terranes should become an input of the known case.

@@ -70,7 +70,7 @@ pub struct Geology;
 impl Generator for Geology {
     type Params = GeologyParams;
     const NAME: &'static str = "geology";
-    const VERSION: u32 = 10;
+    const VERSION: u32 = 11;
     const LAYER: LayerId = LayerId::Geology;
 
     fn needs() -> &'static [ProductId] {
@@ -1214,7 +1214,7 @@ mod tests {
     }
 
     #[test]
-    #[cfg_attr(any(), bloomery("SURFACE-GEOLOGY-BLOCKS-005"))]
+    #[cfg_attr(any(), bloomery("SURFACE-GEOLOGY-BLOCKS-006"))]
     fn sutures_follow_block_boundaries() {
         // A quiet world (no push): blocks split north and south at the equator.
         let w = world(0.0);
@@ -1230,7 +1230,7 @@ mod tests {
     }
 
     #[test]
-    #[cfg_attr(any(), bloomery("SURFACE-GEOLOGY-BLOCKS-006"))]
+    #[cfg_attr(any(), bloomery("SURFACE-GEOLOGY-BLOCKS-007"))]
     fn edited_blocks_feed_back() {
         let w = world(5.0);
         let generated = geology(&w, None);

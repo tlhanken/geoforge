@@ -6,12 +6,12 @@ Continents as mosaics of old blocks; ranges where distant plate edges squeeze th
 
 Each continent's crust is divided into old blocks: its cratons (the shields) and the
 terranes accreted around them, grown outward over the continent's crust from seeds spread
-across it, with irregular edges. Each block records its kind (craton or terrane), its age
-and a strength from 0 to 1: cratons are oldest and strongest, terranes younger and weaker
-the farther out they lie, the seams between blocks weakest of all. The blocks are stored as
-the `blocks` partition and drawn from their own seed stream. They ride their plates: they
-never become plates, and the plates, their boundaries and their motion are unchanged by
-them. Ocean floor belongs to no block.
+across it, with edges that wander every few hundred km rather than run straight. Each block
+records its kind (craton or terrane), its age and a strength from 0 to 1: cratons are oldest
+and strongest, terranes younger and weaker the farther out they lie, the seams between
+blocks weakest of all. The blocks are stored as the `blocks` partition and drawn from their
+own seed stream. They ride their plates: they never become plates, and the plates, their
+boundaries and their motion are unchanged by them. Ocean floor belongs to no block.
 
 ## Block sizes
 

@@ -4,6 +4,7 @@
 //! change the plates. Their count follows the world's history (how much its plate edges have
 //! done, how old its continents are), not its gravity.
 
+use geoforge_core::geom::{UnitVec3, Vec3};
 use geoforge_core::grid::{Cell, Grid};
 use geoforge_core::key::Key;
 use geoforge_core::shapes::{Field, Partition, Table};
@@ -25,9 +26,11 @@ pub const EARTH_ACTIVITY: f64 = 1.35e-3;
 pub const EARTH_CONTINENT_AGE_MA: f64 = 1760.0;
 /// How far the world's history can shrink or grow the blocks against Earth's.
 pub const BLOCK_SCALE_RANGE: (f64, f64) = (0.3, 3.0);
-/// Cycles per radian of the noise that makes block edges irregular, and its strength.
-const EDGE_NOISE_FREQ: f64 = 5.0;
-const EDGE_NOISE: f64 = 0.8;
+/// Block edges are drawn in a warped space, so they wander instead of running straight: each
+/// place moves by noise of this many cycles per radian (features ~600 km across on Earth,
+/// down to ~160 km) and this strength (moves of up to ~400 km).
+const WARP_FREQ: f64 = 10.0;
+const WARP: f64 = 0.2;
 /// A new seed is drawn from the cells at least this share of the farthest cell's distance
 /// from the blocks already placed.
 const SEED_SPREAD: f64 = 0.75;
@@ -104,10 +107,26 @@ impl Ground<'_> {
         cells.iter().map(|&c| self.grid.area_sr(c)).sum::<f64>() * self.radius_km * self.radius_km
     }
 
-    /// Grow labelled sources over `allowed` cells; the cost of a step is its length warped by
-    /// `noise`, so the fronts meet along irregular edges. Returns each reached cell's label and
-    /// cost.
-    fn grow(&self, sources: &[(Cell, u32)], allowed: &dyn Fn(Cell) -> bool, noise: &TerrainNoise) -> BTreeMap<Cell, (u32, f64)> {
+    /// Where each continental cell lies in the warped space block edges are drawn in (see
+    /// [`WARP`]); other cells stay put.
+    fn warped(&self, seed: u64) -> Vec<UnitVec3> {
+        let n = [0x0B10_C5ED, 0x5EA1_ED6E, 0x7E44_A1E5].map(|k| TerrainNoise::new(seed ^ k));
+        self.grid
+            .cells()
+            .map(|c| {
+                let p = self.grid.center(c);
+                if self.crust[c as usize] != CrustType::Continental {
+                    return p;
+                }
+                let [x, y, z] = [0, 1, 2].map(|i| WARP * n[i].fbm(p, WARP_FREQ, 3));
+                (p.v() + Vec3::new(x, y, z)).normalized().unwrap_or(p)
+            })
+            .collect()
+    }
+
+    /// Grow labelled sources over `allowed` cells, measuring steps between `warped` places, so
+    /// the fronts meet along wandering edges. Returns each reached cell's label and cost.
+    fn grow(&self, sources: &[(Cell, u32)], allowed: &dyn Fn(Cell) -> bool, warped: &[UnitVec3]) -> BTreeMap<Cell, (u32, f64)> {
         let mut best: BTreeMap<Cell, (u32, f64)> = BTreeMap::new();
         let mut heap = BinaryHeap::new();
         for &(c, l) in sources {
@@ -119,13 +138,11 @@ impl Ground<'_> {
             if best.get(&c).is_some_and(|&(_, b)| d > b) {
                 continue;
             }
-            let pc = self.grid.center(c);
             for n in self.grid.neighbors(c).iter() {
                 if !allowed(n) {
                     continue;
                 }
-                let pn = self.grid.center(n);
-                let step = pc.angle_to(pn) * self.radius_km * (EDGE_NOISE * noise.fbm(pn, EDGE_NOISE_FREQ, 3)).exp();
+                let step = warped[c as usize].angle_to(warped[n as usize]) * self.radius_km;
                 let nd = d + step;
                 if best.get(&n).is_none_or(|&(_, b)| nd < b) {
                     best.insert(n, (l, nd));
@@ -141,7 +158,7 @@ impl Ground<'_> {
     #[must_use]
     pub fn blocks(&self, area_km2: f64, seed: u64) -> Partition<Block> {
         let mut rng = StdRng::seed_from_u64(seed);
-        let noise = TerrainNoise::new(seed ^ 0x0B10_C5ED);
+        let warped = self.warped(seed);
         let mut plates: BTreeMap<u32, Vec<Cell>> = BTreeMap::new();
         for c in self.grid.cells().filter(|&c| self.crust[c as usize] == CrustType::Continental && self.owner[c as usize] != 0) {
             plates.entry(self.owner[c as usize]).or_default().push(c);
@@ -149,7 +166,7 @@ impl Ground<'_> {
         let mut out = vec![0u32; self.grid.len()];
         let mut table = Table::new();
         for (&k, cont) in &plates {
-            for (row, cells) in self.plate_blocks(k, cont, area_km2, &mut rng, &noise) {
+            for (row, cells) in self.plate_blocks(k, cont, area_km2, &mut rng, &warped) {
                 let key = table.rows.len() as u32 + 1;
                 for &c in &cells {
                     out[c as usize] = key;
@@ -162,7 +179,7 @@ impl Ground<'_> {
 
     /// One plate's blocks over its continental cells `cont`: cratons on their shields, then
     /// terranes grown from spread seeds over the rest, and any island no seed reaches.
-    fn plate_blocks(&self, k: u32, cont: &[Cell], area_km2: f64, rng: &mut StdRng, noise: &TerrainNoise) -> Vec<(Block, Vec<Cell>)> {
+    fn plate_blocks(&self, k: u32, cont: &[Cell], area_km2: f64, rng: &mut StdRng, warped: &[UnitVec3]) -> Vec<(Block, Vec<Cell>)> {
         let (owner, crust) = (self.owner, self.crust);
         let allowed = |c: Cell| owner[c as usize] == k && crust[c as usize] == CrustType::Continental;
         let (shields, craton_age) = self.cratons.get(&k).cloned().unwrap_or_default();
@@ -177,14 +194,14 @@ impl Ground<'_> {
         // At least one terrane holds the ground beyond the shields.
         let n = ((self.area_km2(cont) / area_km2).sqrt().round() as usize).max(rows.len() + usize::from(shield_cells < cont.len()));
         while rows.len() < n {
-            let Some(c) = self.terrane_seed(cont, &sources, &allowed, rng, noise) else { break };
+            let Some(c) = self.terrane_seed(cont, &sources, &allowed, rng, warped) else { break };
             sources.push((c, rows.len() as u32));
             rows.push(terrane(0.0));
         }
         // Cratons keep to their shields; the terranes grow over the rest.
         let in_shield: std::collections::BTreeSet<Cell> = sources[..shield_cells].iter().map(|&(c, _)| c).collect();
         let mut reached: BTreeMap<Cell, (u32, f64)> = sources[..shield_cells].iter().map(|&(c, l)| (c, (l, 0.0))).collect();
-        reached.extend(self.grow(&sources[shield_cells..], &|c| allowed(c) && !in_shield.contains(&c), noise));
+        reached.extend(self.grow(&sources[shield_cells..], &|c| allowed(c) && !in_shield.contains(&c), warped));
         let mut members: Vec<Vec<Cell>> = vec![Vec::new(); rows.len()];
         for (&c, &(l, _)) in &reached {
             members[l as usize].push(c);
@@ -192,13 +209,13 @@ impl Ground<'_> {
         // Ground no seed reaches (an island apart from the rest): a terrane of its own.
         let mut rest: Vec<Cell> = cont.iter().copied().filter(|c| !reached.contains_key(c)).collect();
         while let Some(&c0) = rest.first() {
-            let piece = self.grow(&[(c0, 0)], &|c| allowed(c) && !reached.contains_key(&c), noise);
+            let piece = self.grow(&[(c0, 0)], &|c| allowed(c) && !reached.contains_key(&c), warped);
             members.push(piece.keys().copied().collect());
             rows.push(terrane(0.0));
             rest.retain(|c| !piece.contains_key(c));
         }
         // How far out each cell lies: from the cratons, or the first terrane where none.
-        let out_from = self.grow(&sources[..shield_cells.max(1).min(sources.len())], &allowed, noise);
+        let out_from = self.grow(&sources[..shield_cells.max(1).min(sources.len())], &allowed, warped);
         rows.into_iter()
             .zip(members)
             .filter(|(_, cells)| !cells.is_empty())
@@ -208,11 +225,11 @@ impl Ground<'_> {
 
     /// A terrane's seed, spread out: drawn from the cells far from every block so far (any
     /// cell when there is none); `None` when no ground is left far enough away.
-    fn terrane_seed(&self, cont: &[Cell], sources: &[(Cell, u32)], allowed: &dyn Fn(Cell) -> bool, rng: &mut StdRng, noise: &TerrainNoise) -> Option<Cell> {
+    fn terrane_seed(&self, cont: &[Cell], sources: &[(Cell, u32)], allowed: &dyn Fn(Cell) -> bool, rng: &mut StdRng, warped: &[UnitVec3]) -> Option<Cell> {
         if sources.is_empty() {
             return Some(cont[rng.gen_range(0..cont.len())]);
         }
-        let d = self.grow(sources, allowed, noise);
+        let d = self.grow(sources, allowed, warped);
         let far = d.values().map(|&(_, v)| v).fold(0.0, f64::max);
         let pool: Vec<Cell> = d.iter().filter(|(_, (_, v))| far > 0.0 && *v >= SEED_SPREAD * far).map(|(&c, _)| c).collect();
         (!pool.is_empty()).then(|| pool[rng.gen_range(0..pool.len())])
@@ -294,24 +311,28 @@ mod tests {
         let k = b.owner.values[shield[0] as usize];
         assert!(shield.iter().all(|&c| b.owner.values[c as usize] == k));
         assert_eq!(b.table.get(Key(u64::from(k))).unwrap().kind, BlockKind::Craton);
-        // A terrane farther from the craton is younger and weaker: of finer blocks on the
-        // eastern continent, the nearest terrane against the farthest.
-        let fine = ground(&g, &w).blocks(EARTH_BLOCK_AREA_KM2 * 0.4, 7);
-        let home = geoforge_core::geom::UnitVec3::from_lat_lon(0.0, 60.0);
-        let mut by_distance: Vec<(f64, f64)> = fine
+        // A terrane farther from the craton is younger and weaker: a long continent with its
+        // craton at the west end, its terranes in a row eastward.
+        let owner = vec![1u32; g.len()];
+        let lon = |c: Cell| g.center(c).to_lat_lon().lon_deg;
+        let crust: Vec<CrustType> =
+            g.cells().map(|c| if g.center(c).to_lat_lon().lat_deg.abs() < 12.0 && (20.0..110.0).contains(&lon(c)) { CrustType::Continental } else { CrustType::Oceanic }).collect();
+        let shield: Vec<Cell> = g.cells().filter(|&c| crust[c as usize] == CrustType::Continental && lon(c) < 32.0).collect();
+        let cratons = Cratons::from([(1, (vec![shield], 2500.0))]);
+        let row = Ground { grid: &g, owner: &owner, crust: &crust, age: None, radius_km: 6371.0, cratons: &cratons }.blocks(EARTH_BLOCK_AREA_KM2 * 0.5, 7);
+        let mut by_lon: Vec<(f64, f64)> = row
             .table
             .rows
             .iter()
             .filter(|(_, r)| r.kind == BlockKind::Terrane)
-            .filter_map(|(key, r)| {
-                let cells: Vec<Cell> = g.cells().filter(|&c| u64::from(fine.owner.values[c as usize]) == key.0 && w.0[c as usize] == 1).collect();
-                let mid = geoforge_core::geom::UnitVec3::centroid(cells.iter().map(|&c| g.center(c)))?;
-                Some((mid.angle_to(home), r.strength))
+            .map(|(key, r)| {
+                let cells: Vec<Cell> = g.cells().filter(|&c| u64::from(row.owner.values[c as usize]) == key.0).collect();
+                (cells.iter().map(|&c| lon(c)).sum::<f64>() / cells.len() as f64, r.strength)
             })
             .collect();
-        by_distance.sort_by(|a, b| a.0.total_cmp(&b.0));
-        assert!(by_distance.len() >= 4);
-        assert!(by_distance.first().unwrap().1 > by_distance.last().unwrap().1, "{by_distance:?}");
+        by_lon.sort_by(|a, b| a.0.total_cmp(&b.0));
+        assert!(by_lon.len() >= 4, "{by_lon:?}");
+        assert!(by_lon.first().unwrap().1 > by_lon.last().unwrap().1, "{by_lon:?}");
     }
 
     #[test]
@@ -345,6 +366,41 @@ mod tests {
 
     #[test]
     #[cfg_attr(any(), bloomery("SURFACE-GEOLOGY-BLOCKS-004"))]
+    fn block_edges_wander() {
+        // Two terranes grown from seeds 24° apart north and south on one continent meet along
+        // the equator; the edge between them bends at a few hundred km, so it strays from a
+        // smooth line through it by tens of km (a straight edge on these 55 km cells strays
+        // ~20 km, by its steps alone).
+        let g: AnyGrid = GridSpec::Equirect { width: 720, height: 360 }.build().unwrap();
+        let home = geoforge_core::geom::UnitVec3::from_lat_lon(0.0, 60.0);
+        let crust: Vec<CrustType> = g.cells().map(|c| if g.center(c).angle_to(home).to_degrees() < 30.0 { CrustType::Continental } else { CrustType::Oceanic }).collect();
+        let owner = vec![1u32; g.len()];
+        let cratons = Cratons::new();
+        let ground = Ground { grid: &g, owner: &owner, crust: &crust, age: None, radius_km: 6371.0, cratons: &cratons };
+        let seed = |lat: f64| g.locate(geoforge_core::geom::UnitVec3::from_lat_lon(lat, 60.0));
+        let grown = ground.grow(&[(seed(12.0), 0), (seed(-12.0), 1)], &|c| crust[c as usize] == CrustType::Continental, &ground.warped(5));
+        // The edge's latitude along each column from 45°E to 75°E.
+        let edge: Vec<(f64, f64)> = (0..g.len() as Cell)
+            .filter(|&c| grown.get(&c).is_some_and(|&(l, _)| l == 0) && g.neighbors(c).iter().any(|n| grown.get(&n).is_some_and(|&(l, _)| l == 1)))
+            .map(|c| g.center(c).to_lat_lon())
+            .filter(|p| (45.0..75.0).contains(&p.lon_deg))
+            .map(|p| (p.lon_deg, p.lat_deg))
+            .collect();
+        // Strays from its own 600 km running mean.
+        let km = 111.2;
+        let stray: Vec<f64> = edge
+            .iter()
+            .map(|&(x, y)| {
+                let near: Vec<f64> = edge.iter().filter(|p| (p.0 - x).abs() * km < 300.0).map(|p| p.1).collect();
+                (y - near.iter().sum::<f64>() / near.len() as f64) * km
+            })
+            .collect();
+        let rms = (stray.iter().map(|s| s * s).sum::<f64>() / stray.len() as f64).sqrt();
+        assert!(rms > 50.0, "the edge runs nearly straight: {rms:.1} km from its running mean");
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-GEOLOGY-BLOCKS-005"))]
     fn block_sizes_follow_history() {
         // Earth's history gives Earth's size; busier plate edges and older continents give
         // smaller blocks, quieter and younger larger; never past the clamp.

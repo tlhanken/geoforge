@@ -336,15 +336,23 @@ Biggest open gaps, by layer:
   - No plume uplift (Ethiopia). Inland ranges rise where a plate edge pushes weak old
     blocks (proposal 0004), enough for the Tian Shan but not the Rockies, whose margin
     pushes too weakly, nor Mongolia, whose real crust is young and weak where the model's
-    blocks are old. The West Siberian plain stands on the interior swell (953 m, ETOPO1
+    blocks are old. The West Siberian plain stands on the interior swell (929 m, ETOPO1
     80). The Amazon lowland beyond the Andean foreland sits at the continental base (~300 m).
   - Old blocks and inland ranges (proposal 0004), PB2002 plates, model m before → after
-    (ETOPO1), with ranges graded by the push: Tian Shan 1356 → 1557 (1973; 1687 before
-    grading, which lowers its side farther from Tibet); Mongolia 386 → 321 (1620); Rockies
-    113 → 187 (2335); central Australia 387 → 394 (527); West Siberian plain 924 → 953 (80);
-    Canadian Shield 155 → 154 (123); Siberian craton 511 → 501 (437); Amazon 279 → 270 (72);
-    Brazilian highlands 80 → 118 (734); East Africa 530 → 786 (1330); land above 1000 m,
-    share of land 60°S–60°N, 0.092 → 0.105 (0.211); above 500 m 0.278 → 0.302 (0.417).
+    (ETOPO1), with ranges graded by the push and block edges that wander: Tian Shan 1356 →
+    1504 (1973); Mongolia 386 → 342 (1620); Rockies 113 → 148 (2335); central Australia
+    387 → 394 (527); West Siberian plain 924 → 929 (80); Canadian Shield 155 → 187 (123);
+    Siberian craton 511 → 452 (437); Amazon 279 → 251 (72); Brazilian highlands 80 → 144
+    (734); East Africa 530 → 533 (1330); land above 1000 m, share of land 60°S–60°N, 0.092
+    → 0.101 (0.211); above 500 m 0.278 → 0.300 (0.417). The blocks are random draws, so
+    these move with them by tens to hundreds of metres.
+  - Measured against ETOPO1 10′ on 0.5° cells (2026-12): the model floods 18% of real land
+    and an area of 11% more is model land where Earth has sea (bays on continental crust
+    drop to the foot of the slope, −3 km; every shelf is 200 km wide); land at 1–2 km is 6%
+    of land (Earth 15%); the ocean floor's median relief between cells is 179 m (498); the
+    1st percentile of depth is −5,096 m (−5,921). A model of flat 400 m continents with the
+    age–depth curve scores 0.927 on the 60°S–60°N correlation check, ours 0.909: that
+    check measures the given land–sea split.
   - Ridge–transform staircases are smoothed into ridges.
 - **Rain:**
   - Winter storms still drench the interior Southwest (Phoenix 930 mm, and the Great Basin
