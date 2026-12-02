@@ -111,14 +111,13 @@ pub fn heights(s: &mut Scorecard, h: &Heights) {
     let band = |v: &[f64], cells: &[Cell], lo: f64, hi: f64| h.share(cells, |c| (lo..hi).contains(&v[c as usize]));
     s.range("shape", format!("land at 1–2 km, share of land (ETOPO1 {:.2})", band(r, &land_r, 1000.0, 2000.0)), band(z, &land_m, 1000.0, 2000.0), 0.10..=0.20, "")
         .gap("ranges rise as blocks with steep flanks: no wide foothills, no plate-edge uplands (North America's west), no plume domes or high blocks (Africa)");
-    s.range("shape", format!("land above 3 km, share of land (ETOPO1 {:.3})", band(r, &land_r, 3000.0, 9000.0)), band(z, &land_m, 3000.0, 9000.0), 0.015..=0.035, "")
-        .gap("PB2002's fast Arabia squeezes Iran into a 2.5 km plateau, and the Andean plateau runs on to 37°S");
+    s.range("shape", format!("land above 3 km, share of land (ETOPO1 {:.3})", band(r, &land_r, 3000.0, 9000.0)), band(z, &land_m, 3000.0, 9000.0), 0.015..=0.035, "");
     let all = h.cells(|_| true);
     let land = h.cells(|c| r[c as usize] >= 0.0);
     let deep = h.cells(|c| r[c as usize] < -2000.0);
     s.range("shape", "skill over flat continents and the age–depth curve, 60°S–60°N", h.skill(&all), 0.15..=1.0, "").gap("most of the error is the missing uplands' and the cliff-sided ranges'");
     s.range("shape", "skill over flat continents at 400 m, Earth's land", h.skill(&land), 0.1..=1.0, "")
-        .gap("heights from the plates' crust thickness (proposal 0005, stage 2) miss Iran (a 60 km blob), the central Andes, the uplands on hot mantle, and the plains stand ~300 m high");
+        .gap("heights from the plates' crust thickness miss Iran (a 60 km blob), the Pampean ranges and the uplands on hot mantle (proposal 0005)");
     s.range("shape", "skill over the age–depth curve, deep ocean", h.skill(&deep), 0.1..=1.0, "").gap("the sea stands ~100 m off where the continents' isostatic heights move the ocean's volume");
     s.range("shape", "overlap of land above 1 km with Earth's", h.overlap(1000.0, &all), 0.45..=1.0, "")
         .gap("Earth's 1–2 km uplands (the Cordillera, Africa's plateaus, Mongolia) are missing, and the model's high ground follows plate edges in uniform bands");

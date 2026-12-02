@@ -14,16 +14,22 @@ pub const YOUNG_KM: f64 = 34.0;
 pub const OLD_KM: f64 = 40.0;
 pub const OLD_AGES_MA: (f64, f64) = (500.0, 2500.0);
 /// How long a convergent edge has shortened the crust behind it, Myr; the share of a
-/// collision's shortening kept in the crust (the rest subducts, erodes or escapes); the
-/// share of an ocean slab's convergence that shortens the plate over it.
+/// collision's convergence kept in the crust (the rest subducts, erodes or escapes); the
+/// share of an overriding plate's advance on its trench kept (the central Andes took ~350
+/// km of South America's ~3 cm/yr westward drift).
 pub const SHORTENING_MYR: f64 = 40.0;
 pub const KEPT_SHARE: f64 = 0.45;
-pub const SLAB_SHORTENING_SHARE: f64 = 0.25;
+pub const SLAB_KEPT_SHARE: f64 = 0.3;
+/// The narrowest a squeezed belt is, km.
+pub const BELT_MIN_KM: f64 = 100.0;
 /// Under an arc, km more; in a rift, this share; an old belt's root, km, fading over Myr.
 pub const ARC_KM: f64 = 6.0;
-pub const RIFT_SHARE: f64 = 0.8;
-pub const PALEO_ROOT_KM: f64 = 6.0;
+pub const RIFT_SHARE: f64 = 0.9;
+pub const PALEO_ROOT_KM: f64 = 10.0;
 pub const PALEO_ROOT_MYR: f64 = 450.0;
+/// Crust thicker than this founders, its root turned to eclogite (Tibet's and the
+/// central Andes' are about 70 km).
+pub const MAX_KM: f64 = 70.0;
 /// Crust flows faster the thicker it is over these thicknesses, km, levelling over ~this far.
 pub const FLOW_KM: (f64, f64) = (45.0, 65.0);
 pub const FLOW_REACH_KM: f64 = 500.0;
@@ -42,7 +48,8 @@ pub struct Squeeze {
     pub excess: f64,
 }
 
-/// What the thickness is made from; `collision` tells which edges are collisions.
+/// What the thickness is made from; `shortening` is each convergent edge's kept shortening
+/// rate, cm/yr.
 pub struct Crust<'a> {
     pub grid: &'a dyn Grid,
     pub owner: &'a [u32],
@@ -51,18 +58,18 @@ pub struct Crust<'a> {
     pub blocks: &'a Partition<Block>,
     pub segments: &'a [BoundarySegment],
     pub squeeze: &'a [Squeeze],
-    pub collision: &'a BTreeMap<usize, bool>,
+    pub shortening: &'a BTreeMap<usize, f64>,
     pub radius_km: f64,
 }
 
 impl Crust<'_> {
-    /// The crust's thickness, km, per cell: its base, squeezed, then flowed.
+    /// The crust's thickness, km, per cell: its base, squeezed, then flowed, up to [`MAX_KM`].
     #[must_use]
     pub fn thickness(&self) -> Vec<f32> {
         let mut t: Vec<f64> = self.grid.cells().map(|c| self.base(c)).collect();
         self.squeezed(&mut t);
         self.flow(&mut t);
-        t.into_iter().map(|v| v as f32).collect()
+        t.into_iter().map(|v| v.min(MAX_KM) as f32).collect()
     }
 
     fn base(&self, c: Cell) -> f64 {
@@ -79,19 +86,25 @@ impl Crust<'_> {
         }
     }
 
-    /// Each edge's kept shortening (its rate over [`SHORTENING_MYR`], all of a collision's,
-    /// a share of a slab's) thickens the ground its push deforms by the excess squared.
+    /// Each edge's kept shortening over [`SHORTENING_MYR`] thickens the continental ground
+    /// its push deforms by the excess squared, over a belt at least [`BELT_MIN_KM`] wide.
     fn squeezed(&self, t: &mut [f64]) {
         let r2 = self.radius_km * self.radius_km;
-        let mut weight: BTreeMap<usize, f64> = BTreeMap::new();
-        for s in self.squeeze {
+        let squeeze: Vec<&Squeeze> = self.squeeze.iter().filter(|s| self.crust[s.cell as usize] == CrustType::Continental).collect();
+        let (mut weight, mut top): (BTreeMap<usize, f64>, BTreeMap<usize, f64>) = (BTreeMap::new(), BTreeMap::new());
+        for s in &squeeze {
             *weight.entry(s.segment).or_default() += s.excess * s.excess * self.grid.area_sr(s.cell) * r2;
+            let t = top.entry(s.segment).or_default();
+            *t = f64::max(*t, s.excess * s.excess);
         }
-        for s in self.squeeze {
+        // A belt is at least [`BELT_MIN_KM`] wide: shortening beyond what that holds escapes.
+        for (seg, w) in &mut weight {
+            *w = w.max(top[seg] * self.segments[*seg].length_km * BELT_MIN_KM);
+        }
+        for s in squeeze {
             let seg = &self.segments[s.segment];
-            let share = if self.collision.get(&s.segment).copied().unwrap_or(false) { KEPT_SHARE } else { SLAB_SHORTENING_SHARE * KEPT_SHARE };
             // cm/yr is 10 km/Myr.
-            let volume = seg.rate_cm_yr * 10.0 * SHORTENING_MYR * share * YOUNG_KM * seg.length_km;
+            let volume = self.shortening.get(&s.segment).copied().unwrap_or(0.0) * 10.0 * SHORTENING_MYR * YOUNG_KM * seg.length_km;
             t[s.cell as usize] += volume * s.excess * s.excess / weight[&s.segment];
         }
     }
@@ -142,7 +155,7 @@ mod tests {
         table.insert(Key(1), crate::provinces::platform(1e7));
         let provinces = Partition { owner: Field::from_values(grid.spec(), vec![1; grid.len()]), table };
         let blocks = Partition { owner: Field::from_values(grid.spec(), vec![0; grid.len()]), table: Table::new() };
-        let c = Crust { grid: &grid, owner: &owner, crust: &crust, provinces: &provinces, blocks: &blocks, segments: &[], squeeze: &[], collision: &BTreeMap::new(), radius_km: 6371.0 };
+        let c = Crust { grid: &grid, owner: &owner, crust: &crust, provinces: &provinces, blocks: &blocks, segments: &[], squeeze: &[], shortening: &BTreeMap::new(), radius_km: 6371.0 };
         let lon = |i: usize| grid.center(i as Cell).to_lat_lon().lon_deg;
         let mut t: Vec<f64> = (0..grid.len()).map(|i| if lon(i) < 0.0 { 70.0 } else { 35.0 }).collect();
         let before: f64 = t.iter().sum();

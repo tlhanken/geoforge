@@ -15,10 +15,10 @@ largest remaining gaps in the model's own circulation. In order:
    sinks.
 3. **Temperatures that follow** (item 4): dry subtropical land 5–9 °C cold, tropical
    highlands' seasons too wide, Lima warm, Reykjavik cold on the model's winds.
-4. **Heights from the crust** (proposal 0005, branch `crust-heights`): stages 1 (isostasy)
-   and 2 (thickness from the plates, first cut) are in; stage 3, relief from erosion
-   against uplift, is next, then calibration. Generated worlds stand flat between their
-   ranges until stage 3.
+4. **Heights from the crust** (proposal 0005, branch `crust-heights`): stages 1–3 and a
+   first calibration are in (Earth on its plates 59 of 83, as painted). Next: uplands on
+   hot mantle, Arabia's young collision, gentler flanks; then the Earth-like terrain test
+   back on (7% of land above 1 km).
 5. **Inland mountains** (item 10): proposal 0004 is in (old blocks, inland ranges where
    plate edges push weak ground; the Tian Shan now stands), and Tibet is the squeeze's, on
    Earth's real blocks. It left the Rockies under 500 m, so the next step is plate-edge

@@ -148,9 +148,19 @@ impl<'a> Shaper<'a> {
             .collect()
     }
 
-    /// The mantle's lift under a continent, m: plume domes.
+    /// The mantle's lift or sag under a continent, m: plume domes; hot mantle under a rift,
+    /// lifting its flanks while its axis drops; a sinking slab dragging the interior behind
+    /// its margin down (the Amazon); and the basins and swells of mantle flow under old,
+    /// stable crust, as many down as up.
     fn mantle(&self, c: Cell) -> f64 {
-        self.relief * PLUME_DOME_M * self.dome(self.grid.center(c))
+        let (p, pt) = (self.p, self.grid.center(c));
+        let kind = self.provinces.row_at(c).map(|p| p.kind);
+        let dome = PLUME_DOME_M * self.dome(pt);
+        let rift = if kind == Some(G::ContinentalRift) { rift_lift_m(self.bdist(c).unwrap_or(f64::INFINITY)) } else { 0.0 };
+        let stable = matches!(kind, Some(G::Craton | G::Platform | G::PaleoOrogen | G::IntracratonicBasin) | None);
+        let sag = if stable { -SLAB_SAG_M * (1.0 - smoothstep(DYNAMIC_NEAR_KM, DYNAMIC_FAR_KM, self.behind_margin_km[c as usize])) } else { 0.0 };
+        let basins = if stable { p.basin_swell_m * self.basin_noise.fbm(pt, self.r / p.basin_swell_km.max(1.0), 3) } else { 0.0 };
+        self.relief * (dome + rift + sag + basins)
     }
 
     /// Step 1: base and province relief, the smooth part.
@@ -513,6 +523,15 @@ fn margin_height((d, sw, shelf): (f64, f64, f64), sea: f64, interior: f64, detai
 /// Frequency of the terrain detail noise, per radian.
 const DETAIL_FREQ: f64 = 6.0;
 
+/// How far a sinking slab drags the interior behind its margin down, m.
+const SLAB_SAG_M: f64 = 150.0;
+
+/// Hot mantle's lift `d_km` from a rift's axis, m: a swell ~600 m high and ~200 km wide,
+/// its axis a graben 700 m below it.
+fn rift_lift_m(d_km: f64) -> f64 {
+    600.0 * (-(d_km / 200.0).powi(2)).exp() - 700.0 * (-(d_km / 30.0).powi(2)).exp()
+}
+
 /// How rough isostatic heights are before erosion, m; and how much rougher thickened crust
 /// is, m per km thicker than this.
 const SEED_ROUGHNESS_M: f64 = 150.0;
@@ -723,5 +742,34 @@ mod tests {
         let whole = uplift_height(&uplift, |_| 1);
         let halves = uplift_height(&uplift, |lon| if lon < 0.0 { 1 } else { 2 });
         assert!(whole > 0.0 && (halves - whole).abs() < 1e-6, "{halves} cut, {whole} whole");
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-ELEVATION-HEIGHTS-010"))]
+    fn the_mantle_lifts_and_sags() {
+        // A rift's swell lifts its flanks above its graben, and fades far from its axis.
+        assert!(rift_lift_m(0.0) < rift_lift_m(60.0) - 300.0 && rift_lift_m(60.0) > 300.0 && rift_lift_m(800.0).abs() < 1.0);
+        // A platform with an arc along 90°W: stable ground just behind the arc sags below
+        // the far interior, whose basins and swells are as many down as up.
+        let body = Archetype::Earth.context(Key(1), "Earth");
+        let grid: AnyGrid = GridSpec::Equirect { width: 360, height: 180 }.build().unwrap();
+        let ctx = RunContext { root_seed: Seed(3), body: &body, grid: &grid };
+        let crust = vec![CrustType::Continental; grid.len()];
+        let ll = |c: Cell| grid.center(c).to_lat_lon();
+        let mut table = Table::new();
+        table.insert(Key(1), geoforge_geology::provinces::volcanic_arc(5.0, 5000.0));
+        table.insert(Key(2), geoforge_geology::provinces::platform(1e8));
+        let owner = grid.cells().map(|c| if (-91.0..-89.0).contains(&ll(c).lon_deg) { 1 } else { 2 }).collect();
+        let provinces = Partition { owner: Field::from_values(grid.spec(), owner), table };
+        let flat = ElevationParams { basin_swell_m: 0.0, ..ElevationParams::default() };
+        let s = Shaper::new(&ctx, &Products::new(), &crust, &provinces, &flat);
+        let at = |lon: f64| s.mantle(grid.locate(UnitVec3::from_lat_lon(0.0, lon)));
+        assert!(at(-85.0) < at(0.0) - 100.0, "{} behind the arc, {} far", at(-85.0), at(0.0));
+        let p = ElevationParams::default();
+        let s = Shaper::new(&ctx, &Products::new(), &crust, &provinces, &p);
+        let far: Vec<f64> = grid.cells().filter(|&c| ll(c).lon_deg > 0.0 && ll(c).lat_deg.abs() < 45.0).map(|c| s.mantle(c)).collect();
+        let mean = far.iter().sum::<f64>() / far.len() as f64;
+        let sd = (far.iter().map(|v| (v - mean).powi(2)).sum::<f64>() / far.len() as f64).sqrt();
+        assert!(sd > 100.0 && mean.abs() < 0.25 * sd, "mean {mean:.0} m, spread {sd:.0} m");
     }
 }

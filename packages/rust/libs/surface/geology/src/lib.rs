@@ -53,7 +53,7 @@ pub struct Geology;
 impl Generator for Geology {
     type Params = GeologyParams;
     const NAME: &'static str = "geology";
-    const VERSION: u32 = 13;
+    const VERSION: u32 = 14;
     const LAYER: LayerId = LayerId::Geology;
 
     fn needs() -> &'static [ProductId] {
@@ -205,7 +205,7 @@ struct B<'a> {
     shields: blocks::Cratons,
     /// Where convergent edges squeeze weak ground, and which edges are collisions.
     squeeze: Vec<thickness::Squeeze>,
-    collision: BTreeMap<usize, bool>,
+    shortening: BTreeMap<usize, f64>,
 }
 
 impl B<'_> {
@@ -564,7 +564,8 @@ impl B<'_> {
     /// [`pc::PLATEAU_EXCESS`], a plateau. Cratons never rise.
     fn inland_ranges(&mut self, segments: &[BoundarySegment], blocks: &Partition<Block>) {
         let o = &blocks.owner.values;
-        let push = self.push_field(segments, |c| blocks.table.get(Key(u64::from(o[c as usize]))).map_or(0.0, |r| r.strength));
+        let (push, shortening) = self.push_field(segments, |c| blocks.table.get(Key(u64::from(o[c as usize]))).map_or(0.0, |r| r.strength));
+        self.shortening = shortening;
         let weak = |k: u32| blocks.table.get(Key(u64::from(k))).filter(|r| r.kind != BlockKind::Craton);
         let seams = self.reach(&blocks::seams(self.grid, blocks), pc::SEAM_WIDTH_KM, |c| o[c as usize] != 0);
         let mut ranges: BTreeMap<u32, Vec<(Cell, f64, f64)>> = BTreeMap::new();
@@ -576,7 +577,6 @@ impl B<'_> {
             let excess = at.push - strength;
             if excess > 0.0 {
                 self.squeeze.push(thickness::Squeeze { cell: c, segment: at.segment, excess });
-                *self.collision.entry(at.segment).or_default() |= at.collision;
             }
             if at.collision && excess >= pc::PLATEAU_EXCESS {
                 plateaus.entry((at.segment, rate_step(at.rate), pc::plateau_step(excess))).or_default().push(c);
@@ -599,9 +599,10 @@ impl B<'_> {
     /// ocean slab's by [`pc::SLAB_PUSH_SHARE`]), fading with distance as weak ground soaks it
     /// up and strong ground passes it on ([`pc::push_loss`] of `strength`), and with the
     /// angle off the way the edge drives, so a front pushes ahead and not past its ends.
-    fn push_field(&self, segments: &[BoundarySegment], strength: impl Fn(Cell) -> f64) -> BTreeMap<Cell, Push> {
+    fn push_field(&self, segments: &[BoundarySegment], strength: impl Fn(Cell) -> f64) -> (BTreeMap<Cell, Push>, BTreeMap<usize, f64>) {
         let arc_fronts = self.arc_fronts(segments);
         let (owner, crust) = (self.owner, self.crust);
+        let mut shortening = BTreeMap::new();
         let mut field: BTreeMap<Cell, Push> = BTreeMap::new();
         for (i, s) in segments.iter().enumerate().filter(|(_, s)| s.kind == BoundaryKind::Convergent && s.rate_cm_yr > 0.0) {
             let (a, b) = self.sides(s);
@@ -627,6 +628,21 @@ impl B<'_> {
             // the nearest start is the strongest push.
             let starts: Vec<(Cell, f64)> = rates.keys().filter(|&&c| p0(c) > 0.0).map(|&c| (c, reach * (top / p0(c)).ln())).collect();
             let velocity = |k: u32, c: Cell| self.plates.table.get(Key(u64::from(k))).map_or(geoforge_core::geom::Vec3::default(), |pl| pl.velocity_km_per_myr(self.grid.center(c), self.r));
+            // The shortening kept in the crust: a collision's convergence, or how fast the
+            // plate over a slab advances on its trench (km/Myr is 0.1 cm/yr).
+            let kept = if colliding.is_empty() {
+                // Averaged along the edge, each cell by its width.
+                let (mut sum, mut len) = (0.0, 0.0);
+                for &c in rates.keys() {
+                    let (v, w) = (velocity(plate, c), self.grid.area_sr(c).sqrt());
+                    sum += w * (velocity(driver, c) - v).normalized().map_or(0.0, |d| -v.dot(d.v()));
+                    len += w;
+                }
+                (sum / len.max(f64::MIN_POSITIVE) / 10.0).clamp(0.0, s.rate_cm_yr) * crate::thickness::SLAB_KEPT_SHARE
+            } else {
+                s.rate_cm_yr * crate::thickness::KEPT_SHARE
+            };
+            shortening.insert(i, kept);
             let cost = |c: Cell| (owner[c as usize] == plate && crust[c as usize] == CrustType::Continental).then(|| pc::push_loss(strength(c)));
             for (c, (d, src)) in self.nearest_from(&starts, 4.0 * reach, cost) {
                 let push = top * (-d / reach).exp() * ahead(self.grid.center(src), self.grid.center(c), velocity(driver, src) - velocity(plate, src));
@@ -635,7 +651,7 @@ impl B<'_> {
                 }
             }
         }
-        field
+        (field, shortening)
     }
 
     /// One block's range from its cells' excess and push rate: an event, and provinces in
@@ -1129,7 +1145,7 @@ pub fn build(on: &Plates<'_>, seeds: &Seeds, blocks: Option<&Partition<Block>>, 
         cratons: BTreeMap::new(),
         shields: BTreeMap::new(),
         squeeze: Vec::new(),
-        collision: BTreeMap::new(),
+        shortening: BTreeMap::new(),
     };
 
     if p.oceanic {
@@ -1182,7 +1198,7 @@ pub fn build(on: &Plates<'_>, seeds: &Seeds, blocks: Option<&Partition<Block>>, 
     }
     let mut part = Partition { owner: Field::from_values(grid.spec(), owner_out), table };
     part.prune();
-    let thickness = thickness::Crust { grid, owner, crust, provinces: &part, blocks: &blocks, segments, squeeze: &b.squeeze, collision: &b.collision, radius_km }.thickness();
+    let thickness = thickness::Crust { grid, owner, crust, provinces: &part, blocks: &blocks, segments, squeeze: &b.squeeze, shortening: &b.shortening, radius_km }.thickness();
 
     let mut events = Table::new();
     let mut evs = b.events;
@@ -1491,5 +1507,25 @@ mod tests {
         let base = thickness::continental_km(300.0);
         assert!(at(4.0) > base + 10.0 && at(4.0) > at(20.0) && at(20.0) >= at(60.0), "{} near, {} farther, {} far", at(4.0), at(20.0), at(60.0));
         assert!((at(-20.0) - thickness::continental_km(0.0)).abs() < 1.0 && (at(120.0) - thickness::OCEAN_KM).abs() < 1e-6, "{} lower plate, {} ocean", at(-20.0), at(120.0));
+        // Past 70 km the root founders.
+        let fast = geology(&world(20.0), Some(&weak));
+        assert!(fast.thickness.iter().all(|&t| f64::from(t) <= thickness::MAX_KM) && f64::from(fast.thickness[w.grid.locate(UnitVec3::from_lat_lon(0.0, 4.0)) as usize]) > at(4.0));
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-GEOLOGY-THICKNESS-004"))]
+    fn advancing_plates_thicken_their_margin() {
+        // Ocean floor sinks under a continent at 5 cm/yr: with the continent standing still,
+        // its margin keeps its crust; advancing on the trench at 3 cm/yr, it thickens.
+        let margin = |advance: f64| {
+            let mut w = world_with(5.0 - advance, 60.0, |lat, lon| lat.abs() < 55.0 && (0.0..90.0).contains(&lon));
+            let deg_per_myr = (-advance * 10.0 / R).to_degrees();
+            w.plates.table.insert(Key(1), Plate { name: "P1".into(), euler_pole: UnitVec3::NORTH, rate_deg_per_myr: deg_per_myr, seed_point: UnitVec3::from_lat_lon(0.0, 45.0) });
+            let weak = blocks_by(&w, |_, _| 1, &[blocks::terrane(300.0)]);
+            let b = geology(&w, Some(&weak));
+            f64::from(b.thickness[w.grid.locate(UnitVec3::from_lat_lon(0.0, 4.0)) as usize])
+        };
+        let base = thickness::continental_km(300.0);
+        assert!(margin(0.0) < base + 1.0 && margin(3.0) > base + 3.0, "{} standing, {} advancing, {base} base", margin(0.0), margin(3.0));
     }
 }

@@ -99,3 +99,14 @@ design = "design/heights.md#basement-uplifts"
 type = "ubiquitous"
 system = "geoforge-elevation"
 action = "round neighbouring basement uplifts off together, from the edge of all the uplifted ground"
+
+[[requirements]]
+id = "SURFACE-ELEVATION-HEIGHTS-010"
+title = "The mantle lifts and sags the crust"
+manual = false
+design = "design/heights.md#isostasy"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-elevation"
+action = "lift a rift's flanks above its graben, sag stable ground behind a slab's margin, and raise basins and swells on old stable crust as many down as up"

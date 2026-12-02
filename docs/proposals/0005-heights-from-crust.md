@@ -164,7 +164,22 @@ when the branch merges.
   1–2 km flanks are still steep (relief 1171 m between cells, 579). Generated worlds get
   dendritic valleys, dissected ranges and lake-dotted plateaus, but plains are still
   smooth.
-- Next, calibration: the plains' height (isostasy's plains and forelands, sediment into
-  forelands), shortening by the upper plate's advance for slabs (the central Andes),
-  durations (Arabia), a sag over sinking slabs, the mantle's heat; then the Earth-like
-  terrain test back on.
+- **Calibration: first pass in.** An ocean slab's kept shortening is now 30% of how fast
+  the plate over it advances on its trench (South America's westward drift), not a share
+  of its convergence: the central Andes stand 3150 m (3170). A squeezed belt is at least
+  100 km wide and crust past 70 km founders, so narrow margins and polar cells no longer
+  pile up 100–400 km of crust (a seed's heights at two resolutions had drifted to 0.85
+  correlation on that). Old belts' roots are 10 km. The mantle term grew: rift swells
+  (600 m over 200 km, a 700 m graben), a sag of up to 150 m behind slabs, and basins and
+  swells of ±500 m over ~1200 km on stable crust, as many down as up. In erosion, active
+  belts rise by all they lose (averaged over neighbours) and forelands take no rebound.
+  Earth on its plates: 59 of 83 pass, as the painted provinces did, but not the same 59:
+  the central Andes and the Cascades now stand near Earth's heights, while Iran (4.5 km,
+  1280 m), the Tian Shan (794, 1985), Ethiopia (113, 1826), the plains (Ganges 371, 173)
+  and land above 1 km (7%, 21%) are worse than painted, and flanks are steep (1514 m
+  between cells, 579). With CRUST1.0's thickness in, 14 of 21 pass (Iran 909, 1280).
+  The Earth-like terrain test stays ignored: 7% of a generated world's land stands above
+  1 km (Earth 27% with its ice) and 7% drains to no sea (18%).
+- Next: uplands on hot mantle (the Basin and Range, East and southern Africa, Mongolia),
+  which every remaining height gap shares; Arabia's young collision (a painted duration);
+  then wider, gentler flanks.

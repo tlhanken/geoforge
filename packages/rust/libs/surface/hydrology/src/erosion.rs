@@ -103,6 +103,8 @@ pub struct Terrain<'a> {
     /// How actively each cell is being thickened, 0 to 1: an active belt's tectonics
     /// replace all the rock its rivers remove, so it keeps its mean height as they cut it.
     pub active: &'a [f64],
+    /// Basins loaded by the sediment shed into them (forelands), which take no rebound.
+    pub loaded: &'a [bool],
     /// Weights each cell's share of drainage area (1 = the reference runoff; `None` = even rain).
     pub water: Option<&'a [f64]>,
     /// Breaks ties on flats (see `hydrology::flat_jitter`).
@@ -111,7 +113,7 @@ pub struct Terrain<'a> {
 
 /// Erode `h` (m above sea level; cells below 0 are sea) in place.
 pub fn erode(grid: &dyn Grid, h: &mut [f32], t: &Terrain<'_>, radius_km: f64, p: &ErosionParams) {
-    let Terrain { erodibility, active, water, jitter } = *t;
+    let Terrain { erodibility, active, loaded, water, jitter } = *t;
     if p.k <= 0.0 || p.steps == 0 || p.duration_myr <= 0.0 {
         return;
     }
@@ -172,7 +174,7 @@ pub fn erode(grid: &dyn Grid, h: &mut [f32], t: &Terrain<'_>, radius_km: f64, p:
             h[ci] = ((hi + f * hr) / (1.0 + f)).max(0.0) as f32;
         }
         if p.rebound > 0.0 {
-            rebound(grid, h, &before, active, radius_km, p);
+            rebound(grid, h, &before, active, loaded, radius_km, p);
         }
         // Hillslope diffusion (land only), so valley sides are slopes rather than steps.
         if p.hillslope > 0.0 {
@@ -197,9 +199,17 @@ pub fn erode(grid: &dyn Grid, h: &mut [f32], t: &Terrain<'_>, radius_km: f64, p:
 }
 
 /// Lift land by [`ErosionParams::rebound`] of the rock removed since `before`, spread over
-/// [`ErosionParams::rebound_km`]; active belts' tectonics put back the rest where it went.
-fn rebound(grid: &dyn Grid, h: &mut [f32], before: &[f32], active: &[f64], radius_km: f64, p: &ErosionParams) {
+/// [`ErosionParams::rebound_km`]; active belts rise by all they lose, on average over their
+/// neighbours.
+fn rebound(grid: &dyn Grid, h: &mut [f32], before: &[f32], active: &[f64], loaded: &[bool], radius_km: f64, p: &ErosionParams) {
     let local: Vec<f64> = before.iter().zip(h.iter()).map(|(&b, &a)| if b >= 0.0 { f64::from(b - a).max(0.0) } else { 0.0 }).collect();
+    // Active belts rise as fast as they wear down on average over their neighbours.
+    let near: Vec<f64> = (0..local.len())
+        .map(|c| {
+            let nbs = grid.neighbors(c as Cell);
+            (local[c] + nbs.iter().map(|nb| local[nb as usize]).sum::<f64>()) / (1.0 + nbs.len() as f64)
+        })
+        .collect();
     let mut load = local.clone();
     let passes = (p.rebound_km / (grid.spacing_rad() * radius_km)).powi(2).ceil() as usize;
     for _ in 0..passes {
@@ -210,8 +220,8 @@ fn rebound(grid: &dyn Grid, h: &mut [f32], before: &[f32], active: &[f64], radiu
         }
     }
     for (c, z) in h.iter_mut().enumerate() {
-        if *z > 0.0 {
-            *z += (p.rebound * load[c] + (1.0 - p.rebound) * active[c] * local[c]) as f32;
+        if *z > 0.0 && !loaded[c] {
+            *z += ((1.0 - active[c]) * p.rebound * load[c] + active[c] * near[c]) as f32;
         }
     }
 }
@@ -221,7 +231,7 @@ pub struct Erosion;
 impl Generator for Erosion {
     type Params = ErosionParams;
     const NAME: &'static str = "erosion";
-    const VERSION: u32 = 3;
+    const VERSION: u32 = 4;
     const LAYER: LayerId = LayerId::Erosion;
 
     fn needs() -> &'static [ProductId] {
@@ -247,6 +257,7 @@ impl Generator for Erosion {
             let n = grid.len();
             let mut erodibility = inputs.lithology().map_or_else(|| vec![0.6; n], geoforge_geology::lithology::erodibility);
             let mut active = vec![0.0; n];
+            let mut loaded = vec![false; n];
             let mut dry = vec![false; n];
             if let Some(provinces) = inputs.provinces() {
                 let interior = geoforge_elevation::plateau_interior_km(grid, provinces, ctx.radius_km());
@@ -270,6 +281,7 @@ impl Generator for Erosion {
                         _ => 0.0,
                     };
                     *a = belt;
+                    loaded[i] = kind == Some(G::ForelandBasin);
                 }
             }
             // Runoff from the climate's water balance, as a weight on drainage area.
@@ -290,7 +302,7 @@ impl Generator for Erosion {
                 water
             };
             let jitter = crate::flat_jitter(grid, ctx.seed(ProductId::Elevation).value() ^ 0xE205);
-            erode(grid, &mut field, &Terrain { erodibility: &erodibility, active: &active, water: water.as_deref(), jitter: &jitter }, ctx.radius_km(), p);
+            erode(grid, &mut field, &Terrain { erodibility: &erodibility, active: &active, loaded: &loaded, water: water.as_deref(), jitter: &jitter }, ctx.radius_km(), p);
             let limit = p.peak_limit_m * geoforge_surface_common::relief::relief_scale(ctx.body);
             for h in &mut field {
                 *h = hold_peak(f64::from(*h), limit) as f32;
@@ -358,7 +370,7 @@ mod tests {
         erode(
             &g,
             &mut h,
-            &Terrain { erodibility: &vec![1.0; n], active: &vec![0.0; n], water: None, jitter: &jitter },
+            &Terrain { erodibility: &vec![1.0; n], active: &vec![0.0; n], loaded: &vec![false; n], water: None, jitter: &jitter },
             6371.0,
             &ErosionParams { hillslope: 0.0, rebound: 0.0, ..ErosionParams::default() },
         );
@@ -440,13 +452,25 @@ mod tests {
             })
             .collect();
         let jitter = vec![0.5f32; n];
-        let eroded = |rebound: f64| {
+        let eroded = |rebound: f64, active: f64, loaded: bool| {
             let mut h = start.clone();
-            erode(&g, &mut h, &Terrain { erodibility: &vec![1.0; n], active: &vec![0.0; n], water: None, jitter: &jitter }, 6371.0, &ErosionParams { rebound, ..ErosionParams::default() });
+            erode(
+                &g,
+                &mut h,
+                &Terrain { erodibility: &vec![1.0; n], active: &vec![active; n], loaded: &vec![loaded; n], water: None, jitter: &jitter },
+                6371.0,
+                &ErosionParams { rebound, ..ErosionParams::default() },
+            );
             let land: Vec<f64> = h.iter().filter(|&&z| z > 0.0).map(|&z| f64::from(z)).collect();
             (land.iter().sum::<f64>() / land.len() as f64, land.iter().copied().fold(0.0, f64::max))
         };
-        let ((mean0, top0), (mean1, top1)) = (eroded(0.0), eroded(0.8));
+        let ((mean0, top0), (mean1, top1)) = (eroded(0.0, 0.0, false), eroded(0.8, 0.0, false));
         assert!(mean1 > mean0 && top1 > top0, "mean {mean0:.0} → {mean1:.0}, top {top0:.0} → {top1:.0}");
+        // An active belt rises by all it loses; a loaded foreland by none.
+        let land: Vec<f64> = start.iter().filter(|&&z| z > 0.0).map(|&z| f64::from(z)).collect();
+        let start_mean = land.iter().sum::<f64>() / land.len() as f64;
+        let ((active, _), (loaded, _)) = (eroded(0.8, 1.0, false), eroded(0.8, 0.0, true));
+        assert!(active > mean1 && (active - start_mean).abs() < 0.05 * start_mean, "active {active:.0} of {start_mean:.0}");
+        assert!((loaded - mean0).abs() < 1e-6, "loaded {loaded:.0}, bare {mean0:.0}");
     }
 }

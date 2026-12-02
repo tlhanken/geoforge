@@ -17,12 +17,14 @@ its Zagros) no range stands, and its push is a slab's.
 
 The geology makes the crust's thickness, which the elevation stands continents on: ocean
 crust 7 km (18 on oceanic plateaus and hotspot tracks); continents by their blocks' ages, 34
-km young to 40 km old, 6 km more under an arc and an old belt's root fading with its age, a
-fifth less in a rift. Each convergent edge shortens the crust behind it by its rate over 40
-Myr (an ocean slab a quarter of its rate), and 45% of that stays in the crust, thickening
-the ground its push deforms by the excess squared. Thick crust then flows toward thinner
-within its plate, levelling plateaus over a few hundred km. A given thickness is used in
-place of the made one.
+km young to 40 km old, 6 km more under an arc and an old belt's 10 km root fading with its
+age, a tenth less in a rift. Each convergent edge shortens the crust behind it over 40 Myr,
+keeping 45% of a collision's convergence, and 30% of how fast the plate over an ocean slab
+advances on its trench (South America's westward drift built the central Andes), thickening
+the ground its push deforms by the excess squared over a belt at least 100 km wide (what a
+narrower belt cannot hold escapes). Thick crust then flows toward thinner within its plate,
+levelling plateaus over a few hundred km, and past 70 km its root founders. A given
+thickness is used in place of the made one.
 
 ## Lithology
 

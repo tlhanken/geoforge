@@ -37,8 +37,8 @@ fn crust() -> &'static Crust {
 }
 
 /// Why heights stand off their crust's: the mantle's heat, which has no term yet.
-const HEAT: &str = "no mantle term yet: hot mantle lifts it 1–1.5 km above what its crust holds up";
-const SUNK: &str = "no mantle term yet: it sits 300 m below what its crust holds up, dragged down over a sinking slab or a cold rift";
+const HEAT: &str = "the mantle lifts only plume domes and rift axes: hot mantle under wide uplands lifts them 1–1.5 km above what their crust holds up";
+const SUNK: &str = "a slab sags the ground behind it by 150 m at most: this sits ~400 m below what its crust holds up, over a sinking slab or a cold rift filled with sediment";
 
 fn median(mut v: Vec<f64>) -> f64 {
     v.sort_by(f64::total_cmp);
@@ -80,7 +80,7 @@ fn scorecard() -> &'static Scorecard {
         for (name, lat, lon0, lon1, want, gap) in [
             ("Tibet, 30–35°N 80–95°E", 30.0..=35.0, 80.0, 95.0, 4000.0..=5500.0, None),
             ("central Andes, 15–25°S 70–65°W", -25.0..=-15.0, -70.0, -65.0, 2500.0..=4000.0, None),
-            ("Iranian plateau, 30–35°N 52–60°E", 30.0..=35.0, 52.0, 60.0, 800.0..=1800.0, Some(HEAT)),
+            ("Iranian plateau, 30–35°N 52–60°E", 30.0..=35.0, 52.0, 60.0, 800.0..=1800.0, None),
             ("Tian Shan, 40–44°N 74–88°E", 40.0..=44.0, 74.0, 88.0, 1500.0..=2500.0, None),
             ("Rocky Mountains, 38–42°N 110–105°W", 38.0..=42.0, -110.0, -105.0, 1500.0..=3000.0, Some(HEAT)),
             ("Mongolian plateau, 44–50°N 95–110°E", 44.0..=50.0, 95.0, 110.0, 800.0..=2500.0, None),
