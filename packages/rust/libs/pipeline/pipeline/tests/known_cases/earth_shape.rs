@@ -26,11 +26,11 @@ fn age_depth(t: f64) -> f64 {
 }
 
 impl Heights<'_> {
-    fn cells(&self, keep: impl Fn(Cell) -> bool) -> Vec<Cell> {
+    pub(crate) fn cells(&self, keep: impl Fn(Cell) -> bool) -> Vec<Cell> {
         self.grid.cells().filter(|&c| lat_lon(self.grid, c).0.abs() < 60.0 && keep(c)).collect()
     }
 
-    fn share(&self, of: &[Cell], keep: impl Fn(Cell) -> bool) -> f64 {
+    pub(crate) fn share(&self, of: &[Cell], keep: impl Fn(Cell) -> bool) -> f64 {
         mean(self.grid, of, |c| f64::from(u8::from(keep(c))))
     }
 
@@ -40,7 +40,7 @@ impl Heights<'_> {
         hi - lo
     }
 
-    fn median_relief(&self, z: &[f64], cells: &[Cell]) -> f64 {
+    pub(crate) fn median_relief(&self, z: &[f64], cells: &[Cell]) -> f64 {
         let mut r: Vec<f64> = cells.iter().map(|&c| self.relief(z, c)).collect();
         r.sort_by(f64::total_cmp);
         r.get(r.len() / 2).copied().unwrap_or(f64::NAN)
@@ -51,13 +51,13 @@ impl Heights<'_> {
     }
 
     /// 1 − the model's RMSE over the placeholder's.
-    fn skill(&self, cells: &[Cell]) -> f64 {
+    pub(crate) fn skill(&self, cells: &[Cell]) -> f64 {
         let placeholder = |c: Cell| if self.crust[c as usize] == CrustType::Continental { 400.0 } else { age_depth(self.age_ma[c as usize]) };
         1.0 - self.rmse(&|c| self.model[c as usize], cells) / self.rmse(&placeholder, cells)
     }
 
     /// Intersection over union of the ground above `m` metres.
-    fn overlap(&self, m: f64, of: &[Cell]) -> f64 {
+    pub(crate) fn overlap(&self, m: f64, of: &[Cell]) -> f64 {
         let both = self.share(of, |c| self.model[c as usize] > m && self.real[c as usize] > m);
         let either = self.share(of, |c| self.model[c as usize] > m || self.real[c as usize] > m);
         both / either

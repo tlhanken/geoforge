@@ -70,6 +70,20 @@ fn etopo_from(g: &AnyGrid, name: &str) -> Vec<f32> {
         .collect()
 }
 
+/// CRUST1.0's crust thickness (sediments and crystalline crust, km; see
+/// `scripts/known-cases/make_crust.py`), sampled at each cell centre of `g`.
+pub fn crust_thickness(g: &AnyGrid) -> Vec<f32> {
+    let img = image::open(fixture("earth_crust_thickness_360x180.png")).unwrap().to_luma16();
+    let (w, h) = img.dimensions();
+    let px: Vec<f32> = img.pixels().map(|p| f32::from(p.0[0]) / 100.0).collect();
+    g.cells()
+        .map(|c| {
+            let (lat, lon) = lat_lon(g, c);
+            sample(&px, w as usize, h as usize, lat, lon)
+        })
+        .collect()
+}
+
 /// PB2002 plate index per cell of a 720×360 grid.
 pub fn plate_index(g: &AnyGrid) -> Vec<u8> {
     index(g, "pb2002_plates_720x360.png")

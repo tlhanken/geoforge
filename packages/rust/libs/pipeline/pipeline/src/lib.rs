@@ -305,6 +305,8 @@ pub fn plan(world: &World) -> Result<Plan> {
         for (p, s) in sources {
             let prov = hash_parts(&[&layer_prov.0, p.name().as_bytes()]);
             let state = match world.stored_provenance(p) {
+                // A product its layer may leave out is not missing for being absent.
+                None if p.optional() => State::Fresh,
                 None => State::Missing,
                 Some(h) if h == prov => State::Fresh,
                 Some(_) => State::Stale,
@@ -450,6 +452,11 @@ fn drop_layer(world: &mut World, l: LayerId, reason: &str) -> Result<()> {
 /// Store a layer's products with their provenance.
 fn save_layer(world: &mut World, lp: &LayerPlan, out: &Products) -> Result<()> {
     for pp in &lp.products {
+        if pp.product.optional() && out.get(pp.product).is_none() {
+            world.remove_product(pp.product)?;
+            world.manifest.provenance.remove(pp.product.name());
+            continue;
+        }
         let d = out.get(pp.product).ok_or_else(|| PipelineError::Invalid(format!("layer {} did not produce {}", lp.layer.name(), pp.product)))?;
         world.save_product(d, pp.provenance)?;
         world.manifest.provenance.insert(pp.product.name().into(), pp.provenance);

@@ -18,6 +18,14 @@ few tens of km at capes to several hundred in broad bays, so bays are shallow sh
 never deep water on continental crust. Stretched crust has wider shelves; an active margin's
 is a few tens of km.
 
+## Isostasy
+
+Given the crust's thickness, continents stand as it holds them up: crust of 35 km or less
+near the plains' height, sinking under the sea where thinner (the deeper for the water's
+weight), thicker crust climbing an S-curve to a plateau's 4.65 km, half-way at 53 km; an old
+craton's cold root holds it as if 4.3 km thinner. Calibrated on CRUST1.0 against ETOPO1;
+heights scale as 1/g. Ocean floor keeps its age–depth curve.
+
 ## Plateaus
 
 A plateau's top is level: its provinces' heights are averaged over a few hundred km across

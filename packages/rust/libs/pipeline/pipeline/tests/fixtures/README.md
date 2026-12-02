@@ -1,8 +1,8 @@
 # Known-case fixtures
 
 Real-world inputs for the known-case tests (`tests/known_*.rs`). Built by
-`scripts/known-cases/make_fixtures.py` and, for Earth's blocks,
-`scripts/known-cases/make_blocks.py`; all grids are equirectangular with pixel-centred
+`scripts/known-cases/make_fixtures.py`, for Earth's blocks
+`scripts/known-cases/make_blocks.py`, and for its crust `scripts/known-cases/make_crust.py`; all grids are equirectangular with pixel-centred
 cells, row 0 at the north pole.
 
 | File | What | Source |
@@ -14,6 +14,7 @@ cells, row 0 at the north pole.
 | `pb2002_steps.csv` | Boundary steps: midpoint, PB2002 class (SUB, OSR, OTF, …), plate pair, length | PB2002 |
 | `earth_blocks_720x360.png` | Earth's old blocks, index per half-degree cell, 8-bit (0: none), row order of `earth_blocks.csv` | Coarse outlines (a few hundred km) of the Precambrian cratons and the young orogenic belts, drawn by hand in `make_blocks.py` from textbook maps |
 | `earth_blocks.csv` | Block index, name, kind (craton or terrane), age (Ma) | as above |
+| `earth_crust_thickness_360x180.png` | Earth's crust thickness, sediments and crystalline crust, one-degree cells, 16-bit, units of 10 m | CRUST1.0 (Laske, Ma, Masters & Pasyanos 2013), from the `crust1.bnds` model file |
 
 ## How the topography is conditioned
 
@@ -29,6 +30,7 @@ as a lake, so no test asks whether the Congo reaches the sea.
 
 ## Attribution
 
-Bird, P. (2003), An updated digital model of plate boundaries, *Geochem. Geophys. Geosyst.*
+Laske, G., Masters, G., Ma, Z. & Pasyanos, M. (2013), Update on CRUST1.0: a 1-degree global
+model of Earth's crust, *Geophys. Res. Abstracts* 15, EGU2013-2658. Bird, P. (2003), An updated digital model of plate boundaries, *Geochem. Geophys. Geosyst.*
 4(3), 1027, doi:10.1029/2001GC000252. Amante, C. & Eakins, B. W. (2009), ETOPO1 1 Arc-Minute
 Global Relief Model, NOAA Technical Memorandum NESDIS NGDC-24.

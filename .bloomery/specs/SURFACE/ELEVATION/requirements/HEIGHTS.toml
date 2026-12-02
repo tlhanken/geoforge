@@ -57,6 +57,29 @@ action = "vary a passive margin's shelf width along it from tens to hundreds of 
 
 [[requirements]]
 id = "SURFACE-ELEVATION-HEIGHTS-006"
+title = "Crust stands by isostasy"
+manual = false
+design = "design/heights.md#isostasy"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-elevation"
+action = "raise continental crust with its thickness on an S-curve from the plains to a plateau, an old craton lower, thin crust under the sea"
+
+[[requirements]]
+id = "SURFACE-ELEVATION-HEIGHTS-007"
+title = "Continents stand on their crust"
+manual = false
+design = "design/heights.md#isostasy"
+
+[requirements.ears]
+type = "optional"
+feature = "a crust thickness is given"
+system = "geoforge-elevation"
+action = "stand each continental cell at the height its crust holds up and the ocean floor on its age"
+
+[[requirements]]
+id = "SURFACE-ELEVATION-HEIGHTS-008"
 title = "Plateau tops are level"
 manual = false
 design = "design/heights.md#plateaus"
@@ -67,7 +90,7 @@ system = "geoforge-elevation"
 action = "level a plateau's top across its provinces over a few hundred km, keeping each part's height far from where they meet"
 
 [[requirements]]
-id = "SURFACE-ELEVATION-HEIGHTS-007"
+id = "SURFACE-ELEVATION-HEIGHTS-009"
 title = "Neighbouring uplifts are one rise"
 manual = false
 design = "design/heights.md#basement-uplifts"

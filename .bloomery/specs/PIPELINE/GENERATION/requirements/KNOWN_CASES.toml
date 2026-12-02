@@ -43,3 +43,14 @@ design = "design/results.md#known-cases"
 type = "ubiquitous"
 system = "geoforge-pipeline"
 action = "record the cases a layer misses as gaps asserted by ignored tests"
+
+[[requirements]]
+id = "PIPELINE-GENERATION-KNOWN_CASES-005"
+title = "Earth stands on its crust"
+manual = false
+design = "design/results.md#known-cases"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-pipeline"
+action = "given Earth's crust thickness, stand its continents by isostasy within Earth's heights where the mantle does not lift or sink them"

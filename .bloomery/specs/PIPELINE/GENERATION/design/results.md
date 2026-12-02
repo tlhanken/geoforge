@@ -44,4 +44,7 @@ they never fail the main suite. Earth's heights are checked for shape as well as
 against ETOPO1 on the model's own half-degree cells: where coasts fall, how land divides by
 height, how rough mountain flanks and the sea floor are, how much high ground overlaps
 Earth's, Tibet's outline and top, and skill over a model that knows only the inputs (flat
-400 m continents, the ocean on its age–depth curve).
+400 m continents, the ocean on its age–depth curve). Each stage of the heights is also
+checked on its own real input: given Earth's crust thickness (CRUST1.0), the continents must
+stand by isostasy within Earth's heights, except where the mantle's heat lifts them or a
+sinking slab drags them down.

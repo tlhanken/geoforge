@@ -23,6 +23,8 @@ pub enum ProductData {
     GeologyEvents(Timeline),
     Lithology(Partition<Rock>),
     RockAge(Field<f32>),
+    /// The crust's thickness, sediments and crystalline crust together, km.
+    CrustThickness(Field<f32>),
     Blocks(Partition<Block>),
     RoughElevation(Field<f32>),
     WindJan(Field<[f32; 2]>),
@@ -55,6 +57,7 @@ impl ProductData {
             ProductData::GeologyEvents(_) => ProductId::GeologyEvents,
             ProductData::Lithology(_) => ProductId::Lithology,
             ProductData::RockAge(_) => ProductId::RockAge,
+            ProductData::CrustThickness(_) => ProductId::CrustThickness,
             ProductData::Blocks(_) => ProductId::Blocks,
             ProductData::RoughElevation(_) => ProductId::RoughElevation,
             ProductData::Elevation(_) => ProductId::Elevation,
@@ -82,6 +85,7 @@ impl ProductData {
         match self {
             ProductData::CrustAge(f)
             | ProductData::RockAge(f)
+            | ProductData::CrustThickness(f)
             | ProductData::RoughElevation(f)
             | ProductData::Elevation(f)
             | ProductData::SstAnomaly(f)
@@ -100,6 +104,7 @@ impl ProductData {
         match self {
             ProductData::CrustAge(f)
             | ProductData::RockAge(f)
+            | ProductData::CrustThickness(f)
             | ProductData::RoughElevation(f)
             | ProductData::Elevation(f)
             | ProductData::SstAnomaly(f)
@@ -119,6 +124,7 @@ impl ProductData {
         Some(match id {
             ProductId::CrustAge => ProductData::CrustAge(f),
             ProductId::RockAge => ProductData::RockAge(f),
+            ProductId::CrustThickness => ProductData::CrustThickness(f),
             ProductId::RoughElevation => ProductData::RoughElevation(f),
             ProductId::Elevation => ProductData::Elevation(f),
             ProductId::SstAnomaly => ProductData::SstAnomaly(f),
@@ -211,6 +217,7 @@ getters! {
     geology_events => GeologyEvents: Timeline,
     lithology => Lithology: Partition<Rock>,
     rock_age => RockAge: Field<f32>,
+    crust_thickness => CrustThickness: Field<f32>,
     blocks => Blocks: Partition<Block>,
     rough_elevation => RoughElevation: Field<f32>,
     elevation => Elevation: Field<f32>,

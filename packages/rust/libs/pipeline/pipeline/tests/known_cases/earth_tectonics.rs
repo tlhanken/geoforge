@@ -42,36 +42,43 @@ fn earth() -> &'static Earth {
     static E: OnceLock<Earth> = OnceLock::new();
     E.get_or_init(|| {
         let g = crate::known::grid_of(720, 360);
-        let idx = crate::known::plate_index(&g);
-        // Heights are checked against ETOPO1's half-degree means; the crust comes from its
-        // one-degree means, as the model's inputs always have.
+        // Heights are checked against ETOPO1's half-degree means.
         let etopo = crate::known::etopo_fine(&g);
-        let coarse = crate::known::etopo(&g);
-        let rows = crate::known::csv("pb2002_plates.csv");
-        let (plat, plon, prate) = PACIFIC_OVER_HOTSPOTS;
-        let pacific = rotation(plat, plon, prate);
-        let mut table = Table::new();
-        let mut codes = BTreeMap::new();
-        for (i, r) in rows.iter().enumerate() {
-            let w = rotation(r[2].parse().unwrap(), r[3].parse().unwrap(), r[4].parse().unwrap()) + pacific;
-            let cells: Vec<UnitVec3> = g.cells().filter(|&c| usize::from(idx[c as usize]) == i).map(|c| g.center(c)).collect();
-            let Some(home) = UnitVec3::centroid(cells) else {
-                continue;
-            };
-            let pole = w.normalized().unwrap();
-            table.insert(Key(i as u64 + 1), Plate { name: r[1].clone(), euler_pole: pole, rate_deg_per_myr: w.norm(), seed_point: home });
-            codes.insert(i as u32 + 1, r[0].clone());
-        }
-        let owner = Field::from_values(g.spec(), idx.iter().map(|&i| u32::from(i) + 1).collect());
-        let crust: Vec<CrustType> = coarse.iter().map(|&e| if e > -2000.0 { CrustType::Continental } else { CrustType::Oceanic }).collect();
-        let mut inputs = Products::new();
-        inputs.insert(ProductData::Blocks(blocks(&g, &crust)));
-        inputs.insert(ProductData::Plates(Partition { owner, table }));
-        inputs.insert(ProductData::CrustType(Field::from_values(g.spec(), crust)));
+        let (inputs, codes) = inputs(&g);
         let body = Archetype::Earth.context(Key(1), "Earth");
         let products = crate::known::run(&body, &g, inputs, &[LayerId::Tectonics, LayerId::Geology, LayerId::Elevation, LayerId::Circulation, LayerId::Climate, LayerId::Erosion]);
         Earth { grid: g, products, codes, etopo }
     })
+}
+
+/// Earth's inputs on grid `g` (720×360): PB2002's plates and motions, the crust (continental
+/// where ETOPO1's one-degree means, as the model's inputs always have been, stand above
+/// −2000 m) and Earth's old blocks; and each plate's PB2002 code by partition key.
+pub fn inputs(g: &geoforge_core::grid::AnyGrid) -> (Products, BTreeMap<u32, String>) {
+    let idx = crate::known::plate_index(g);
+    let coarse = crate::known::etopo(g);
+    let rows = crate::known::csv("pb2002_plates.csv");
+    let (plat, plon, prate) = PACIFIC_OVER_HOTSPOTS;
+    let pacific = rotation(plat, plon, prate);
+    let mut table = Table::new();
+    let mut codes = BTreeMap::new();
+    for (i, r) in rows.iter().enumerate() {
+        let w = rotation(r[2].parse().unwrap(), r[3].parse().unwrap(), r[4].parse().unwrap()) + pacific;
+        let cells: Vec<UnitVec3> = g.cells().filter(|&c| usize::from(idx[c as usize]) == i).map(|c| g.center(c)).collect();
+        let Some(home) = UnitVec3::centroid(cells) else {
+            continue;
+        };
+        let pole = w.normalized().unwrap();
+        table.insert(Key(i as u64 + 1), Plate { name: r[1].clone(), euler_pole: pole, rate_deg_per_myr: w.norm(), seed_point: home });
+        codes.insert(i as u32 + 1, r[0].clone());
+    }
+    let owner = Field::from_values(g.spec(), idx.iter().map(|&i| u32::from(i) + 1).collect());
+    let crust: Vec<CrustType> = coarse.iter().map(|&e| if e > -2000.0 { CrustType::Continental } else { CrustType::Oceanic }).collect();
+    let mut inputs = Products::new();
+    inputs.insert(ProductData::Blocks(blocks(g, &crust)));
+    inputs.insert(ProductData::Plates(Partition { owner, table }));
+    inputs.insert(ProductData::CrustType(Field::from_values(g.spec(), crust)));
+    (inputs, codes)
 }
 
 /// Continental crust in none of Earth's mapped blocks: a middle-aged terrane, Ma.

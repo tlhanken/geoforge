@@ -2,7 +2,7 @@
 
 - Proposal #: 0005
 - Start Date: 2026-12-02
-- Status: draft
+- Status: accepted
 - Origin: emerged in discussion, after the model Earth critique and proposal 0004's Tibet work
 
 ## Summary
@@ -129,3 +129,17 @@ when the branch merges.
 - Speed of stage 3 at 2048×1024.
 - CRUST1.0 (Laske, Ma, Masters & Pasyanos 2013) as a test fixture: freely distributed by its
   authors and IRIS; cite it as they ask.
+
+## Progress
+
+- **Stage 1 (heights from thickness): in.** `crust_thickness` is a product; given it, the
+  elevation stands continents by `isostatic_height_m` (fitted on CRUST1.0: plains 390 m at
+  35 km or less, 65 m per km thinner, an S-curve to 4.65 km half-way at 53 km, 3.9 km wide;
+  a craton's root as 4.3 km less crust). The known case `earth_crust` (CRUST1.0 in, rough
+  heights out, ETOPO1 half-degree): land and sea agree on 0.96, skill on land 0.38 (the
+  painted provinces score 0.12), correlation over land 0.78, overlap above 3 km 0.72;
+  Tibet 4541 m (4970), central Andes 3336 (3170), Tian Shan 1783 (1985), Mongolia 1302
+  (1620), Canadian Shield 259 (125). The misses are the mantle's: hot mantle under the Basin
+  and Range (215, ETOPO1 1781), the Rockies (1149, 2335), Ethiopia and southern Africa, and
+  sinking under the Amazon and West Siberia (~400 m, 80). A heat term is the open part of
+  this stage; stage 2 makes the thickness from the plates.

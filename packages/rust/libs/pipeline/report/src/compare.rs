@@ -102,6 +102,7 @@ impl Values {
         match products.get(p)? {
             ProductData::CrustAge(f)
             | ProductData::RockAge(f)
+            | ProductData::CrustThickness(f)
             | ProductData::RoughElevation(f)
             | ProductData::SstAnomaly(f)
             | ProductData::Temperature(f)

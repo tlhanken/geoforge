@@ -110,6 +110,33 @@ impl Default for ElevationParams {
     }
 }
 
+/// Isostasy of continental crust, fitted to CRUST1.0's thickness against ETOPO1 (continental
+/// crust 60°S–60°N; see proposal 0005): crust of 35 km or less stands near the plains'
+/// height, sinking this much per km thinner; thicker crust climbs an S-curve to a plateau's
+/// height, half-way at this thickness and over this width (Airy's ~150 m/km at its
+/// steepest, flattening where thick crust flows away); an old craton's cold, dense root holds
+/// it as if this much thinner, growing over these ages.
+const ISOSTASY_PLAIN_M: f64 = 390.0;
+const ISOSTASY_THIN_M_PER_KM: f64 = 65.0;
+const ISOSTASY_PLATEAU_M: f64 = 4650.0;
+const ISOSTASY_HALF_KM: f64 = 53.0;
+const ISOSTASY_WIDTH_KM: f64 = 3.9;
+const ISOSTASY_ROOT_KM: f64 = 4.3;
+const ISOSTASY_ROOT_AGE_MA: (f64, f64) = (600.0, 1500.0);
+/// Under the sea, the water's weight presses crust further down: ρm / (ρm − ρw).
+const WATER_LOAD: f64 = 3.3 / (3.3 - 1.03);
+
+/// The height continental crust of `thickness_km`, formed or last reworked `age_ma` ago,
+/// stands at by isostasy, m from sea level, at Earth's gravity.
+#[must_use]
+pub fn isostatic_height_m(thickness_km: f64, age_ma: f64) -> f64 {
+    let (a0, a1) = ISOSTASY_ROOT_AGE_MA;
+    let t = thickness_km - ISOSTASY_ROOT_KM * geoforge_surface_common::easing::smoothstep(a0, a1, age_ma);
+    let rise = (ISOSTASY_PLATEAU_M - ISOSTASY_PLAIN_M) / (1.0 + (-(t - ISOSTASY_HALF_KM) / ISOSTASY_WIDTH_KM).exp());
+    let dry = ISOSTASY_PLAIN_M + ISOSTASY_THIN_M_PER_KM * (t - 35.0).min(0.0) + rise;
+    if dry < 0.0 { dry * WATER_LOAD } else { dry }
+}
+
 /// Ocean depth (positive, m) for crust age `t` Ma, GDH1.
 #[must_use]
 pub fn gdh1_depth_m(t: f64) -> f64 {
@@ -129,7 +156,7 @@ impl Generator for Elevation {
         &[ProductId::CrustType, ProductId::Provinces]
     }
     fn wants() -> &'static [ProductId] {
-        &[ProductId::CrustAge, ProductId::Plates, ProductId::Lithology]
+        &[ProductId::CrustAge, ProductId::Plates, ProductId::Lithology, ProductId::CrustThickness, ProductId::Blocks]
     }
     fn applies(body: &BodyContext) -> Result<(), Precondition> {
         geoforge_surface_common::preconditions::plate_tectonics(body)
@@ -143,6 +170,14 @@ impl Generator for Elevation {
         let crust = inputs.crust_type().ok_or(Error::MissingInput(ProductId::CrustType))?;
         let provinces = inputs.provinces().ok_or(Error::MissingInput(ProductId::Provinces))?;
         let shaper = Shaper::new(ctx, inputs, &crust.values, provinces, p);
+        // Given the crust's thickness, continents stand by isostasy (proposal 0005).
+        if let Some(thickness) = inputs.crust_thickness() {
+            let mut e = shaper.isostatic(&thickness.values, inputs.blocks());
+            shaper.cut_trenches(&mut e);
+            let field = shaper.sea_level(e, &vec![None; ctx.grid.len()], ctx.body);
+            out.insert(ProductData::RoughElevation(Field::from_values(ctx.grid.spec(), field)));
+            return Ok(out);
+        }
         // 1. Base + province relief (smooth part).
         let mut e = shaper.base();
         // 2. Soften province edges (two diffusion passes), then cut trenches.
@@ -299,7 +334,7 @@ mod tests {
     }
 
     #[test]
-    #[cfg_attr(any(), bloomery("SURFACE-ELEVATION-HEIGHTS-006"))]
+    #[cfg_attr(any(), bloomery("SURFACE-ELEVATION-HEIGHTS-008"))]
     fn plateau_tops_are_level() {
         // A plateau 20° across in two provinces, the western half built half as high: the
         // step between them is levelled out, and each half keeps its height far from it.
@@ -322,5 +357,63 @@ mod tests {
         let step = at(0.25) - at(-0.25);
         assert!(step < 0.1 * full, "{step} m across the seam, of {} raw", full / 2.0);
         assert!((at(-8.0) - full / 2.0).abs() < 0.05 * full && (at(8.0) - full).abs() < 0.05 * full, "{} and {} far from the seam", at(-8.0), at(8.0));
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-ELEVATION-HEIGHTS-006"))]
+    fn crust_stands_by_isostasy() {
+        // Thicker crust stands higher, an S-curve from the plains to a plateau.
+        let young = |t: f64| isostatic_height_m(t, 100.0);
+        let heights: Vec<f64> = (20..=80).step_by(5).map(|t| young(f64::from(t))).collect();
+        assert!(heights.windows(2).all(|w| w[1] > w[0]), "{heights:?}");
+        assert!((250.0..=550.0).contains(&young(35.0)) && (4200.0..=4700.0).contains(&young(70.0)), "{} {}", young(35.0), young(70.0));
+        // An old craton's root holds it lower; thin crust sinks under the sea, the deeper for
+        // the water's weight.
+        assert!(isostatic_height_m(42.0, 2700.0) < young(42.0) - 150.0);
+        let dry = ISOSTASY_PLAIN_M + ISOSTASY_THIN_M_PER_KM * (25.0 - 35.0);
+        assert!(young(25.0) < dry && young(25.0) < 0.0, "{} under the sea, {dry} dry", young(25.0));
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-ELEVATION-HEIGHTS-007"))]
+    fn continents_stand_on_their_crust() {
+        // A continent 30° across, its crust 35 km thick in the west and 70 in the east.
+        use geoforge_body::Archetype;
+        use geoforge_core::geom::UnitVec3;
+        use geoforge_core::grid::GridSpec;
+        use geoforge_core::key::Key;
+        use geoforge_core::seed::Seed;
+        use geoforge_core::shapes::{Field, Table};
+        use geoforge_products::surface::CrustType;
+        let body = Archetype::Earth.context(Key(1), "Earth");
+        let grid = GridSpec::Equirect { width: 360, height: 180 }.build().unwrap();
+        let ctx = RunContext { root_seed: Seed(3), body: &body, grid: &grid };
+        let land = |c: Cell| grid.center(c).angle_to(UnitVec3::from_lat_lon(0.0, 0.0)).to_degrees() < 30.0;
+        let lon = |c: Cell| grid.center(c).to_lat_lon().lon_deg;
+        let mut table = Table::new();
+        table.insert(Key(1), geoforge_geology::provinces::platform(1e7));
+        table.insert(Key(2), geoforge_geology::provinces::abyssal_plain(1e8));
+        let mut inputs = Products::new();
+        inputs.insert(ProductData::CrustType(Field::from_values(grid.spec(), grid.cells().map(|c| if land(c) { CrustType::Continental } else { CrustType::Oceanic }).collect())));
+        inputs.insert(ProductData::Provinces(Partition { owner: Field::from_values(grid.spec(), grid.cells().map(|c| if land(c) { 1 } else { 2 }).collect()), table }));
+        inputs.insert(ProductData::CrustThickness(Field::from_values(
+            grid.spec(),
+            grid.cells()
+                .map(|c| {
+                    if !land(c) {
+                        7.0
+                    } else if lon(c) < 0.0 {
+                        35.0
+                    } else {
+                        70.0
+                    }
+                })
+                .collect(),
+        )));
+        let out = Elevation::run(&ctx, &inputs, &ElevationParams::default()).unwrap();
+        let z = &out.rough_elevation().unwrap().values;
+        let at = |lo: f64| f64::from(z[grid.locate(UnitVec3::from_lat_lon(0.0, lo)) as usize]);
+        assert!((at(15.0) - at(-15.0) - (isostatic_height_m(70.0, 0.0) - isostatic_height_m(35.0, 0.0))).abs() < 5.0, "{} east, {} west", at(15.0), at(-15.0));
+        assert!(at(60.0) < at(-15.0) - 2000.0, "ocean floor {} m", at(60.0));
     }
 }

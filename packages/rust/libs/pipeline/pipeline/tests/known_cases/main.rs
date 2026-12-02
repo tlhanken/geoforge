@@ -1,8 +1,10 @@
 //! The known cases: each layer fed real inputs and checked against what the real body does.
-//! `earth_tectonics` runs on Earth's real plates, `earth_climate` on its real heights, and
+//! `earth_tectonics` runs on Earth's real plates, `earth_crust` on its real crust thickness,
+//! `earth_climate` on its real heights, and
 //! `planets` on generated Mars and the Moon; `known` holds what they share.
 
 mod earth_climate;
+mod earth_crust;
 mod earth_shape;
 mod earth_tectonics;
 mod known;

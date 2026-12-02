@@ -121,7 +121,7 @@ new kind of body is a new `Generator` registered in `packages/rust/libs/pipeline
 | Layer | Products | Shape |
 |---|---|---|
 | tectonics | `plates`, `crust_type`, `crust_age`, `tectonic_events` | partition, field, field, timeline |
-| geology | `provinces`, `geology_events`, `lithology` (rock catalog), `rock_age` (Ma), `blocks` (cratons and terranes: kind, age, strength; a lid is one block) | partition, timeline, catalog partition, field, partition |
+| geology | `provinces`, `geology_events`, `lithology` (rock catalog), `rock_age` (Ma), `blocks` (cratons and terranes: kind, age, strength; a lid is one block), `crust_thickness` (km; given, the elevation stands continents on it by isostasy, proposal 0005) | partition, timeline, catalog partition, field, partition, field |
 | elevation | `rough_elevation`: the heightmap from tectonics, before rivers cut it (m above sea level; above the mean radius on dry worlds) | field |
 | circulation | `wind_jan`, `wind_jul` (m/s), `ocean_currents` (m/s), `sst_anomaly` (°C) | vector fields, field |
 | climate | `temperature` (°C), `temperature_range` (warmest − coldest month, °C), `precipitation` (mm/yr), `precipitation_warm_share` (share in the warm half-year) | fields |

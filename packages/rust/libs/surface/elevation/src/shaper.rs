@@ -6,7 +6,7 @@
 use super::{
     ARC_PEAK_M, ARC_RIDGE_M, ARC_SEGMENT_KM, ARC_VOLCANO_SPACING_KM, BASEMENT_BLOCK_KM, BASEMENT_EDGE_KM, BASEMENT_INTENSITY, BASEMENT_RANGE_M, BASEMENT_RISE_M, DYNAMIC_FAR_KM, DYNAMIC_FAST_CM_YR,
     DYNAMIC_FAST_CUT, DYNAMIC_LOW_SHARE, DYNAMIC_NEAR_KM, DYNAMIC_NOISE_M, DYNAMIC_SLOW_CM_YR, ElevationParams, OROGEN_SWELL_M, PLATEAU_EDGE_KM, PLUME_DOME_M, PLUME_DOME_RADIUS_KM,
-    PLUME_HEAD_MAX_AGE_MA, STRAIGHT_COAST_KM, gdh1_depth_m, plateau_interior_km, plateau_tops, sea_level_for_volume, sparse_dist,
+    PLUME_HEAD_MAX_AGE_MA, STRAIGHT_COAST_KM, gdh1_depth_m, isostatic_height_m, plateau_interior_km, plateau_tops, sea_level_for_volume, sparse_dist,
 };
 use geoforge_body::BodyContext;
 use geoforge_core::geom::UnitVec3;
@@ -15,7 +15,7 @@ use geoforge_core::key::Key;
 use geoforge_core::product::ProductId;
 use geoforge_core::shapes::Partition;
 use geoforge_geology::provinces as pc;
-use geoforge_products::surface::{BoundarySegment as Segment, CrustType, GeologicProvince as G, Province};
+use geoforge_products::surface::{Block, BoundarySegment as Segment, CrustType, GeologicProvince as G, Province};
 use geoforge_products::{Products, RunContext};
 use geoforge_surface_common::easing::smoothstep;
 use geoforge_surface_common::noise::TerrainNoise;
@@ -116,6 +116,22 @@ impl<'a> Shaper<'a> {
     /// Plume domes: under every active continental hotspot and young flood basalt.
     fn dome(&self, pt: UnitVec3) -> f64 {
         self.plumes.iter().map(|a| (-(a.angle_to(pt) * self.r / PLUME_DOME_RADIUS_KM).powi(2)).exp()).fold(0.0, f64::max)
+    }
+
+    /// Heights by isostasy from the crust's `thickness` (km): continents stand as their
+    /// crust and its blocks' ages hold them (see [`isostatic_height_m`]); ocean floor as in
+    /// [`Self::base`].
+    pub(crate) fn isostatic(&self, thickness: &[f32], blocks: Option<&Partition<Block>>) -> Vec<f64> {
+        (0..self.grid.len() as Cell)
+            .into_par_iter()
+            .map(|c| {
+                if self.crust[c as usize] == CrustType::Oceanic {
+                    return self.base_at(c);
+                }
+                let age = blocks.and_then(|b| b.row_at(c)).map_or(0.0, |r| r.age_ma);
+                self.relief * isostatic_height_m(f64::from(thickness[c as usize]), age)
+            })
+            .collect()
     }
 
     /// Step 1: base and province relief, the smooth part.
@@ -675,7 +691,7 @@ mod tests {
     }
 
     #[test]
-    #[cfg_attr(any(), bloomery("SURFACE-ELEVATION-HEIGHTS-007"))]
+    #[cfg_attr(any(), bloomery("SURFACE-ELEVATION-HEIGHTS-009"))]
     fn neighbouring_uplifts_are_one_rise() {
         // Cut in two along the meridian through the middle, the rise does not dip there.
         let uplift = geoforge_geology::provinces::basement_uplift(5.0, 600.0);
