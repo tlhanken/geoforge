@@ -282,7 +282,7 @@ fn elevation(s: &mut Scorecard, e: &Earth, steps: &[Step]) {
             30.0..=35.0,
             52.0,
             60.0,
-            800.0..=2200.0,
+            800.0..=1800.0,
             Some("rate is all the collision model knows: Arabia converges nearly as fast as India but has collided half as long, and the dry plateau barely erodes"),
         ),
         ("Mesopotamia, 30–34°N 43–47°E", 30.0..=34.0, 43.0, 47.0, -100.0..=400.0, None),
@@ -315,7 +315,16 @@ fn elevation(s: &mut Scorecard, e: &Earth, steps: &[Step]) {
                 "North America's western edge is mostly transform with a slow slab: its push (~0.2) stays under the terranes' strength, so no inland ranges rise; the Laramide uplift needs deformation as wide as the old flat slab's",
             ),
         ),
-        ("Tian Shan, 40–44°N 74–88°E", 40.0..=44.0, 74.0, 88.0, 1500.0..=2500.0, None),
+        (
+            "Tian Shan, 40–44°N 74–88°E",
+            40.0..=44.0,
+            74.0,
+            88.0,
+            1500.0..=2500.0,
+            Some(
+                "the range rises where a randomly drawn weak block lies (1557 m with one draw, 1504 with the next), and the sea stands ~120 m higher since bays stopped holding water while the abyss stays too shallow",
+            ),
+        ),
         (
             "Mongolian plateau, 44–50°N 95–110°E",
             44.0..=50.0,

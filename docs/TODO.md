@@ -164,6 +164,9 @@ Languages and cultures in `geoforge-names`.
 - Block strength from real history: the model's interior blocks are old and strong where
   Earth's (the Central Asian belt) are young and weak; the West Siberian plain stands on
   the interior swell (929 m, observed 80) where the real one sank over a rift.
+- Coasts (done): the slope keeps to the crust's edge and shelves widen and narrow along
+  margins, so bays are shallow shelf seas. Generated continents' outlines are the crust's
+  own, which tectonics draws as smooth blobs: fractal coasts now need a ragged crust edge.
 - Earth's known case draws its blocks at random, so its inland boxes move with the draw
   (warping block edges took the Tian Shan from 1557 to 1504 m and East Africa from 786
   to 533): give it Earth's cratons and terranes as an input, as it is given crust.

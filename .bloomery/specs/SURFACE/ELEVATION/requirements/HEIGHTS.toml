@@ -35,6 +35,28 @@ action = "raise basement uplifts in proportion to their elevation intensity"
 
 [[requirements]]
 id = "SURFACE-ELEVATION-HEIGHTS-004"
+title = "Bays are shallow"
+manual = false
+design = "design/heights.md#margins"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-elevation"
+action = "flood continental crust beyond the slope at the crust's edge only to shelf depth"
+
+[[requirements]]
+id = "SURFACE-ELEVATION-HEIGHTS-005"
+title = "Shelves vary along a margin"
+manual = false
+design = "design/heights.md#margins"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-elevation"
+action = "vary a passive margin's shelf width along it from tens to hundreds of km"
+
+[[requirements]]
+id = "SURFACE-ELEVATION-HEIGHTS-006"
 title = "Neighbouring uplifts are one rise"
 manual = false
 design = "design/heights.md#basement-uplifts"

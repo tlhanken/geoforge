@@ -346,9 +346,11 @@ Biggest open gaps, by layer:
     (734); East Africa 530 → 533 (1330); land above 1000 m, share of land 60°S–60°N, 0.092
     → 0.101 (0.211); above 500 m 0.278 → 0.300 (0.417). The blocks are random draws, so
     these move with them by tens to hundreds of metres.
-  - Measured against ETOPO1 10′ on 0.5° cells (2026-12): the model floods 18% of real land
-    and an area of 11% more is model land where Earth has sea (bays on continental crust
-    drop to the foot of the slope, −3 km; every shelf is 200 km wide); land at 1–2 km is 6%
+  - Measured against ETOPO1 10′ on 0.5° cells (2026-12): the model flooded 18% of real
+    land and made land of sea 11% as large (bays on continental crust dropped to the foot of
+    the slope, −3 km; every shelf was 200 km wide). With the slope kept to the crust's edge
+    and shelves varying along margins: 10% and 14%, land and sea agreeing on 0.94 of the
+    surface (a coast a fixed 200 km inside the 2 km isobath reaches 0.949); land at 1–2 km is 6%
     of land (Earth 15%); the ocean floor's median relief between cells is 179 m (498); the
     1st percentile of depth is −5,096 m (−5,921). A model of flat 400 m continents with the
     age–depth curve scores 0.927 on the 60°S–60°N correlation check, ours 0.909: that

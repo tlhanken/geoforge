@@ -106,7 +106,7 @@ pub struct ElevationParams {
 
 impl Default for ElevationParams {
     fn default() -> Self {
-        Self { continental_base_m: 250.0, roughness_scale: 1.0, plateau_m: 1200.0, slope_width_km: 130.0, basin_swell_m: 1500.0, basin_swell_km: 1200.0, boundaries: BoundaryParams::default() }
+        Self { continental_base_m: 250.0, roughness_scale: 1.0, plateau_m: 1200.0, slope_width_km: 90.0, basin_swell_m: 1500.0, basin_swell_km: 1200.0, boundaries: BoundaryParams::default() }
     }
 }
 
@@ -122,7 +122,7 @@ pub struct Elevation;
 impl Generator for Elevation {
     type Params = ElevationParams;
     const NAME: &'static str = "elevation";
-    const VERSION: u32 = 11;
+    const VERSION: u32 = 12;
     const LAYER: LayerId = LayerId::Elevation;
 
     fn needs() -> &'static [ProductId] {

@@ -10,6 +10,14 @@ Ocean depth follows crust age by GDH1: 2600 m at the ridge crest, deepening to a
 
 Sea level is set so the ocean holds the body's volume of surface water.
 
+## Margins
+
+A passive margin's slope keeps to the crust's edge, dropping 3 km below the sea there;
+beyond it the shelf rises to the coast. The shelf's width varies along the margin, from a
+few tens of km at capes to several hundred in broad bays, so bays are shallow shelf seas,
+never deep water on continental crust. Stretched crust has wider shelves; an active margin's
+is a few tens of km.
+
 ## Basement uplifts
 
 A basement uplift is block ranges on a regional rise, its height scaled by the province's

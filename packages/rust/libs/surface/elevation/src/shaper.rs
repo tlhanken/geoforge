@@ -23,7 +23,7 @@ use geoforge_tectonics::boundaries;
 use rayon::prelude::*;
 use std::collections::{BTreeMap, HashMap};
 
-/// A continental margin cell: (distance to the edge, slope width, shelf width), km.
+/// A continental margin cell: (distance to the crust's edge, slope width, shelf width), km.
 pub(crate) type Margin = Option<(f64, f64, f64)>;
 
 /// Everything the heightmap is shaped from, worked out once.
@@ -37,10 +37,12 @@ pub(crate) struct Shaper<'a> {
     noise: TerrainNoise,
     plateau_noise: TerrainNoise,
     basin_noise: TerrainNoise,
-    /// Distance to the continent–ocean crust edge, both sides, km; and the same perturbed
-    /// into bays, capes and banks.
+    /// Distance to the continent–ocean crust edge, both sides, km; the same perturbed (the
+    /// continental rise's sediment varies along it); and how much wider or narrower than
+    /// usual the shelf is at each place along a passive margin.
     edge_raw: Vec<f64>,
     edge_km: Vec<f64>,
+    shelf_factor: Vec<f64>,
     behind_margin_km: Vec<f64>,
     plate_speed_cm_yr: Vec<f64>,
     by_owner: BTreeMap<Key, Vec<Cell>>,
@@ -61,7 +63,7 @@ impl<'a> Shaper<'a> {
         let age: Vec<f32> = inputs.crust_age().map_or_else(|| vec![80.0; n], |f| f.values.clone());
         let seed = ctx.seed(ProductId::Elevation).value();
         let segments = inputs.plates().map(|pl| boundaries::analyze(grid, pl, r, &p.boundaries)).unwrap_or_default();
-        let (edge_raw, edge_km) = coast_edges(grid, crust, r, &segments, &TerrainNoise::new(seed ^ 0xC0A57));
+        let (edge_raw, edge_km, shelf_factor) = coast_edges(grid, crust, r, &segments, &TerrainNoise::new(seed ^ 0xC0A57));
         let by_owner = provinces.cells_by_owner();
         let axis_km = axis_distances(grid, provinces, &by_owner, &segments, r);
         let mut interior_km = belt_interiors(grid, provinces, &by_owner, r);
@@ -78,6 +80,7 @@ impl<'a> Shaper<'a> {
             basin_noise: TerrainNoise::new(seed ^ 0xBA51_5E11),
             edge_raw,
             edge_km,
+            shelf_factor,
             behind_margin_km: behind_margins(grid, provinces, r),
             plate_speed_cm_yr: plate_speeds(grid, inputs, r),
             by_owner,
@@ -333,31 +336,34 @@ impl<'a> Shaper<'a> {
     }
 
     /// Continental margin zone: continental crust within slope + shelf width of the
-    /// continent–ocean edge. Shelves are built relative to sea level (step 4).
+    /// continent–ocean edge. The slope keeps to the crust's edge; the shelf beyond it is
+    /// wider or narrower along the margin, so bays are shallow shelf seas and capes reach to
+    /// the slope. Shelves are built relative to sea level (step 4).
     pub(crate) fn margins(&self) -> Vec<Margin> {
         self.grid
             .cells()
             .map(|c| {
                 let i = c as usize;
-                let (slope, shelf, bays) = self.margin_widths(c);
-                let d = if bays { self.edge_km[i] } else { self.edge_raw[i] };
+                let (slope, shelf, varies) = self.margin_widths(c);
+                let shelf = if varies { shelf * self.shelf_factor[i] } else { shelf };
+                let d = self.edge_raw[i];
                 (self.crust[i] == CrustType::Continental && d < slope + shelf).then_some((d, slope, shelf))
             })
             .collect()
     }
 
-    /// Slope and shelf widths (km), and whether the margin has bays: at an active margin the
-    /// slope drops straight from a shelf only a few tens of km wide into the trench (Chile's
-    /// is 5–30 km, and the land ~50 km from the 2 km isobath already stands 1–2 km high).
-    /// Thickened crust (ranges, plateaus) is not drowned into bays: its margin follows the
-    /// true edge.
+    /// Slope and usual shelf widths (km), and whether the shelf's width varies along the
+    /// margin: at an active margin the slope drops straight from a shelf only a few tens of
+    /// km wide into the trench (Chile's is 5–30 km, and the land ~50 km from the 2 km
+    /// isobath already stands 1–2 km high); stretched crust has wide shelves. Thickened crust
+    /// (ranges, plateaus) keeps a narrow shelf along the true edge.
     fn margin_widths(&self, c: Cell) -> (f64, f64, bool) {
         let sw = self.p.slope_width_km;
         match self.provinces.owner_of(c).and_then(|k| self.provinces.table.get(k)).map(|p| p.kind) {
-            Some(G::ExtendedCrust) => (sw, 380.0, true),
-            Some(G::VolcanicArc | G::AccretionaryWedge | G::ForearcBasin) => (0.3 * sw, 15.0, true),
+            Some(G::ExtendedCrust) => (sw, 2.0 * SHELF_KM, true),
+            Some(G::VolcanicArc | G::AccretionaryWedge | G::ForearcBasin) => (0.3 * sw, 15.0, false),
             Some(G::CollisionOrogen | G::OrogenicPlateau) => (0.5 * sw, 50.0, false),
-            _ => (sw, 200.0, true),
+            _ => (sw, SHELF_KM, true),
         }
     }
 
@@ -430,16 +436,9 @@ impl<'a> Shaper<'a> {
         let mut sea = if gel_m > 0.0 { sea_level_for_volume(&e, &areas, gel_m) } else { 0.0 };
         for _ in 0..6 {
             for (i, m) in margin.iter().enumerate() {
-                let Some((d, sw, shelf)) = *m else { continue };
-                e[i] = if d < sw {
-                    let t = smoothstep(0.0, sw, d);
-                    sea - 3000.0 + (3000.0 - 130.0) * t + detail[i]
-                } else {
-                    let t = (d - sw) / shelf;
-                    let shelf_z = sea - 130.0 + 140.0 * t + detail[i];
-                    let w = smoothstep(0.75, 1.0, t);
-                    shelf_z * (1.0 - w) + interior[i].max(shelf_z) * w
-                };
+                if let Some(m) = *m {
+                    e[i] = margin_height(m, sea, interior[i], detail[i]);
+                }
             }
             if gel_m <= 0.0 {
                 break;
@@ -455,32 +454,57 @@ impl<'a> Shaper<'a> {
     }
 }
 
+/// A margin cell's height: on the slope, from 3 km below the sea at the crust's edge up to
+/// the shelf break 130 m down; on the shelf, rising to the coast, where the interior's own
+/// height takes over.
+fn margin_height((d, sw, shelf): (f64, f64, f64), sea: f64, interior: f64, detail: f64) -> f64 {
+    if d < sw {
+        let t = smoothstep(0.0, sw, d);
+        sea - 3000.0 + (3000.0 - 130.0) * t + detail
+    } else {
+        let t = (d - sw) / shelf;
+        let shelf_z = sea - 130.0 + 140.0 * t + detail;
+        let w = smoothstep(0.75, 1.0, t);
+        shelf_z * (1.0 - w) + interior.max(shelf_z) * w
+    }
+}
+
 /// Frequency of the terrain detail noise, per radian.
 const DETAIL_FREQ: f64 = 6.0;
 
-/// Distance to the continent–ocean crust edge, both sides (km), raw and perturbed.
+/// The usual width of a passive margin's shelf beyond its slope, km: with the spread below,
+/// the share of sea at each distance inside Earth's 2 km isobath comes out near Earth's
+/// (94% in the first 100 km, about half at 150–200, a tenth beyond 400).
+const SHELF_KM: f64 = 55.0;
+/// How far a shelf's width strays along its margin: it is its usual width times
+/// e^(spread × noise), from a few tens of km at capes to several hundred in broad bays
+/// (Earth's run from ~10 km to over 1000), capped at `SHELF_MAX_FACTOR` times.
+const SHELF_SPREAD: f64 = 7.0;
+const SHELF_MAX_FACTOR: f64 = 10.0;
+
+/// Distance to the continent–ocean crust edge, both sides (km), raw and perturbed, and the
+/// shelf width's factor along margins.
 ///
-/// Coastlines are fractal: the distance is perturbed so margins form bays, capes and
-/// offshore banks instead of following the smooth plate boundary. Not at active margins:
-/// there the coast runs straight along the trench (Chile, Peru, Sumatra).
-fn coast_edges(grid: &dyn Grid, crust: &[CrustType], r: f64, segments: &[Segment], coast_noise: &TerrainNoise) -> (Vec<f64>, Vec<f64>) {
+/// Coastlines are fractal: shelves widen into bays and narrow at capes along a margin
+/// instead of following the smooth plate boundary, and the continental rise's sediment
+/// varies along it. Not at active margins: there the coast runs straight along the trench
+/// (Chile, Peru, Sumatra).
+fn coast_edges(grid: &dyn Grid, crust: &[CrustType], r: f64, segments: &[Segment], coast_noise: &TerrainNoise) -> (Vec<f64>, Vec<f64>, Vec<f64>) {
     let coast: Vec<Cell> = grid.cells().filter(|&c| grid.neighbors(c).iter().any(|nb| crust[nb as usize] != crust[c as usize])).collect();
     let edge_raw: Vec<f64> = distance_field(grid, coast, 1.0, |_| true).into_iter().map(|d| d * r).collect();
     let convergent: Vec<Cell> = segments.iter().filter(|s| s.kind == geoforge_products::surface::BoundaryKind::Convergent).flat_map(|s| s.cells.iter().copied()).collect();
     let near_trench = sparse_dist(grid, &convergent, STRAIGHT_COAST_KM / r);
-    let edge_km: Vec<f64> = grid
-        .cells()
-        .map(|c| {
-            let pt = grid.center(c);
-            // fbm is roughly ±0.3; these give ~±300 km capes and bays at ~800 km scale
-            // plus ~±90 km detail at ~250 km scale.
-            let n1 = coast_noise.fbm(pt, 8.0, 3);
-            let n2 = coast_noise.fbm(pt, 25.0, 4);
-            let open = near_trench.get(&c).map_or(1.0, |d| smoothstep(0.5 * STRAIGHT_COAST_KM, STRAIGHT_COAST_KM, d * r));
-            (edge_raw[c as usize] + open * 1000.0 * n1 + (0.3 + 0.7 * open) * 300.0 * n2).max(0.0)
-        })
-        .collect();
-    (edge_raw, edge_km)
+    let (mut edge_km, mut shelf_factor) = (Vec::with_capacity(grid.len()), Vec::with_capacity(grid.len()));
+    for c in grid.cells() {
+        let pt = grid.center(c);
+        // fbm is roughly ±0.3: features at ~800 km scale with detail at ~250 km.
+        let n1 = coast_noise.fbm(pt, 8.0, 3);
+        let n2 = coast_noise.fbm(pt, 25.0, 4);
+        let open = near_trench.get(&c).map_or(1.0, |d| smoothstep(0.5 * STRAIGHT_COAST_KM, STRAIGHT_COAST_KM, d * r));
+        edge_km.push((edge_raw[c as usize] + open * 1000.0 * n1 + (0.3 + 0.7 * open) * 300.0 * n2).max(0.0));
+        shelf_factor.push((SHELF_SPREAD * open * (0.7 * n1 + 0.3 * n2)).exp().min(SHELF_MAX_FACTOR));
+    }
+    (edge_raw, edge_km, shelf_factor)
 }
 
 /// Distance behind the nearest active margin's upper plate (its arc or orogen), where the
@@ -582,6 +606,56 @@ mod tests {
         s.old_belt_height(c, uplift, 0.0)
     }
 
+    /// A shaper over a continent filling a cap 30° in radius, on a platform.
+    fn margins_of_a_continent() -> (Vec<Margin>, Vec<f64>, f64) {
+        let body = Archetype::Earth.context(Key(1), "Earth");
+        let grid: AnyGrid = GridSpec::Equirect { width: 720, height: 360 }.build().unwrap();
+        let ctx = RunContext { root_seed: Seed(3), body: &body, grid: &grid };
+        let centre = UnitVec3::from_lat_lon(0.0, 0.0);
+        let crust: Vec<CrustType> = grid.cells().map(|c| if grid.center(c).angle_to(centre).to_degrees() < 30.0 { CrustType::Continental } else { CrustType::Oceanic }).collect();
+        let mut table = Table::new();
+        table.insert(Key(1), geoforge_geology::provinces::platform(1e7));
+        let provinces = Partition { owner: Field::from_values(grid.spec(), vec![1; grid.len()]), table };
+        let p = ElevationParams::default();
+        let s = Shaper::new(&ctx, &Products::new(), &crust, &provinces, &p);
+        (s.margins(), s.edge_raw.clone(), p.slope_width_km)
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-ELEVATION-HEIGHTS-004"))]
+    fn bays_are_shallow() {
+        // However wide a bay's shelf, continental crust drops below the shelf only on the
+        // slope at the crust's edge.
+        let (margins, edge, sw) = margins_of_a_continent();
+        let mut on_shelf = 0;
+        for (i, m) in margins.iter().enumerate() {
+            let Some(m) = *m else { continue };
+            assert_eq!(m.0, edge[i], "a margin is measured from the true edge");
+            let z = margin_height(m, 0.0, 300.0, 0.0);
+            if edge[i] >= sw {
+                on_shelf += 1;
+                assert!(z >= -130.0, "{z} m on the shelf {:.0} km in", edge[i]);
+            }
+        }
+        assert!(on_shelf > 100);
+        // The slope runs from 3 km down at the edge to the shelf break.
+        assert!((margin_height((0.0, sw, 55.0), 0.0, 300.0, 0.0) + 3000.0).abs() < 1e-9);
+        assert!((margin_height((sw, sw, 55.0), 0.0, 300.0, 0.0) + 130.0).abs() < 1e-9);
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-ELEVATION-HEIGHTS-005"))]
+    fn shelves_vary_along_a_margin() {
+        // Along the continent's edge the shelf is narrow at capes and wide in bays.
+        let (margins, edge, _) = margins_of_a_continent();
+        let mut widths: Vec<f64> = margins.iter().zip(&edge).filter_map(|(m, &d)| m.filter(|_| d < 60.0).map(|m| m.2)).collect();
+        widths.sort_by(f64::total_cmp);
+        let median = widths[widths.len() / 2];
+        let (narrow, wide) = (widths[widths.len() / 10], widths[widths.len() * 9 / 10]);
+        assert!((30.0..=120.0).contains(&median), "median shelf {median:.0} km");
+        assert!(narrow < 0.5 * median && wide > 2.0 * median, "shelves from {narrow:.0} to {wide:.0} km, median {median:.0}");
+    }
+
     #[test]
     #[cfg_attr(any(), bloomery("SURFACE-ELEVATION-HEIGHTS-003"))]
     fn basement_uplifts_follow_intensity() {
@@ -595,7 +669,7 @@ mod tests {
     }
 
     #[test]
-    #[cfg_attr(any(), bloomery("SURFACE-ELEVATION-HEIGHTS-004"))]
+    #[cfg_attr(any(), bloomery("SURFACE-ELEVATION-HEIGHTS-006"))]
     fn neighbouring_uplifts_are_one_rise() {
         // Cut in two along the meridian through the middle, the rise does not dip there.
         let uplift = geoforge_geology::provinces::basement_uplift(5.0, 600.0);
