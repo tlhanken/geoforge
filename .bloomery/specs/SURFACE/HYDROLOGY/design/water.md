@@ -10,9 +10,11 @@ and wet land most of its rain.
 ## Erosion
 
 Stream-power incision cuts valleys in an implicit scheme: incision never cuts land below sea
-level, never raises land, and leaves the sea alone. Active belts rise while they erode, a
-plateau's rim among them; a plateau's interior drains into its own basins, so its water
-never gathers to cut the rim through.
+level, never raises land, and leaves the sea alone. Eroded rock rebounds isostatically:
+four-fifths of it comes back as uplift spread over ~150 km, so valleys deepen while peaks
+rise; in active belts, a plateau's rim among them, the tectonics put back the rest where it
+went. A plateau's interior drains into its own basins, so its water never gathers to cut the
+rim through. Rivers cut for 3 Myr.
 
 ## Peak limit
 

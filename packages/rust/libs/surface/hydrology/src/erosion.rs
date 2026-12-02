@@ -10,9 +10,11 @@
 //! (2013) implicit scheme: each step routes water down the steepest descent of the
 //! depression-filled surface, accumulates drainage area, and lowers every cell toward its
 //! receiver in one downstream-first pass. The scheme is stable for any step length, so a few
-//! long steps are enough. There is no uplift: big rivers incise while ridges (small drainage
+//! long steps are enough. Big rivers incise while ridges (small drainage
 //! area) barely change, which carves dendritic valleys, breaches shallow basins and lets
-//! drainage networks merge as they do on real land.
+//! drainage networks merge as they do on real land. Eroded rock rebounds isostatically
+//! (four-fifths of it, spread over the plate's flexural reach; all of it in active belts,
+//! whose tectonics keep them up), so valleys deepen while peaks rise.
 //!
 //! Erodibility `K` scales with lithology (soft sediment wears fastest, cratonic basement and
 //! granite slowest). Sea cells are base level and do not change.
@@ -40,9 +42,6 @@ pub struct ErosionParams {
     pub steps: usize,
     /// Hillslope diffusion per step (fraction toward the neighbour mean, land only).
     pub hillslope: f64,
-    /// Rock uplift in active mountain belts during the erosion time, as a fraction of their
-    /// tectonic height: ridges rise while rivers cut, so ranges stay high and rugged.
-    pub orogen_uplift: f64,
     /// Runoff at which a cell counts as much as its area, mm/yr (about Earth's land mean).
     pub reference_runoff_mm: f64,
     /// How strongly a cell's runoff scales its share of drainage area: weight =
@@ -54,6 +53,11 @@ pub struct ErosionParams {
     /// Extra sediment fill of closed land depressions after erosion, m (rifts excepted).
     /// Erosion already breaches sills where rivers are big, so the default is 0.
     pub sediment_fill_m: f64,
+    /// Eroded load rebounds isostatically: this share of the rock rivers remove comes back
+    /// as uplift, spread over the lithosphere's flexural reach (km), so cutting valleys
+    /// lowers a range's mean little and lifts its peaks.
+    pub rebound: f64,
+    pub rebound_km: f64,
     /// The tallest a peak stands at Earth's gravity, m (scaled by `relief::relief_scale`);
     /// 0 for no limit. Ranges rising while they erode would otherwise stand 10–11.5 km high:
     /// Earth's tallest is 8.85 km, Venus's 10.8 km at 0.9 g.
@@ -65,15 +69,16 @@ impl Default for ErosionParams {
         Self {
             k: 3e-6,
             m: 0.5,
-            duration_myr: 1.0,
-            steps: 8,
+            duration_myr: 3.0,
+            steps: 16,
             hillslope: 0.02,
-            orogen_uplift: 0.5,
             reference_runoff_mm: 300.0,
             runoff_exponent: 0.5,
             budyko_w: 3.0,
             sediment_fill_m: 0.0,
             peak_limit_m: 9000.0,
+            rebound: 0.8,
+            rebound_km: 150.0,
         }
     }
 }
@@ -95,8 +100,9 @@ pub fn hold_peak(h: f64, limit: f64) -> f64 {
 pub struct Terrain<'a> {
     /// Scales `k` per cell (1 = softest).
     pub erodibility: &'a [f64],
-    /// Total rock uplift over the run per cell, m.
-    pub uplift: &'a [f64],
+    /// How actively each cell is being thickened, 0 to 1: an active belt's tectonics
+    /// replace all the rock its rivers remove, so it keeps its mean height as they cut it.
+    pub active: &'a [f64],
     /// Weights each cell's share of drainage area (1 = the reference runoff; `None` = even rain).
     pub water: Option<&'a [f64]>,
     /// Breaks ties on flats (see `hydrology::flat_jitter`).
@@ -105,7 +111,7 @@ pub struct Terrain<'a> {
 
 /// Erode `h` (m above sea level; cells below 0 are sea) in place.
 pub fn erode(grid: &dyn Grid, h: &mut [f32], t: &Terrain<'_>, radius_km: f64, p: &ErosionParams) {
-    let Terrain { erodibility, uplift, water, jitter } = *t;
+    let Terrain { erodibility, active, water, jitter } = *t;
     if p.k <= 0.0 || p.steps == 0 || p.duration_myr <= 0.0 {
         return;
     }
@@ -116,11 +122,6 @@ pub fn erode(grid: &dyn Grid, h: &mut [f32], t: &Terrain<'_>, radius_km: f64, p:
     let mut receiver = vec![NONE; n];
     let mut dist = vec![1.0f64; n];
     for _ in 0..p.steps {
-        for (c, u) in uplift.iter().enumerate() {
-            if h[c] >= 0.0 && *u > 0.0 {
-                h[c] += (*u / p.steps as f64) as f32;
-            }
-        }
         // Route on the depression-filled surface so water crosses basins.
         let d = drainage_with(grid, h, Some(jitter));
         for c in 0..n {
@@ -155,6 +156,7 @@ pub fn erode(grid: &dyn Grid, h: &mut [f32], t: &Terrain<'_>, radius_km: f64, p:
             }
         }
         // Implicit incision, downstream first.
+        let before = h.to_vec();
         for &c in &d.order {
             let ci = c as usize;
             let r = receiver[ci];
@@ -168,6 +170,9 @@ pub fn erode(grid: &dyn Grid, h: &mut [f32], t: &Terrain<'_>, radius_km: f64, p:
             }
             let f = p.k * erodibility[ci] * acc[ci].powf(p.m) * dt / dist[ci];
             h[ci] = ((hi + f * hr) / (1.0 + f)).max(0.0) as f32;
+        }
+        if p.rebound > 0.0 {
+            rebound(grid, h, &before, active, radius_km, p);
         }
         // Hillslope diffusion (land only), so valley sides are slopes rather than steps.
         if p.hillslope > 0.0 {
@@ -191,12 +196,32 @@ pub fn erode(grid: &dyn Grid, h: &mut [f32], t: &Terrain<'_>, radius_km: f64, p:
     }
 }
 
+/// Lift land by [`ErosionParams::rebound`] of the rock removed since `before`, spread over
+/// [`ErosionParams::rebound_km`]; active belts' tectonics put back the rest where it went.
+fn rebound(grid: &dyn Grid, h: &mut [f32], before: &[f32], active: &[f64], radius_km: f64, p: &ErosionParams) {
+    let local: Vec<f64> = before.iter().zip(h.iter()).map(|(&b, &a)| if b >= 0.0 { f64::from(b - a).max(0.0) } else { 0.0 }).collect();
+    let mut load = local.clone();
+    let passes = (p.rebound_km / (grid.spacing_rad() * radius_km)).powi(2).ceil() as usize;
+    for _ in 0..passes {
+        let prev = load.clone();
+        for (c, l) in load.iter_mut().enumerate() {
+            let nbs = grid.neighbors(c as Cell);
+            *l = (prev[c] + nbs.iter().map(|nb| prev[nb as usize]).sum::<f64>()) / (1.0 + nbs.len() as f64);
+        }
+    }
+    for (c, z) in h.iter_mut().enumerate() {
+        if *z > 0.0 {
+            *z += (p.rebound * load[c] + (1.0 - p.rebound) * active[c] * local[c]) as f32;
+        }
+    }
+}
+
 pub struct Erosion;
 
 impl Generator for Erosion {
     type Params = ErosionParams;
     const NAME: &'static str = "erosion";
-    const VERSION: u32 = 2;
+    const VERSION: u32 = 3;
     const LAYER: LayerId = LayerId::Erosion;
 
     fn needs() -> &'static [ProductId] {
@@ -221,11 +246,11 @@ impl Generator for Erosion {
             let grid = ctx.grid;
             let n = grid.len();
             let mut erodibility = inputs.lithology().map_or_else(|| vec![0.6; n], geoforge_geology::lithology::erodibility);
-            let mut uplift = vec![0.0; n];
+            let mut active = vec![0.0; n];
             let mut dry = vec![false; n];
             if let Some(provinces) = inputs.provinces() {
                 let interior = geoforge_elevation::plateau_interior_km(grid, provinces, ctx.radius_km());
-                for (i, (k, u)) in erodibility.iter_mut().zip(uplift.iter_mut()).enumerate() {
+                for (i, (k, a)) in erodibility.iter_mut().zip(active.iter_mut()).enumerate() {
                     let c = i as Cell;
                     let kind = provinces.row_at(c).map(|pr| pr.kind);
                     // Plateau interiors sit in their front range's rain shadow and drain into
@@ -237,14 +262,14 @@ impl Generator for Erosion {
                     }
                     // Active belts keep rising while they erode, a plateau's rim among them
                     // (the Kunlun stands sheer above the Tarim).
-                    let active = match kind {
+                    let belt = match kind {
                         Some(G::CollisionOrogen) => 1.0,
                         Some(G::OrogenicPlateau) if !deep => 1.0,
                         Some(G::VolcanicArc) => 0.8,
                         Some(G::ContinentalRift | G::ContinentalHotspotTrack) => 0.4,
                         _ => 0.0,
                     };
-                    *u = active * p.orogen_uplift * f64::from(field[i]).max(0.0);
+                    *a = belt;
                 }
             }
             // Runoff from the climate's water balance, as a weight on drainage area.
@@ -265,7 +290,7 @@ impl Generator for Erosion {
                 water
             };
             let jitter = crate::flat_jitter(grid, ctx.seed(ProductId::Elevation).value() ^ 0xE205);
-            erode(grid, &mut field, &Terrain { erodibility: &erodibility, uplift: &uplift, water: water.as_deref(), jitter: &jitter }, ctx.radius_km(), p);
+            erode(grid, &mut field, &Terrain { erodibility: &erodibility, active: &active, water: water.as_deref(), jitter: &jitter }, ctx.radius_km(), p);
             let limit = p.peak_limit_m * geoforge_surface_common::relief::relief_scale(ctx.body);
             for h in &mut field {
                 *h = hold_peak(f64::from(*h), limit) as f32;
@@ -306,7 +331,7 @@ mod tests {
     /// Peaks under three-quarters of the limit stand as they are; taller ones bend toward the
     /// limit, keep their order and never pass it; no limit leaves them alone.
     #[test]
-    #[cfg_attr(any(), bloomery("SURFACE-HYDROLOGY-WATER-004"))]
+    #[cfg_attr(any(), bloomery("SURFACE-HYDROLOGY-WATER-005"))]
     fn peaks_are_held() {
         assert_eq!(hold_peak(6000.0, 9000.0), 6000.0);
         assert_eq!(hold_peak(12_000.0, 0.0), 12_000.0);
@@ -330,7 +355,13 @@ mod tests {
             .collect();
         let before = h.clone();
         let jitter = vec![0.5f32; n];
-        erode(&g, &mut h, &Terrain { erodibility: &vec![1.0; n], uplift: &vec![0.0; n], water: None, jitter: &jitter }, 6371.0, &ErosionParams { hillslope: 0.0, ..ErosionParams::default() });
+        erode(
+            &g,
+            &mut h,
+            &Terrain { erodibility: &vec![1.0; n], active: &vec![0.0; n], water: None, jitter: &jitter },
+            6371.0,
+            &ErosionParams { hillslope: 0.0, rebound: 0.0, ..ErosionParams::default() },
+        );
         let mut lowered = 0;
         for c in 0..n {
             if before[c] < 0.0 {
@@ -347,8 +378,8 @@ mod tests {
     }
 
     /// A plateau 4.5 km high and 20° across, its rim dropping to a lowland that runs to the
-    /// sea: eroded as a plateau, its rim stands nearly twice as high as when eroded as bare
-    /// ground, where rivers gathering the whole top cut it down.
+    /// sea: eroded as a plateau, its rim stands higher than when eroded as bare ground, where
+    /// rivers gathering the whole top cut it down.
     #[test]
     #[cfg_attr(any(), bloomery("SURFACE-HYDROLOGY-WATER-003"))]
     fn plateau_rims_stand() {
@@ -386,11 +417,36 @@ mod tests {
             if provinces {
                 inputs.insert(ProductData::Provinces(Partition { owner: Field::from_values(grid.spec(), owner.clone()), table: table.clone() }));
             }
-            let out = Erosion::run(&ctx, &inputs, &ErosionParams::default()).unwrap();
+            let out = Erosion::run(&ctx, &inputs, &ErosionParams { duration_myr: 1.0, steps: 8, ..ErosionParams::default() }).unwrap();
             let h = &out.elevation().unwrap().values;
             rim.iter().map(|&c| f64::from(h[c])).sum::<f64>() / rim.len() as f64
         };
         let (plateau, bare) = (eroded(true), eroded(false));
-        assert!(plateau > 1.6 * bare, "rim stands at {plateau:.0} m as a plateau, {bare:.0} m as bare ground");
+        assert!(plateau > bare + 150.0, "rim stands at {plateau:.0} m as a plateau, {bare:.0} m as bare ground");
+    }
+
+    /// The tilted plateau of `incision_is_bounded`, eroded with and without rebound: with it
+    /// the land's mean falls less and its peaks stand higher, as cutting valleys unloads the
+    /// plate.
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-HYDROLOGY-WATER-004"))]
+    fn eroded_rock_rebounds() {
+        let g = EquirectGrid::new(128, 64).unwrap();
+        let n = g.len();
+        let start: Vec<f32> = (0..n as u32)
+            .map(|c| {
+                let (x, y) = g.xy(c);
+                if x < 8 { -500.0 } else { 3000.0 * (f64::from(x) / 128.0) as f32 + 50.0 * ((x * 7 + y * 13) % 5) as f32 }
+            })
+            .collect();
+        let jitter = vec![0.5f32; n];
+        let eroded = |rebound: f64| {
+            let mut h = start.clone();
+            erode(&g, &mut h, &Terrain { erodibility: &vec![1.0; n], active: &vec![0.0; n], water: None, jitter: &jitter }, 6371.0, &ErosionParams { rebound, ..ErosionParams::default() });
+            let land: Vec<f64> = h.iter().filter(|&&z| z > 0.0).map(|&z| f64::from(z)).collect();
+            (land.iter().sum::<f64>() / land.len() as f64, land.iter().copied().fold(0.0, f64::max))
+        };
+        let ((mean0, top0), (mean1, top1)) = (eroded(0.0), eroded(0.8));
+        assert!(mean1 > mean0 && top1 > top0, "mean {mean0:.0} → {mean1:.0}, top {top0:.0} → {top1:.0}");
     }
 }

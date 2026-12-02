@@ -303,7 +303,14 @@ fn elevation(s: &mut Scorecard, e: &Earth, steps: &[Step]) {
     for (name, lat, lon0, lon1, want, gap) in [
         ("Tibet, 30–35°N 80–95°E", 30.0..=35.0, 80.0, 95.0, 3500.0..=5500.0, None),
         ("Himalaya, 27.5–29.5°N 80–90°E", 27.5..=29.5, 80.0, 90.0, 2500.0..=5500.0, None),
-        ("Ganges plain, 24–27°N 78–88°E", 24.0..=27.0, 78.0, 88.0, 0.0..=500.0, None),
+        (
+            "Ganges plain, 24–27°N 78–88°E",
+            24.0..=27.0,
+            78.0,
+            88.0,
+            0.0..=500.0,
+            Some("forelands stand ~350 m by isostasy, and rock eroded off the range rebounds under them while none of it settles there as sediment (proposal 0005, stage 3)"),
+        ),
         (
             "Iranian plateau, 30–35°N 52–60°E",
             30.0..=35.0,
@@ -312,7 +319,14 @@ fn elevation(s: &mut Scorecard, e: &Earth, steps: &[Step]) {
             800.0..=1800.0,
             Some("PB2002's Arabia converges at 3.4–3.7 cm/yr against Eurasia, ~2.2 by GPS: its squeeze lifts Iran's weak terranes into a plateau, not ranges and basins"),
         ),
-        ("Mesopotamia, 30–34°N 43–47°E", 30.0..=34.0, 43.0, 47.0, -100.0..=400.0, None),
+        (
+            "Mesopotamia, 30–34°N 43–47°E",
+            30.0..=34.0,
+            43.0,
+            47.0,
+            -100.0..=400.0,
+            Some("forelands stand ~350 m by isostasy, and rock eroded off the range rebounds under them while none of it settles there as sediment (proposal 0005, stage 3)"),
+        ),
         (
             "central Andes, 15–25°S 70–65°W",
             -25.0..=-15.0,

@@ -155,6 +155,16 @@ when the branch merges.
   (924), Mongolia (71), plains ~350 m high, land skill 0.07. Generated worlds stand flat
   between their ranges until stage 3 brings relief; the Earth-like terrain test is ignored
   until then (7% of land above 1000 m).
-- Next: stage 3 (relief from erosion against uplift), then calibration: shortening by the
-  upper plate's advance for slabs (the central Andes), durations (Arabia), a sag over
-  sinking slabs, and the mantle's heat.
+- **Stage 3 (relief from erosion): first cut in.** Before erosion, isostatic heights are
+  roughened a little (±150 m) and thickened crust more, 40 m per km over 40 km, as ranges
+  and basins (Tibet's lakes). Rivers then cut for 3 Myr (was 1); eroded rock rebounds,
+  four-fifths of it spread over 150 km, all of it in active belts, so valleys deepen and
+  peaks rise without the old uplift-by-height. Earth on its plates: 57 of 83 (now Tibet
+  4.9 km above 4 km, the Himalaya 3.3 km); forelands stand ~800 m (Ganges, 173) and the
+  1–2 km flanks are still steep (relief 1171 m between cells, 579). Generated worlds get
+  dendritic valleys, dissected ranges and lake-dotted plateaus, but plains are still
+  smooth.
+- Next, calibration: the plains' height (isostasy's plains and forelands, sediment into
+  forelands), shortening by the upper plate's advance for slabs (the central Andes),
+  durations (Arabia), a sag over sinking slabs, the mantle's heat; then the Earth-like
+  terrain test back on.

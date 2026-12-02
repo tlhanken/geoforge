@@ -356,7 +356,7 @@
       "manifest_path": "packages/rust/libs/surface/elevation/Cargo.toml",
       "name": "geoforge-elevation",
       "overall_score": 99.34,
-      "sloc": 827,
+      "sloc": 835,
       "subscores": {
         "complexity": 0.17,
         "crateSize": 0.0,
@@ -381,14 +381,14 @@
     {
       "manifest_path": "packages/rust/libs/surface/hydrology/Cargo.toml",
       "name": "geoforge-hydrology",
-      "overall_score": 98.52,
-      "sloc": 964,
+      "overall_score": 98.57,
+      "sloc": 988,
       "subscores": {
-        "complexity": 0.43,
+        "complexity": 0.42,
         "crateSize": 0.0,
-        "duplication": 0.26,
+        "duplication": 0.24,
         "nesting": 0.0,
-        "size": 0.8
+        "size": 0.77
       }
     },
     {
@@ -418,7 +418,7 @@
       }
     }
   ],
-  "input_digest": "c0929dc614d68acb63407b25411cb81f7c6237fdfbf2ab67a94b31afcab041b1",
+  "input_digest": "29f3d1400383c0ae163edcd8180cba736c3498b5bef90397abfabbcddd7f4e96",
   "policy": {
     "scoring": {
       "crateSlocLimit": 1500,
@@ -444,7 +444,7 @@
   "workspace": {
     "crate_count": 32,
     "overall_score": 95.64,
-    "sloc": 35882,
+    "sloc": 35914,
     "subscores": {
       "complexity": 0.39,
       "crateSize": 3.09,

@@ -149,7 +149,7 @@ pub struct Elevation;
 impl Generator for Elevation {
     type Params = ElevationParams;
     const NAME: &'static str = "elevation";
-    const VERSION: u32 = 14;
+    const VERSION: u32 = 15;
     const LAYER: LayerId = LayerId::Elevation;
 
     fn needs() -> &'static [ProductId] {
@@ -413,8 +413,13 @@ mod tests {
         )));
         let out = Elevation::run(&ctx, &inputs, &ElevationParams::default()).unwrap();
         let z = &out.rough_elevation().unwrap().values;
-        let at = |lo: f64| f64::from(z[grid.locate(UnitVec3::from_lat_lon(0.0, lo)) as usize]);
-        assert!((at(15.0) - at(-15.0) - (isostatic_height_m(70.0, 0.0) - isostatic_height_m(35.0, 0.0))).abs() < 5.0, "{} east, {} west", at(15.0), at(-15.0));
+        // Box means, so the roughening before erosion averages out.
+        let at = |lo: f64| {
+            let cells: Vec<Cell> = grid.cells().filter(|&c| (grid.center(c).to_lat_lon().lon_deg - lo).abs() < 10.0 && grid.center(c).to_lat_lon().lat_deg.abs() < 10.0).collect();
+            cells.iter().map(|&c| f64::from(z[c as usize])).sum::<f64>() / cells.len() as f64
+        };
+        let want = isostatic_height_m(70.0, 0.0) - isostatic_height_m(35.0, 0.0);
+        assert!((at(15.0) - at(-15.0) - want).abs() < 0.1 * want, "{} east, {} west", at(15.0), at(-15.0));
         assert!(at(60.0) < at(-15.0) - 2000.0, "ocean floor {} m", at(60.0));
     }
 }

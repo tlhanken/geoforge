@@ -26,7 +26,8 @@ weight), thicker crust climbing an S-curve to a plateau's 4.65 km, half-way at 5
 craton's cold root holds it as if 4.3 km thinner. Calibrated on CRUST1.0 against ETOPO1;
 heights scale as 1/g. Ocean floor keeps its age–depth curve. Passive margins keep their
 slope and shelf, a range's load bends a foreland basin down beside it, and plume domes lift
-the crust above them.
+the crust above them. Before erosion the heights are roughened a little for rivers to find
+their way, and thickened crust more, as it is thickened (Tibet's ranges and lake basins).
 
 ## Plateaus
 

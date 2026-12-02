@@ -137,7 +137,13 @@ impl<'a> Shaper<'a> {
                     }
                     _ => 0.0,
                 };
-                self.relief * isostatic_height_m(f64::from(thickness[c as usize]), age) + self.mantle(c) + moat
+                // A little roughness for the rivers to find their way by (erosion makes the
+                // relief), and ranges and basins where the crust has been thickened, as rough
+                // as it is thickened (Tibet's ~1 km between its ranges and its lakes).
+                let (pt, t) = (self.grid.center(c), f64::from(thickness[c as usize]));
+                let faulted = SQUEEZED_RELIEF_M_PER_KM * (t - SQUEEZED_FROM_KM).max(0.0) * (self.noise.ridged(pt, DETAIL_FREQ * 3.0, 5) - 0.5);
+                let rough = self.p.roughness_scale * (SEED_ROUGHNESS_M * self.noise.fbm(pt, DETAIL_FREQ, 5) + faulted);
+                self.relief * isostatic_height_m(f64::from(thickness[c as usize]), age) + self.mantle(c) + moat + rough
             })
             .collect()
     }
@@ -506,6 +512,12 @@ fn margin_height((d, sw, shelf): (f64, f64, f64), sea: f64, interior: f64, detai
 
 /// Frequency of the terrain detail noise, per radian.
 const DETAIL_FREQ: f64 = 6.0;
+
+/// How rough isostatic heights are before erosion, m; and how much rougher thickened crust
+/// is, m per km thicker than this.
+const SEED_ROUGHNESS_M: f64 = 150.0;
+const SQUEEZED_RELIEF_M_PER_KM: f64 = 40.0;
+const SQUEEZED_FROM_KM: f64 = 40.0;
 
 /// The usual width of a passive margin's shelf beyond its slope, km: with the spread below,
 /// the share of sea at each distance inside Earth's 2 km isobath comes out near Earth's
