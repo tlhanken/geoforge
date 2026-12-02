@@ -3,6 +3,7 @@
 //! `planets` on generated Mars and the Moon; `known` holds what they share.
 
 mod earth_climate;
+mod earth_shape;
 mod earth_tectonics;
 mod known;
 mod planets;

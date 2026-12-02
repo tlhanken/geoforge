@@ -5,7 +5,8 @@ usage: python3 -I make_fixtures.py DATA_DIR OUT_DIR
 DATA_DIR holds earth-topography-10arcmin.nc (scripts/real-earth/fetch.sh) and PB2002's
 GeoJSON plates and steps plus PB2002_poles.dat.txt (github.com/fraxen/tectonicplates).
 Writes, on equirectangular grids with pixel-centred cells:
-  earth_etopo1_360x180.png     ETOPO1 block means, 16-bit, metres + 12000
+  earth_etopo1_360x180.png     ETOPO1 one-degree block means, 16-bit, metres + 12000
+  earth_etopo1_720x360.png     the same at half a degree
   pb2002_plates_720x360.png    plate index per half-degree cell, 8-bit (row order of
                                pb2002_plates.csv)
   pb2002_plates.csv            code, name, Euler pole relative to the Pacific (PB2002)
@@ -21,14 +22,11 @@ from matplotlib.path import Path as MPath
 from PIL import Image
 from scipy import ndimage
 
-W, H = 360, 180
-LAT = 90 - (np.arange(H) + 0.5) * 180 / H
-LON = -180 + (np.arange(W) + 0.5) * 360 / W
-
-
-def topography(nc):
-    """Block means of ETOPO1 over one-degree cells (from a 6×6 sample of each)."""
-    k = 6
+def topography(nc, W=360, H=180):
+    """Block means of ETOPO1 over W×H cells, from the 10′ samples in each (6×6 for one
+    degree, 3×3 for half a degree)."""
+    k = 2160 // W
+    LAT = 90 - (np.arange(H) + 0.5) * 180 / H
     lat = 90 - (np.arange(H * k) + 0.5) * 180 / (H * k)
     lon = -180 + (np.arange(W * k) + 0.5) * 360 / (W * k)
     t = xr.load_dataset(nc).topography.interp(latitude=xr.DataArray(lat, dims="y"), longitude=xr.DataArray(lon, dims="x")).values
@@ -41,7 +39,7 @@ def topography(nc):
         a, b = lab[y, 0], lab[y, -1]
         if a and b and a != b:
             lab[lab == b] = a
-    area = np.repeat((np.cos(np.radians(LAT)) * (np.pi / 180 * 6371) ** 2)[:, None], W, axis=1)
+    area = np.repeat((np.cos(np.radians(LAT)) * (np.pi / 180 * 6371 * 360 / W) ** 2)[:, None], W, axis=1)
     sizes = ndimage.sum(area, lab, index=np.arange(lab.max() + 1))
     ocean = np.argmax(sizes[1:]) + 1
     small = (lab > 0) & (lab != ocean) & (sizes[lab] < 1e5)
@@ -149,8 +147,9 @@ def steps(geojson):
 def main():
     data, out = Path(sys.argv[1]), Path(sys.argv[2])
     out.mkdir(parents=True, exist_ok=True)
-    e = topography(data / "earth-topography-10arcmin.nc")
-    Image.fromarray(np.clip(np.rint(e + 12000), 0, 65535).astype(np.uint16)).save(out / "earth_etopo1_360x180.png")
+    for w, h in [(360, 180), (720, 360)]:
+        e = topography(data / "earth-topography-10arcmin.nc", w, h)
+        Image.fromarray(np.clip(np.rint(e + 12000), 0, 65535).astype(np.uint16)).save(out / f"earth_etopo1_{w}x{h}.png")
     idx, rows, gaps = plates(data / "PB2002_plates.json", data / "PB2002_poles.dat.txt")
     Image.fromarray(idx).save(out / "pb2002_plates_720x360.png")
     with open(out / "pb2002_plates.csv", "w") as f:

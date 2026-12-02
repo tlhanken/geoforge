@@ -24,6 +24,17 @@ action = "on Earth's plates raise the Tian Shan inland of the collision while th
 
 [[requirements]]
 id = "PIPELINE-GENERATION-KNOWN_CASES-003"
+title = "Earth's shape is checked"
+manual = false
+design = "design/results.md#known-cases"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-pipeline"
+action = "check Earth's heights on its own cells for coasts, land by height, roughness, overlap of high ground, Tibet's outline and skill over a model of the inputs alone"
+
+[[requirements]]
+id = "PIPELINE-GENERATION-KNOWN_CASES-004"
 title = "Known gaps are recorded"
 manual = false
 design = "design/results.md#known-cases"

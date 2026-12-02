@@ -50,12 +50,22 @@ fn sample(px: &[f32], w: usize, h: usize, lat: f64, lon: f64) -> f32 {
 /// ETOPO1 one-degree block means (see `scripts/known-cases/make_fixtures.py`), m, sampled
 /// at each cell centre of `g`.
 pub fn etopo(g: &AnyGrid) -> Vec<f32> {
-    let img = image::open(fixture("earth_etopo1_360x180.png")).unwrap().to_luma16();
+    etopo_from(g, "earth_etopo1_360x180.png")
+}
+
+/// ETOPO1 half-degree block means, m, sampled at each cell centre of `g`.
+pub fn etopo_fine(g: &AnyGrid) -> Vec<f32> {
+    etopo_from(g, "earth_etopo1_720x360.png")
+}
+
+fn etopo_from(g: &AnyGrid, name: &str) -> Vec<f32> {
+    let img = image::open(fixture(name)).unwrap().to_luma16();
+    let (w, h) = img.dimensions();
     let px: Vec<f32> = img.pixels().map(|p| f32::from(p.0[0]) - 12000.0).collect();
     g.cells()
         .map(|c| {
             let (lat, lon) = lat_lon(g, c);
-            sample(&px, 360, 180, lat, lon)
+            sample(&px, w as usize, h as usize, lat, lon)
         })
         .collect()
 }

@@ -1,5 +1,6 @@
 //! Known cases, tectonics → geology → elevation: Earth's real plates (Bird's PB2002 outlines
-//! and Euler poles) and crust (continental where ETOPO1 is above −2000 m) go in; boundary
+//! and Euler poles) and crust (continental where ETOPO1's one-degree means stand above
+//! −2000 m) go in; boundary
 //! types, crust ages, provinces and the heightmap come out and are checked against PB2002's
 //! boundary classes and ETOPO1. Half-degree grid: arcs and ridge offsets need ~50 km cells.
 //!
@@ -42,7 +43,10 @@ fn earth() -> &'static Earth {
     E.get_or_init(|| {
         let g = crate::known::grid_of(720, 360);
         let idx = crate::known::plate_index(&g);
-        let etopo = crate::known::etopo(&g);
+        // Heights are checked against ETOPO1's half-degree means; the crust comes from its
+        // one-degree means, as the model's inputs always have.
+        let etopo = crate::known::etopo_fine(&g);
+        let coarse = crate::known::etopo(&g);
         let rows = crate::known::csv("pb2002_plates.csv");
         let (plat, plon, prate) = PACIFIC_OVER_HOTSPOTS;
         let pacific = rotation(plat, plon, prate);
@@ -59,7 +63,7 @@ fn earth() -> &'static Earth {
             codes.insert(i as u32 + 1, r[0].clone());
         }
         let owner = Field::from_values(g.spec(), idx.iter().map(|&i| u32::from(i) + 1).collect());
-        let crust = etopo.iter().map(|&e| if e > -2000.0 { CrustType::Continental } else { CrustType::Oceanic }).collect();
+        let crust = coarse.iter().map(|&e| if e > -2000.0 { CrustType::Continental } else { CrustType::Oceanic }).collect();
         let mut inputs = Products::new();
         inputs.insert(ProductData::Plates(Partition { owner, table }));
         inputs.insert(ProductData::CrustType(Field::from_values(g.spec(), crust)));
@@ -267,7 +271,8 @@ fn elevation(s: &mut Scorecard, e: &Earth, steps: &[Step]) {
     let subs: Vec<&Step> = steps.iter().filter(|st| st.class == "SUB" && st.lat.abs() < 60.0).collect();
     let trench = |v: &[f64]| subs.iter().map(|st| around(e, st.lat, st.lon, 200.0).into_iter().map(|c| v[c as usize]).fold(f64::INFINITY, f64::min)).sum::<f64>() / subs.len() as f64;
     let (m, r) = both(&trench);
-    s.range("elevation", format!("deepest point near subduction zones (ETOPO1 {r:.0})"), m, -9000.0..=-4500.0, "m");
+    s.range("elevation", format!("deepest point near subduction zones (ETOPO1 {r:.0})"), m, -7000.0..=-4500.0, "m")
+        .gap("trenches are cut to their full depth on half-degree cells, ~2 km deeper than Earth's cell means");
     for (name, lat, lon0, lon1, want, gap) in [
         ("Tibet, 30–35°N 80–95°E", 30.0..=35.0, 80.0, 95.0, 3500.0..=5500.0, None),
         ("Himalaya, 27.5–29.5°N 80–90°E", 27.5..=29.5, 80.0, 90.0, 2500.0..=5500.0, None),
@@ -386,6 +391,18 @@ fn dump(e: &Earth, kind_at: &BTreeMap<(Cell, String, String), BoundaryKind>) {
     crate::known::dump("tectonics_boundary_kind", kinds);
 }
 
+/// The shape of the heights: coasts, land by height, roughness, overlap, Tibet.
+fn shape(s: &mut Scorecard, e: &Earth) {
+    let model = crate::known::scalar(&e.products, Products::elevation);
+    let real: Vec<f64> = e.etopo.iter().map(|&v| f64::from(v)).collect();
+    let crust: Vec<CrustType> = e.products.crust_type().unwrap().values.clone();
+    let age_ma = crate::known::scalar(&e.products, Products::crust_age);
+    let h = crate::earth_shape::Heights { grid: &e.grid, model: &model, real: &real, crust: &crust, age_ma: &age_ma };
+    crate::earth_shape::coasts(s, &h);
+    crate::earth_shape::heights(s, &h);
+    crate::earth_shape::tibet(s, &h);
+}
+
 fn scorecard() -> &'static Scorecard {
     static S: OnceLock<Scorecard> = OnceLock::new();
     S.get_or_init(|| {
@@ -398,6 +415,7 @@ fn scorecard() -> &'static Scorecard {
         crust_age(&mut s, e, &steps);
         provinces(&mut s, e, &steps);
         elevation(&mut s, e, &steps);
+        shape(&mut s, e);
         earthquakes(&mut s, e);
         s
     })
@@ -406,6 +424,7 @@ fn scorecard() -> &'static Scorecard {
 #[test]
 #[cfg_attr(any(), bloomery("PIPELINE-GENERATION-KNOWN_CASES-001"))]
 #[cfg_attr(any(), bloomery("PIPELINE-GENERATION-KNOWN_CASES-002"))]
+#[cfg_attr(any(), bloomery("PIPELINE-GENERATION-KNOWN_CASES-003"))]
 fn tectonics_known_cases() {
     let s = scorecard();
     println!("{}", s.report());
@@ -414,7 +433,7 @@ fn tectonics_known_cases() {
 
 #[test]
 #[ignore = "known gaps: run with --ignored"]
-#[cfg_attr(any(), bloomery("PIPELINE-GENERATION-KNOWN_CASES-003"))]
+#[cfg_attr(any(), bloomery("PIPELINE-GENERATION-KNOWN_CASES-004"))]
 fn tectonics_known_gaps() {
     scorecard().assert_gaps();
 }

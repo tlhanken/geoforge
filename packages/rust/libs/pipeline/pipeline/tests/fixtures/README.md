@@ -7,6 +7,7 @@ cells, row 0 at the north pole.
 | File | What | Source |
 |---|---|---|
 | `earth_etopo1_360x180.png` | Earth's topography, one-degree block means, 16-bit, metres + 12000 | ETOPO1 (NOAA NCEI, Amante & Eakins 2009) at 10′, Fatiando a Terra mirror; public domain |
+| `earth_etopo1_720x360.png` | The same at half a degree (3×3 samples a cell), the reference the Earth heights are checked against | as above |
 | `pb2002_plates_720x360.png` | Plate index per half-degree cell, 8-bit, row order of `pb2002_plates.csv` | PB2002 (Bird 2003), GeoJSON by Hugo Ahlenius (github.com/fraxen/tectonicplates); ODC-By 1.0 |
 | `pb2002_plates.csv` | Plate code, name, Euler pole relative to the Pacific (°N, °E, °/Myr) | PB2002 |
 | `pb2002_steps.csv` | Boundary steps: midpoint, PB2002 class (SUB, OSR, OTF, …), plate pair, length | PB2002 |
