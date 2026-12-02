@@ -1,0 +1,131 @@
+# Heights from the crust: isostasy, thickening and erosion
+
+- Proposal #: 0005
+- Start Date: 2026-12-02
+- Status: draft
+- Origin: emerged in discussion, after the model Earth critique and proposal 0004's Tibet work
+
+## Summary
+
+Make heights the way Earth makes them, in three stages each checked against its own real
+data. Crust thickness sets height by isostasy. Plate motions thicken and thin the crust:
+collisions shorten it over the ground their push deforms, rifts stretch it, arcs add to it,
+and the deep crust flows to level plateaus. Rivers then cut the uplifted land until they keep
+pace with the uplift, which gives mountains their foothills, valleys and ridges. Province
+labels stay, for rocks, hazards and reports, but no longer set heights.
+
+## Motivation
+
+The heightmap is painted by category: geology labels each cell (collision range, plateau,
+basement uplift, foreland…) and the elevation layer has a height formula for each label, with
+noise for texture and a short erosion pass after. Every edge between labels is a cliff (the
+"perfectly raised" look), and every miss against Earth has been fixed with another label or
+rule. Tibet's outline took seven (proposal 0004's last commit), and the rule that held its
+rims up raised Iran and the Pampean Andes. One end-to-end Earth test lets errors cancel, so we
+tune boxes rather than mechanisms.
+
+The goal is landscapes that look like Earth's at every scale, on any world, and a test that
+says whether they do. The second only works if heights come from mechanisms.
+
+Isostasy holds on Earth. Fed CRUST1.0's crust thickness (sediments and crystalline crust, 1°),
+a single straight line explains 64% of the variance of continental heights 60°S–60°N
+(ETOPO1, RMSE 604 m against a spread of 1009). The relation is not straight, and the bends
+are the physics:
+
+| Crust, km | 20–25 | 25–30 | 30–35 | 35–40 | 40–45 | 45–50 | 50–55 | 55–60 | 60–65 | 65–70 | 70–75 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Median height, m | −1054 | −100 | 144 | 355 | 386 | 793 | 1974 | 3356 | 4005 | 4629 | 4844 |
+
+Above 45 km, height climbs ~160 m per km of crust, as Airy isostasy says for crust of 2.8
+g/cm³ on mantle of 3.3. Between 35 and 45 km it barely moves: that is where the old cratons
+are, whose cold, dense mantle roots hold thick crust low. What is left (±1 km) is the mantle's
+heat: the Basin and Range and Ethiopia stand 1.5–2 km above their crust, the cratons up to
+0.8 km below.
+
+## Design
+
+### Stage 1: heights from thickness (elevation)
+
+- A new product, `crust_thickness` (km, a field), editable and importable like the others:
+  painting thickness is a direct way to raise a range or a plateau.
+- The elevation layer, given thickness, sets each continental cell's height by isostasy:
+  `h = k · (t − t_ref) − root(age) + heat`, with `k` near Airy's 150–160 m/km, `root` the
+  craton's cold keel (none for young crust, ~1 km for Archean, from the blocks' ages) and
+  `heat` the mantle's lift where the lithosphere is hot (rifts, back-arcs, plumes; today's
+  dynamic-topography rule becomes this term). Ocean floor keeps its age–depth curve.
+- Sea level still comes from the ocean's volume.
+
+Checked by a known case, **Earth from its crust**: CRUST1.0's thickness and Earth's blocks
+in, heights out against ETOPO1, on land skill over flat continents, the thickness–height
+bins above, Tibet, the Andes, the cratons, the shelves.
+
+### Stage 2: thickness from the plates (geology)
+
+- Every continent starts at a thickness by age (cratons ~42 km, younger crust ~35, stretched
+  margins thinning to oceanic 7 km at the crust's edge).
+- A collision shortens the upper plate's crust by its convergence times its duration; the
+  shortening is spread over the ground the push deforms (proposal 0004's push and strength
+  field: weak ground takes most, cratons pass it on), conserving the crust's cross-section.
+- The deep crust flows from thick toward thin, faster the thicker it is, which levels
+  plateaus and gives them gentle flanks where nothing strong stops them (south-east Tibet)
+  and steep ones where a craton does (the Kunlun against the Tarim).
+- Arcs thicken by their magma; rifts thin by their stretching; oceanic plateaus and hotspot
+  tracks stand on thick ocean crust.
+- Durations come from a rule per boundary (as collision ages do now) and can be painted: the
+  workflow stays a painted plate map with directions, no plate history needed. Iran is the
+  known cost: its collision is young, and a rule cannot know that without a history or a
+  painted age.
+
+Checked against CRUST1.0: Earth's plates and blocks in, thickness out (Tibet 65–75 km, the
+Andes 55–70, cratons 38–48, the Basin and Range ~30, ocean 6–8).
+
+### Stage 3: relief from erosion (erosion)
+
+- The thickening rate is an uplift rate. Rivers cut toward a steady state against it:
+  at steady state each river's slope follows `(U / K)^(1/n) · A^(−m/n)` (uplift `U`,
+  erodibility `K` from the rocks and the rain, drainage area `A`), so heights can be built
+  down the drainage network from the sea and the network re-routed a few times (as Cordonnier
+  et al. 2016 build terrain), cheaply, instead of stepping through time.
+- Isostasy gives the long-wavelength height and erosion the relief around it; eroded mass
+  rebounds by about four-fifths, so cutting valleys lifts peaks; sediment fills forelands
+  and basins.
+- Noise stays only below the grid's own scale, for renders.
+
+Checked against statistics Earth's land follows, not boxes: height bands, slope and relief
+by height, river profile concavity (m/n ≈ 0.45), Hack's law, drainage density.
+
+### What stays
+
+Plates, boundaries with per-cell rates, blocks and their strengths, the push field, lithology,
+climate and every Earth check. Provinces stay as labels; in stage 2 they are read from the
+thickness and its rate rather than painted first.
+
+### How it is built
+
+On the `crust-heights` branch, one stage at a time, regressions allowed while it is built;
+`v2-implementation` stays at the last painted-province commit as the way back. Each stage
+lands with its own known case before the next starts; the end-to-end Earth case decides
+when the branch merges.
+
+## Alternatives Considered
+
+- **Keep patching the painted provinces.** Each fix is local and the cliffs between labels
+  remain; the Tibet work showed fixes moving other places.
+- **Time-stepped plates with uplift templates** (Cortial et al. 2019, procedural tectonic
+  planets). Needs a plate history, which a painted plate map does not give; worth revisiting
+  if durations prove too blunt.
+- **A full geodynamic simulation.** Too slow and too far from what a world-builder edits.
+- **Height from examples (learned or DEM patches).** Looks right but has no mechanism to
+  test against Earth or carry to other worlds.
+
+## Open Questions
+
+- How the thermal term is found on a generated world: from tectonic setting and crust age
+  alone, or from a mantle-flow field.
+- How isostatic height and fluvial relief combine: whether the steady state is solved for the
+  whole column with rebound, or relief is cut into the isostatic surface.
+- Half-degree cells cannot hold valleys: whether the Earth case checks relief at its own
+  scale only and renders add sub-grid relief from the river network.
+- Speed of stage 3 at 2048×1024.
+- CRUST1.0 (Laske, Ma, Masters & Pasyanos 2013) as a test fixture: freely distributed by its
+  authors and IRIS; cite it as they ask.
