@@ -129,9 +129,22 @@ impl<'a> Shaper<'a> {
                     return self.base_at(c);
                 }
                 let age = blocks.and_then(|b| b.row_at(c)).map_or(0.0, |r| r.age_ma);
-                self.relief * isostatic_height_m(f64::from(thickness[c as usize]), age)
+                // A range's load bends the plate beside it down into a foreland basin.
+                let moat = match self.provinces.row_at(c) {
+                    Some(prov) if prov.kind == G::ForelandBasin => {
+                        let shape = self.collision(prov);
+                        -shape.foreland_m * (1.0 - smoothstep(0.0, shape.foreland_km, self.bdist(c).unwrap_or(0.0)))
+                    }
+                    _ => 0.0,
+                };
+                self.relief * isostatic_height_m(f64::from(thickness[c as usize]), age) + self.mantle(c) + moat
             })
             .collect()
+    }
+
+    /// The mantle's lift under a continent, m: plume domes.
+    fn mantle(&self, c: Cell) -> f64 {
+        self.relief * PLUME_DOME_M * self.dome(self.grid.center(c))
     }
 
     /// Step 1: base and province relief, the smooth part.

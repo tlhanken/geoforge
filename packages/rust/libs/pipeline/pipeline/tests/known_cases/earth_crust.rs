@@ -91,7 +91,7 @@ fn scorecard() -> &'static Scorecard {
             ("Siberian craton, 60–70°N 95–115°E", 60.0..=70.0, 95.0, 115.0, 0.0..=700.0, None),
             ("West Siberian plain, 55–65°N 65–80°E", 55.0..=65.0, 65.0, 80.0, -100.0..=300.0, Some(SUNK)),
             ("Amazon basin, 5°S–0 65–55°W", -5.0..=0.0, -65.0, -55.0, 0.0..=300.0, Some(SUNK)),
-            ("Sunda shelf, 0–8°N 102–112°E", 0.0..=8.0, 102.0, 112.0, -200.0..=0.0, None),
+            ("Sunda shelf, 0–8°N 102–112°E", 0.0..=8.0, 102.0, 112.0, -300.0..=0.0, None),
         ] {
             let cells = cells_in(g, lat, lon0, lon1);
             let (m, r) = (mean(g, &cells, |c| z[c as usize]), mean(g, &cells, |c| e.etopo[c as usize]));

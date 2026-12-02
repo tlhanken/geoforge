@@ -27,5 +27,6 @@ Owned by `packages/rust/libs/surface/geology`.
 ## Requirement groups
 
 - `PROVINCES`
+- `THICKNESS`
 - `BLOCKS`
 - `RANGES`

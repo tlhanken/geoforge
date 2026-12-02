@@ -149,7 +149,7 @@ pub struct Elevation;
 impl Generator for Elevation {
     type Params = ElevationParams;
     const NAME: &'static str = "elevation";
-    const VERSION: u32 = 13;
+    const VERSION: u32 = 14;
     const LAYER: LayerId = LayerId::Elevation;
 
     fn needs() -> &'static [ProductId] {
@@ -174,7 +174,8 @@ impl Generator for Elevation {
         if let Some(thickness) = inputs.crust_thickness() {
             let mut e = shaper.isostatic(&thickness.values, inputs.blocks());
             shaper.cut_trenches(&mut e);
-            let field = shaper.sea_level(e, &vec![None; ctx.grid.len()], ctx.body);
+            let margin = shaper.margins();
+            let field = shaper.sea_level(e, &margin, ctx.body);
             out.insert(ProductData::RoughElevation(Field::from_values(ctx.grid.spec(), field)));
             return Ok(out);
         }

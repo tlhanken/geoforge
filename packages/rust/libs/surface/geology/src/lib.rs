@@ -1,31 +1,14 @@
-//! Geology layer: geologic provinces as a partition, plus the geology timeline.
-//!
-//! A port of geoforge v1 Stage 2 (same 20 province types, same painting order, same
-//! constants), on geodesic distances instead of pixel steps. Changes from v1, each because
-//! v1's shortcut broke on the sphere or on authored data:
-//!
-//! - Crust is tested per cell, so hand-painted continents work; a plate's "kind" is its
-//!   majority crust.
-//! - Widths are geodesic km (v1's latitude factor widened features toward the poles).
-//! - Shields and basins are spherical caps around the continental centroid, not pixel-space
-//!   ellipses around a bounding-box centre (which broke across the antimeridian).
-//! - Paleo-orogens follow great circles; hotspot tracks follow the plate's Euler rotation.
-//! - Large igneous provinces are contiguous blobs (v1 never placed them: its "unassigned
-//!   pixel" filter excluded every pixel, since the base layers cover the whole map).
-//! - In ocean–ocean subduction the older crust subducts (v1 used the lower plate id).
-//! - Continental collisions are asymmetric (v1 drew a ridge centred on the boundary): the
-//!   smaller continent goes under (unless the other rides over an ocean slab nearby), a
-//!   front range and a plateau grow on the upper plate, and a foreland basin bends down in
-//!   front (see [`provinces::Collision`]).
-//! - Ocean–continent margins are not built like island arcs: a narrow wedge under the
-//!   slope, an onshore forearc, a broad cordillera, a plateau behind it over an old slab,
-//!   and a retroarc foreland instead of an extensional backarc (see
-//!   [`provinces::ANDEAN_WEDGE_BASE_WIDTH_KM`]).
-//! - Rifts do not cut across belts already built at convergent margins.
+//! Geology layer: geologic provinces, the geology timeline, the old blocks and the crust's
+//! thickness. Ported from geoforge v1 Stage 2 onto geodesic distances, with crust tested per
+//! cell, asymmetric collisions (the smaller continent goes under; see
+//! [`provinces::Collision`]), Andean margins built unlike island arcs, and plateaus and
+//! inland ranges where convergent edges squeeze weak blocks; the crust's thickness, which
+//! the elevation stands continents on, is in [`thickness`].
 
 pub mod blocks;
 pub mod lithology;
 pub mod provinces;
+pub mod thickness;
 
 use geoforge_body::BodyContext;
 use geoforge_core::Error;
@@ -70,7 +53,7 @@ pub struct Geology;
 impl Generator for Geology {
     type Params = GeologyParams;
     const NAME: &'static str = "geology";
-    const VERSION: u32 = 12;
+    const VERSION: u32 = 13;
     const LAYER: LayerId = LayerId::Geology;
 
     fn needs() -> &'static [ProductId] {
@@ -102,6 +85,9 @@ impl Generator for Geology {
             }
             if inputs.blocks().is_none() {
                 out.insert(ProductData::Blocks(built.blocks));
+            }
+            if inputs.crust_thickness().is_none() {
+                out.insert(ProductData::CrustThickness(Field::from_values(ctx.grid.spec(), built.thickness)));
             }
             Some(built.provinces)
         };
@@ -217,6 +203,9 @@ struct B<'a> {
     cratons: BTreeMap<u32, (UnitVec3, Vec<Cell>)>,
     /// Each plate's shields (one per craton) and their age.
     shields: blocks::Cratons,
+    /// Where convergent edges squeeze weak ground, and which edges are collisions.
+    squeeze: Vec<thickness::Squeeze>,
+    collision: BTreeMap<usize, bool>,
 }
 
 impl B<'_> {
@@ -418,14 +407,10 @@ impl B<'_> {
         }
     }
 
-    /// Old mountain belts, worn down, where blocks were stitched onto a craton. A continent
-    /// is its craton plus what accreted to it, so the belts run through that accreted
-    /// ground, between the craton and the coast and parallel to both (the Appalachians
-    /// between the Canadian Shield and the Atlantic, the Tasmanides east of Australia's
-    /// cratons): each at a share of the way out, on the side where the most ground lies
-    /// beyond the craton; a large continent's second on another side, older and closer in.
-    /// Belts wander, swell and pinch along their length, thin out at their ends, break where
-    /// there is no room, and never cross a craton or each other.
+    /// Old worn-down belts through the ground accreted to a craton, parallel to it and the
+    /// coast (the Appalachians, the Tasmanides), on the side with most ground beyond the
+    /// craton (a large continent's second elsewhere, older); they wander, swell, pinch and
+    /// break, and never cross a craton or each other.
     fn paleo_orogens(&mut self, blocks: &Partition<Block>, seed: u64) {
         const BINS: usize = 72;
         let plates: Vec<(u32, f64)> = self.info.iter().filter(|(_, i)| i.cont_area_km2 >= pc::PALEO_OROGEN_MIN_AREA_KM2).map(|(&k, i)| (k, i.area_km2)).collect();
@@ -589,6 +574,10 @@ impl B<'_> {
             let Some(row) = weak(k) else { continue };
             let strength = if seams.contains_key(&c) { row.strength.min(pc::SEAM_STRENGTH) } else { row.strength };
             let excess = at.push - strength;
+            if excess > 0.0 {
+                self.squeeze.push(thickness::Squeeze { cell: c, segment: at.segment, excess });
+                *self.collision.entry(at.segment).or_default() |= at.collision;
+            }
             if at.collision && excess >= pc::PLATEAU_EXCESS {
                 plateaus.entry((at.segment, rate_step(at.rate), pc::plateau_step(excess))).or_default().push(c);
             } else if excess > 0.0 {
@@ -678,15 +667,9 @@ impl B<'_> {
 
     // ---------------------------------------------------------------- active features
 
-    /// Of two colliding continents, the one that goes under: the smaller, driven into the
-    /// larger, as India and Arabia are into Asia. Polarity is inherited: the small continent
-    /// rode in behind ocean floor that was already subducting beneath the big one, and once
-    /// its buoyant upper crust is scraped off, the rest is dense enough to follow.
-    ///
-    /// The exception is a plate already riding over an ocean slab next to the collision:
-    /// its crust is hot and weak above the slab, so the other plate's colder lithosphere
-    /// drives under it whatever their sizes (in Taiwan, China's margin goes under the Luzon
-    /// arc).
+    /// Of two colliding continents, the one that goes under: the smaller, which rode in
+    /// behind ocean floor already subducting under the larger (India, Arabia), unless the
+    /// other rides over an ocean slab nearby, hot and weak above it (Taiwan's Luzon arc).
     fn lower_and_upper(&self, s: &BoundarySegment, a: Side, b: Side, arc_fronts: &BTreeMap<u32, Vec<Cell>>) -> (Side, Side) {
         let weak = |side: Side| {
             let Some(front) = arc_fronts.get(&side.plate) else { return 0.0 };
@@ -1096,6 +1079,8 @@ pub struct Built {
     pub provinces: Partition<Province>,
     pub timeline: Timeline,
     pub blocks: Partition<Block>,
+    /// The crust's thickness, km (see [`thickness`]).
+    pub thickness: Vec<f32>,
 }
 
 /// Build provinces, the geology timeline and the blocks (v1's layer order: oldest first,
@@ -1143,6 +1128,8 @@ pub fn build(on: &Plates<'_>, seeds: &Seeds, blocks: Option<&Partition<Block>>, 
         width_noise: geoforge_surface_common::noise::TerrainNoise::new(seed ^ 0x0B1D_7A11),
         cratons: BTreeMap::new(),
         shields: BTreeMap::new(),
+        squeeze: Vec::new(),
+        collision: BTreeMap::new(),
     };
 
     if p.oceanic {
@@ -1195,6 +1182,7 @@ pub fn build(on: &Plates<'_>, seeds: &Seeds, blocks: Option<&Partition<Block>>, 
     }
     let mut part = Partition { owner: Field::from_values(grid.spec(), owner_out), table };
     part.prune();
+    let thickness = thickness::Crust { grid, owner, crust, provinces: &part, blocks: &blocks, segments, squeeze: &b.squeeze, collision: &b.collision, radius_km }.thickness();
 
     let mut events = Table::new();
     let mut evs = b.events;
@@ -1202,7 +1190,7 @@ pub fn build(on: &Plates<'_>, seeds: &Seeds, blocks: Option<&Partition<Block>>, 
     for (i, e) in evs.into_iter().enumerate() {
         events.insert(Key(i as u64 + 1), e);
     }
-    Built { provinces: part, timeline: Timeline { events }, blocks }
+    Built { provinces: part, timeline: Timeline { events }, blocks, thickness }
 }
 
 #[cfg(test)]
@@ -1488,5 +1476,20 @@ mod tests {
         let rate = |lat: f64| b.provinces.row_at(w.grid.locate(UnitVec3::from_lat_lon(lat, 1.0))).map(|p| (p.kind, p.convergence_rate_cm_yr));
         let (Some((GeologicProvince::CollisionOrogen, equator)), Some((GeologicProvince::CollisionOrogen, north))) = (rate(0.0), rate(45.0)) else { panic!("{:?} {:?}", rate(0.0), rate(45.0)) };
         assert!(equator >= 4.5 && north <= 4.0, "{equator} cm/yr on the equator, {north} at 45°N");
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-GEOLOGY-THICKNESS-002"))]
+    fn squeezed_crust_thickens() {
+        // A collision into weak ground thickens the upper plate's crust behind its front,
+        // most near it; the lower plate's and the far interior's stay as they were; ocean
+        // crust is thin.
+        let w = world(5.0);
+        let weak = blocks_by(&w, |_, _| 1, &[blocks::terrane(300.0)]);
+        let b = geology(&w, Some(&weak));
+        let at = |lon: f64| f64::from(b.thickness[w.grid.locate(UnitVec3::from_lat_lon(0.0, lon)) as usize]);
+        let base = thickness::continental_km(300.0);
+        assert!(at(4.0) > base + 10.0 && at(4.0) > at(20.0) && at(20.0) >= at(60.0), "{} near, {} farther, {} far", at(4.0), at(20.0), at(60.0));
+        assert!((at(-20.0) - thickness::continental_km(0.0)).abs() < 1.0 && (at(120.0) - thickness::OCEAN_KM).abs() < 1e-6, "{} lower plate, {} ocean", at(-20.0), at(120.0));
     }
 }

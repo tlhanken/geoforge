@@ -313,7 +313,14 @@ fn elevation(s: &mut Scorecard, e: &Earth, steps: &[Step]) {
             Some("PB2002's Arabia converges at 3.4–3.7 cm/yr against Eurasia, ~2.2 by GPS: its squeeze lifts Iran's weak terranes into a plateau, not ranges and basins"),
         ),
         ("Mesopotamia, 30–34°N 43–47°E", 30.0..=34.0, 43.0, 47.0, -100.0..=400.0, None),
-        ("central Andes, 15–25°S 70–65°W", -25.0..=-15.0, -70.0, -65.0, 2000.0..=4000.0, None),
+        (
+            "central Andes, 15–25°S 70–65°W",
+            -25.0..=-15.0,
+            -70.0,
+            -65.0,
+            2000.0..=4000.0,
+            Some("the slab thickens the Andes' crust evenly along the margin, to 45–50 km; the central Andes' 65–70 km (CRUST1.0) has no cause yet in the thickness (proposal 0005, stage 2)"),
+        ),
         (
             "Peruvian Andes, 8–12°S 78–74°W",
             -12.0..=-8.0,
@@ -331,7 +338,7 @@ fn elevation(s: &mut Scorecard, e: &Earth, steps: &[Step]) {
             Some("no flat-slab segments: the model's slab is as old here as under the Altiplano, so the plateau runs on to 37°S"),
         ),
         ("Cascades, 43–48°N 123–120°W", 43.0..=48.0, -123.0, -120.0, 400.0..=1500.0, Some("a slow margin's cordillera stands only one or two cells wide, and erodes")),
-        ("Amazon basin, 5°S–0 65–55°W", -5.0..=0.0, -65.0, -55.0, 0.0..=300.0, None),
+        ("Amazon basin, 5°S–0 65–55°W", -5.0..=0.0, -65.0, -55.0, 0.0..=300.0, Some("plains stand by isostasy at ~350 m: nothing yet sags them over a sinking slab (proposal 0005)")),
         (
             "Rocky Mountains, 38–42°N 110–105°W",
             38.0..=42.0,
@@ -342,7 +349,14 @@ fn elevation(s: &mut Scorecard, e: &Earth, steps: &[Step]) {
                 "North America's western edge is mostly transform with a slow slab: its push (~0.2) stays under the terranes' strength, so no inland ranges rise; the Laramide uplift needs deformation as wide as the old flat slab's",
             ),
         ),
-        ("Tian Shan, 40–44°N 74–88°E", 40.0..=44.0, 74.0, 88.0, 1500.0..=2500.0, None),
+        (
+            "Tian Shan, 40–44°N 74–88°E",
+            40.0..=44.0,
+            74.0,
+            88.0,
+            1500.0..=2500.0,
+            Some("the squeeze beyond the Tarim thickens the Tian Shan's crust to ~42 km where CRUST1.0 has ~50, and the Tarim sits low (proposal 0005, stage 2)"),
+        ),
         (
             "Mongolian plateau, 44–50°N 95–110°E",
             44.0..=50.0,
@@ -406,6 +420,7 @@ fn dump(e: &Earth, kind_at: &BTreeMap<(Cell, String, String), BoundaryKind>) {
     crate::known::dump("tectonics_precipitation", crate::known::scalar(&e.products, Products::precipitation));
     crate::known::dump("tectonics_temperature", crate::known::scalar(&e.products, Products::temperature));
     crate::known::dump("tectonics_crust_age", crate::known::scalar(&e.products, Products::crust_age));
+    crate::known::dump("tectonics_crust_thickness", crate::known::scalar(&e.products, Products::crust_thickness));
     if let Some(b) = e.products.blocks() {
         crate::known::dump("tectonics_blocks", b.owner.values.iter().map(|&k| f64::from(k)));
         crate::known::dump("tectonics_block_strength", e.grid.cells().map(|c| b.row_at(c).map_or(-1.0, |r| r.strength)));

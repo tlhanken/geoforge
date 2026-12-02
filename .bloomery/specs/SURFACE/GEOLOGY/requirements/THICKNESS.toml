@@ -1,0 +1,35 @@
+group = "THICKNESS"
+
+[[requirements]]
+id = "SURFACE-GEOLOGY-THICKNESS-001"
+title = "Old crust is thicker"
+manual = false
+design = "design/provinces.md#crust-thickness"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-geology"
+action = "make continental crust thicker the older its block, from young to Archean"
+
+[[requirements]]
+id = "SURFACE-GEOLOGY-THICKNESS-002"
+title = "Squeezed crust thickens"
+manual = false
+design = "design/provinces.md#crust-thickness"
+
+[requirements.ears]
+type = "state"
+state = "a convergent edge squeezes weak ground"
+system = "geoforge-geology"
+action = "thicken the upper plate's crust there, most near the front, and leave the lower plate's and the far interior's as they were"
+
+[[requirements]]
+id = "SURFACE-GEOLOGY-THICKNESS-003"
+title = "Thick crust flows level"
+manual = false
+design = "design/provinces.md#crust-thickness"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-geology"
+action = "let thick crust flow toward thinner within its plate, conserving its volume"

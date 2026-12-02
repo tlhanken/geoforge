@@ -24,7 +24,9 @@ Given the crust's thickness, continents stand as it holds them up: crust of 35 k
 near the plains' height, sinking under the sea where thinner (the deeper for the water's
 weight), thicker crust climbing an S-curve to a plateau's 4.65 km, half-way at 53 km; an old
 craton's cold root holds it as if 4.3 km thinner. Calibrated on CRUST1.0 against ETOPO1;
-heights scale as 1/g. Ocean floor keeps its age–depth curve.
+heights scale as 1/g. Ocean floor keeps its age–depth curve. Passive margins keep their
+slope and shelf, a range's load bends a foreland basin down beside it, and plume domes lift
+the crust above them.
 
 ## Plateaus
 

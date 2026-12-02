@@ -143,3 +143,18 @@ when the branch merges.
   and Range (215, ETOPO1 1781), the Rockies (1149, 2335), Ethiopia and southern Africa, and
   sinking under the Amazon and West Siberia (~400 m, 80). A heat term is the open part of
   this stage; stage 2 makes the thickness from the plates.
+- **Stage 2 (thickness from the plates): first cut in.** The geology makes
+  `crust_thickness` (`geology::thickness`): ocean 7 km, continents 34–40 km by block age,
+  arcs +6, rifts ×0.8, old belts' roots; each convergent edge's kept shortening (rate × 40
+  Myr × 45%, a quarter of that for an ocean slab) thickens the ground its push squeezes by
+  the excess squared; thick crust flows level within its plate. Elevation stands every
+  plate world on it, keeping passive margins' slope and shelf, foreland moats and plume
+  domes. On Earth's plates: 60 of 83 cases pass (62 painted), Tibet 4689 m (4970), the
+  Himalaya 4016 (3199), Ganges 445 (173); misses, recorded as gaps: Iran a 60 km blob
+  (4200 m, 1280), the central Andes even along the margin (1492, 3170), the Tian Shan
+  (924), Mongolia (71), plains ~350 m high, land skill 0.07. Generated worlds stand flat
+  between their ranges until stage 3 brings relief; the Earth-like terrain test is ignored
+  until then (7% of land above 1000 m).
+- Next: stage 3 (relief from erosion against uplift), then calibration: shortening by the
+  upper plate's advance for slabs (the central Andes), durations (Arabia), a sag over
+  sinking slabs, and the mantle's heat.

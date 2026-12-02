@@ -117,8 +117,9 @@ pub fn heights(s: &mut Scorecard, h: &Heights) {
     let land = h.cells(|c| r[c as usize] >= 0.0);
     let deep = h.cells(|c| r[c as usize] < -2000.0);
     s.range("shape", "skill over flat continents and the age–depth curve, 60°S–60°N", h.skill(&all), 0.15..=1.0, "").gap("most of the error is the missing uplands' and the cliff-sided ranges'");
-    s.range("shape", "skill over flat continents at 400 m, Earth's land", h.skill(&land), 0.1..=1.0, "");
-    s.range("shape", "skill over the age–depth curve, deep ocean", h.skill(&deep), 0.1..=1.0, "");
+    s.range("shape", "skill over flat continents at 400 m, Earth's land", h.skill(&land), 0.1..=1.0, "")
+        .gap("heights from the plates' crust thickness (proposal 0005, stage 2) miss Iran (a 60 km blob), the central Andes, the uplands on hot mantle, and the plains stand ~300 m high");
+    s.range("shape", "skill over the age–depth curve, deep ocean", h.skill(&deep), 0.1..=1.0, "").gap("the sea stands ~100 m off where the continents' isostatic heights move the ocean's volume");
     s.range("shape", "overlap of land above 1 km with Earth's", h.overlap(1000.0, &all), 0.45..=1.0, "")
         .gap("Earth's 1–2 km uplands (the Cordillera, Africa's plateaus, Mongolia) are missing, and the model's high ground follows plate edges in uniform bands");
     s.range("shape", "overlap of land above 3 km with Earth's", h.overlap(3000.0, &all), 0.6..=1.0, "")
@@ -146,7 +147,8 @@ pub fn tibet(s: &mut Scorecard, h: &Heights) {
     s.range("Tibet", format!("northern edge at 80–98°E, °N (ETOPO1 {:.1})", h.tibet_north_edge(r)), h.tibet_north_edge(z), 36.4..=38.4, "").gap(
         "rivers wear the rim back a cell where it drops to the Tarim, which sits near sea level on its craton (Earth's at 1.2 km); the Qaidam and the Qilian Shan, past 37°N, lie beyond the squeeze",
     );
-    s.range("Tibet", format!("area above 4 km, 70–105°E, million km² (ETOPO1 {:.2})", h.area_mkm2(&high(r, 70.0, 105.0))), h.area_mkm2(&high(z, 70.0, 105.0)), 1.6..=2.7, "");
+    s.range("Tibet", format!("area above 4 km, 70–105°E, million km² (ETOPO1 {:.2})", h.area_mkm2(&high(r, 70.0, 105.0))), h.area_mkm2(&high(z, 70.0, 105.0)), 1.6..=2.7, "")
+        .gap("the plates' squeeze thickens Tibet's crust to 60–65 km over a rounder, smaller area than CRUST1.0's 70 km (proposal 0005, stage 2)");
     let top = |v: &[f64]| {
         let cells = high(v, 70.0, 105.0);
         mean(h.grid, &cells, |c| v[c as usize])

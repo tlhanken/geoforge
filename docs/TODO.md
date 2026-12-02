@@ -15,12 +15,16 @@ largest remaining gaps in the model's own circulation. In order:
    sinks.
 3. **Temperatures that follow** (item 4): dry subtropical land 5–9 °C cold, tropical
    highlands' seasons too wide, Lima warm, Reykjavik cold on the model's winds.
-4. **Inland mountains** (item 10): proposal 0004 is in (old blocks, inland ranges where
+4. **Heights from the crust** (proposal 0005, branch `crust-heights`): stages 1 (isostasy)
+   and 2 (thickness from the plates, first cut) are in; stage 3, relief from erosion
+   against uplift, is next, then calibration. Generated worlds stand flat between their
+   ranges until stage 3.
+5. **Inland mountains** (item 10): proposal 0004 is in (old blocks, inland ranges where
    plate edges push weak ground; the Tian Shan now stands), and Tibet is the squeeze's, on
    Earth's real blocks. It left the Rockies under 500 m, so the next step is plate-edge
    width (deformation as wide as an old flat slab's) and slow collisions (the Alps), then
    plateaus from light or thin blocks; then **river routing** (item 11).
-5. **Bloomery all the way** (item 18) is done; lock the flake and run `bloomery check` in full.
+6. **Bloomery all the way** (item 18) is done; lock the flake and run `bloomery check` in full.
 Items further down that say "done" are kept as history.
 
 ## 18. Bloomery all the way [proposal 0002] — done

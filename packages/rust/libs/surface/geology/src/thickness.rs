@@ -1,0 +1,154 @@
+//! The crust's thickness (proposal 0005, stage 2), which the elevation stands continents on.
+
+use geoforge_core::grid::{Cell, Grid};
+use geoforge_core::shapes::Partition;
+use geoforge_products::surface::{Block, BoundarySegment, CrustType, GeologicProvince as G, Province};
+use geoforge_surface_common::easing::smoothstep;
+use std::collections::BTreeMap;
+
+/// Ocean crust, km; on oceanic plateaus and hotspot tracks.
+pub const OCEAN_KM: f64 = 7.0;
+pub const OCEAN_PLATEAU_KM: f64 = 18.0;
+/// Continental crust, km, young and old, over these ages (CRUST1.0's platforms and shields).
+pub const YOUNG_KM: f64 = 34.0;
+pub const OLD_KM: f64 = 40.0;
+pub const OLD_AGES_MA: (f64, f64) = (500.0, 2500.0);
+/// How long a convergent edge has shortened the crust behind it, Myr; the share of a
+/// collision's shortening kept in the crust (the rest subducts, erodes or escapes); the
+/// share of an ocean slab's convergence that shortens the plate over it.
+pub const SHORTENING_MYR: f64 = 40.0;
+pub const KEPT_SHARE: f64 = 0.45;
+pub const SLAB_SHORTENING_SHARE: f64 = 0.25;
+/// Under an arc, km more; in a rift, this share; an old belt's root, km, fading over Myr.
+pub const ARC_KM: f64 = 6.0;
+pub const RIFT_SHARE: f64 = 0.8;
+pub const PALEO_ROOT_KM: f64 = 6.0;
+pub const PALEO_ROOT_MYR: f64 = 450.0;
+/// Crust flows faster the thicker it is over these thicknesses, km, levelling over ~this far.
+pub const FLOW_KM: (f64, f64) = (45.0, 65.0);
+pub const FLOW_REACH_KM: f64 = 500.0;
+
+/// Continental crust of a block this old, km.
+#[must_use]
+pub fn continental_km(age_ma: f64) -> f64 {
+    YOUNG_KM + (OLD_KM - YOUNG_KM) * smoothstep(OLD_AGES_MA.0, OLD_AGES_MA.1, age_ma)
+}
+
+/// How far a convergent edge's push exceeds the ground's strength at a place.
+#[derive(Debug, Clone, Copy)]
+pub struct Squeeze {
+    pub cell: Cell,
+    pub segment: usize,
+    pub excess: f64,
+}
+
+/// What the thickness is made from; `collision` tells which edges are collisions.
+pub struct Crust<'a> {
+    pub grid: &'a dyn Grid,
+    pub owner: &'a [u32],
+    pub crust: &'a [CrustType],
+    pub provinces: &'a Partition<Province>,
+    pub blocks: &'a Partition<Block>,
+    pub segments: &'a [BoundarySegment],
+    pub squeeze: &'a [Squeeze],
+    pub collision: &'a BTreeMap<usize, bool>,
+    pub radius_km: f64,
+}
+
+impl Crust<'_> {
+    /// The crust's thickness, km, per cell: its base, squeezed, then flowed.
+    #[must_use]
+    pub fn thickness(&self) -> Vec<f32> {
+        let mut t: Vec<f64> = self.grid.cells().map(|c| self.base(c)).collect();
+        self.squeezed(&mut t);
+        self.flow(&mut t);
+        t.into_iter().map(|v| v as f32).collect()
+    }
+
+    fn base(&self, c: Cell) -> f64 {
+        let prov = self.provinces.row_at(c);
+        if self.crust[c as usize] == CrustType::Oceanic {
+            return if prov.is_some_and(|p| matches!(p.kind, G::OceanicPlateau | G::OceanicHotspotTrack)) { OCEAN_PLATEAU_KM } else { OCEAN_KM };
+        }
+        let t = continental_km(self.blocks.row_at(c).map_or(0.0, |b| b.age_ma));
+        match prov {
+            Some(p) if p.kind == G::VolcanicArc => t + ARC_KM,
+            Some(p) if p.kind == G::ContinentalRift => t * RIFT_SHARE,
+            Some(p) if p.kind == G::PaleoOrogen => t + PALEO_ROOT_KM * (-p.age_ma / PALEO_ROOT_MYR).exp(),
+            _ => t,
+        }
+    }
+
+    /// Each edge's kept shortening (its rate over [`SHORTENING_MYR`], all of a collision's,
+    /// a share of a slab's) thickens the ground its push deforms by the excess squared.
+    fn squeezed(&self, t: &mut [f64]) {
+        let r2 = self.radius_km * self.radius_km;
+        let mut weight: BTreeMap<usize, f64> = BTreeMap::new();
+        for s in self.squeeze {
+            *weight.entry(s.segment).or_default() += s.excess * s.excess * self.grid.area_sr(s.cell) * r2;
+        }
+        for s in self.squeeze {
+            let seg = &self.segments[s.segment];
+            let share = if self.collision.get(&s.segment).copied().unwrap_or(false) { KEPT_SHARE } else { SLAB_SHORTENING_SHARE * KEPT_SHARE };
+            // cm/yr is 10 km/Myr.
+            let volume = seg.rate_cm_yr * 10.0 * SHORTENING_MYR * share * YOUNG_KM * seg.length_km;
+            t[s.cell as usize] += volume * s.excess * s.excess / weight[&s.segment];
+        }
+    }
+
+    /// Thick crust flows toward thinner within its plate, conserving its volume.
+    fn flow(&self, t: &mut [f64]) {
+        let cont: Vec<Cell> = self.grid.cells().filter(|&c| self.crust[c as usize] == CrustType::Continental).collect();
+        let joined = |a: Cell, b: Cell| self.crust[b as usize] == CrustType::Continental && self.owner[a as usize] == self.owner[b as usize];
+        let passes = (FLOW_REACH_KM / (self.grid.spacing_rad() * self.radius_km)).powi(2).ceil() as usize;
+        for _ in 0..passes {
+            let mut d = vec![0.0; t.len()];
+            for &c in &cont {
+                for n in self.grid.neighbors(c).iter().filter(|&n| n > c && joined(c, n)) {
+                    let (a, b) = (t[c as usize], t[n as usize]);
+                    let q = 0.1 * smoothstep(FLOW_KM.0, FLOW_KM.1, a.max(b)) * (a - b);
+                    d[c as usize] -= q;
+                    d[n as usize] += q;
+                }
+            }
+            cont.iter().for_each(|&c| t[c as usize] += d[c as usize]);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use geoforge_core::grid::GridSpec;
+    use geoforge_core::key::Key;
+    use geoforge_core::shapes::{Field, Table};
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-GEOLOGY-THICKNESS-001"))]
+    fn old_crust_is_thicker() {
+        assert!((continental_km(0.0) - YOUNG_KM).abs() < 1e-9 && (continental_km(3000.0) - OLD_KM).abs() < 1e-9);
+        assert!(continental_km(1000.0) > continental_km(400.0) && continental_km(2000.0) > continental_km(1000.0));
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-GEOLOGY-THICKNESS-003"))]
+    fn thick_crust_flows_level() {
+        // A step from 70 to 35 km across a continent on one plate: the thick side flows
+        // toward the thin, the step shrinks, and the crust's total stays.
+        let grid = GridSpec::Equirect { width: 180, height: 90 }.build().unwrap();
+        let crust = vec![CrustType::Continental; grid.len()];
+        let owner = vec![1; grid.len()];
+        let mut table = Table::new();
+        table.insert(Key(1), crate::provinces::platform(1e7));
+        let provinces = Partition { owner: Field::from_values(grid.spec(), vec![1; grid.len()]), table };
+        let blocks = Partition { owner: Field::from_values(grid.spec(), vec![0; grid.len()]), table: Table::new() };
+        let c = Crust { grid: &grid, owner: &owner, crust: &crust, provinces: &provinces, blocks: &blocks, segments: &[], squeeze: &[], collision: &BTreeMap::new(), radius_km: 6371.0 };
+        let lon = |i: usize| grid.center(i as Cell).to_lat_lon().lon_deg;
+        let mut t: Vec<f64> = (0..grid.len()).map(|i| if lon(i) < 0.0 { 70.0 } else { 35.0 }).collect();
+        let before: f64 = t.iter().sum();
+        c.flow(&mut t);
+        let at = |lo: f64| t[grid.locate(geoforge_core::geom::UnitVec3::from_lat_lon(0.0, lo)) as usize];
+        assert!(at(-1.0) < 69.0 && at(1.0) > 35.0 && at(-1.0) - at(1.0) < 30.0, "{} | {}", at(-1.0), at(1.0));
+        assert!((t.iter().sum::<f64>() - before).abs() < 1e-6 * before);
+    }
+}
