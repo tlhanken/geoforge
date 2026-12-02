@@ -88,6 +88,10 @@ pub struct BoundarySegment {
     /// relative speed for transform; cm/yr.
     pub rate_cm_yr: f64,
     pub length_km: f64,
+    /// The same rate at each of `cells`, in order: normal convergence falls where the
+    /// boundary turns along the motion. `rate_cm_yr` is their mean.
+    #[serde(default)]
+    pub cell_rates_cm_yr: Vec<f64>,
 }
 
 category!(GeologicProvince {

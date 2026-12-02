@@ -21,3 +21,14 @@ design = "design/plates.md#boundaries"
 type = "ubiquitous"
 system = "geoforge-tectonics"
 action = "class boundaries by relative plate motion with geodesic lengths and derived rates"
+
+[[requirements]]
+id = "SURFACE-TECTONICS-PLATES-003"
+title = "Rates vary along a boundary"
+manual = false
+design = "design/plates.md#boundaries"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-tectonics"
+action = "give each boundary cell its own rate, the stretch's rate their mean"

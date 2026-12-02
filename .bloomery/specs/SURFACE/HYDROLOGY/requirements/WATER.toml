@@ -24,6 +24,17 @@ action = "cut valleys without cutting below sea level, raising land or touching 
 
 [[requirements]]
 id = "SURFACE-HYDROLOGY-WATER-003"
+title = "Plateau rims stand"
+manual = false
+design = "design/water.md#erosion"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-hydrology"
+action = "keep a plateau's rim standing higher than bare ground's while rivers cut it"
+
+[[requirements]]
+id = "SURFACE-HYDROLOGY-WATER-004"
 title = "Peaks held by rock strength"
 manual = false
 design = "design/water.md#peak-limit"
@@ -34,7 +45,7 @@ system = "geoforge-hydrology"
 action = "bend peaks over three-quarters of the gravity-scaled limit toward it, keeping their order"
 
 [[requirements]]
-id = "SURFACE-HYDROLOGY-WATER-004"
+id = "SURFACE-HYDROLOGY-WATER-005"
 title = "The cold trap wets the coldest ground"
 manual = false
 design = "design/water.md#methane"

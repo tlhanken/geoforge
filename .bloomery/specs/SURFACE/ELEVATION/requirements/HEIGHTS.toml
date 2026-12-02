@@ -57,6 +57,17 @@ action = "vary a passive margin's shelf width along it from tens to hundreds of 
 
 [[requirements]]
 id = "SURFACE-ELEVATION-HEIGHTS-006"
+title = "Plateau tops are level"
+manual = false
+design = "design/heights.md#plateaus"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-elevation"
+action = "level a plateau's top across its provinces over a few hundred km, keeping each part's height far from where they meet"
+
+[[requirements]]
+id = "SURFACE-ELEVATION-HEIGHTS-007"
 title = "Neighbouring uplifts are one rise"
 manual = false
 design = "design/heights.md#basement-uplifts"

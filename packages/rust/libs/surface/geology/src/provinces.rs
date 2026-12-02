@@ -56,29 +56,25 @@ pub const ANDEAN_PLATEAU_RELIEF: f64 = 0.75;
 
 /// Slowest convergence that still builds a collision belt: the Alps rise at under 1 cm/yr.
 pub const COLLISION_MIN_RATE_CM_PER_YEAR: f64 = 0.5;
+/// A front's normal convergence is averaged over this distance, km, in steps of this, cm/yr.
+pub const FRONT_RATE_KM: f64 = 300.0;
+pub const FRONT_RATE_STEP_CM_PER_YEAR: f64 = 0.5;
 
 /// The shape of a continent–continent collision, across the boundary.
 ///
-/// One plate goes under the other: its upper crust is scraped off and stacked into a
-/// steep **front range** just across the boundary (the Himalaya, the Zagros, the Alps), its
-/// lithosphere slides beneath the upper plate and thickens it into a **plateau** behind the
-/// range (Tibet, the Iranian plateau), and the load of the range bends the down-going plate
-/// into a **foreland basin** in front (the Ganges plain, Mesopotamia and the Gulf).
+/// One plate goes under the other: its upper crust is stacked into a steep **front range**
+/// across the boundary (the Himalaya, the Zagros, the Alps), whose load bends the lower
+/// plate into a **foreland basin** (the Ganges plain, Mesopotamia). Behind the range the
+/// push may squeeze weak ground into a **plateau** (see [`PLATEAU_EXCESS`]) this high.
 ///
-/// Fast convergence stacks more crust: the range rises higher and the plateau grows
-/// wider and higher. Calibrated on Earth at one degree, with PB2002's normal convergence
-/// rates: the Alps (~0.5 cm/yr) have a 2 km range and no plateau, and the Himalaya
-/// (~3.7 cm/yr) a 5 km range before Tibet, 5 km high and ~650 km wide. Rate is all this
-/// knows; how long a collision has run matters too, so the Iranian plateau behind the
-/// Zagros (~3 cm/yr, but half as old) comes out ~40% above its real 1.3 km. Peaks rise above
-/// these means (the terrain detail adds ridges). Heights are for Earth's gravity; multiply
-/// by [`geoforge_surface_common::relief::relief_scale`].
+/// Faster convergence builds higher. On Earth at half a degree, with PB2002's normal rates:
+/// the Alps (~0.5 cm/yr) a 2 km range, the Himalaya (~4.5 cm/yr) a 4 km range before Tibet,
+/// 4.5 km above the continental base. Peaks rise above these means. Heights are for Earth's
+/// gravity; multiply by [`geoforge_surface_common::relief::relief_scale`].
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Collision {
     /// Width of the front range on the upper plate, km.
     pub range_km: f64,
-    /// Width of the plateau behind it, km (0: none).
-    pub plateau_km: f64,
     /// Width of the foreland basin on the lower plate, km.
     pub foreland_km: f64,
     /// Crest of the front range above the continental base, m.
@@ -95,11 +91,10 @@ impl Collision {
         let r = rate_cm_yr.max(0.0);
         let ramp = |lo: f64, hi: f64| ((r - lo) / (hi - lo)).clamp(0.0, 1.0);
         Self {
-            range_km: (150.0 + 30.0 * r).min(350.0),
-            plateau_km: if r < 2.0 { 0.0 } else { (250.0 + 110.0 * r).min(1000.0) },
+            range_km: (100.0 + 25.0 * r).min(250.0),
             foreland_km: (150.0 + 30.0 * r).min(350.0),
-            range_m: 2000.0 + 3000.0 * ramp(0.5, 4.0),
-            plateau_m: 5000.0 * smooth(ramp(2.0, 4.0)),
+            range_m: 2000.0 + 2000.0 * ramp(0.5, 4.0),
+            plateau_m: 4500.0 * smooth(ramp(2.0, 4.0)),
             foreland_m: 250.0,
         }
     }
@@ -301,10 +296,10 @@ pub fn paleo_orogen(width_km: f64) -> Province {
 // breaks into block ranges far from the edge (the Tian Shan 2000 km from India's collision,
 // central Australia's ranges across a whole plate).
 
-/// The push's e-folding distance across a continent, km, and for a fast collision like
-/// India's (the Tian Shan rose ~2000 km from the Himalayan front).
+/// The push's e-folding distance across the weakest ground, km, and for a fast collision
+/// like India's (Tibet's northern edge, ~1000 km behind the Himalaya).
 pub const PUSH_REACH_KM: f64 = 1000.0;
-pub const PUSH_REACH_FAST_KM: f64 = 2500.0;
+pub const PUSH_REACH_FAST_KM: f64 = 1500.0;
 /// Collision rates over which the reach grows from the first to the second, cm/yr.
 pub const PUSH_FAST_RATE_CM_PER_YEAR: (f64, f64) = (2.0, 5.0);
 /// The push at the edge is the convergence rate over this, capped at [`PUSH_MAX`].
@@ -315,6 +310,13 @@ pub const SLAB_PUSH_SHARE: f64 = 0.5;
 /// How far either side of a seam between blocks the ground is weak, km, and its strength.
 pub const SEAM_WIDTH_KM: f64 = 150.0;
 pub const SEAM_STRENGTH: f64 = 0.2;
+/// A collision's push exceeding the ground's strength by this much thickens it into a
+/// plateau, not ranges (Tibet, between India, the Tarim and the Yangtze craton).
+pub const PLATEAU_EXCESS: f64 = 0.3;
+/// There a plateau stands as high as the tallest ranges, m above the continental base,
+/// climbing to its full height by [`PLATEAU_EXCESS_FULL`].
+pub const PLATEAU_LOW_M: f64 = 2000.0;
+pub const PLATEAU_EXCESS_FULL: f64 = 0.4;
 /// The push's excess over strength at which a range stands as high as a flat slab's.
 pub const RANGE_EXCESS_FULL: f64 = 0.2;
 /// The tallest a range stands against a flat slab's.
@@ -338,6 +340,16 @@ pub fn step_excess(step: u32) -> f64 {
     (f64::from(step) + 0.5) * RANGE_STEP
 }
 
+/// How fast a push fades through a craton, against through the weakest ground.
+pub const CRATON_PUSH_LOSS: f64 = 0.2;
+
+/// How fast a push fades through ground of `strength`: 1 through the weakest.
+#[must_use]
+pub fn push_loss(strength: f64) -> f64 {
+    let t = ((strength - SEAM_STRENGTH) / (1.0 - SEAM_STRENGTH)).clamp(0.0, 1.0);
+    1.0 - (1.0 - CRATON_PUSH_LOSS) * t
+}
+
 /// How far a push reaches across a continent: farther for a faster collision, km.
 #[must_use]
 pub fn push_reach_km(rate: f64, collision: bool) -> f64 {
@@ -346,6 +358,21 @@ pub fn push_reach_km(rate: f64, collision: bool) -> f64 {
     }
     let (a, b) = PUSH_FAST_RATE_CM_PER_YEAR;
     PUSH_REACH_KM + (PUSH_REACH_FAST_KM - PUSH_REACH_KM) * smoothstep(a, b, rate)
+}
+
+/// The step of excess a plateau stands on, in [`RANGE_STEP`]s above [`PLATEAU_EXCESS`].
+#[must_use]
+pub fn plateau_step(excess: f64) -> u32 {
+    ((excess.clamp(PLATEAU_EXCESS, PLATEAU_EXCESS_FULL) - PLATEAU_EXCESS) / RANGE_STEP).floor() as u32
+}
+
+/// A plateau squeezed up behind a collision at `rate` by a push of `excess`.
+#[must_use]
+pub fn squeezed_plateau(rate: f64, excess: f64) -> Province {
+    let low = (PLATEAU_LOW_M / Collision::at_rate(rate).plateau_m).min(1.0);
+    let mut prov = orogenic_plateau(rate, 0.0);
+    prov.elevation_intensity = low + (1.0 - low) * smoothstep(PLATEAU_EXCESS, PLATEAU_EXCESS_FULL, excess);
+    prov
 }
 
 /// An inland range raised by a push exceeding the ground's strength by `excess`: a basement
@@ -381,12 +408,27 @@ mod tests {
     use super::Collision;
 
     #[test]
-    #[cfg_attr(any(), bloomery("SURFACE-GEOLOGY-PROVINCES-001"))]
+    #[cfg_attr(any(), bloomery("SURFACE-GEOLOGY-PROVINCES-003"))]
     fn faster_collisions_build_bigger() {
-        let (alps, zagros, himalaya) = (Collision::at_rate(0.5), Collision::at_rate(3.0), Collision::at_rate(3.7));
-        assert_eq!(alps.plateau_km, 0.0);
+        let (alps, zagros, himalaya) = (Collision::at_rate(0.5), Collision::at_rate(3.0), Collision::at_rate(4.5));
+        assert_eq!(alps.plateau_m, 0.0);
         assert!(alps.range_m < zagros.range_m && zagros.range_m <= himalaya.range_m);
-        assert!(zagros.plateau_m < himalaya.plateau_m && zagros.plateau_km < himalaya.plateau_km);
-        assert!((4500.0..=5000.0).contains(&himalaya.plateau_m));
+        assert!(zagros.plateau_m < himalaya.plateau_m);
+        assert!((4000.0..=5000.0).contains(&himalaya.plateau_m));
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-GEOLOGY-RANGES-008"))]
+    fn plateaus_climb_with_the_squeeze() {
+        // At the threshold a plateau stands as high as the tallest ranges, rising to its full
+        // height as the squeeze grows, and no higher beyond.
+        let height = |excess: f64| {
+            let p = super::squeezed_plateau(4.5, excess);
+            Collision::at_rate(4.5).plateau_m * p.elevation_intensity
+        };
+        assert!((height(super::PLATEAU_EXCESS) - super::PLATEAU_LOW_M).abs() < 1e-6);
+        let steps: Vec<f64> = (0..=10).map(|i| height(super::PLATEAU_EXCESS + 0.04 * f64::from(i))).collect();
+        assert!(steps.windows(2).all(|w| w[1] >= w[0]), "{steps:?}");
+        assert!((height(super::PLATEAU_EXCESS_FULL) - Collision::at_rate(4.5).plateau_m).abs() < 1e-6 && height(1.0) == height(super::PLATEAU_EXCESS_FULL));
     }
 }

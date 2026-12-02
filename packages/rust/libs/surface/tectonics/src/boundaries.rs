@@ -157,7 +157,8 @@ pub fn analyze(grid: &dyn Grid, plates: &Partition<Plate>, radius_km: f64, p: &B
             let comps = components(grid, &all, |c| cells.get(&c).is_some_and(|s| s.kind == kind));
             for comp in comps {
                 let n = comp.len() as f64;
-                let rate = if kind == BoundaryKind::Transform { comp.iter().map(|c| cells[c].vrel).sum::<f64>() / n } else { comp.iter().map(|c| cells[c].vn.abs()).sum::<f64>() / n };
+                let cell_rates_cm_yr: Vec<f64> = comp.iter().map(|c| if kind == BoundaryKind::Transform { cells[c].vrel } else { cells[c].vn.abs() }).collect();
+                let rate = cell_rates_cm_yr.iter().sum::<f64>() / n;
                 let length_km = comp
                     .iter()
                     .map(|&c| {
@@ -169,7 +170,7 @@ pub fn analyze(grid: &dyn Grid, plates: &Partition<Plate>, radius_km: f64, p: &B
                     })
                     .sum::<f64>()
                     / 2.0;
-                segments.push(BoundarySegment { a: Key(u64::from(a)), b: Key(u64::from(b)), kind, cells: comp, rate_cm_yr: rate, length_km });
+                segments.push(BoundarySegment { a: Key(u64::from(a)), b: Key(u64::from(b)), kind, cells: comp, rate_cm_yr: rate, length_km, cell_rates_cm_yr });
             }
         }
     }
@@ -286,5 +287,23 @@ mod tests {
         // Convergence rate at lon 0 is the closing speed of two 5 cm/yr plates, ~10 cm/yr.
         let conv = segs.iter().find(|s| s.kind == BoundaryKind::Convergent).unwrap();
         assert!(conv.rate_cm_yr > 4.0 && conv.rate_cm_yr < 10.5, "{}", conv.rate_cm_yr);
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-TECTONICS-PLATES-003"))]
+    fn rates_vary_along_a_boundary() {
+        // Converging fastest at lon 0, where the motion meets the boundary head on, and slower
+        // toward lon ±70, where it turns along it.
+        let (g, plates) = two_hemispheres(270.0, 90.0);
+        let segs = analyze(&g, &plates, 6371.0, &BoundaryParams::default());
+        let conv = segs.iter().find(|s| s.kind == BoundaryKind::Convergent).unwrap();
+        assert_eq!(conv.cell_rates_cm_yr.len(), conv.cells.len());
+        let mean = conv.cell_rates_cm_yr.iter().sum::<f64>() / conv.cells.len() as f64;
+        assert!((mean - conv.rate_cm_yr).abs() < 1e-9);
+        let rate_at = |lon: f64| {
+            let near: Vec<f64> = conv.cells.iter().zip(&conv.cell_rates_cm_yr).filter(|(c, _)| (g.center(**c).to_lat_lon().lon_deg - lon).abs() < 3.0).map(|(_, r)| *r).collect();
+            near.iter().sum::<f64>() / near.len() as f64
+        };
+        assert!(rate_at(0.0) > 1.5 * rate_at(60.0), "{} at 0°, {} at 60°", rate_at(0.0), rate_at(60.0));
     }
 }

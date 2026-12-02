@@ -11,4 +11,5 @@ velocity and never stored.
 ## Boundaries
 
 Boundaries are classed convergent, divergent or transform by relative motion across them,
-with rates in cm/yr; their lengths are geodesic.
+with rates in cm/yr, for each stretch and for each of its cells (normal convergence falls
+where the boundary turns along the motion); their lengths are geodesic.

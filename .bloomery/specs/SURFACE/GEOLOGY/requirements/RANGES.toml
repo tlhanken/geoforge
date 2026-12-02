@@ -44,3 +44,48 @@ design = "design/blocks.md#inland-ranges"
 type = "ubiquitous"
 system = "geoforge-geology"
 action = "grade each inland range's height with the push's excess place by place, highest nearest the pushing edge"
+
+[[requirements]]
+id = "SURFACE-GEOLOGY-RANGES-005"
+title = "A hard squeeze makes a plateau"
+manual = false
+design = "design/blocks.md#inland-ranges"
+
+[requirements.ears]
+type = "state"
+state = "a collision's push exceeds weak ground's strength by the plateau threshold"
+system = "geoforge-geology"
+action = "thicken that ground into a plateau instead of ranges"
+
+[[requirements]]
+id = "SURFACE-GEOLOGY-RANGES-006"
+title = "Cratons pass the push on"
+manual = false
+design = "design/blocks.md#inland-ranges"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-geology"
+action = "let the push fade more slowly through strong ground than through weak, so a craton carries it to the weak ground beyond"
+
+[[requirements]]
+id = "SURFACE-GEOLOGY-RANGES-007"
+title = "A push bears ahead of its front"
+manual = false
+design = "design/blocks.md#inland-ranges"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-geology"
+action = "weaken a push with the angle off the way its edge drives, so a front pushes ahead and not out past its ends"
+
+[[requirements]]
+id = "SURFACE-GEOLOGY-RANGES-008"
+title = "Plateaus climb with the squeeze"
+manual = false
+design = "design/blocks.md#inland-ranges"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-geology"
+action = "raise a squeezed plateau from the tallest ranges' height at the threshold to the collision's full plateau height"

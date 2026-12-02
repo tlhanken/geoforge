@@ -2,6 +2,28 @@ group = "PROVINCES"
 
 [[requirements]]
 id = "SURFACE-GEOLOGY-PROVINCES-001"
+title = "Collisions stop where ocean goes down"
+manual = false
+design = "design/provinces.md#collisions"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-geology"
+action = "build a collision's front range only where the lower plate brings continent to the boundary"
+
+[[requirements]]
+id = "SURFACE-GEOLOGY-PROVINCES-002"
+title = "Front ranges follow the local convergence"
+manual = false
+design = "design/provinces.md#collisions"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-geology"
+action = "build each stretch of a front range from the normal convergence where it meets the front"
+
+[[requirements]]
+id = "SURFACE-GEOLOGY-PROVINCES-003"
 title = "Faster collisions build bigger"
 manual = false
 design = "design/provinces.md#collisions"
@@ -12,7 +34,7 @@ system = "geoforge-geology"
 action = "raise collision ranges and plateaus with convergence rate"
 
 [[requirements]]
-id = "SURFACE-GEOLOGY-PROVINCES-002"
+id = "SURFACE-GEOLOGY-PROVINCES-004"
 title = "Rock mixes cover their draws"
 manual = false
 design = "design/provinces.md#lithology"
@@ -23,7 +45,7 @@ system = "geoforge-geology"
 action = "give every province a positive rock mix whose draws cover it end to end"
 
 [[requirements]]
-id = "SURFACE-GEOLOGY-PROVINCES-003"
+id = "SURFACE-GEOLOGY-PROVINCES-005"
 title = "Extra rocks join their settings"
 manual = false
 design = "design/provinces.md#lithology"
@@ -35,7 +57,7 @@ system = "geoforge-geology"
 action = "add them only to the settings they name and refuse duplicate slugs"
 
 [[requirements]]
-id = "SURFACE-GEOLOGY-PROVINCES-004"
+id = "SURFACE-GEOLOGY-PROVINCES-006"
 title = "Extra rocks parse from TOML"
 manual = false
 design = "design/provinces.md#lithology"

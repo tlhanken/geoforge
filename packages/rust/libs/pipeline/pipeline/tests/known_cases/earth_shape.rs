@@ -112,19 +112,17 @@ pub fn heights(s: &mut Scorecard, h: &Heights) {
     s.range("shape", format!("land at 1–2 km, share of land (ETOPO1 {:.2})", band(r, &land_r, 1000.0, 2000.0)), band(z, &land_m, 1000.0, 2000.0), 0.10..=0.20, "")
         .gap("ranges rise as blocks with steep flanks: no wide foothills, no plate-edge uplands (North America's west), no plume domes or high blocks (Africa)");
     s.range("shape", format!("land above 3 km, share of land (ETOPO1 {:.3})", band(r, &land_r, 3000.0, 9000.0)), band(z, &land_m, 3000.0, 9000.0), 0.015..=0.035, "")
-        .gap("Tibet stands at 5.3 km and runs on into Afghanistan");
+        .gap("PB2002's fast Arabia squeezes Iran into a 2.5 km plateau, and the Andean plateau runs on to 37°S");
     let all = h.cells(|_| true);
     let land = h.cells(|c| r[c as usize] >= 0.0);
     let deep = h.cells(|c| r[c as usize] < -2000.0);
-    s.range("shape", "skill over flat continents and the age–depth curve, 60°S–60°N", h.skill(&all), 0.15..=1.0, "")
-        .gap("most of the error is the missing uplands', Tibet's outline and the cliff-sided ranges'");
-    s.range("shape", "skill over flat continents at 400 m, Earth's land", h.skill(&land), 0.1..=1.0, "")
-        .gap("land heights do worse than a flat 400 m: misplaced uplands, cliff-sided ranges, a too-high Tibet in the wrong outline");
+    s.range("shape", "skill over flat continents and the age–depth curve, 60°S–60°N", h.skill(&all), 0.15..=1.0, "").gap("most of the error is the missing uplands' and the cliff-sided ranges'");
+    s.range("shape", "skill over flat continents at 400 m, Earth's land", h.skill(&land), 0.1..=1.0, "");
     s.range("shape", "skill over the age–depth curve, deep ocean", h.skill(&deep), 0.1..=1.0, "");
     s.range("shape", "overlap of land above 1 km with Earth's", h.overlap(1000.0, &all), 0.45..=1.0, "")
         .gap("Earth's 1–2 km uplands (the Cordillera, Africa's plateaus, Mongolia) are missing, and the model's high ground follows plate edges in uniform bands");
     s.range("shape", "overlap of land above 3 km with Earth's", h.overlap(3000.0, &all), 0.6..=1.0, "")
-        .gap("Tibet runs as a band of even width along the whole collision, into Afghanistan, and stops short of the Kunlun");
+        .gap("Iran stands as a plateau on PB2002's fast Arabia, the Andean plateau runs on to 37°S, and Alaska stands as a plateau behind its arc");
     let flanks = |v: &[f64]| h.median_relief(v, &h.cells(|c| (1000.0..2000.0).contains(&v[c as usize])));
     s.range("shape", format!("relief between neighbouring cells on land at 1–2 km (ETOPO1 {:.0})", flanks(r)), flanks(z), 350.0..=750.0, "m")
         .gap("ranges and plateaus are raised whole, with cliff flanks: the 1–2 km band is mostly their steep sides");
@@ -145,14 +143,15 @@ pub fn tibet(s: &mut Scorecard, h: &Heights) {
             })
             .collect::<Vec<_>>()
     };
-    s.range("Tibet", format!("northern edge at 80–98°E, °N (ETOPO1 {:.1})", h.tibet_north_edge(r)), h.tibet_north_edge(z), 36.4..=38.4, "")
-        .gap("the plateau's width follows the convergence rate along the front, not the indenter: it stops near 35.5°N, short of the Kunlun and Qaidam");
+    s.range("Tibet", format!("northern edge at 80–98°E, °N (ETOPO1 {:.1})", h.tibet_north_edge(r)), h.tibet_north_edge(z), 36.4..=38.4, "").gap(
+        "rivers wear the rim back a cell where it drops to the Tarim, which sits near sea level on its craton (Earth's at 1.2 km); the Qaidam and the Qilian Shan, past 37°N, lie beyond the squeeze",
+    );
     s.range("Tibet", format!("area above 4 km, 70–105°E, million km² (ETOPO1 {:.2})", h.area_mkm2(&high(r, 70.0, 105.0))), h.area_mkm2(&high(z, 70.0, 105.0)), 1.6..=2.7, "");
     let top = |v: &[f64]| {
         let cells = high(v, 70.0, 105.0);
         mean(h.grid, &cells, |c| v[c as usize])
     };
-    s.range("Tibet", format!("mean height above 4 km, m (ETOPO1 {:.0})", top(r)), top(z), 4500.0..=5000.0, "m").gap("the plateau stands at its full height wherever it stands, ~5.3 km");
+    s.range("Tibet", format!("mean height above 4 km, m (ETOPO1 {:.0})", top(r)), top(z), 4500.0..=5000.0, "m");
     s.range("Tibet", format!("area above 4 km west of the Pamir, 55–72°E, million km² (ETOPO1 {:.2})", h.area_mkm2(&high(r, 55.0, 72.0))), h.area_mkm2(&high(z, 55.0, 72.0)), 0.0..=0.1, "")
-        .gap("the plateau follows the collision on into Afghanistan, where the boundary turns to strike-slip");
+        .gap("PB2002's Arabia converges at 3.4–3.7 cm/yr (~2.2 by GPS): its squeeze lifts Iran's weak terranes into a plateau whose highest patches reach 4 km");
 }

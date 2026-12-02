@@ -72,9 +72,20 @@ fn etopo_from(g: &AnyGrid, name: &str) -> Vec<f32> {
 
 /// PB2002 plate index per cell of a 720×360 grid.
 pub fn plate_index(g: &AnyGrid) -> Vec<u8> {
-    let img = image::open(fixture("pb2002_plates_720x360.png")).unwrap().to_luma8();
+    index(g, "pb2002_plates_720x360.png")
+}
+
+/// Earth's old blocks, the index per cell of a 720×360 grid (0: none; see
+/// `scripts/known-cases/make_blocks.py`).
+pub fn block_index(g: &AnyGrid) -> Vec<u8> {
+    index(g, "earth_blocks_720x360.png")
+}
+
+/// An 8-bit index image per cell of a grid of its size.
+fn index(g: &AnyGrid, name: &str) -> Vec<u8> {
+    let img = image::open(fixture(name)).unwrap().to_luma8();
     let (w, h) = img.dimensions();
-    assert_eq!(g.len(), (w * h) as usize, "plate fixture is {w}×{h}");
+    assert_eq!(g.len(), (w * h) as usize, "{name} is {w}×{h}");
     let mut out = vec![0; g.len()];
     for (x, y, p) in img.enumerate_pixels() {
         let lat = 90.0 - (f64::from(y) + 0.5) * 180.0 / f64::from(h);

@@ -31,11 +31,17 @@ one, so sutures and ranges follow the edits.
 ## Inland ranges
 
 Each convergent edge pushes into the continent behind it: a collision into the upper plate,
-an ocean slab (half as hard) into the plate riding over it. The push grows with the
-convergence rate and falls off with distance across the continent, e-folding over about 1000
-km, up to about 2500 km for a fast collision like India's. Where it exceeds the ground's
-strength, a seam or weak terrane rises as basement ranges (the Tian Shan, central
-Australia's ranges) whose height follows the excess place by place: highest nearest the
-pushing edge and along weak seams, fading out where the push falls to the ground's strength.
-Cratons never rise by the push alone, and nothing far from every convergent edge rises.
-Active belts at the plate edge are painted over the ranges.
+an ocean slab (half as hard) into the plate riding over it. The push at the edge grows with
+the normal convergence there; it bears ahead along the way the edge drives, not out past a
+front's ends, and falls off with distance, e-folding over about 1000 km of the weakest
+ground, up to about 1500 km for a fast collision like India's. Weak ground soaks the push up
+as it deforms; strong ground passes it on, a craton losing a fifth as much per km, so a
+craton carries it to the weak ground beyond (the Tarim to the Tian Shan). Where the push
+exceeds the ground's strength, a seam or weak terrane rises as basement ranges (the Tian
+Shan, central Australia's ranges) whose height follows the excess place by place, fading out
+where the push falls to the ground's strength. Where a collision's push exceeds it by 0.3
+the crust thickens into a plateau instead (Tibet): at the threshold as high as the tallest
+ranges, climbing to the collision's full plateau height by an excess of 0.4, so it falls
+away gently where the push weakens and ends sheer against a craton. Cratons never rise by
+the push alone, and nothing far from every convergent edge rises. Active belts at the plate
+edge are painted over the ranges.

@@ -16,9 +16,10 @@ largest remaining gaps in the model's own circulation. In order:
 3. **Temperatures that follow** (item 4): dry subtropical land 5–9 °C cold, tropical
    highlands' seasons too wide, Lima warm, Reykjavik cold on the model's winds.
 4. **Inland mountains** (item 10): proposal 0004 is in (old blocks, inland ranges where
-   plate edges push weak ground; the Tian Shan now stands). It left the Rockies under
-   500 m, so the next step is plate-edge width (deformation as wide as an old flat slab's),
-   then plateaus from light or thin blocks; then **river routing** (item 11).
+   plate edges push weak ground; the Tian Shan now stands), and Tibet is the squeeze's, on
+   Earth's real blocks. It left the Rockies under 500 m, so the next step is plate-edge
+   width (deformation as wide as an old flat slab's) and slow collisions (the Alps), then
+   plateaus from light or thin blocks; then **river routing** (item 11).
 5. **Bloomery all the way** (item 18) is done; lock the flake and run `bloomery check` in full.
 Items further down that say "done" are kept as history.
 
@@ -167,9 +168,16 @@ Languages and cultures in `geoforge-names`.
 - Coasts (done): the slope keeps to the crust's edge and shelves widen and narrow along
   margins, so bays are shallow shelf seas. Generated continents' outlines are the crust's
   own, which tectonics draws as smooth blobs: fractal coasts now need a ragged crust edge.
-- Earth's known case draws its blocks at random, so its inland boxes move with the draw
-  (warping block edges took the Tian Shan from 1557 to 1504 m and East Africa from 786
-  to 533): give it Earth's cratons and terranes as an input, as it is given crust.
+- Done: Earth's known case is given Earth's cratons and young terranes as an input
+  (`earth_blocks`, coarse outlines), and a collision's plateau is where its push squeezes
+  weak ground past its strength, bounded by cratons, which pass the push on: Tibet's
+  northern edge 35.5 → 36.3°N (37.4), mean above 4 km 5279 → 4916 m (4750), Tian Shan
+  1433 → 1908 (1985). Collisions stop where the lower plate brings ocean floor (the
+  Makran).
+- Next for collisions: Iran stands at 2.6 km (1.3) on PB2002's fast Arabia; the Tarim
+  sits near sea level (1.2 km); rivers wear the plateau's rim back a cell; boundary
+  segments are split by kind, not by crust, so a mostly-oceanic boundary with a short
+  collision (Taiwan) subducts along all of it.
 
 ## 11. Rivers and lakes — partly done (OpenSpec `basins-swells-and-dying-rivers`)
 - Done: basins near Earth's sizes (the five largest drain 19% of land, Earth 14%; was 28%);

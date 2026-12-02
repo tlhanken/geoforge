@@ -321,7 +321,7 @@ Each run writes its scorecard to `target/known-cases/<suite>.txt`.
 
 | Suite | Inputs | Checked against | Cases | Gaps |
 |---|---|---|---|---|
-| `known_cases::earth_tectonics` | PB2002 plates and Euler poles over the hotspots, half-degree; crust from ETOPO1; then circulation, climate and erosion on the model's own heights | PB2002 boundary classes; crust ages; provinces at named places; ETOPO1 heights (half-degree), and their shape: coasts, land by height, roughness, overlap of high ground, Tibet's outline, skill over a model of the inputs alone; earthquake rates and corner magnitudes | 83 | 26 |
+| `known_cases::earth_tectonics` | PB2002 plates and Euler poles over the hotspots, half-degree; crust from ETOPO1; Earth's old blocks (cratons and young terranes, coarse outlines); then circulation, climate and erosion on the model's own heights | PB2002 boundary classes; crust ages; provinces at named places; ETOPO1 heights (half-degree), and their shape: coasts, land by height, roughness, overlap of high ground, Tibet's outline, skill over a model of the inputs alone; earthquake rates and corner magnitudes | 83 | 21 |
 | `known_cases::earth_climate` | ETOPO1, one degree, as authored elevation | winds and currents; SST departures; 31 station normals; Köppen groups and full classes; closed basins and the Nile; biome shares and 20 places; the biome and Köppen classifiers fed station normals directly; cyclone tracks; sea-level pressure; sea ice, reefs, productivity | 253 | 67 |
 | `known_cases::planets` | generated Mars and Moon, median of seeds 1–3 | MOLA, LOLA, InSight and the CO₂ frost point | 15 | 4 |
 
@@ -335,9 +335,23 @@ Biggest open gaps, by layer:
     Pampean ranges (2.7 km, ETOPO1 0.7), and Peru's cordillera is half as wide as it should be.
   - No plume uplift (Ethiopia). Inland ranges rise where a plate edge pushes weak old
     blocks (proposal 0004), enough for the Tian Shan but not the Rockies, whose margin
-    pushes too weakly, nor Mongolia, whose real crust is young and weak where the model's
-    blocks are old. The West Siberian plain stands on the interior swell (929 m, ETOPO1
-    80). The Amazon lowland beyond the Andean foreland sits at the continental base (~300 m).
+    pushes too weakly, nor Mongolia, which Tibet's weak terranes shield from India's push
+    (its height owes much to the mantle beneath it). The West Siberian plain stands on the
+    interior swell (828 m, ETOPO1 84). The Amazon lowland beyond the Andean foreland sits
+    at the continental base (~300 m). The Tarim, a craton passing the push on, sits near
+    sea level where Earth's stands at 1.2 km among its ranges.
+  - Iran stands as a 2.6 km plateau (ETOPO1 1.3): PB2002's Arabia converges at 3.4–3.7
+    cm/yr against Eurasia, ~2.2 by GPS, and squeezes Iran's weak terranes as hard as
+    India squeezes Tibet's north. Alaska stands as a plateau behind its arc.
+  - Tibet squeezed from weak ground (2026-12; Earth's real blocks as input, the plateau where
+    a collision's push exceeds the ground's strength by 0.3, cratons passing the push on,
+    the push bearing ahead of its front, plateau tops levelled, rims kept standing), before
+    → after (ETOPO1): northern edge 35.5 → 36.3°N (37.4); mean above 4 km 5279 → 4916 m
+    (4750); area above 4 km 2.43 → 2.06 million km² (2.15); above 4 km west of the Pamir
+    0.40 → 0.19 (0.02); Tibet 30–35°N 4843 → 4871 m (4970); Tian Shan 1433 → 1908 (1985);
+    Mongolia 285 → 425 (1620); Iran 2174 → 2573 (1280); Pampean ranges 1693 → 2505 (721);
+    central Andes 2646 → 3224 (3170); overlap of land above 3 km 0.43 → 0.51; median relief
+    of 1–2 km flanks 946 → 780 m (579); skill on land 0.06 → 0.12.
   - Old blocks and inland ranges (proposal 0004), PB2002 plates, model m before → after
     (ETOPO1), with ranges graded by the push and block edges that wander: Tian Shan 1356 →
     1504 (1973); Mongolia 386 → 342 (1620); Rockies 113 → 148 (2335); central Australia
@@ -386,17 +400,25 @@ Collisions are built asymmetrically (`geology::provinces::Collision`):
   buoyant upper crust is scraped off, the rest is dense enough to follow. The exception is a
   plate that already rides over an ocean slab within ~600 km: its crust is hot and weak, so
   the other drives under it (in Taiwan, China's margin goes under the Luzon arc).
-- **What forms:** a foreland basin on the lower plate, a steep front range across the
-  boundary, and a plateau behind it on the upper plate. Rivers do not cross the plateau's
-  interior to the sea, so it stays flat and dotted with lakes.
-- **Speed:** sets the range's height and the plateau's width and height. Collisions
-  slower than 0.5 cm/yr build nothing; a plateau needs 2 cm/yr or more.
+- **What forms:** a foreland basin on the lower plate and a steep front range across the
+  boundary, built stretch by stretch from the normal convergence where each meets the
+  front, and only where continent meets continent (Arabia's Makran, beside its Zagros,
+  takes ocean floor down).
+- **The plateau** is the push's: behind a collision, weak ground squeezed past its strength
+  by 0.3 or more thickens into a plateau, as high as the tallest ranges at that threshold
+  and at full height by 0.4. Cratons pass the push on but never rise, so they bound it
+  (Tibet between India's front, the Tarim and the Yangtze craton); the push bears ahead of
+  its front, so the plateau does not run on past the front's ends into Afghanistan. Its top
+  is levelled over a few hundred km; rivers do not cross its interior, which drains into
+  its own basins, and its rim keeps rising as they cut it.
+- **Speed:** sets the range's height and the plateau's. Collisions slower than 0.5 cm/yr
+  build nothing; a plateau needs 2 cm/yr or more of push.
 - **Gravity:** heights scale as 1/g (`relief::relief_scale`), the load a crust can bear.
 
-On PB2002's plates this gives Tibet 4.95 km (ETOPO1 4.95), the Himalaya 3.1 km (3.1), the
-Ganges plain 230 m (200), Mesopotamia 150 m (185), and the Iranian plateau 1.9 km (1.3).
-Iran is too high because rate is all the model knows: Arabia converges almost as fast as
-India but has collided half as long.
+On PB2002's plates and Earth's blocks this gives Tibet 4.87 km (ETOPO1 4.97), its northern
+edge at 36.3°N (37.4), the Himalaya 3.0 km (3.2), the Ganges plain 150 m (170),
+Mesopotamia 180 m (170), and the Iranian plateau 2.6 km (1.3): PB2002's Arabia converges
+half again as fast as GPS has it.
 
 ### Ocean–continent margins
 

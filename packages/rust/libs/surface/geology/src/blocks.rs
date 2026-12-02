@@ -410,7 +410,7 @@ mod tests {
         assert!(block_area_km2(EARTH_ACTIVITY, 2.0 * EARTH_CONTINENT_AGE_MA) < EARTH_BLOCK_AREA_KM2);
         assert!(block_area_km2(1e6, 1e6) >= EARTH_BLOCK_AREA_KM2 * BLOCK_SCALE_RANGE.0 - 1.0);
         // Activity counts convergent and divergent edges, by length and rate.
-        let seg = |kind, rate| BoundarySegment { a: Key(1), b: Key(2), kind, cells: vec![], rate_cm_yr: rate, length_km: 1000.0 };
+        let seg = |kind, rate| BoundarySegment { a: Key(1), b: Key(2), kind, cells: vec![], rate_cm_yr: rate, length_km: 1000.0, cell_rates_cm_yr: vec![] };
         let slow = activity(&[seg(BoundaryKind::Convergent, 2.0)], 6371.0);
         assert!(activity(&[seg(BoundaryKind::Convergent, 4.0)], 6371.0) > slow);
         assert!(activity(&[seg(BoundaryKind::Convergent, 2.0), seg(BoundaryKind::Divergent, 2.0)], 6371.0) > slow);

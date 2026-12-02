@@ -43,7 +43,7 @@ use rand::rngs::StdRng;
 use rand::{Rng, SeedableRng};
 use serde::{Deserialize, Serialize};
 use std::cmp::Ordering;
-use std::collections::{BTreeMap, BinaryHeap, HashMap};
+use std::collections::{BTreeMap, BinaryHeap, HashMap, HashSet};
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -70,7 +70,7 @@ pub struct Geology;
 impl Generator for Geology {
     type Params = GeologyParams;
     const NAME: &'static str = "geology";
-    const VERSION: u32 = 11;
+    const VERSION: u32 = 12;
     const LAYER: LayerId = LayerId::Geology;
 
     fn needs() -> &'static [ProductId] {
@@ -149,6 +149,9 @@ struct PlateInfo {
     kind: CrustType,
 }
 
+/// How far into a plate its side of a boundary is judged, km.
+const SIDE_KM: f64 = 200.0;
+
 /// How far from an arc's trench the upper plate's crust counts as hot and weak (the
 /// central Andes are ~600 km across from the trench to the Subandean front).
 const ARC_WEAKENED_KM: f64 = 600.0;
@@ -158,6 +161,42 @@ struct Side {
     plate: u32,
     continental: bool,
     mean_age: f64,
+}
+
+/// A push at a place (see [`B::push_field`]): how hard, the rate where it starts, whether a
+/// collision drives it, and from which boundary.
+struct Push {
+    push: f64,
+    rate: f64,
+    collision: bool,
+    segment: usize,
+}
+
+/// A boundary's cells on one side (`keep`) and the normal convergence at each, cm/yr.
+fn edge_rates(s: &BoundarySegment, keep: impl Fn(Cell) -> bool) -> BTreeMap<Cell, f64> {
+    s.cells.iter().enumerate().filter(|&(_, &c)| keep(c)).map(|(k, &c)| (c, s.cell_rates_cm_yr.get(k).copied().unwrap_or(s.rate_cm_yr))).collect()
+}
+
+/// Collision belts come in steps of rate: a rate's step, and a step's rate.
+fn rate_step(rate: f64) -> i64 {
+    (rate / pc::FRONT_RATE_STEP_CM_PER_YEAR).round() as i64
+}
+fn step_rate(step: i64) -> f64 {
+    step as f64 * pc::FRONT_RATE_STEP_CM_PER_YEAR
+}
+
+/// How long a collision at this rate has run, Ma.
+fn collision_age(rate: f64) -> f64 {
+    (1500.0 / (rate * 10.0).max(5.0)).clamp(5.0, 80.0)
+}
+
+/// How squarely a push from `from`, driven along `drive`, bears on `to`: 1 dead ahead,
+/// falling to 0 square to the side and behind.
+fn ahead(from: UnitVec3, to: UnitVec3, drive: geoforge_core::geom::Vec3) -> f64 {
+    match (from.tangent(to.v() - from.v()).normalized(), drive.normalized()) {
+        (Some(dir), Some(d)) => dir.v().dot(d.v()).max(0.0),
+        _ => 1.0,
+    }
 }
 
 struct B<'a> {
@@ -187,38 +226,23 @@ impl B<'_> {
 
     /// Cells within `max_km` (geodesic, along the grid) of `sources`, with distances.
     fn reach(&self, sources: &[Cell], max_km: f64, allow: impl Fn(Cell) -> bool) -> HashMap<Cell, f64> {
-        let mut best: HashMap<Cell, f64> = HashMap::new();
-        let mut heap = BinaryHeap::new();
-        for &s in sources {
-            if best.insert(s, 0.0).is_none() {
-                heap.push(Item(0.0, s));
-            }
-        }
-        while let Some(Item(d, c)) = heap.pop() {
-            if best.get(&c).is_some_and(|&b| d > b) {
-                continue;
-            }
-            for n in self.grid.neighbors(c).iter() {
-                if !allow(n) {
-                    continue;
-                }
-                let nd = d + self.km(c, n);
-                if nd <= max_km && best.get(&n).is_none_or(|&b| nd < b) {
-                    best.insert(n, nd);
-                    heap.push(Item(nd, n));
-                }
-            }
-        }
-        best
+        self.nearest(sources, max_km, allow).into_iter().map(|(c, (d, _))| (c, d)).collect()
     }
 
     /// Like [`Self::reach`], but also returns each cell's nearest source.
     fn nearest(&self, sources: &[Cell], max_km: f64, allow: impl Fn(Cell) -> bool) -> HashMap<Cell, (f64, Cell)> {
+        self.nearest_from(&sources.iter().map(|&c| (c, 0.0)).collect::<Vec<_>>(), max_km, |c| allow(c).then_some(1.0))
+    }
+
+    /// Like [`Self::nearest`], each source starting this far back, km, and each km into a
+    /// cell counting `cost` km (`None`: not allowed).
+    fn nearest_from(&self, sources: &[(Cell, f64)], max_km: f64, cost: impl Fn(Cell) -> Option<f64>) -> HashMap<Cell, (f64, Cell)> {
         let mut best: HashMap<Cell, (f64, Cell)> = HashMap::new();
         let mut heap = BinaryHeap::new();
-        for &s in sources {
-            if best.insert(s, (0.0, s)).is_none() {
-                heap.push(Item(0.0, s));
+        for &(s, d) in sources {
+            if best.get(&s).is_none_or(|&(b, _)| d < b) {
+                best.insert(s, (d, s));
+                heap.push(Item(d, s));
             }
         }
         while let Some(Item(d, c)) = heap.pop() {
@@ -227,10 +251,8 @@ impl B<'_> {
                 continue;
             }
             for n in self.grid.neighbors(c).iter() {
-                if !allow(n) {
-                    continue;
-                }
-                let nd = d + self.km(c, n);
+                let Some(k) = cost(n) else { continue };
+                let nd = d + self.km(c, n) * k;
                 if nd <= max_km && best.get(&n).is_none_or(|&(b, _)| nd < b) {
                     best.insert(n, (nd, src));
                     heap.push(Item(nd, n));
@@ -263,7 +285,6 @@ impl B<'_> {
     /// active margin the trench lies offshore of a steep continental slope, so the cells on
     /// the boundary itself can be deep water on a continental plate (Peru, Chile).
     fn sides(&self, s: &BoundarySegment) -> (Side, Side) {
-        const SIDE_KM: f64 = 200.0;
         let mk = |plate: u32| {
             let edge: Vec<Cell> = s.cells.iter().copied().filter(|&c| self.owner[c as usize] == plate).collect();
             let cells = Self::cells_of(&self.reach(&edge, SIDE_KM, |c| self.owner[c as usize] == plate), |_, _| true);
@@ -273,6 +294,23 @@ impl B<'_> {
             Side { plate, continental: cont / n >= 0.5, mean_age }
         };
         (mk(s.a.0 as u32), mk(s.b.0 as u32))
+    }
+
+    /// A convergent boundary's cells where continent meets continent: on `lower`'s side those
+    /// with mostly continental ground within [`SIDE_KM`], and on `upper`'s those facing them
+    /// (Arabia collides in the Zagros, then takes ocean floor down in the Makran).
+    fn colliding(&self, s: &BoundarySegment, lower: u32, upper: u32) -> HashSet<Cell> {
+        let on = |plate: u32| -> Vec<Cell> { s.cells.iter().copied().filter(|&c| self.owner[c as usize] == plate).collect() };
+        let low: Vec<(Cell, bool)> = on(lower)
+            .into_iter()
+            .map(|c| {
+                let near = self.reach(&[c], SIDE_KM, |n| self.owner[n as usize] == lower);
+                let cont = near.keys().filter(|&&n| self.crust[n as usize] == CrustType::Continental).count();
+                (c, 2 * cont >= near.len())
+            })
+            .collect();
+        let facing = |c: Cell| low.iter().min_by(|a, b| self.grid.center(a.0).angle_to(self.grid.center(c)).total_cmp(&self.grid.center(b.0).angle_to(self.grid.center(c)))).is_some_and(|l| l.1);
+        low.iter().filter(|l| l.1).map(|l| l.0).chain(on(upper).into_iter().filter(|&c| facing(c))).collect()
     }
 
     fn plate_area(&self, plate: u32) -> f64 {
@@ -536,47 +574,79 @@ impl B<'_> {
         }
     }
 
-    /// Ranges far inland where a converging plate edge pushes weak ground (see
-    /// [`pc::inland_range`]): the push from every convergent edge into the continent behind
-    /// it, against each cell's strength (a seam's, else its block's); cratons never rise.
-    /// One range per block, as high as its mean excess.
+    /// Where the push (see [`Self::push_field`]) exceeds a cell's strength (a seam's, else
+    /// its block's), ranges, one per block; where a collision's exceeds it by
+    /// [`pc::PLATEAU_EXCESS`], a plateau. Cratons never rise.
     fn inland_ranges(&mut self, segments: &[BoundarySegment], blocks: &Partition<Block>) {
-        let arc_fronts = self.arc_fronts(segments);
-        let (owner, crust) = (self.owner, self.crust);
-        let mut push: BTreeMap<Cell, (f64, f64)> = BTreeMap::new();
-        for s in segments.iter().filter(|s| s.kind == BoundaryKind::Convergent && s.rate_cm_yr > 0.0) {
-            let (a, b) = self.sides(s);
-            let (plate, share, collision) = match self.subduction(s) {
-                None => (self.lower_and_upper(s, a, b, &arc_fronts).1.plate, 1.0, true),
-                Some((_, over)) if over.continental => (over.plate, pc::SLAB_PUSH_SHARE, false),
-                Some(_) => continue,
-            };
-            let reach = pc::push_reach_km(s.rate_cm_yr, collision);
-            let p0 = share * (s.rate_cm_yr / pc::PUSH_RATE_REF_CM_PER_YEAR).min(pc::PUSH_MAX);
-            let edge: Vec<Cell> = s.cells.iter().copied().filter(|&c| owner[c as usize] == plate).collect();
-            for (c, d) in self.reach(&edge, 4.0 * reach, |c| owner[c as usize] == plate && crust[c as usize] == CrustType::Continental) {
-                let p = p0 * (-d / reach).exp();
-                let e = push.entry(c).or_insert((0.0, 0.0));
-                if p > e.0 {
-                    *e = (p, s.rate_cm_yr);
-                }
-            }
-        }
         let o = &blocks.owner.values;
+        let push = self.push_field(segments, |c| blocks.table.get(Key(u64::from(o[c as usize]))).map_or(0.0, |r| r.strength));
         let weak = |k: u32| blocks.table.get(Key(u64::from(k))).filter(|r| r.kind != BlockKind::Craton);
         let seams = self.reach(&blocks::seams(self.grid, blocks), pc::SEAM_WIDTH_KM, |c| o[c as usize] != 0);
         let mut ranges: BTreeMap<u32, Vec<(Cell, f64, f64)>> = BTreeMap::new();
-        for (c, (p, rate)) in push {
+        let mut plateaus: BTreeMap<(usize, i64, u32), Vec<Cell>> = BTreeMap::new();
+        for (c, at) in push {
             let k = o[c as usize];
             let Some(row) = weak(k) else { continue };
             let strength = if seams.contains_key(&c) { row.strength.min(pc::SEAM_STRENGTH) } else { row.strength };
-            if p > strength {
-                ranges.entry(k).or_default().push((c, p - strength, rate));
+            let excess = at.push - strength;
+            if at.collision && excess >= pc::PLATEAU_EXCESS {
+                plateaus.entry((at.segment, rate_step(at.rate), pc::plateau_step(excess))).or_default().push(c);
+            } else if excess > 0.0 {
+                ranges.entry(k).or_default().push((c, excess, at.rate));
             }
         }
         for range in ranges.into_values() {
             self.inland_range(&range);
         }
+        for ((i, step, lift), cells) in plateaus {
+            let r = step_rate(step);
+            let excess = pc::PLATEAU_EXCESS + (f64::from(lift) + 0.5) * pc::RANGE_STEP;
+            self.push(cells, pc::squeezed_plateau(r, excess), Some(i), collision_age(r));
+        }
+    }
+
+    /// Every convergent edge's push into the continent behind it, the strongest where several
+    /// reach: the normal convergence at the edge over [`pc::PUSH_RATE_REF_CM_PER_YEAR`] (an
+    /// ocean slab's by [`pc::SLAB_PUSH_SHARE`]), fading with distance as weak ground soaks it
+    /// up and strong ground passes it on ([`pc::push_loss`] of `strength`), and with the
+    /// angle off the way the edge drives, so a front pushes ahead and not past its ends.
+    fn push_field(&self, segments: &[BoundarySegment], strength: impl Fn(Cell) -> f64) -> BTreeMap<Cell, Push> {
+        let arc_fronts = self.arc_fronts(segments);
+        let (owner, crust) = (self.owner, self.crust);
+        let mut field: BTreeMap<Cell, Push> = BTreeMap::new();
+        for (i, s) in segments.iter().enumerate().filter(|(_, s)| s.kind == BoundaryKind::Convergent && s.rate_cm_yr > 0.0) {
+            let (a, b) = self.sides(s);
+            let (plate, driver, colliding) = match self.subduction(s) {
+                None => {
+                    let (lower, upper) = self.lower_and_upper(s, a, b, &arc_fronts);
+                    (upper.plate, lower.plate, self.colliding(s, lower.plate, upper.plate))
+                }
+                Some((under, over)) if over.continental => (over.plate, under.plate, HashSet::new()),
+                Some(_) => continue,
+            };
+            let rates = self.front_rates(&edge_rates(s, |c| owner[c as usize] == plate));
+            let p0 = |c: Cell| {
+                let share = if colliding.contains(&c) { 1.0 } else { pc::SLAB_PUSH_SHARE };
+                share * (rates[&c] / pc::PUSH_RATE_REF_CM_PER_YEAR).min(pc::PUSH_MAX)
+            };
+            let top = rates.keys().map(|&c| p0(c)).fold(0.0, f64::max);
+            if top <= 0.0 {
+                continue;
+            }
+            let reach = pc::push_reach_km(rates.values().copied().fold(0.0, f64::max), !colliding.is_empty());
+            // Each edge cell starts as far back as its push falls short of the strongest, so
+            // the nearest start is the strongest push.
+            let starts: Vec<(Cell, f64)> = rates.keys().filter(|&&c| p0(c) > 0.0).map(|&c| (c, reach * (top / p0(c)).ln())).collect();
+            let velocity = |k: u32, c: Cell| self.plates.table.get(Key(u64::from(k))).map_or(geoforge_core::geom::Vec3::default(), |pl| pl.velocity_km_per_myr(self.grid.center(c), self.r));
+            let cost = |c: Cell| (owner[c as usize] == plate && crust[c as usize] == CrustType::Continental).then(|| pc::push_loss(strength(c)));
+            for (c, (d, src)) in self.nearest_from(&starts, 4.0 * reach, cost) {
+                let push = top * (-d / reach).exp() * ahead(self.grid.center(src), self.grid.center(c), velocity(driver, src) - velocity(plate, src));
+                if field.get(&c).is_none_or(|e| push > e.push) {
+                    field.insert(c, Push { push, rate: rates[&src], collision: colliding.contains(&src), segment: i });
+                }
+            }
+        }
+        field
     }
 
     /// One block's range from its cells' excess and push rate: an event, and provinces in
@@ -658,6 +728,8 @@ impl B<'_> {
 
     fn collision_orogens(&mut self, segments: &[BoundarySegment]) {
         let arc_fronts = self.arc_fronts(segments);
+        let (owner, crust, grid) = (self.owner, self.crust, self.grid);
+        let continental_on = |plate: u32| move |c: Cell| owner[c as usize] == plate && crust[c as usize] == CrustType::Continental;
         for (i, s) in segments.iter().enumerate() {
             if s.kind != BoundaryKind::Convergent || s.rate_cm_yr < pc::COLLISION_MIN_RATE_CM_PER_YEAR {
                 continue;
@@ -667,32 +739,42 @@ impl B<'_> {
                 continue;
             }
             let (lower, upper) = self.lower_and_upper(s, a, b, &arc_fronts);
-            let shape = pc::Collision::at_rate(s.rate_cm_yr);
-            let age = (1500.0 / (s.rate_cm_yr * 10.0).max(5.0)).clamp(5.0, 80.0);
-            let (owner, crust) = (self.owner, self.crust);
-            let continental_on = |plate: u32| move |c: Cell| owner[c as usize] == plate && crust[c as usize] == CrustType::Continental;
-            let edge = |plate: u32| -> Vec<Cell> { s.cells.iter().copied().filter(|&c| owner[c as usize] == plate).collect() };
+            // Where continent meets continent, a front range on the upper plate built from the
+            // normal convergence where each place meets the front, and a foreland basin.
+            let colliding = self.colliding(s, lower.plate, upper.plate);
+            let rate = self.front_rates(&edge_rates(s, |c| owner[c as usize] == upper.plate && colliding.contains(&c)));
+            let depth = rate.values().map(|&r| pc::Collision::at_rate(r).range_km).fold(0.0, f64::max);
             // Belts swell and pinch along their length, so their edges are not parallel to a
             // straight boundary.
-            let wn = &self.width_noise;
-            let grid = self.grid;
-            let swell = |c: Cell, lo: f64, hi: f64| (1.0 + 1.6 * wn.fbm(grid.center(c), 6.0, 3)).clamp(lo, hi);
-
-            // Upper plate: front range, then plateau.
-            let depth = shape.range_km + shape.plateau_km;
-            let m = self.reach(&edge(upper.plate), depth * 1.2, continental_on(upper.plate));
-            let range = Self::cells_of(&m, |c, d| d <= shape.range_km * swell(c, 0.8, 1.2));
-            let plateau = Self::cells_of(&m, |c, d| d > shape.range_km * swell(c, 0.8, 1.2) && d <= shape.range_km + shape.plateau_km * swell(c, 0.8, 1.2));
-            // Lower plate: foreland basin.
-            let f = self.reach(&edge(lower.plate), shape.foreland_km, continental_on(lower.plate));
-            let foreland = Self::cells_of(&f, |_, _| true);
-
-            self.push(foreland, pc::foreland_basin(s.rate_cm_yr, shape.foreland_km), Some(i), age * 0.5);
-            if shape.plateau_km > 0.0 {
-                self.push(plateau, pc::orogenic_plateau(s.rate_cm_yr, shape.plateau_km), Some(i), age);
+            let swell = |c: Cell| (1.0 + 1.6 * self.width_noise.fbm(grid.center(c), 6.0, 3)).clamp(0.8, 1.2);
+            let mut range: BTreeMap<i64, Vec<Cell>> = BTreeMap::new();
+            for (c, (d, src)) in self.nearest(&rate.keys().copied().collect::<Vec<_>>(), depth * 1.2, continental_on(upper.plate)) {
+                if d <= pc::Collision::at_rate(rate[&src]).range_km * swell(c) {
+                    range.entry(rate_step(rate[&src])).or_default().push(c);
+                }
             }
-            self.push(range, pc::collision_orogen(s.rate_cm_yr, shape.range_km), Some(i), age);
+            let shape = pc::Collision::at_rate(s.rate_cm_yr);
+            let lower_edge: Vec<Cell> = s.cells.iter().copied().filter(|&c| owner[c as usize] == lower.plate && colliding.contains(&c)).collect();
+            let foreland = Self::cells_of(&self.reach(&lower_edge, shape.foreland_km, continental_on(lower.plate)), |_, _| true);
+            self.push(foreland, pc::foreland_basin(s.rate_cm_yr, shape.foreland_km), Some(i), collision_age(s.rate_cm_yr) * 0.5);
+            for (step, mut cells) in range {
+                cells.sort_unstable();
+                let r = step_rate(step);
+                self.push(cells, pc::collision_orogen(r, pc::Collision::at_rate(r).range_km), Some(i), collision_age(r));
+            }
         }
+    }
+
+    /// Each edge cell's normal convergence averaged within [`pc::FRONT_RATE_KM`], cm/yr.
+    fn front_rates(&self, at: &BTreeMap<Cell, f64>) -> BTreeMap<Cell, f64> {
+        let pts: Vec<(Cell, UnitVec3, f64)> = at.iter().map(|(&c, &r)| (c, self.grid.center(c), r)).collect();
+        let reach = pc::FRONT_RATE_KM / self.r;
+        pts.iter()
+            .map(|&(c, p, _)| {
+                let near: Vec<f64> = pts.iter().filter(|q| q.1.angle_to(p) <= reach).map(|q| q.2).collect();
+                (c, near.iter().sum::<f64>() / near.len() as f64)
+            })
+            .collect()
     }
 
     fn arc_systems(&mut self, segments: &[BoundarySegment]) {
@@ -1141,15 +1223,21 @@ mod tests {
     }
 
     fn world(cm_yr: f64) -> World {
+        world_with(cm_yr, 60.0, |lat, lon| lat.abs() < 55.0 && (-40.0..90.0).contains(&lon))
+    }
+
+    /// As [`world`], the western plate reaching `west_lat` from the equator and continents
+    /// where `continental` (latitude, longitude).
+    fn world_with(cm_yr: f64, west_lat: f64, continental: impl Fn(f64, f64) -> bool) -> World {
         let grid = GridSpec::Equirect { width: 180, height: 90 }.build().unwrap();
         let ll = |c: Cell| grid.center(c).to_lat_lon();
         let owner: Vec<u32> = grid
             .cells()
             .map(|c| {
                 let l = ll(c);
-                match (l.lat_deg.abs() < 60.0, l.lon_deg) {
-                    (true, lon) if (0.0..100.0).contains(&lon) => 1,
-                    (true, lon) if (-60.0..0.0).contains(&lon) => 2,
+                match (l.lat_deg.abs(), l.lon_deg) {
+                    (lat, lon) if lat < 60.0 && (0.0..100.0).contains(&lon) => 1,
+                    (lat, lon) if lat < west_lat && (-60.0..0.0).contains(&lon) => 2,
                     _ => 3,
                 }
             })
@@ -1158,7 +1246,7 @@ mod tests {
             .cells()
             .map(|c| {
                 let l = ll(c);
-                if l.lat_deg.abs() < 55.0 && (-40.0..90.0).contains(&l.lon_deg) { CrustType::Continental } else { CrustType::Oceanic }
+                if continental(l.lat_deg, l.lon_deg) { CrustType::Continental } else { CrustType::Oceanic }
             })
             .collect();
         let mut table = Table::new();
@@ -1213,6 +1301,21 @@ mod tests {
         w.grid.cells().filter(|&c| kind_at(b, c) == Some(GeologicProvince::BasementUplift)).collect()
     }
 
+    /// Share of the cells in a box (latitudes, longitudes) raised by the push, as ranges or a
+    /// plateau.
+    fn raised_share(w: &World, b: &Built, lat: std::ops::Range<f64>, lon: std::ops::Range<f64>) -> f64 {
+        let cells: Vec<Cell> = w
+            .grid
+            .cells()
+            .filter(|&c| {
+                let l = w.grid.center(c).to_lat_lon();
+                lat.contains(&l.lat_deg) && lon.contains(&l.lon_deg)
+            })
+            .collect();
+        let raised = cells.iter().filter(|&&c| matches!(kind_at(b, c), Some(GeologicProvince::BasementUplift | GeologicProvince::OrogenicPlateau))).count();
+        raised as f64 / cells.len() as f64
+    }
+
     #[test]
     #[cfg_attr(any(), bloomery("SURFACE-GEOLOGY-BLOCKS-006"))]
     fn sutures_follow_block_boundaries() {
@@ -1260,13 +1363,13 @@ mod tests {
             assert!(row.kind != BlockKind::Craton);
         }
         assert!(b.timeline.events.rows.values().any(|e| e.kind == EventKind::InlandUplift));
-        // A harder push raises the ranges higher.
+        // A harder push raises the ranges higher (both too slow for a plateau).
         let mean_intensity = |b: &Built| {
             let rows: Vec<f64> = b.provinces.table.rows.values().filter(|p| p.kind == GeologicProvince::BasementUplift).map(|p| p.elevation_intensity).collect();
             rows.iter().sum::<f64>() / rows.len().max(1) as f64
         };
         let weak = blocks_by(&w, |_, _| 1, &[blocks::terrane(300.0)]);
-        let (slow, fast) = (geology(&world(3.0), Some(&weak)), geology(&w, Some(&weak)));
+        let (slow, fast) = (geology(&world(1.5), Some(&weak)), geology(&world(2.0), Some(&weak)));
         assert!(mean_intensity(&fast) > mean_intensity(&slow), "{} vs {}", mean_intensity(&fast), mean_intensity(&slow));
     }
 
@@ -1276,7 +1379,7 @@ mod tests {
         // However hard the push and however weak its strength reads, a craton does not rise.
         let w = world(9.0);
         let craton = blocks_by(&w, |_, _| 1, &[Block { kind: BlockKind::Craton, age_ma: 3000.0, strength: 0.0 }]);
-        assert!(uplift_cells(&w, &geology(&w, Some(&craton))).is_empty());
+        assert_eq!(raised_share(&w, &geology(&w, Some(&craton)), -60.0..60.0, 0.0..100.0), 0.0);
     }
 
     #[test]
@@ -1315,5 +1418,75 @@ mod tests {
         assert!(far < 0.25 * near, "fades out: {near} near the edge, {far} at its end");
         let steps = row.windows(2).filter(|p| p[1].1 < p[0].1).count();
         assert!(steps >= 5, "graded, not one height: {steps} steps");
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-GEOLOGY-RANGES-005"))]
+    fn a_hard_squeeze_makes_a_plateau() {
+        // A fast collision into weak ground thickens it into a plateau behind the front range,
+        // on the upper plate only; a slow one raises ranges and no plateau.
+        let plateau = |cm_yr: f64| {
+            let w = world(cm_yr);
+            let weak = blocks_by(&w, |_, _| 1, &[blocks::terrane(300.0)]);
+            let b = geology(&w, Some(&weak));
+            let cells: Vec<f64> = w.grid.cells().filter(|&c| kind_at(&b, c) == Some(GeologicProvince::OrogenicPlateau)).map(|c| w.grid.center(c).to_lat_lon().lon_deg).collect();
+            (cells, raised_share(&w, &b, -20.0..20.0, 2.0..8.0))
+        };
+        let (fast, _) = plateau(5.0);
+        assert!(fast.len() > 20 && fast.iter().all(|&lon| lon > 0.0), "{} plateau cells", fast.len());
+        let (slow, raised) = plateau(1.5);
+        assert!(slow.is_empty() && raised > 0.2, "{} plateau cells, {raised:.2} raised", slow.len());
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-GEOLOGY-RANGES-006"))]
+    fn cratons_pass_the_push_on() {
+        // A craton between 10°E and 30°E carries the push to the weak ground beyond it, which
+        // the same width of weak ground would have soaked up.
+        let w = world(5.0);
+        let weak = blocks_by(&w, |_, _| 1, &[blocks::terrane(300.0)]);
+        let strip = blocks_by(&w, |_, lon| if (10.0..30.0).contains(&lon) { 2 } else { 1 }, &[blocks::terrane(300.0), Block { kind: BlockKind::Craton, age_ma: 2500.0, strength: 1.0 }]);
+        let beyond = |b: &Built| raised_share(&w, b, -20.0..20.0, 31.0..36.0);
+        let (through_weak, through_craton) = (beyond(&geology(&w, Some(&weak))), beyond(&geology(&w, Some(&strip))));
+        assert!(through_weak < 0.1 && through_craton > 0.5, "raised beyond 30°E: {through_weak:.2} through weak ground, {through_craton:.2} through a craton");
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-GEOLOGY-RANGES-007"))]
+    fn a_push_bears_ahead_of_its_front() {
+        // The western plate reaches only 15° from the equator: its front pushes east, ahead of
+        // itself, and not north or south past its ends.
+        let w = world_with(5.0, 15.0, |lat, lon| (lon < 0.0 && lat.abs() < 15.0 && lon > -40.0) || (lon >= 0.0 && lat.abs() < 55.0 && lon < 90.0));
+        let weak = blocks_by(&w, |_, _| 1, &[blocks::terrane(300.0)]);
+        let b = geology(&w, Some(&weak));
+        let (ahead, beside) = (raised_share(&w, &b, -5.0..5.0, 8.0..14.0), raised_share(&w, &b, 25.0..32.0, 1.0..5.0));
+        assert!(ahead > 0.8 && beside < 0.2, "raised {ahead:.2} ahead of the front, {beside:.2} beside its end");
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-GEOLOGY-PROVINCES-001"))]
+    fn collisions_stop_where_ocean_goes_down() {
+        // The western plate's continent reaches 42° from the equator, its ocean floor beyond:
+        // the front range stands facing the continent, not facing the ocean floor.
+        let w = world_with(5.0, 60.0, |lat, lon| (lon < 0.0 && lat.abs() < 42.0 && lon > -40.0) || (lon >= 0.0 && lat.abs() < 55.0 && lon < 90.0));
+        let b = geology(&w, None);
+        let range = |lat: std::ops::Range<f64>| {
+            let cells: Vec<Cell> = w.grid.cells().filter(|&c| lat.contains(&w.grid.center(c).to_lat_lon().lat_deg.abs()) && (0.0..3.0).contains(&w.grid.center(c).to_lat_lon().lon_deg)).collect();
+            cells.iter().filter(|&&c| kind_at(&b, c) == Some(GeologicProvince::CollisionOrogen)).count() as f64 / cells.len() as f64
+        };
+        let (facing_continent, facing_ocean) = (range(0.0..30.0), range(48.0..54.0));
+        assert!(facing_continent > 0.8 && facing_ocean == 0.0, "front range: {facing_continent:.2} facing the continent, {facing_ocean:.2} facing ocean floor");
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-GEOLOGY-PROVINCES-002"))]
+    fn front_ranges_follow_the_local_convergence() {
+        // The western plate turns about the pole: it converges at 5 cm/yr on the equator and
+        // ~3.5 cm/yr at 45°, and the front range is built from the rate where it stands.
+        let w = world(5.0);
+        let b = geology(&w, None);
+        let rate = |lat: f64| b.provinces.row_at(w.grid.locate(UnitVec3::from_lat_lon(lat, 1.0))).map(|p| (p.kind, p.convergence_rate_cm_yr));
+        let (Some((GeologicProvince::CollisionOrogen, equator)), Some((GeologicProvince::CollisionOrogen, north))) = (rate(0.0), rate(45.0)) else { panic!("{:?} {:?}", rate(0.0), rate(45.0)) };
+        assert!(equator >= 4.5 && north <= 4.0, "{equator} cm/yr on the equator, {north} at 45°N");
     }
 }

@@ -196,7 +196,7 @@ pub struct Erosion;
 impl Generator for Erosion {
     type Params = ErosionParams;
     const NAME: &'static str = "erosion";
-    const VERSION: u32 = 1;
+    const VERSION: u32 = 2;
     const LAYER: LayerId = LayerId::Erosion;
 
     fn needs() -> &'static [ProductId] {
@@ -222,6 +222,7 @@ impl Generator for Erosion {
             let n = grid.len();
             let mut erodibility = inputs.lithology().map_or_else(|| vec![0.6; n], geoforge_geology::lithology::erodibility);
             let mut uplift = vec![0.0; n];
+            let mut dry = vec![false; n];
             if let Some(provinces) = inputs.provinces() {
                 let interior = geoforge_elevation::plateau_interior_km(grid, provinces, ctx.radius_km());
                 for (i, (k, u)) in erodibility.iter_mut().zip(uplift.iter_mut()).enumerate() {
@@ -229,12 +230,16 @@ impl Generator for Erosion {
                     let kind = provinces.row_at(c).map(|pr| pr.kind);
                     // Plateau interiors sit in their front range's rain shadow and drain into
                     // their own basins: no river crosses Tibet's interior to the sea.
-                    if kind == Some(G::OrogenicPlateau) && interior.get(&c).is_some_and(|&d| d >= geoforge_elevation::PLATEAU_INTERIOR_KM) {
+                    let deep = interior.get(&c).is_some_and(|&d| d >= geoforge_elevation::PLATEAU_INTERIOR_KM);
+                    if kind == Some(G::OrogenicPlateau) && deep {
                         *k = 0.0;
+                        dry[i] = true;
                     }
-                    // Active belts keep rising while they erode.
+                    // Active belts keep rising while they erode, a plateau's rim among them
+                    // (the Kunlun stands sheer above the Tarim).
                     let active = match kind {
                         Some(G::CollisionOrogen) => 1.0,
+                        Some(G::OrogenicPlateau) if !deep => 1.0,
                         Some(G::VolcanicArc) => 0.8,
                         Some(G::ContinentalRift | G::ContinentalHotspotTrack) => 0.4,
                         _ => 0.0,
@@ -250,6 +255,15 @@ impl Generator for Erosion {
                     .map(|(&rain, &temp)| (runoff_mm(f64::from(rain), geoforge_climate::pet_mm(f64::from(temp)), p.budyko_w) / p.reference_runoff_mm).powf(p.runoff_exponent).min(10.0))
                     .collect()
             });
+            // Their water stays in their basins, so no river gathers a whole plateau and
+            // cuts its rim through.
+            let water = if dry.contains(&true) {
+                let mut w = water.unwrap_or_else(|| vec![1.0; n]);
+                w.iter_mut().zip(&dry).filter(|(_, d)| **d).for_each(|(w, _)| *w = 0.0);
+                Some(w)
+            } else {
+                water
+            };
             let jitter = crate::flat_jitter(grid, ctx.seed(ProductId::Elevation).value() ^ 0xE205);
             erode(grid, &mut field, &Terrain { erodibility: &erodibility, uplift: &uplift, water: water.as_deref(), jitter: &jitter }, ctx.radius_km(), p);
             let limit = p.peak_limit_m * geoforge_surface_common::relief::relief_scale(ctx.body);
@@ -292,7 +306,7 @@ mod tests {
     /// Peaks under three-quarters of the limit stand as they are; taller ones bend toward the
     /// limit, keep their order and never pass it; no limit leaves them alone.
     #[test]
-    #[cfg_attr(any(), bloomery("SURFACE-HYDROLOGY-WATER-003"))]
+    #[cfg_attr(any(), bloomery("SURFACE-HYDROLOGY-WATER-004"))]
     fn peaks_are_held() {
         assert_eq!(hold_peak(6000.0, 9000.0), 6000.0);
         assert_eq!(hold_peak(12_000.0, 0.0), 12_000.0);
@@ -330,5 +344,53 @@ mod tests {
             }
         }
         assert!(lowered > n / 20, "erosion should lower a good share of land: {lowered}");
+    }
+
+    /// A plateau 4.5 km high and 20° across, its rim dropping to a lowland that runs to the
+    /// sea: eroded as a plateau, its rim stands nearly twice as high as when eroded as bare
+    /// ground, where rivers gathering the whole top cut it down.
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-HYDROLOGY-WATER-003"))]
+    fn plateau_rims_stand() {
+        use geoforge_body::Archetype;
+        use geoforge_core::geom::UnitVec3;
+        use geoforge_core::grid::{Grid, GridSpec};
+        use geoforge_core::key::Key;
+        use geoforge_core::seed::Seed;
+        use geoforge_core::shapes::{Field, Partition, Table};
+        use geoforge_products::{Generator, ProductData, Products, RunContext};
+        let body = Archetype::Earth.context(Key(1), "Earth");
+        let grid = GridSpec::Equirect { width: 360, height: 180 }.build().unwrap();
+        let ctx = RunContext { root_seed: Seed(3), body: &body, grid: &grid };
+        let off = |c: u32| grid.center(c).angle_to(UnitVec3::from_lat_lon(0.0, 0.0)).to_degrees();
+        let rough: Vec<f32> = grid
+            .cells()
+            .map(|c| {
+                if off(c) < 10.0 {
+                    4500.0
+                } else if off(c) < 40.0 {
+                    300.0
+                } else {
+                    -3000.0
+                }
+            })
+            .collect();
+        let owner: Vec<u32> = grid.cells().map(|c| if off(c) < 10.0 { 1 } else { 2 }).collect();
+        let mut table = Table::new();
+        table.insert(Key(1), geoforge_geology::provinces::orogenic_plateau(4.5, 0.0));
+        table.insert(Key(2), geoforge_geology::provinces::platform(1e7));
+        let rim: Vec<usize> = grid.cells().filter(|&c| (9.0..10.0).contains(&off(c))).map(|c| c as usize).collect();
+        let eroded = |provinces: bool| {
+            let mut inputs = Products::new();
+            inputs.insert(ProductData::RoughElevation(Field::from_values(grid.spec(), rough.clone())));
+            if provinces {
+                inputs.insert(ProductData::Provinces(Partition { owner: Field::from_values(grid.spec(), owner.clone()), table: table.clone() }));
+            }
+            let out = Erosion::run(&ctx, &inputs, &ErosionParams::default()).unwrap();
+            let h = &out.elevation().unwrap().values;
+            rim.iter().map(|&c| f64::from(h[c])).sum::<f64>() / rim.len() as f64
+        };
+        let (plateau, bare) = (eroded(true), eroded(false));
+        assert!(plateau > 1.6 * bare, "rim stands at {plateau:.0} m as a plateau, {bare:.0} m as bare ground");
     }
 }

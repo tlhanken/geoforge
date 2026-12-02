@@ -15,7 +15,7 @@ use geoforge_core::geom::{UnitVec3, Vec3};
 use geoforge_core::grid::{Cell, Grid};
 use geoforge_core::key::Key;
 use geoforge_core::shapes::{Field, Partition, Table};
-use geoforge_products::surface::{BoundaryKind, CrustType, GeologicProvince as G, Plate};
+use geoforge_products::surface::{Block, BlockKind, BoundaryKind, CrustType, GeologicProvince as G, Plate};
 use geoforge_products::{ProductData, Products};
 use geoforge_tectonics::boundaries;
 use std::collections::{BTreeMap, BTreeSet};
@@ -63,14 +63,34 @@ fn earth() -> &'static Earth {
             codes.insert(i as u32 + 1, r[0].clone());
         }
         let owner = Field::from_values(g.spec(), idx.iter().map(|&i| u32::from(i) + 1).collect());
-        let crust = coarse.iter().map(|&e| if e > -2000.0 { CrustType::Continental } else { CrustType::Oceanic }).collect();
+        let crust: Vec<CrustType> = coarse.iter().map(|&e| if e > -2000.0 { CrustType::Continental } else { CrustType::Oceanic }).collect();
         let mut inputs = Products::new();
+        inputs.insert(ProductData::Blocks(blocks(&g, &crust)));
         inputs.insert(ProductData::Plates(Partition { owner, table }));
         inputs.insert(ProductData::CrustType(Field::from_values(g.spec(), crust)));
         let body = Archetype::Earth.context(Key(1), "Earth");
         let products = crate::known::run(&body, &g, inputs, &[LayerId::Tectonics, LayerId::Geology, LayerId::Elevation, LayerId::Circulation, LayerId::Climate, LayerId::Erosion]);
         Earth { grid: g, products, codes, etopo }
     })
+}
+
+/// Continental crust in none of Earth's mapped blocks: a middle-aged terrane, Ma.
+const UNMAPPED_TERRANE_AGE_MA: f64 = 1000.0;
+
+/// Earth's old blocks (`earth_blocks.csv`) on its continental crust; the crust in none of
+/// them is one middle-aged terrane.
+fn blocks(g: &geoforge_core::grid::AnyGrid, crust: &[CrustType]) -> Partition<Block> {
+    let rows = crate::known::csv("earth_blocks.csv");
+    let mut table = Table::new();
+    table.insert(Key(1), geoforge_geology::blocks::terrane(UNMAPPED_TERRANE_AGE_MA));
+    for r in &rows {
+        let age: f64 = r[3].parse().unwrap();
+        let row = if r[2] == "craton" { Block { kind: BlockKind::Craton, age_ma: age, strength: 1.0 } } else { geoforge_geology::blocks::terrane(age) };
+        table.insert(Key(r[0].parse::<u64>().unwrap() + 1), row);
+    }
+    let idx = crate::known::block_index(g);
+    let owner = idx.iter().zip(crust).map(|(&i, &c)| if c == CrustType::Continental { u32::from(i) + 1 } else { 0 }).collect();
+    Partition { owner: Field::from_values(g.spec(), owner), table }
 }
 
 /// A PB2002 boundary step: midpoint, class, the two plates, length.
@@ -262,7 +282,7 @@ fn elevation(s: &mut Scorecard, e: &Earth, steps: &[Step]) {
     s.range("elevation", format!("mean land height, 60°S–60°N (ETOPO1 {r:.0})"), m, 450.0..=950.0, "m");
     let (m, r) = both(&|v| mean(g, &land, |c| f64::from(u8::from(v[c as usize] > 1000.0))));
     s.range("elevation", format!("land above 1000 m, 60°S–60°N (ETOPO1 {r:.2})"), m, 0.13..=0.30, "")
-        .gap("inland ranges rise only within reach of a fast collision: no plateaus from light or thin blocks yet, no wide plate-edge deformation (the Rockies), no plume domes (Ethiopia)");
+        .gap("inland ranges rise only within reach of a fast collision: no wide plate-edge deformation (the Rockies), no plume domes (Ethiopia), no high-standing basins (the Tarim)");
     let (m, r) = both(&|v| mean(g, &land, |c| f64::from(u8::from(v[c as usize] > 2000.0))));
     s.range("elevation", format!("land above 2000 m, 60°S–60°N (ETOPO1 {r:.2})"), m, 0.03..=0.10, "");
     let ridge: Vec<Cell> = steps.iter().filter(|st| st.class == "OSR").map(|st| at(g, st.lat, st.lon)).collect();
@@ -283,7 +303,7 @@ fn elevation(s: &mut Scorecard, e: &Earth, steps: &[Step]) {
             52.0,
             60.0,
             800.0..=1800.0,
-            Some("rate is all the collision model knows: Arabia converges nearly as fast as India but has collided half as long, and the dry plateau barely erodes"),
+            Some("PB2002's Arabia converges at 3.4–3.7 cm/yr against Eurasia, ~2.2 by GPS: its squeeze lifts Iran's weak terranes into a plateau, not ranges and basins"),
         ),
         ("Mesopotamia, 30–34°N 43–47°E", 30.0..=34.0, 43.0, 47.0, -100.0..=400.0, None),
         ("central Andes, 15–25°S 70–65°W", -25.0..=-15.0, -70.0, -65.0, 2000.0..=4000.0, None),
@@ -315,23 +335,14 @@ fn elevation(s: &mut Scorecard, e: &Earth, steps: &[Step]) {
                 "North America's western edge is mostly transform with a slow slab: its push (~0.2) stays under the terranes' strength, so no inland ranges rise; the Laramide uplift needs deformation as wide as the old flat slab's",
             ),
         ),
-        (
-            "Tian Shan, 40–44°N 74–88°E",
-            40.0..=44.0,
-            74.0,
-            88.0,
-            1500.0..=2500.0,
-            Some(
-                "the range rises where a randomly drawn weak block lies (1557 m with one draw, 1504 with the next), and the sea stands ~120 m higher since bays stopped holding water while the abyss stays too shallow",
-            ),
-        ),
+        ("Tian Shan, 40–44°N 74–88°E", 40.0..=44.0, 74.0, 88.0, 1500.0..=2500.0, None),
         (
             "Mongolian plateau, 44–50°N 95–110°E",
             44.0..=50.0,
             95.0,
             110.0,
             800.0..=2500.0,
-            Some("~2500 km from the collision the push is ~0.2, under the strength of the old interior blocks the model draws there; Mongolia's real crust is young and weak (the Central Asian belt)"),
+            Some("Tibet's weak terranes soak up India's push before it reaches Mongolia's; Mongolia's height owes much to the mantle beneath it (the Hangay dome), which the model has no plume for"),
         ),
         ("Central Australian ranges, 25–22°S 128–136°E", -25.0..=-22.0, 128.0, 136.0, 300.0..=900.0, None),
         ("Canadian Shield, 50–60°N 100–80°W", 50.0..=60.0, -100.0, -80.0, 0.0..=500.0, None),
@@ -393,6 +404,8 @@ fn dump(e: &Earth, kind_at: &BTreeMap<(Cell, String, String), BoundaryKind>) {
         crate::known::dump("tectonics_block_strength", e.grid.cells().map(|c| b.row_at(c).map_or(-1.0, |r| r.strength)));
     }
     crate::known::dump("tectonics_provinces", e.grid.cells().map(|c| prov.row_at(c).map_or(-1.0, |r| f64::from(r.kind as u8))));
+    crate::known::dump("tectonics_province_rate", e.grid.cells().map(|c| prov.row_at(c).map_or(-1.0, |r| r.convergence_rate_cm_yr)));
+    crate::known::dump("tectonics_province_lift", e.grid.cells().map(|c| prov.row_at(c).map_or(-1.0, |r| r.elevation_intensity)));
     let mut kinds = vec![-1.0; e.grid.len()];
     for ((c, _, _), k) in kind_at {
         kinds[*c as usize] = f64::from(*k as u8);

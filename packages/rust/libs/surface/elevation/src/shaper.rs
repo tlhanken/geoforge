@@ -6,7 +6,7 @@
 use super::{
     ARC_PEAK_M, ARC_RIDGE_M, ARC_SEGMENT_KM, ARC_VOLCANO_SPACING_KM, BASEMENT_BLOCK_KM, BASEMENT_EDGE_KM, BASEMENT_INTENSITY, BASEMENT_RANGE_M, BASEMENT_RISE_M, DYNAMIC_FAR_KM, DYNAMIC_FAST_CM_YR,
     DYNAMIC_FAST_CUT, DYNAMIC_LOW_SHARE, DYNAMIC_NEAR_KM, DYNAMIC_NOISE_M, DYNAMIC_SLOW_CM_YR, ElevationParams, OROGEN_SWELL_M, PLATEAU_EDGE_KM, PLUME_DOME_M, PLUME_DOME_RADIUS_KM,
-    PLUME_HEAD_MAX_AGE_MA, STRAIGHT_COAST_KM, gdh1_depth_m, plateau_interior_km, sea_level_for_volume, sparse_dist,
+    PLUME_HEAD_MAX_AGE_MA, STRAIGHT_COAST_KM, gdh1_depth_m, plateau_interior_km, plateau_tops, sea_level_for_volume, sparse_dist,
 };
 use geoforge_body::BodyContext;
 use geoforge_core::geom::UnitVec3;
@@ -48,6 +48,7 @@ pub(crate) struct Shaper<'a> {
     by_owner: BTreeMap<Key, Vec<Cell>>,
     axis_km: BTreeMap<G, HashMap<Cell, f64>>,
     interior_km: HashMap<Cell, f64>,
+    plateau_top: HashMap<Cell, f64>,
     spacing_km: f64,
     relief: f64,
     plumes: Vec<UnitVec3>,
@@ -68,6 +69,7 @@ impl<'a> Shaper<'a> {
         let axis_km = axis_distances(grid, provinces, &by_owner, &segments, r);
         let mut interior_km = belt_interiors(grid, provinces, &by_owner, r);
         interior_km.extend(plateau_interior_km(grid, provinces, r));
+        let relief = geoforge_surface_common::relief::relief_scale(ctx.body);
         Self {
             grid,
             r,
@@ -86,8 +88,9 @@ impl<'a> Shaper<'a> {
             by_owner,
             axis_km,
             interior_km,
+            plateau_top: plateau_tops(grid, provinces, r, relief),
             spacing_km: grid.spacing_rad() * r,
-            relief: geoforge_surface_common::relief::relief_scale(ctx.body),
+            relief,
             plumes: plumes(provinces),
         }
     }
@@ -227,16 +230,19 @@ impl<'a> Shaper<'a> {
     fn collision_height(&self, c: Cell, prov: &Province, z: f64, base_cont: f64, ocean: bool, d: f64) -> f64 {
         match prov.kind {
             // Steep front from the foreland up to the crest, then down the back to the
-            // plateau (or to the plain behind, where there is none).
+            // plateau (or to the plain behind, where there is none). The crest rises and
+            // falls along the range by a fifth either way, as a cordillera's does.
             G::CollisionOrogen => {
                 let shape = self.collision(prov);
-                let crest = 0.25 * shape.range_km;
-                if d < crest { base_cont + shape.range_m * smoothstep(0.0, crest, d) } else { base_cont + shape.range_m + (shape.plateau_m - shape.range_m) * smoothstep(crest, shape.range_km, d) }
+                let crest = 0.4 * shape.range_km;
+                let range_m = shape.range_m * (1.0 + 0.6 * (self.along_arc(self.grid.center(c)) - 0.85)).clamp(0.8, 1.2);
+                if d < crest { base_cont + range_m * smoothstep(0.0, crest, d) } else { base_cont + range_m + (shape.plateau_m - range_m) * smoothstep(crest, shape.range_km, d) }
             }
             G::OrogenicPlateau => {
-                // Ragged margins: the edge ramp starts early or late along the edge.
-                let inside = self.interior_km.get(&c).copied().unwrap_or(2.0 * PLATEAU_EDGE_KM) + PLATEAU_EDGE_KM * self.noise.fbm(self.grid.center(c), 12.0, 3);
-                base_cont + self.collision(prov).plateau_m * prov.elevation_intensity * smoothstep(0.0, PLATEAU_EDGE_KM, inside)
+                // Ragged margins: the edge ramp, half done at the edge on average, starts
+                // early or late along it.
+                let inside = self.interior_km.get(&c).copied().unwrap_or(2.0 * PLATEAU_EDGE_KM) + 0.5 * PLATEAU_EDGE_KM * (1.0 + self.noise.fbm(self.grid.center(c), 12.0, 3));
+                base_cont + self.plateau_top.get(&c).copied().unwrap_or(0.0) * smoothstep(0.0, PLATEAU_EDGE_KM, inside)
             }
             // Bent down under the range's load and filled with its debris.
             G::ForelandBasin => {
@@ -669,7 +675,7 @@ mod tests {
     }
 
     #[test]
-    #[cfg_attr(any(), bloomery("SURFACE-ELEVATION-HEIGHTS-006"))]
+    #[cfg_attr(any(), bloomery("SURFACE-ELEVATION-HEIGHTS-007"))]
     fn neighbouring_uplifts_are_one_rise() {
         // Cut in two along the meridian through the middle, the rise does not dip there.
         let uplift = geoforge_geology::provinces::basement_uplift(5.0, 600.0);

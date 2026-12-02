@@ -38,10 +38,10 @@ moons, in twelfths for a world without its own calendar.
 ## Known cases
 
 A layer that models something observable has known cases: it is fed real inputs (Earth's
-plates and heights, generated Mars and the Moon) and checked against what the real body
-does. Cases the model misses are recorded as gaps, asserted by ignored tests so they never
-fail the main suite. Earth's heights are checked for shape as well as level, against ETOPO1
-on the model's own half-degree cells: where coasts fall, how land divides by height, how
-rough mountain flanks and the sea floor are, how much high ground overlaps Earth's, Tibet's
-outline and top, and skill over a model that knows only the inputs (flat 400 m continents,
-the ocean on its age–depth curve).
+plates, heights and old blocks, generated Mars and the Moon) and checked against what the
+real body does. Cases the model misses are recorded as gaps, asserted by ignored tests so
+they never fail the main suite. Earth's heights are checked for shape as well as level,
+against ETOPO1 on the model's own half-degree cells: where coasts fall, how land divides by
+height, how rough mountain flanks and the sea floor are, how much high ground overlaps
+Earth's, Tibet's outline and top, and skill over a model that knows only the inputs (flat
+400 m continents, the ocean on its age–depth curve).

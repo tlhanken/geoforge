@@ -122,7 +122,7 @@ pub struct Elevation;
 impl Generator for Elevation {
     type Params = ElevationParams;
     const NAME: &'static str = "elevation";
-    const VERSION: u32 = 12;
+    const VERSION: u32 = 13;
     const LAYER: LayerId = LayerId::Elevation;
 
     fn needs() -> &'static [ProductId] {
@@ -158,26 +158,51 @@ impl Generator for Elevation {
     }
 }
 
-/// Depth (km) inside each orogenic plateau, from its outer edges (not the edge against its
-/// front range or arc), so the plateau rises from its back and sides and meets the range at
-/// full height. Cells more than twice the edge width inside read as that width.
+/// Depth (km) inside the plateaus, from their outer edges (not the edge against a front
+/// range or arc), so a plateau rises from its back and sides and meets the range at full
+/// height. Neighbouring plateaus (a front's steps of convergence) are one plateau. Cells more
+/// than twice the edge width inside read as that width.
 pub fn plateau_interior_km(grid: &dyn Grid, provinces: &Partition<Province>, r: f64) -> HashMap<Cell, f64> {
     use GeologicProvince as G;
-    let mut out = HashMap::new();
-    for (key, cells) in &provinces.cells_by_owner() {
-        let Some(prov) = provinces.table.get(*key) else { continue };
-        if prov.kind != G::OrogenicPlateau {
-            continue;
-        }
-        let set: std::collections::HashSet<Cell> = cells.iter().copied().collect();
-        let outside = |n: Cell| !set.contains(&n) && provinces.row_at(n).is_none_or(|pr| !matches!(pr.kind, G::CollisionOrogen | G::VolcanicArc));
-        let rim: Vec<Cell> = cells.iter().copied().filter(|&c| grid.neighbors(c).iter().any(outside)).collect();
-        let d = sparse_dist(grid, &rim, 2.0 * PLATEAU_EDGE_KM / r);
-        for &c in cells {
-            out.insert(c, d.get(&c).map_or(2.0 * PLATEAU_EDGE_KM, |v| v * r));
+    let cells: Vec<Cell> = grid.cells().filter(|&c| provinces.row_at(c).is_some_and(|p| p.kind == G::OrogenicPlateau)).collect();
+    let set: std::collections::HashSet<Cell> = cells.iter().copied().collect();
+    let outside = |n: Cell| !set.contains(&n) && provinces.row_at(n).is_none_or(|pr| !matches!(pr.kind, G::CollisionOrogen | G::VolcanicArc));
+    let rim: Vec<Cell> = cells.iter().copied().filter(|&c| grid.neighbors(c).iter().any(outside)).collect();
+    let d = sparse_dist(grid, &rim, 2.0 * PLATEAU_EDGE_KM / r);
+    cells.iter().map(|&c| (c, d.get(&c).map_or(2.0 * PLATEAU_EDGE_KM, |v| v * r))).collect()
+}
+
+/// How far a plateau's crust flows to level its top, km: its steps of push and rate blend
+/// into one surface (Tibet stands within a few hundred metres of 5 km across 1000 km).
+const PLATEAU_LEVEL_KM: f64 = 250.0;
+
+/// Each plateau cell's top above the continental base, m: its province's height (see
+/// [`geoforge_geology::provinces::Collision`]) levelled across the plateau over
+/// [`PLATEAU_LEVEL_KM`].
+pub fn plateau_tops(grid: &dyn Grid, provinces: &Partition<Province>, r: f64, relief: f64) -> HashMap<Cell, f64> {
+    use GeologicProvince as G;
+    let mut top: HashMap<Cell, f64> = grid
+        .cells()
+        .filter_map(|c| {
+            provinces
+                .row_at(c)
+                .filter(|p| p.kind == G::OrogenicPlateau)
+                .map(|p| (c, geoforge_geology::provinces::Collision::at_rate(p.convergence_rate_cm_yr).plateau_m * relief * p.elevation_intensity))
+        })
+        .collect();
+    let mut cells: Vec<Cell> = top.keys().copied().collect();
+    cells.sort_unstable();
+    // Each pass of neighbour means spreads a cell's height by ~0.6 cells: enough passes for
+    // a spread of half the levelling distance.
+    let passes = (0.5 * PLATEAU_LEVEL_KM / (grid.spacing_rad() * r) / 0.6).powi(2).ceil() as usize;
+    for _ in 0..passes {
+        let prev = top.clone();
+        for &c in &cells {
+            let (sum, n) = grid.neighbors(c).iter().filter_map(|nb| prev.get(&nb)).fold((prev[&c], 1.0), |(s, n), v| (s + v, n + 1.0));
+            top.insert(c, sum / n);
         }
     }
-    out
+    top
 }
 
 /// Plateau interiors deeper than this sit in their front range's rain shadow and drain into
@@ -271,5 +296,31 @@ mod tests {
         let s = sea_level_for_volume(&e, &a, 1000.0);
         let v: f64 = e.iter().map(|z| (s - z).max(0.0)).sum();
         assert!((v - 4000.0).abs() < 1e-6, "{s} {v}");
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-ELEVATION-HEIGHTS-006"))]
+    fn plateau_tops_are_level() {
+        // A plateau 20° across in two provinces, the western half built half as high: the
+        // step between them is levelled out, and each half keeps its height far from it.
+        use geoforge_core::geom::UnitVec3;
+        use geoforge_core::grid::GridSpec;
+        use geoforge_core::key::Key;
+        use geoforge_core::shapes::{Field, Table};
+        let grid = GridSpec::Equirect { width: 720, height: 360 }.build().unwrap();
+        let ll = |c: Cell| grid.center(c).to_lat_lon();
+        let owner: Vec<u32> = grid.cells().map(|c| if grid.center(c).angle_to(UnitVec3::from_lat_lon(0.0, 0.0)).to_degrees() < 10.0 { if ll(c).lon_deg < 0.0 { 1 } else { 2 } } else { 3 }).collect();
+        let mut table = Table::new();
+        let mut low = geoforge_geology::provinces::orogenic_plateau(4.5, 0.0);
+        low.elevation_intensity = 0.5;
+        table.insert(Key(1), low);
+        table.insert(Key(2), geoforge_geology::provinces::orogenic_plateau(4.5, 0.0));
+        table.insert(Key(3), geoforge_geology::provinces::platform(1e7));
+        let top = plateau_tops(&grid, &Partition { owner: Field::from_values(grid.spec(), owner), table }, 6371.0, 1.0);
+        let at = |lon: f64| top[&grid.locate(UnitVec3::from_lat_lon(0.0, lon))];
+        let full = geoforge_geology::provinces::Collision::at_rate(4.5).plateau_m;
+        let step = at(0.25) - at(-0.25);
+        assert!(step < 0.1 * full, "{step} m across the seam, of {} raw", full / 2.0);
+        assert!((at(-8.0) - full / 2.0).abs() < 0.05 * full && (at(8.0) - full).abs() < 0.05 * full, "{} and {} far from the seam", at(-8.0), at(8.0));
     }
 }

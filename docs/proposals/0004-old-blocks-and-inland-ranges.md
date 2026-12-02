@@ -184,3 +184,8 @@ brackets):
   bent them only at its own ~1300 km scale. New draws took the Tian Shan to 1504 m and East
   Africa from 786 to 533: on Earth the inland boxes move with the random blocks, which is
   why Earth's real cratons and terranes should become an input of the known case.
+- Earth's real blocks are now an input of the known case (coarse outlines of the cratons
+  and the young belts), and a collision's plateau is the push's: weak ground squeezed past
+  its strength by 0.3 thickens into a plateau, cratons pass the push on (a fifth the loss
+  per km) and bound it, and the push bears ahead of its front. Tian Shan 1433 → 1908 m
+  (1985); Mongolia 285 → 425 (1620); Tibet's northern edge 35.5 → 36.3°N (37.4).

@@ -18,6 +18,13 @@ few tens of km at capes to several hundred in broad bays, so bays are shallow sh
 never deep water on continental crust. Stretched crust has wider shelves; an active margin's
 is a few tens of km.
 
+## Plateaus
+
+A plateau's top is level: its provinces' heights are averaged over a few hundred km across
+the plateau, as its crust flows, so steps of push and rate blend into one surface. It rises
+from its outer edge over about 120 km, the ramp starting early or late along the edge, and
+meets its front range at full height.
+
 ## Basement uplifts
 
 A basement uplift is block ranges on a regional rise, its height scaled by the province's

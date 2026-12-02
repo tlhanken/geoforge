@@ -1,7 +1,8 @@
 # Known-case fixtures
 
 Real-world inputs for the known-case tests (`tests/known_*.rs`). Built by
-`scripts/known-cases/make_fixtures.py`; all grids are equirectangular with pixel-centred
+`scripts/known-cases/make_fixtures.py` and, for Earth's blocks,
+`scripts/known-cases/make_blocks.py`; all grids are equirectangular with pixel-centred
 cells, row 0 at the north pole.
 
 | File | What | Source |
@@ -11,6 +12,8 @@ cells, row 0 at the north pole.
 | `pb2002_plates_720x360.png` | Plate index per half-degree cell, 8-bit, row order of `pb2002_plates.csv` | PB2002 (Bird 2003), GeoJSON by Hugo Ahlenius (github.com/fraxen/tectonicplates); ODC-By 1.0 |
 | `pb2002_plates.csv` | Plate code, name, Euler pole relative to the Pacific (°N, °E, °/Myr) | PB2002 |
 | `pb2002_steps.csv` | Boundary steps: midpoint, PB2002 class (SUB, OSR, OTF, …), plate pair, length | PB2002 |
+| `earth_blocks_720x360.png` | Earth's old blocks, index per half-degree cell, 8-bit (0: none), row order of `earth_blocks.csv` | Coarse outlines (a few hundred km) of the Precambrian cratons and the young orogenic belts, drawn by hand in `make_blocks.py` from textbook maps |
+| `earth_blocks.csv` | Block index, name, kind (craton or terrane), age (Ma) | as above |
 
 ## How the topography is conditioned
 
