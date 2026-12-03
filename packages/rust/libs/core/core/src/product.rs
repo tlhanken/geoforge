@@ -89,6 +89,7 @@ pub enum ProductId {
     RockAge,
     Blocks,
     CrustThickness,
+    Plumes,
     RoughElevation,
     WindJan,
     WindJul,
@@ -109,7 +110,7 @@ pub enum ProductId {
 }
 
 impl ProductId {
-    pub const ALL: [ProductId; 27] = [
+    pub const ALL: [ProductId; 28] = [
         ProductId::Plates,
         ProductId::CrustType,
         ProductId::CrustAge,
@@ -120,6 +121,7 @@ impl ProductId {
         ProductId::RockAge,
         ProductId::Blocks,
         ProductId::CrustThickness,
+        ProductId::Plumes,
         ProductId::RoughElevation,
         ProductId::WindJan,
         ProductId::WindJul,
@@ -153,6 +155,7 @@ impl ProductId {
             ProductId::RockAge => "rock_age",
             ProductId::Blocks => "blocks",
             ProductId::CrustThickness => "crust_thickness",
+            ProductId::Plumes => "plumes",
             ProductId::RoughElevation => "rough_elevation",
             ProductId::Elevation => "elevation",
             ProductId::WindJan => "wind_jan",
@@ -182,7 +185,7 @@ impl ProductId {
     pub fn layer(self) -> LayerId {
         match self {
             ProductId::Plates | ProductId::CrustType | ProductId::CrustAge | ProductId::TectonicEvents => LayerId::Tectonics,
-            ProductId::Provinces | ProductId::GeologyEvents | ProductId::Lithology | ProductId::RockAge | ProductId::Blocks | ProductId::CrustThickness => LayerId::Geology,
+            ProductId::Provinces | ProductId::GeologyEvents | ProductId::Lithology | ProductId::RockAge | ProductId::Blocks | ProductId::CrustThickness | ProductId::Plumes => LayerId::Geology,
             ProductId::RoughElevation => LayerId::Elevation,
             ProductId::Elevation => LayerId::Erosion,
             ProductId::WindJan | ProductId::WindJul | ProductId::OceanCurrents | ProductId::SstAnomaly => LayerId::Circulation,
@@ -202,6 +205,7 @@ impl ProductId {
             | ProductId::CrustAge
             | ProductId::RockAge
             | ProductId::CrustThickness
+            | ProductId::Plumes
             | ProductId::RoughElevation
             | ProductId::Elevation
             | ProductId::WindJan
@@ -220,11 +224,12 @@ impl ProductId {
         }
     }
 
-    /// A product its layer may leave out: the crust's thickness, until the geology makes it
-    /// (proposal 0005); given or edited, the elevation stands continents on it.
+    /// A product its layer may leave out: the crust's thickness and the mantle's plumes, which
+    /// only a plate-tectonic geology makes; given or edited, the elevation stands continents on
+    /// the one and lifts them over the other.
     #[must_use]
     pub fn optional(self) -> bool {
-        matches!(self, ProductId::CrustThickness)
+        matches!(self, ProductId::CrustThickness | ProductId::Plumes)
     }
 
     /// A partition whose table is a catalog of kinds (rocks, biomes) rather than of regions:

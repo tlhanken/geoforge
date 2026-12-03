@@ -9,7 +9,7 @@ use geoforge_core::seed::Seed;
 use geoforge_pipeline::{self as pipe, GenerateOptions, NewWorld};
 
 #[test]
-#[ignore = "proposal 0005 in progress: no uplands on hot mantle yet; 7% of land stands above 1000 m and 7% drains to no sea"]
+#[ignore = "proposal 0005 in progress: no superswells or hot-mantle uplands beyond plumes yet; 10% of land stands above 1000 m and 5% drains to no sea"]
 #[cfg_attr(any(), bloomery("PIPELINE-REPORT-REPORT-002"))]
 fn an_earthlike_world_stands_and_drains_like_earth() {
     let dir = std::env::temp_dir().join(format!("geoforge-earthlike-terrain-{}", std::process::id()));

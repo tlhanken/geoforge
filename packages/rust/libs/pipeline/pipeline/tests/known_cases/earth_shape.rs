@@ -116,8 +116,7 @@ pub fn heights(s: &mut Scorecard, h: &Heights) {
     let land = h.cells(|c| r[c as usize] >= 0.0);
     let deep = h.cells(|c| r[c as usize] < -2000.0);
     s.range("shape", "skill over flat continents and the age–depth curve, 60°S–60°N", h.skill(&all), 0.15..=1.0, "").gap("most of the error is the missing uplands' and the cliff-sided ranges'");
-    s.range("shape", "skill over flat continents at 400 m, Earth's land", h.skill(&land), 0.1..=1.0, "")
-        .gap("heights from the plates' crust thickness miss Iran (a 60 km blob), the Pampean ranges and the uplands on hot mantle (proposal 0005)");
+    s.range("shape", "skill over flat continents at 400 m, Earth's land", h.skill(&land), 0.1..=1.0, "");
     s.range("shape", "skill over the age–depth curve, deep ocean", h.skill(&deep), 0.1..=1.0, "").gap("the sea stands ~100 m off where the continents' isostatic heights move the ocean's volume");
     s.range("shape", "overlap of land above 1 km with Earth's", h.overlap(1000.0, &all), 0.45..=1.0, "")
         .gap("Earth's 1–2 km uplands (the Cordillera, Africa's plateaus, Mongolia) are missing, and the model's high ground follows plate edges in uniform bands");

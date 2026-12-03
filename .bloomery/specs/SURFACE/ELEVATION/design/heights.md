@@ -26,12 +26,13 @@ weight), thicker crust climbing an S-curve to a plateau's 4.65 km, half-way at 5
 craton's cold root holds it as if 4.3 km thinner. Calibrated on CRUST1.0 against ETOPO1;
 heights scale as 1/g. Ocean floor keeps its age–depth curve. Passive margins keep their
 slope and shelf, a range's load bends a foreland basin down beside it. The mantle lifts and
-sags the crust too: plume domes; hot mantle under a rift, a swell ~600 m high and ~200 km
-wide round its axis, whose graben drops 700 m below it; a sinking slab, dragging stable
-ground behind its margin down by up to 150 m; and the flow under old, stable crust, basins
-and swells of ±500 m some 1200 km across, as many down as up. Before erosion the heights are
-roughened a little for rivers to find their way, and thickened crust more, as it is
-thickened (Tibet's ranges and lake basins).
+sags the crust too: each plume, a swell up to 600 m high and ~800 km wide round it,
+neighbouring swells merging but never higher (fitted to Earth's hotspots); hot mantle under
+a rift, a swell ~600 m high and ~200 km wide round its axis, whose graben drops 700 m below
+it; a sinking slab, dragging stable ground behind its margin down by up to 150 m; and the
+flow under old, stable crust, basins and swells of ±500 m some 1200 km across, as many down
+as up. Before erosion the heights are roughened a little for rivers to find their way, and
+thickened crust more, as it is thickened (Tibet's ranges and lake basins).
 
 ## Plateaus
 

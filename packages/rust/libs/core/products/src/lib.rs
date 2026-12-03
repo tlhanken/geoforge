@@ -25,6 +25,8 @@ pub enum ProductData {
     RockAge(Field<f32>),
     /// The crust's thickness, sediments and crystalline crust together, km.
     CrustThickness(Field<f32>),
+    /// Where mantle plumes rise: each plume's strength at its cell, zero elsewhere.
+    Plumes(Field<f32>),
     Blocks(Partition<Block>),
     RoughElevation(Field<f32>),
     WindJan(Field<[f32; 2]>),
@@ -58,6 +60,7 @@ impl ProductData {
             ProductData::Lithology(_) => ProductId::Lithology,
             ProductData::RockAge(_) => ProductId::RockAge,
             ProductData::CrustThickness(_) => ProductId::CrustThickness,
+            ProductData::Plumes(_) => ProductId::Plumes,
             ProductData::Blocks(_) => ProductId::Blocks,
             ProductData::RoughElevation(_) => ProductId::RoughElevation,
             ProductData::Elevation(_) => ProductId::Elevation,
@@ -86,6 +89,7 @@ impl ProductData {
             ProductData::CrustAge(f)
             | ProductData::RockAge(f)
             | ProductData::CrustThickness(f)
+            | ProductData::Plumes(f)
             | ProductData::RoughElevation(f)
             | ProductData::Elevation(f)
             | ProductData::SstAnomaly(f)
@@ -105,6 +109,7 @@ impl ProductData {
             ProductData::CrustAge(f)
             | ProductData::RockAge(f)
             | ProductData::CrustThickness(f)
+            | ProductData::Plumes(f)
             | ProductData::RoughElevation(f)
             | ProductData::Elevation(f)
             | ProductData::SstAnomaly(f)
@@ -125,6 +130,7 @@ impl ProductData {
             ProductId::CrustAge => ProductData::CrustAge(f),
             ProductId::RockAge => ProductData::RockAge(f),
             ProductId::CrustThickness => ProductData::CrustThickness(f),
+            ProductId::Plumes => ProductData::Plumes(f),
             ProductId::RoughElevation => ProductData::RoughElevation(f),
             ProductId::Elevation => ProductData::Elevation(f),
             ProductId::SstAnomaly => ProductData::SstAnomaly(f),
@@ -218,6 +224,7 @@ getters! {
     lithology => Lithology: Partition<Rock>,
     rock_age => RockAge: Field<f32>,
     crust_thickness => CrustThickness: Field<f32>,
+    plumes => Plumes: Field<f32>,
     blocks => Blocks: Partition<Block>,
     rough_elevation => RoughElevation: Field<f32>,
     elevation => Elevation: Field<f32>,

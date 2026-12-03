@@ -28,5 +28,6 @@ Owned by `packages/rust/libs/surface/geology`.
 
 - `PROVINCES`
 - `THICKNESS`
+- `PLUMES`
 - `BLOCKS`
 - `RANGES`

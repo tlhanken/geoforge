@@ -77,3 +77,15 @@ type = "event"
 trigger = "the block map is edited"
 system = "geoforge-geology"
 action = "place sutures and ranges on the edited blocks"
+
+[[requirements]]
+id = "SURFACE-GEOLOGY-BLOCKS-008"
+title = "Painted belts become old belts"
+manual = false
+design = "design/blocks.md#sutures"
+
+[requirements.ears]
+type = "event"
+trigger = "the block map holds a belt"
+system = "geoforge-geology"
+action = "paint an old belt over its continental ground, as old as the belt, with no sutures along its edges"

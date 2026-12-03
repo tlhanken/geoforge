@@ -53,7 +53,8 @@ fn earth() -> &'static Earth {
 
 /// Earth's inputs on grid `g` (720×360): PB2002's plates and motions, the crust (continental
 /// where ETOPO1's one-degree means, as the model's inputs always have been, stand above
-/// −2000 m) and Earth's old blocks; and each plate's PB2002 code by partition key.
+/// −2000 m), Earth's old blocks and its hotspots; and each plate's PB2002 code by partition
+/// key.
 pub fn inputs(g: &geoforge_core::grid::AnyGrid) -> (Products, BTreeMap<u32, String>) {
     let idx = crate::known::plate_index(g);
     let coarse = crate::known::etopo(g);
@@ -78,6 +79,7 @@ pub fn inputs(g: &geoforge_core::grid::AnyGrid) -> (Products, BTreeMap<u32, Stri
     inputs.insert(ProductData::Blocks(blocks(g, &crust)));
     inputs.insert(ProductData::Plates(Partition { owner, table }));
     inputs.insert(ProductData::CrustType(Field::from_values(g.spec(), crust)));
+    inputs.insert(ProductData::Plumes(crate::known::plumes(g)));
     (inputs, codes)
 }
 
@@ -92,7 +94,11 @@ fn blocks(g: &geoforge_core::grid::AnyGrid, crust: &[CrustType]) -> Partition<Bl
     table.insert(Key(1), geoforge_geology::blocks::terrane(UNMAPPED_TERRANE_AGE_MA));
     for r in &rows {
         let age: f64 = r[3].parse().unwrap();
-        let row = if r[2] == "craton" { Block { kind: BlockKind::Craton, age_ma: age, strength: 1.0 } } else { geoforge_geology::blocks::terrane(age) };
+        let row = match r[2].as_str() {
+            "craton" => Block { kind: BlockKind::Craton, age_ma: age, strength: 1.0 },
+            "belt" => geoforge_geology::blocks::belt(age),
+            _ => geoforge_geology::blocks::terrane(age),
+        };
         table.insert(Key(r[0].parse::<u64>().unwrap() + 1), row);
     }
     let idx = crate::known::block_index(g);
@@ -346,7 +352,7 @@ fn elevation(s: &mut Scorecard, e: &Earth, steps: &[Step]) {
             -105.0,
             1500.0..=3000.0,
             Some(
-                "North America's western edge is mostly transform with a slow slab: its push (~0.2) stays under the terranes' strength, so no inland ranges rise; the Laramide uplift needs deformation as wide as the old flat slab's",
+                "the painted Laramide belt keeps a 9 km root (41 km of crust; CRUST1.0 has 46) and Yellowstone's plume lifts it ~600 m; the Cordillera's hot mantle lifts it ~1 km more (the crust case, on CRUST1.0, reaches 1.7 km)",
             ),
         ),
         (
@@ -383,7 +389,14 @@ fn elevation(s: &mut Scorecard, e: &Earth, steps: &[Step]) {
             -100.0..=300.0,
             Some("far from every slab and slow over the mantle, the interior swell lifts it as it lifts Africa; the real plain sank over a Triassic rift and filled with sediment"),
         ),
-        ("Ethiopian highlands, 5–10°N 36–40°E", 5.0..=10.0, 36.0, 40.0, 1000.0..=2600.0, Some("no plume uplift: the Ethiopian and East African domes are 1.5–2 km over 1000 km")),
+        (
+            "Ethiopian highlands, 5–10°N 36–40°E",
+            5.0..=10.0,
+            36.0,
+            40.0,
+            1000.0..=2600.0,
+            Some("Afar's plume lifts ~600 m, but the rift thins the crust to ~32 km where CRUST1.0 has ~38 (the flood basalts thickened it)"),
+        ),
     ] {
         let cells = cells_in(g, lat, lon0, lon1);
         let (m, r) = both(&|v| mean(g, &cells, |c| v[c as usize]));

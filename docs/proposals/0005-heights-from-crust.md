@@ -180,6 +180,24 @@ when the branch merges.
   between cells, 579). With CRUST1.0's thickness in, 14 of 21 pass (Iran 909, 1280).
   The Earth-like terrain test stays ignored: 7% of a generated world's land stands above
   1 km (Earth 27% with its ice) and 7% drains to no sea (18%).
-- Next: uplands on hot mantle (the Basin and Range, East and southern Africa, Mongolia),
-  which every remaining height gap shares; Arabia's young collision (a painted duration);
+- **Stage 4, uplands on hot mantle and painted belts: first cut in.** Of Earth's land at
+  1–3 km, 84% came out below 700 m: about 56% of it on crust of normal thickness standing
+  high over hot mantle (Africa a third of all of it, western North America, Arabia, Mexico,
+  Anatolia), 44% on thick crust the plates do not make (Central Asia's far-field belts,
+  the Tarim). LITHO1.0's lithosphere thickness explains little of it (skill +0.01 against
+  CRUST1.0 isostasy); Earth's hotspots explain more. So the geology now makes `plumes`
+  (about 40, gathered over two antipodal upwellings; Earth's are given, 54 from Wikipedia's
+  list after Morgan & Morgan 2007), draws a track from every plume, and the elevation lifts
+  a swell round each, up to 600 m over ~800 km, merged and never higher (least squares on
+  Earth's land and shelves: 550–600 m over 750–1050 km). Hotspot tracks' seamounts are a
+  broken chain, half as high as before (Earth's at half a degree stand ~300 m lower than
+  ours did). A painted block map may hold belts (the Laramide Rockies, 60 Ma; the
+  Appalachians and the Urals, 300 Ma), each an old belt where it really lies. Earth on its
+  plates: 60 of 83 pass; the Rockies stand 856 m (2335; 246 before), Ethiopia 587 (1826;
+  113), the Appalachians' and Urals' means 358 and 351 m (344, 362), land above 1 km 7%
+  (21%). With CRUST1.0's thickness 16 of 21 pass (the Rockies 1667, Ethiopia 1073). A
+  generated world: 10% of land above 1 km (7% before).
+- Next: Africa's superswell (a broad rise over an upwelling, not its plumes'), Central
+  Asia's far-field belts (the Tian Shan's and Mongolia's crust, 46–50 km in CRUST1.0, ours
+  35–43), the Cordillera's hot mantle (the Basin and Range); Arabia's young collision;
   then wider, gentler flanks.

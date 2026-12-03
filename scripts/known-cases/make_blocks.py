@@ -4,14 +4,16 @@ usage: python3 -I make_blocks.py OUT_DIR
 
 Writes, on a 720x360 equirectangular grid with pixel-centred cells (row 0 at the north pole):
   earth_blocks_720x360.png   block index per cell, 8-bit (0: none), row order of the CSV
-  earth_blocks.csv           index, name, kind (craton or terrane), age (Ma)
+  earth_blocks.csv           index, name, kind (craton, terrane or belt), age (Ma)
 
 The outlines are coarse polygons drawn by hand from textbook maps of Earth's Precambrian
 cratons and Phanerozoic orogenic belts, good to a few hundred km: enough to say which
 ground is old and strong (the Tarim, the Siberian and Indian cratons) and which is young
 and weak (Tibet's terranes, the Central Asian belt, the Cordillera). Cratons are drawn
-first; a cell in two outlines takes the first. Continental crust in no outline is left to
-the known case, which makes it one middle-aged terrane.
+first; a cell in two outlines takes the first. Old mountain belts (`BELTS`: the Laramide
+Rockies, the Appalachians, the Urals) are bands about their crests, drawn over the blocks
+they cross. Continental crust in no outline is left to the known case, which makes it one
+middle-aged terrane.
 """
 import sys
 from pathlib import Path
@@ -55,6 +57,30 @@ BLOCKS = [
     ("Andean terranes", "terrane", 200, [(-80, 10), (-72, 12), (-72, 6), (-74, 3), (-73, -2), (-72, -8), (-68, -12), (-63, -14), (-63, -22), (-64, -30), (-62, -37), (-62, -40), (-65, -45), (-68, -50), (-66, -55), (-75, -55), (-76, -45), (-74, -35), (-71, -25), (-70, -18), (-76, -14), (-81, -6)]),
 ]
 
+# (name, age in Ma, width in km, crest as (lon, lat) vertices): when each belt last rose
+# (the Laramide orogeny, 80-40 Ma; the Alleghanian, ~300 Ma; the Uralian, ~300 Ma).
+BELTS = [
+    ("Laramide Rockies", 60, 400, [(-105.5, 35.5), (-106, 38.5), (-107, 41), (-109.5, 43.5), (-112, 46), (-114, 48.5), (-116.5, 51), (-119, 53.5), (-122, 56)]),
+    ("Appalachians", 300, 250, [(-86.5, 33.5), (-84, 35.2), (-81.5, 36.8), (-79, 38.8), (-77, 40.5), (-74.5, 42), (-72.5, 44), (-70, 45.8), (-67, 47), (-63, 47.5), (-58, 48.5)]),
+    ("Urals", 300, 200, [(58, 50.5), (59, 53), (59.3, 56), (59.5, 59), (59.5, 62), (60.5, 65), (63, 67.5), (66, 68.5)]),
+]
+
+
+def band(crest, width_km):
+    """An outline `width_km` wide about the crest line, as (lon, lat) vertices."""
+    c = np.array(crest, dtype=float)
+    half = width_km / 2 / 111.2
+    side = []
+    for i in range(len(c)):
+        a, b = c[max(i - 1, 0)], c[min(i + 1, len(c) - 1)]
+        k = np.cos(np.radians(c[i, 1]))
+        dx, dy = (b[0] - a[0]) * k, b[1] - a[1]
+        n = np.array([-dy, dx]) / np.hypot(dx, dy)
+        side.append((n[0] * half / k, n[1] * half))
+    left = [tuple(p + d) for p, d in zip(c, side)]
+    right = [tuple(p - d) for p, d in zip(c, side)]
+    return left + right[::-1]
+
 
 def main():
     out = Path(sys.argv[1])
@@ -67,12 +93,17 @@ def main():
     for i, (_, _, _, ring) in enumerate(BLOCKS):
         inside = MPath(np.array(ring + [ring[0]], dtype=float)).contains_points(pts)
         idx[inside & (idx == 0)] = i + 1
+    for j, (_, _, width, crest) in enumerate(BELTS):
+        ring = band(crest, width)
+        idx[MPath(np.array(ring + [ring[0]])).contains_points(pts)] = len(BLOCKS) + j + 1
     Image.fromarray(idx.reshape(H, W)).save(out / "earth_blocks_720x360.png")
     with open(out / "earth_blocks.csv", "w") as f:
         f.write("index,name,kind,age_ma\n")
         for i, (name, kind, age, _) in enumerate(BLOCKS):
             f.write(f"{i + 1},{name},{kind},{age}\n")
-    print(f"{len(BLOCKS)} blocks over {np.count_nonzero(idx)} cells")
+        for j, (name, age, _, _) in enumerate(BELTS):
+            f.write(f"{len(BLOCKS) + j + 1},{name},belt,{age}\n")
+    print(f"{len(BLOCKS) + len(BELTS)} blocks over {np.count_nonzero(idx)} cells")
 
 
 if __name__ == "__main__":

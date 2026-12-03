@@ -1,0 +1,35 @@
+group = "PLUMES"
+
+[[requirements]]
+id = "SURFACE-GEOLOGY-PLUMES-001"
+title = "Plumes gather over two upwellings"
+manual = false
+design = "design/provinces.md#plumes"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-geology"
+action = "draw about 40 plumes for a world Earth's size, 500 km or more apart, most within 50° of one axis's two ends"
+
+[[requirements]]
+id = "SURFACE-GEOLOGY-PLUMES-002"
+title = "Every plume leaves a track"
+manual = false
+design = "design/provinces.md#plumes"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-geology"
+action = "draw a hotspot track from each plume over the ocean or continent the plate carries 200 km or more past it"
+
+[[requirements]]
+id = "SURFACE-GEOLOGY-PLUMES-003"
+title = "Given plumes stand in for drawn ones"
+manual = false
+design = "design/provinces.md#plumes"
+
+[requirements.ears]
+type = "event"
+trigger = "a world's plumes are given"
+system = "geoforge-geology"
+action = "draw the tracks from the given plumes and keep them unchanged"

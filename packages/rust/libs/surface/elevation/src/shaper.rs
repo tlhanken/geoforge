@@ -5,8 +5,8 @@
 
 use super::{
     ARC_PEAK_M, ARC_RIDGE_M, ARC_SEGMENT_KM, ARC_VOLCANO_SPACING_KM, BASEMENT_BLOCK_KM, BASEMENT_EDGE_KM, BASEMENT_INTENSITY, BASEMENT_RANGE_M, BASEMENT_RISE_M, DYNAMIC_FAR_KM, DYNAMIC_FAST_CM_YR,
-    DYNAMIC_FAST_CUT, DYNAMIC_LOW_SHARE, DYNAMIC_NEAR_KM, DYNAMIC_NOISE_M, DYNAMIC_SLOW_CM_YR, ElevationParams, OROGEN_SWELL_M, PLATEAU_EDGE_KM, PLUME_DOME_M, PLUME_DOME_RADIUS_KM,
-    PLUME_HEAD_MAX_AGE_MA, STRAIGHT_COAST_KM, gdh1_depth_m, isostatic_height_m, plateau_interior_km, plateau_tops, sea_level_for_volume, sparse_dist,
+    DYNAMIC_FAST_CUT, DYNAMIC_LOW_SHARE, DYNAMIC_NEAR_KM, DYNAMIC_NOISE_M, DYNAMIC_SLOW_CM_YR, ElevationParams, OROGEN_SWELL_M, PLATEAU_EDGE_KM, PLUME_HEAD_MAX_AGE_MA, PLUME_SWELL_KM, PLUME_SWELL_M,
+    STRAIGHT_COAST_KM, gdh1_depth_m, isostatic_height_m, plateau_interior_km, plateau_tops, sea_level_for_volume, sparse_dist,
 };
 use geoforge_body::BodyContext;
 use geoforge_core::geom::UnitVec3;
@@ -51,7 +51,8 @@ pub(crate) struct Shaper<'a> {
     plateau_top: HashMap<Cell, f64>,
     spacing_km: f64,
     relief: f64,
-    plumes: Vec<UnitVec3>,
+    /// Plumes and their strengths.
+    plumes: Vec<(UnitVec3, f64)>,
 }
 
 impl<'a> Shaper<'a> {
@@ -91,7 +92,7 @@ impl<'a> Shaper<'a> {
             plateau_top: plateau_tops(grid, provinces, r, relief),
             spacing_km: grid.spacing_rad() * r,
             relief,
-            plumes: plumes(provinces),
+            plumes: plumes(grid, inputs, provinces),
         }
     }
 
@@ -113,9 +114,9 @@ impl<'a> Shaper<'a> {
         (0.85 + 1.4 * self.plateau_noise.fbm(pt, self.r / ARC_SEGMENT_KM, 2)).clamp(0.35, 1.3)
     }
 
-    /// Plume domes: under every active continental hotspot and young flood basalt.
-    fn dome(&self, pt: UnitVec3) -> f64 {
-        self.plumes.iter().map(|a| (-(a.angle_to(pt) * self.r / PLUME_DOME_RADIUS_KM).powi(2)).exp()).fold(0.0, f64::max)
+    /// The plumes' swell at `pt`, 0 to 1: each plume's Gaussian by its strength, merged.
+    fn swell(&self, pt: UnitVec3) -> f64 {
+        1.0 - (-self.plumes.iter().map(|(a, s)| s * (-(a.angle_to(pt) * self.r / PLUME_SWELL_KM).powi(2)).exp()).sum::<f64>()).exp()
     }
 
     /// Heights by isostasy from the crust's `thickness` (km): continents stand as their
@@ -148,19 +149,19 @@ impl<'a> Shaper<'a> {
             .collect()
     }
 
-    /// The mantle's lift or sag under a continent, m: plume domes; hot mantle under a rift,
+    /// The mantle's lift or sag under a continent, m: plume swells; hot mantle under a rift,
     /// lifting its flanks while its axis drops; a sinking slab dragging the interior behind
     /// its margin down (the Amazon); and the basins and swells of mantle flow under old,
     /// stable crust, as many down as up.
     fn mantle(&self, c: Cell) -> f64 {
         let (p, pt) = (self.p, self.grid.center(c));
         let kind = self.provinces.row_at(c).map(|p| p.kind);
-        let dome = PLUME_DOME_M * self.dome(pt);
+        let swell = PLUME_SWELL_M * self.swell(pt);
         let rift = if kind == Some(G::ContinentalRift) { rift_lift_m(self.bdist(c).unwrap_or(f64::INFINITY)) } else { 0.0 };
         let stable = matches!(kind, Some(G::Craton | G::Platform | G::PaleoOrogen | G::IntracratonicBasin) | None);
         let sag = if stable { -SLAB_SAG_M * (1.0 - smoothstep(DYNAMIC_NEAR_KM, DYNAMIC_FAR_KM, self.behind_margin_km[c as usize])) } else { 0.0 };
         let basins = if stable { p.basin_swell_m * self.basin_noise.fbm(pt, self.r / p.basin_swell_km.max(1.0), 3) } else { 0.0 };
-        self.relief * (dome + rift + sag + basins)
+        self.relief * (swell + rift + sag + basins)
     }
 
     /// Step 1: base and province relief, the smooth part.
@@ -180,7 +181,7 @@ impl<'a> Shaper<'a> {
             -gdh1_depth_m(a) + sediment
         } else {
             let pt = self.grid.center(c);
-            base_cont + 650.0 * self.noise.fbm(pt, 1.6, 3) + 280.0 * self.noise.fbm(pt, 5.0, 3) + self.relief * PLUME_DOME_M * self.dome(pt)
+            base_cont + 650.0 * self.noise.fbm(pt, 1.6, 3) + 280.0 * self.noise.fbm(pt, 5.0, 3) + self.relief * PLUME_SWELL_M * self.swell(pt)
         };
         let Some(key) = self.provinces.owner_of(c) else { return z };
         let Some(prov) = self.provinces.table.get(key) else { return z };
@@ -326,11 +327,13 @@ impl<'a> Shaper<'a> {
                 let rad = (prov.width_km / std::f64::consts::PI.sqrt()).max(self.spacing_km);
                 z + 2400.0 * smoothstep(0.0, 1.0, 1.0 - pa.unwrap_or(0.0) / rad).max(0.25)
             }
-            // Seamounts sink as they age (they ride away from the hotspot).
+            // A chain of seamounts, ~SEAMOUNT_SPACING_KM apart, sinking as they age (they ride
+            // away from the hotspot).
             _ => {
                 let along = pa.unwrap_or(0.0);
                 let age_ma = along / 80.0;
-                z + (4200.0 * (-age_ma / 22.0).exp() + 1200.0)
+                let cone = smoothstep(0.1, 0.55, self.noise.fbm(self.grid.center(c), self.r / SEAMOUNT_SPACING_KM, 2));
+                z + (2400.0 * (-age_ma / 22.0).exp() + 600.0) * cone
             }
         }
     }
@@ -523,6 +526,8 @@ fn margin_height((d, sw, shelf): (f64, f64, f64), sea: f64, interior: f64, detai
 /// Frequency of the terrain detail noise, per radian.
 const DETAIL_FREQ: f64 = 6.0;
 
+/// A hotspot track's seamounts stand about this far apart, km.
+const SEAMOUNT_SPACING_KM: f64 = 150.0;
 /// How far a sinking slab drags the interior behind its margin down, m.
 const SLAB_SAG_M: f64 = 150.0;
 
@@ -638,9 +643,16 @@ fn belt_interiors(grid: &dyn Grid, provinces: &Partition<Province>, by_owner: &B
     interior_km
 }
 
-/// The plumes under every active continental hotspot and young flood basalt.
-fn plumes(provinces: &Partition<Province>) -> Vec<UnitVec3> {
-    provinces.table.rows.values().filter(|p| p.kind == G::ContinentalHotspotTrack || (p.kind == G::ContinentalFloodBasalt && p.age_ma < PLUME_HEAD_MAX_AGE_MA)).filter_map(|p| p.anchor).collect()
+/// The plumes under a world, with their strengths: the given ones (or, without them, one
+/// under every hotspot track) and a plume head under every young flood basalt.
+fn plumes(grid: &dyn Grid, inputs: &Products, provinces: &Partition<Province>) -> Vec<(UnitVec3, f64)> {
+    let rows = || provinces.table.rows.values();
+    let given: Vec<(UnitVec3, f64)> = match inputs.plumes() {
+        Some(f) => grid.cells().filter(|&c| f.values[c as usize] > 0.0).map(|c| (grid.center(c), f64::from(f.values[c as usize]))).collect(),
+        None => rows().filter(|p| matches!(p.kind, G::ContinentalHotspotTrack | G::OceanicHotspotTrack)).filter_map(|p| p.anchor).map(|a| (a, 1.0)).collect(),
+    };
+    let heads = rows().filter(|p| p.kind == G::ContinentalFloodBasalt && p.age_ma < PLUME_HEAD_MAX_AGE_MA).filter_map(|p| p.anchor);
+    given.into_iter().chain(heads.map(|a| (a, 1.0))).collect()
 }
 
 #[cfg(test)]
@@ -650,6 +662,7 @@ mod tests {
     use geoforge_core::grid::{AnyGrid, GridSpec};
     use geoforge_core::seed::Seed;
     use geoforge_core::shapes::{Field, Table};
+    use geoforge_products::ProductData;
 
     /// The height of the cell nearest (0°, 0°) inside basement uplifts filling a cap 15° in
     /// radius, cut into provinces by `cut` (each with `uplift`'s row), on a platform.
@@ -771,5 +784,34 @@ mod tests {
         let mean = far.iter().sum::<f64>() / far.len() as f64;
         let sd = (far.iter().map(|v| (v - mean).powi(2)).sum::<f64>() / far.len() as f64).sqrt();
         assert!(sd > 100.0 && mean.abs() < 0.25 * sd, "mean {mean:.0} m, spread {sd:.0} m");
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-ELEVATION-HEIGHTS-011"))]
+    fn plumes_lift_swells() {
+        // A platform with `plumes` plumes at (0°, 0°): the ground over them against the
+        // ground 4000 km away.
+        let body = Archetype::Earth.context(Key(1), "Earth");
+        let grid: AnyGrid = GridSpec::Equirect { width: 360, height: 180 }.build().unwrap();
+        let ctx = RunContext { root_seed: Seed(3), body: &body, grid: &grid };
+        let crust = vec![CrustType::Continental; grid.len()];
+        let mut table = Table::new();
+        table.insert(Key(1), geoforge_geology::provinces::platform(1e8));
+        let provinces = Partition { owner: Field::from_values(grid.spec(), vec![1; grid.len()]), table };
+        let flat = ElevationParams { basin_swell_m: 0.0, ..ElevationParams::default() };
+        let lift = |strength: f32| {
+            let mut v = vec![0.0f32; grid.len()];
+            v[grid.locate(UnitVec3::from_lat_lon(0.0, 0.0)) as usize] = strength;
+            let mut inputs = Products::new();
+            inputs.insert(ProductData::Plumes(Field::from_values(grid.spec(), v)));
+            let s = Shaper::new(&ctx, &inputs, &crust, &provinces, &flat);
+            let at = |lon: f64| s.mantle(grid.locate(UnitVec3::from_lat_lon(0.0, lon)));
+            (at(0.5) - at(36.0), at(7.0) - at(36.0))
+        };
+        // One plume lifts ~(1 − 1/e) of the swell over it, less 800 km off; five merged never
+        // pass the full swell.
+        let ((one, off), (five, _)) = (lift(1.0), lift(5.0));
+        assert!((one - PLUME_SWELL_M * (1.0 - (-1.0f64).exp())).abs() < 30.0 && off < 0.6 * one, "{one:.0} over, {off:.0} off");
+        assert!(five > one && five <= PLUME_SWELL_M, "{five:.0}");
     }
 }

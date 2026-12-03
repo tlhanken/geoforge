@@ -103,6 +103,7 @@ impl Values {
             ProductData::CrustAge(f)
             | ProductData::RockAge(f)
             | ProductData::CrustThickness(f)
+            | ProductData::Plumes(f)
             | ProductData::RoughElevation(f)
             | ProductData::SstAnomaly(f)
             | ProductData::Temperature(f)

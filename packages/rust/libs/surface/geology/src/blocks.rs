@@ -48,6 +48,13 @@ pub fn terrane(age_ma: f64) -> Block {
     Block { kind: BlockKind::Terrane, age_ma, strength: terrane_strength(age_ma) }
 }
 
+/// An old mountain belt that last rose this long ago: its row in the blocks table, as weak as
+/// a terrane of its age.
+#[must_use]
+pub fn belt(age_ma: f64) -> Block {
+    Block { kind: BlockKind::Belt, age_ma, strength: terrane_strength(age_ma) }
+}
+
 /// A rigid lid or ice shell: one block, as old as the world, at full strength.
 #[must_use]
 pub fn lid(grid: &dyn Grid, age_ma: f64) -> Partition<Block> {

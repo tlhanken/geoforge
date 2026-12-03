@@ -162,9 +162,6 @@ pub const PALEO_OROGEN_HALF_ARC_RANGE_DEG: f64 = 30.0;
 pub const PASSIVE_MARGIN_DIVERGENT_WIDTH_KM: f64 = 350.0;
 pub const PASSIVE_MARGIN_OTHER_WIDTH_KM: f64 = 130.0;
 
-pub const HOTSPOT_PROBABILITY_LARGE_PLATE: f64 = 0.15;
-pub const HOTSPOT_PROBABILITY_MEDIUM_PLATE: f64 = 0.10;
-pub const HOTSPOT_MIN_PLATE_AREA_KM2: f64 = 2_000_000.0;
 pub const HOTSPOT_LARGE_PLATE_THRESHOLD_KM2: f64 = 10_000_000.0;
 pub const HOTSPOT_OCEANIC_MAX_LENGTH_KM: f64 = 2_400.0;
 /// Yellowstone's track, the Snake River Plain, runs ~800 km.
@@ -172,9 +169,6 @@ pub const HOTSPOT_CONTINENTAL_MAX_LENGTH_KM: f64 = 800.0;
 /// Half-widths (v1 expanded these on each side).
 pub const HOTSPOT_OCEANIC_HALF_WIDTH_KM: f64 = 50.0;
 pub const HOTSPOT_CONTINENTAL_HALF_WIDTH_KM: f64 = 100.0;
-/// v1: 20 px / 10 px from the plate edge (~450 / ~220 km at 1800 px).
-pub const HOTSPOT_MIN_INTERIOR_DISTANCE_LARGE_KM: f64 = 450.0;
-pub const HOTSPOT_MIN_INTERIOR_DISTANCE_MEDIUM_KM: f64 = 220.0;
 pub const HOTSPOT_OCEANIC_MIN_AGE_MA: f64 = 10.0;
 pub const HOTSPOT_OCEANIC_AGE_RANGE_MA: f64 = 18.0;
 pub const HOTSPOT_CONTINENTAL_MIN_AGE_MA: f64 = 2.0;

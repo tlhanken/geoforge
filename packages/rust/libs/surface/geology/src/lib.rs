@@ -7,6 +7,7 @@
 
 pub mod blocks;
 pub mod lithology;
+pub mod plumes;
 pub mod provinces;
 pub mod thickness;
 
@@ -53,7 +54,7 @@ pub struct Geology;
 impl Generator for Geology {
     type Params = GeologyParams;
     const NAME: &'static str = "geology";
-    const VERSION: u32 = 14;
+    const VERSION: u32 = 15;
     const LAYER: LayerId = LayerId::Geology;
 
     fn needs() -> &'static [ProductId] {
@@ -75,7 +76,15 @@ impl Generator for Geology {
         } else {
             let segments = boundaries::analyze(ctx.grid, plates, ctx.radius_km(), &p.boundaries);
             let built = build(
-                &Plates { grid: ctx.grid, plates, crust: &crust.values, age: inputs.crust_age().map(|f| f.values.as_slice()), segments: &segments, radius_km: ctx.radius_km() },
+                &Plates {
+                    grid: ctx.grid,
+                    plates,
+                    crust: &crust.values,
+                    age: inputs.crust_age().map(|f| f.values.as_slice()),
+                    segments: &segments,
+                    plumes: inputs.plumes().map(|f| f.values.as_slice()),
+                    radius_km: ctx.radius_km(),
+                },
                 &Seeds { provinces: ctx.seed(ProductId::Provinces).value(), blocks: ctx.seed(ProductId::Blocks).value() },
                 inputs.blocks(),
                 p,
@@ -88,6 +97,9 @@ impl Generator for Geology {
             }
             if inputs.crust_thickness().is_none() {
                 out.insert(ProductData::CrustThickness(Field::from_values(ctx.grid.spec(), built.thickness)));
+            }
+            if inputs.plumes().is_none() {
+                out.insert(ProductData::Plumes(Field::from_values(ctx.grid.spec(), built.plumes)));
             }
             Some(built.provinces)
         };
@@ -495,6 +507,18 @@ impl B<'_> {
         }
     }
 
+    /// A worn-down belt over each painted belt's continental ground, as old as the belt.
+    fn painted_belts(&mut self, blocks: &Partition<Block>) {
+        for (key, cells) in blocks.cells_by_owner() {
+            let Some(row) = blocks.table.get(key).filter(|r| r.kind == BlockKind::Belt) else { continue };
+            let cells: Vec<Cell> = cells.into_iter().filter(|&c| self.crust[c as usize] == CrustType::Continental).collect();
+            // A band's width: its area over half its edge's length.
+            let edge = cells.iter().filter(|&&c| self.grid.neighbors(c).iter().any(|n| blocks.owner.values[n as usize] != key.0 as u32)).count();
+            let width = 2.0 * self.area(&cells) / (edge.max(1) as f64 * self.grid.spacing_rad() * self.r);
+            self.push(cells, pc::paleo_orogen(width), None, row.age_ma);
+        }
+    }
+
     /// The midline sutures that block sutures replaced drew four numbers for each pair of
     /// neighbouring cratons from the province stream; they are drawn still, so every feature
     /// drawn after them (belts, hotspots, flood basalts, flat slabs) keeps its place.
@@ -527,6 +551,9 @@ impl B<'_> {
             seam.sort_unstable();
             seam.dedup();
             let (Some(ra), Some(rb)) = (row(a), row(b)) else { continue };
+            if ra.kind == BlockKind::Belt || rb.kind == BlockKind::Belt {
+                continue;
+            }
             let cratons = ra.kind == BlockKind::Craton && rb.kind == BlockKind::Craton;
             let (w0, w1) = pc::SUTURE_WIDTH_KM;
             let width = w0 + (w1 - w0) * rng.r#gen::<f64>();
@@ -1005,22 +1032,11 @@ impl B<'_> {
         }
     }
 
-    fn hotspot_tracks(&mut self) {
-        let keys: Vec<(u32, f64)> = self.info.iter().map(|(&k, i)| (k, i.area_km2)).collect();
-        for (k, area) in keys {
-            if area < pc::HOTSPOT_MIN_PLATE_AREA_KM2 {
-                continue;
-            }
-            let prob = if area > pc::HOTSPOT_LARGE_PLATE_THRESHOLD_KM2 { pc::HOTSPOT_PROBABILITY_LARGE_PLATE } else { pc::HOTSPOT_PROBABILITY_MEDIUM_PLATE };
-            if self.rng.r#gen::<f64>() > prob {
-                continue;
-            }
-            let min_d = if area > pc::HOTSPOT_LARGE_PLATE_THRESHOLD_KM2 { pc::HOTSPOT_MIN_INTERIOR_DISTANCE_LARGE_KM } else { pc::HOTSPOT_MIN_INTERIOR_DISTANCE_MEDIUM_KM };
-            let interior: Vec<Cell> = self.grid.cells().filter(|&c| self.owner[c as usize] == k && self.edge_dist_km[c as usize] >= min_d).collect();
-            if interior.is_empty() {
-                continue;
-            }
-            let h = interior[self.rng.gen_range(0..interior.len())];
+    /// A track behind every plume, on the plate passing over it (`plumes`: each plume's
+    /// strength at its cell).
+    fn hotspot_tracks(&mut self, plumes: &[f32]) {
+        for h in self.grid.cells().filter(|&c| plumes[c as usize] > 0.0) {
+            let k = self.owner[h as usize];
             let oceanic = self.crust[h as usize] == CrustType::Oceanic;
             let (t_span, max_len, half_w) = if oceanic {
                 (pc::HOTSPOT_OCEANIC_MIN_AGE_MA + self.rng.r#gen::<f64>() * pc::HOTSPOT_OCEANIC_AGE_RANGE_MA, pc::HOTSPOT_OCEANIC_MAX_LENGTH_KM, pc::HOTSPOT_OCEANIC_HALF_WIDTH_KM)
@@ -1072,7 +1088,8 @@ fn kind_name(k: GeologicProvince) -> &'static str {
     k.name()
 }
 
-/// What a geology is built on: the plates, their crust and its age, and their boundaries.
+/// What a geology is built on: the plates, their crust and its age, their boundaries, and
+/// the mantle's plumes when given (each plume's strength at its cell).
 #[derive(Clone, Copy)]
 pub struct Plates<'a> {
     pub grid: &'a dyn Grid,
@@ -1080,6 +1097,7 @@ pub struct Plates<'a> {
     pub crust: &'a [CrustType],
     pub age: Option<&'a [f32]>,
     pub segments: &'a [BoundarySegment],
+    pub plumes: Option<&'a [f32]>,
     pub radius_km: f64,
 }
 
@@ -1097,6 +1115,8 @@ pub struct Built {
     pub blocks: Partition<Block>,
     /// The crust's thickness, km (see [`thickness`]).
     pub thickness: Vec<f32>,
+    /// Each plume's strength at its cell, zero elsewhere (see [`plumes`]).
+    pub plumes: Vec<f32>,
 }
 
 /// Build provinces, the geology timeline and the blocks (v1's layer order: oldest first,
@@ -1104,7 +1124,17 @@ pub struct Built {
 #[must_use]
 pub fn build(on: &Plates<'_>, seeds: &Seeds, blocks: Option<&Partition<Block>>, p: &GeologyParams) -> Built {
     let seed = seeds.provinces;
-    let Plates { grid, plates, crust, age, segments, radius_km } = *on;
+    let Plates { grid, plates, crust, age, segments, plumes, radius_km } = *on;
+    let plumes = plumes.map_or_else(
+        || {
+            let mut v = vec![0.0f32; grid.len()];
+            for q in plumes::draw(seed ^ 0x9_1D3E_5000, radius_km) {
+                v[grid.locate(q) as usize] = 1.0;
+            }
+            v
+        },
+        <[f32]>::to_vec,
+    );
     let owner = &plates.owner.values;
     let r2 = radius_km * radius_km;
     let mut info: BTreeMap<u32, PlateInfo> = BTreeMap::new();
@@ -1166,6 +1196,7 @@ pub fn build(on: &Plates<'_>, seeds: &Seeds, blocks: Option<&Partition<Block>>, 
     });
     if p.stable_regions {
         b.paleo_orogens(&blocks, seeds.blocks);
+        b.painted_belts(&blocks);
         b.inland_ranges(segments, &blocks);
     }
     b.collision_orogens(segments);
@@ -1180,7 +1211,7 @@ pub fn build(on: &Plates<'_>, seeds: &Seeds, blocks: Option<&Partition<Block>>, 
     }
     b.large_igneous_provinces(p.lip_probability);
     if p.oceanic {
-        b.hotspot_tracks();
+        b.hotspot_tracks(&plumes);
     }
     if p.arc_systems {
         b.flat_slabs(segments);
@@ -1206,7 +1237,7 @@ pub fn build(on: &Plates<'_>, seeds: &Seeds, blocks: Option<&Partition<Block>>, 
     for (i, e) in evs.into_iter().enumerate() {
         events.insert(Key(i as u64 + 1), e);
     }
-    Built { provinces: part, timeline: Timeline { events }, blocks, thickness }
+    Built { provinces: part, timeline: Timeline { events }, blocks, thickness, plumes }
 }
 
 #[cfg(test)]
@@ -1263,7 +1294,12 @@ mod tests {
 
     fn geology(w: &World, blocks: Option<&Partition<Block>>) -> Built {
         let segments = boundaries::analyze(&w.grid, &w.plates, R, &BoundaryParams::default());
-        build(&Plates { grid: &w.grid, plates: &w.plates, crust: &w.crust, age: None, segments: &segments, radius_km: R }, &Seeds { provinces: 1, blocks: 2 }, blocks, &GeologyParams::default())
+        build(
+            &Plates { grid: &w.grid, plates: &w.plates, crust: &w.crust, age: None, segments: &segments, plumes: None, radius_km: R },
+            &Seeds { provinces: 1, blocks: 2 },
+            blocks,
+            &GeologyParams::default(),
+        )
     }
 
     fn kind_at(b: &Built, c: Cell) -> Option<GeologicProvince> {
@@ -1527,5 +1563,47 @@ mod tests {
         };
         let base = thickness::continental_km(300.0);
         assert!(margin(0.0) < base + 1.0 && margin(3.0) > base + 3.0, "{} standing, {} advancing, {base} base", margin(0.0), margin(3.0));
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-GEOLOGY-PLUMES-002"))]
+    #[cfg_attr(any(), bloomery("SURFACE-GEOLOGY-PLUMES-003"))]
+    fn plumes_leave_tracks() {
+        // Two plumes under the western plate, moving east at 12 cm/yr: one under its ocean,
+        // one under its continent. Each leaves a track anchored on it, and the given plumes
+        // stand in for drawn ones.
+        let w = world(12.0);
+        let segments = boundaries::analyze(&w.grid, &w.plates, R, &BoundaryParams::default());
+        let at = [w.grid.locate(UnitVec3::from_lat_lon(20.0, -50.0)), w.grid.locate(UnitVec3::from_lat_lon(-20.0, -25.0))];
+        let mut given = vec![0.0f32; w.grid.len()];
+        for c in at {
+            given[c as usize] = 1.0;
+        }
+        let b = build(
+            &Plates { grid: &w.grid, plates: &w.plates, crust: &w.crust, age: None, segments: &segments, plumes: Some(&given), radius_km: R },
+            &Seeds { provinces: 1, blocks: 2 },
+            None,
+            &GeologyParams::default(),
+        );
+        assert_eq!(b.plumes, given);
+        for (c, kind) in at.into_iter().zip([GeologicProvince::OceanicHotspotTrack, GeologicProvince::ContinentalHotspotTrack]) {
+            assert!(b.provinces.table.rows.values().any(|p| p.kind == kind && p.anchor == Some(w.grid.center(c))), "{kind:?}");
+        }
+        // Drawn, a world Earth's size has about forty.
+        assert!((35..=40).contains(&geology(&w, None).plumes.iter().filter(|&&v| v > 0.0).count()));
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-GEOLOGY-BLOCKS-008"))]
+    fn painted_belts_become_old_belts() {
+        // Still plates; a belt painted from 20°E to 40°E across a terrane.
+        let w = world(0.0);
+        let painted = blocks_by(&w, |_, lon| if (20.0..40.0).contains(&lon) { 2 } else { 1 }, &[blocks::terrane(300.0), blocks::belt(60.0)]);
+        let b = geology(&w, Some(&painted));
+        let belt: Vec<Cell> = w.grid.cells().filter(|&c| painted.owner.values[c as usize] == 2).collect();
+        let old = belt.iter().filter(|&&c| b.provinces.row_at(c).is_some_and(|p| p.kind == GeologicProvince::PaleoOrogen && p.age_ma == 60.0)).count();
+        assert!(old * 10 >= belt.len() * 9, "{old} of {}", belt.len());
+        // No suture runs along a belt's edges.
+        assert!(b.timeline.events.rows.values().all(|e| !e.note.starts_with("two old blocks welded")));
     }
 }

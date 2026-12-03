@@ -84,6 +84,15 @@ pub fn crust_thickness(g: &AnyGrid) -> Vec<f32> {
         .collect()
 }
 
+/// Earth's hotspots (`earth_plumes.csv`) as plumes of strength 1 on grid `g`.
+pub fn plumes(g: &AnyGrid) -> Field<f32> {
+    let mut v = vec![0.0; g.len()];
+    for r in csv("earth_plumes.csv") {
+        v[at(g, r[1].parse().unwrap(), r[2].parse().unwrap()) as usize] = 1.0;
+    }
+    Field::from_values(g.spec(), v)
+}
+
 /// PB2002 plate index per cell of a 720×360 grid.
 pub fn plate_index(g: &AnyGrid) -> Vec<u8> {
     index(g, "pb2002_plates_720x360.png")

@@ -110,3 +110,14 @@ design = "design/heights.md#isostasy"
 type = "ubiquitous"
 system = "geoforge-elevation"
 action = "lift a rift's flanks above its graben, sag stable ground behind a slab's margin, and raise basins and swells on old stable crust as many down as up"
+
+[[requirements]]
+id = "SURFACE-ELEVATION-HEIGHTS-011"
+title = "Plumes lift swells"
+manual = false
+design = "design/heights.md#isostasy"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-elevation"
+action = "lift continents round each plume by up to 600 m over ~800 km, merging neighbouring plumes' swells without passing that height"

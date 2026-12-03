@@ -47,10 +47,12 @@ const BASEMENT_INTENSITY: f64 = 0.7;
 /// Peaks of an island arc's strongest stretches: the Aleutians' reach 2.9 km, the Lesser
 /// Antilles' 1.5 km, the Marianas' 1 km.
 const ARC_PEAK_M: f64 = 2400.0;
-/// A plume under a continent lifts a dome this high and this wide (1/e radius): Ethiopia's
-/// and East Africa's are 1.5–2 km over ~1,000 km, the Hoggar's and Tibesti's ~1 km.
-const PLUME_DOME_M: f64 = 1500.0;
-const PLUME_DOME_RADIUS_KM: f64 = 650.0;
+/// A plume lifts the continent round it in a swell this high at most and this wide (1/e
+/// radius); neighbouring plumes' swells merge, never passing the height. Fitted to Earth's
+/// hotspots against ETOPO1 on CRUST1.0's thickness, land and shelves (least squares: 550–600
+/// m over 750–1050 km).
+const PLUME_SWELL_M: f64 = 600.0;
+const PLUME_SWELL_KM: f64 = 800.0;
 const ARC_VOLCANO_SPACING_KM: f64 = 70.0;
 /// Length of the stretches an arc's height varies over.
 const ARC_SEGMENT_KM: f64 = 900.0;
@@ -149,14 +151,14 @@ pub struct Elevation;
 impl Generator for Elevation {
     type Params = ElevationParams;
     const NAME: &'static str = "elevation";
-    const VERSION: u32 = 16;
+    const VERSION: u32 = 17;
     const LAYER: LayerId = LayerId::Elevation;
 
     fn needs() -> &'static [ProductId] {
         &[ProductId::CrustType, ProductId::Provinces]
     }
     fn wants() -> &'static [ProductId] {
-        &[ProductId::CrustAge, ProductId::Plates, ProductId::Lithology, ProductId::CrustThickness, ProductId::Blocks]
+        &[ProductId::CrustAge, ProductId::Plates, ProductId::Lithology, ProductId::CrustThickness, ProductId::Blocks, ProductId::Plumes]
     }
     fn applies(body: &BodyContext) -> Result<(), Precondition> {
         geoforge_surface_common::preconditions::plate_tectonics(body)

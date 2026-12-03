@@ -161,10 +161,13 @@ category!(BlockKind {
     Craton = 0, "Craton", [150, 110, 90],
     Terrane = 1, "Terrane", [200, 170, 120],
     Lid = 2, "Lid", [140, 140, 150],
+    Belt = 3, "Belt", [170, 110, 140],
 });
 
 /// An old block of crust: one region of the blocks partition. Continents are mosaics of
-/// cratons and the terranes welded to them; a rigid lid or ice shell is one block. Blocks
+/// cratons and the terranes welded to them; a belt is the mountain belt where they were
+/// welded, painted where the geology would otherwise draw its own; a rigid lid or ice shell
+/// is one block. Blocks
 /// ride their plates and never move on their own.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Block {
