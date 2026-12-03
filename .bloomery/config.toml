@@ -177,6 +177,9 @@ features = ["SURFACE/CLIMATE"] # Feature identifiers owned by this crate.
 [checks.specifications.crates."packages/rust/libs/surface/common/Cargo.toml"]
 features = ["SURFACE/COMMON"] # Feature identifiers owned by this crate.
 
+[checks.specifications.crates."packages/rust/libs/surface/crust/Cargo.toml"]
+features = ["SURFACE/CRUST"] # Feature identifiers owned by this crate.
+
 [checks.specifications.crates."packages/rust/libs/surface/elevation/Cargo.toml"]
 features = ["SURFACE/ELEVATION"] # Feature identifiers owned by this crate.
 

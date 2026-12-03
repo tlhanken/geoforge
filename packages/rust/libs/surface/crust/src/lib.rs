@@ -1,4 +1,5 @@
-//! The crust's thickness (proposal 0005, stage 2), which the elevation stands continents on.
+//! The crust's thickness (proposal 0005, stage 2), which the elevation stands continents on:
+//! a column per cell from the geology's blocks, provinces and the push of its convergent edges.
 
 use geoforge_core::grid::{Cell, Grid};
 use geoforge_core::shapes::Partition;
@@ -13,11 +14,6 @@ pub const OCEAN_PLATEAU_KM: f64 = 18.0;
 pub const YOUNG_KM: f64 = 34.0;
 pub const OLD_KM: f64 = 40.0;
 pub const OLD_AGES_MA: (f64, f64) = (500.0, 2500.0);
-/// The share of a collision's convergence kept in the crust (the rest subducts, erodes or
-/// escapes); the share of an overriding plate's advance on its trench kept (the central
-/// Andes took ~350 km of South America's ~3 cm/yr westward drift).
-pub const KEPT_SHARE: f64 = 0.45;
-pub const SLAB_KEPT_SHARE: f64 = 0.3;
 /// The narrowest a squeezed belt is, km.
 pub const BELT_MIN_KM: f64 = 100.0;
 /// In a rift, this share; an old belt's root, km, fading over Myr.
@@ -31,6 +27,8 @@ pub const ARC_FLUX_KM2_PER_MYR: f64 = 15.0;
 pub const ARC_FLUX_RATE_CM_YR: f64 = 5.0;
 pub const ARC_FLUX_SHARES: (f64, f64) = (0.5, 1.5);
 pub const ARC_WIDTH_KM: f64 = 100.0;
+/// How long an edge whose age nobody gave has run as it runs today, Myr.
+pub const EDGE_AGE_UNKNOWN_MYR: f64 = 40.0;
 /// Crust thicker than this founders, its root turned to eclogite (Tibet's and the
 /// central Andes' are about 70 km).
 pub const MAX_KM: f64 = 70.0;
@@ -94,7 +92,7 @@ impl Crust<'_> {
         let t = continental_km(self.blocks.row_at(c).map_or(0.0, |b| b.age_ma));
         match prov {
             Some(p) if p.kind == G::VolcanicArc && !self.arc_gaps.contains(&c) => {
-                t + arc_km(p.convergence_rate_cm_yr, p.boundary.and_then(|i| self.edge_age_myr.get(i)).copied().unwrap_or(crate::provinces::EDGE_AGE_UNKNOWN_MYR))
+                t + arc_km(p.convergence_rate_cm_yr, p.boundary.and_then(|i| self.edge_age_myr.get(i)).copied().unwrap_or(EDGE_AGE_UNKNOWN_MYR))
             }
             Some(p) if p.kind == G::ContinentalRift => t * RIFT_SHARE,
             Some(p) if p.kind == G::PaleoOrogen => t + PALEO_ROOT_KM * (-p.age_ma / PALEO_ROOT_MYR).exp(),
@@ -186,14 +184,14 @@ mod tests {
     use geoforge_core::shapes::{Field, Table};
 
     #[test]
-    #[cfg_attr(any(), bloomery("SURFACE-GEOLOGY-THICKNESS-001"))]
+    #[cfg_attr(any(), bloomery("SURFACE-CRUST-THICKNESS-001"))]
     fn old_crust_is_thicker() {
         assert!((continental_km(0.0) - YOUNG_KM).abs() < 1e-9 && (continental_km(3000.0) - OLD_KM).abs() < 1e-9);
         assert!(continental_km(1000.0) > continental_km(400.0) && continental_km(2000.0) > continental_km(1000.0));
     }
 
     #[test]
-    #[cfg_attr(any(), bloomery("SURFACE-GEOLOGY-THICKNESS-003"))]
+    #[cfg_attr(any(), bloomery("SURFACE-CRUST-THICKNESS-002"))]
     fn thick_crust_flows_level() {
         // A step from 70 to 35 km across a continent on one plate: the thick side flows
         // toward the thin, the step shrinks, and the crust's total stays.
@@ -201,7 +199,8 @@ mod tests {
         let crust = vec![CrustType::Continental; grid.len()];
         let owner = vec![1; grid.len()];
         let mut table = Table::new();
-        table.insert(Key(1), crate::provinces::platform(1e7));
+        let platform = Province { kind: G::Platform, elevation_intensity: 0.0, roughness: 0.0, width_km: 0.0, intensity: 0.0, convergence_rate_cm_yr: 0.0, boundary: None, age_ma: 0.0, anchor: None };
+        table.insert(Key(1), platform);
         let provinces = Partition { owner: Field::from_values(grid.spec(), vec![1; grid.len()]), table };
         let blocks = Partition { owner: Field::from_values(grid.spec(), vec![0; grid.len()]), table: Table::new() };
         let c = Crust {
@@ -227,7 +226,7 @@ mod tests {
     }
 
     #[test]
-    #[cfg_attr(any(), bloomery("SURFACE-GEOLOGY-THICKNESS-008"))]
+    #[cfg_attr(any(), bloomery("SURFACE-CRUST-THICKNESS-003"))]
     fn arcs_grow_with_their_magma() {
         // ~6 km over 40 Myr at 5 cm/yr; more the longer the arc runs and the faster its slab
         // comes down, within bounds.

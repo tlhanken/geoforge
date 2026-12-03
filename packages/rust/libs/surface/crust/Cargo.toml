@@ -1,0 +1,12 @@
+[dependencies]
+geoforge-core = { workspace = true }
+geoforge-products = { workspace = true }
+geoforge-surface-common = { workspace = true }
+
+[package]
+description = "Geoforge crust thickness: the crust's column per cell from its blocks, provinces and squeezed edges"
+edition.workspace = true
+license.workspace = true
+name = "geoforge-crust"
+rust-version.workspace = true
+version.workspace = true

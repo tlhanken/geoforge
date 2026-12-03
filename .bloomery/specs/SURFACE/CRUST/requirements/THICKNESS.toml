@@ -1,0 +1,34 @@
+group = "THICKNESS"
+
+[[requirements]]
+id = "SURFACE-CRUST-THICKNESS-001"
+title = "Old crust is thicker"
+manual = false
+design = "design/thickness.md#base"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-crust"
+action = "make continental crust thicker the older its block, from young to Archean"
+
+[[requirements]]
+id = "SURFACE-CRUST-THICKNESS-002"
+title = "Thick crust flows level"
+manual = false
+design = "design/thickness.md#flow"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-crust"
+action = "let thick crust flow toward thinner within its plate, conserving its volume"
+
+[[requirements]]
+id = "SURFACE-CRUST-THICKNESS-003"
+title = "Arcs grow with their magma"
+manual = false
+design = "design/thickness.md#base"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-crust"
+action = "add crust under an arc by its magma over the edge's age, more where the slab comes down faster, within bounds"

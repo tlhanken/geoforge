@@ -144,7 +144,7 @@ when the branch merges.
   sinking under the Amazon and West Siberia (~400 m, 80). A heat term is the open part of
   this stage; stage 2 makes the thickness from the plates.
 - **Stage 2 (thickness from the plates): first cut in.** The geology makes
-  `crust_thickness` (`geology::thickness`): ocean 7 km, continents 34–40 km by block age,
+  `crust_thickness` (the `geoforge-crust` crate, made in the geology): ocean 7 km, continents 34–40 km by block age,
   arcs +6, rifts ×0.8, old belts' roots; each convergent edge's kept shortening (rate × 40
   Myr × 45%, a quarter of that for an ocean slab) thickens the ground its push squeezes by
   the excess squared; thick crust flows level within its plate. Elevation stands every

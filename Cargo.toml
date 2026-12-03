@@ -36,6 +36,7 @@ geoforge-bodies = { default-features = false, path = "packages/rust/libs/cosmos/
 geoforge-body = { default-features = false, path = "packages/rust/libs/core/body" }
 geoforge-climate = { default-features = false, path = "packages/rust/libs/surface/climate" }
 geoforge-core = { default-features = false, path = "packages/rust/libs/core/core" }
+geoforge-crust = { default-features = false, path = "packages/rust/libs/surface/crust" }
 geoforge-deep-sky = { default-features = false, path = "packages/rust/libs/cosmos/deep-sky" }
 geoforge-draw = { default-features = false, path = "packages/rust/libs/cosmos/draw" }
 geoforge-elevation = { default-features = false, path = "packages/rust/libs/surface/elevation" }

@@ -9,7 +9,6 @@ pub mod blocks;
 pub mod lithology;
 pub mod plumes;
 pub mod provinces;
-pub mod thickness;
 
 use geoforge_body::BodyContext;
 use geoforge_core::Error;
@@ -224,7 +223,7 @@ struct B<'a> {
     /// Each plate's shields (one per craton) and their age.
     shields: blocks::Cratons,
     /// Where convergent edges squeeze weak ground, and which edges are collisions.
-    squeeze: Vec<thickness::Squeeze>,
+    squeeze: Vec<geoforge_crust::Squeeze>,
     /// Each convergent edge's shortening kept in the crust, km.
     shortening: BTreeMap<usize, f64>,
     /// How long each edge has run as it runs today, Myr.
@@ -616,7 +615,7 @@ impl B<'_> {
             let strength = if seams.contains_key(&c) { row.strength.min(pc::SEAM_STRENGTH) } else { row.strength };
             let excess = at.push - strength;
             if excess > 0.0 {
-                self.squeeze.push(thickness::Squeeze { cell: c, segment: at.segment, excess });
+                self.squeeze.push(geoforge_crust::Squeeze { cell: c, segment: at.segment, excess });
             }
             if at.collision && excess >= pc::PLATEAU_EXCESS {
                 plateaus.entry((at.segment, rate_step(at.rate), pc::plateau_step(excess))).or_default().push(c);
@@ -678,9 +677,9 @@ impl B<'_> {
                     sum += w * (velocity(driver, c) - v).normalized().map_or(0.0, |d| -v.dot(d.v()));
                     len += w;
                 }
-                (sum / len.max(f64::MIN_POSITIVE) / 10.0).clamp(0.0, s.rate_cm_yr) * crate::thickness::SLAB_KEPT_SHARE
+                (sum / len.max(f64::MIN_POSITIVE) / 10.0).clamp(0.0, s.rate_cm_yr) * pc::SLAB_KEPT_SHARE
             } else {
-                s.rate_cm_yr * crate::thickness::KEPT_SHARE
+                s.rate_cm_yr * pc::KEPT_SHARE
             };
             // cm/yr is 10 km/Myr.
             shortening.insert(i, kept * 10.0 * self.edge_age_myr[i]);
@@ -1231,7 +1230,7 @@ pub fn build(on: &Plates<'_>, seeds: &Seeds, blocks: Option<&Partition<Block>>, 
     }
     let mut part = Partition { owner: Field::from_values(grid.spec(), owner_out), table };
     part.prune();
-    let thickness = thickness::Crust {
+    let thickness = geoforge_crust::Crust {
         grid,
         owner,
         crust,
@@ -1301,14 +1300,14 @@ fn plate_info(grid: &dyn Grid, owner: &[u32], crust: &[CrustType], radius_km: f6
 }
 
 /// How long each plate edge has run as it runs today, Myr: the mean of the given ages along it
-/// (or [`pc::EDGE_AGE_UNKNOWN_MYR`] where none is given), or drawn for its pair of plates.
+/// (or [`geoforge_crust::EDGE_AGE_UNKNOWN_MYR`] where none is given), or drawn for its pair of plates.
 fn edge_ages(segments: &[BoundarySegment], given: Option<&[f32]>, seed: u64) -> Vec<f64> {
     segments
         .iter()
         .map(|s| match given {
             Some(g) => {
                 let ages: Vec<f64> = s.cells.iter().map(|&c| f64::from(g[c as usize])).filter(|&t| t > 0.0).collect();
-                if ages.is_empty() { pc::EDGE_AGE_UNKNOWN_MYR } else { ages.iter().sum::<f64>() / ages.len() as f64 }
+                if ages.is_empty() { geoforge_crust::EDGE_AGE_UNKNOWN_MYR } else { ages.iter().sum::<f64>() / ages.len() as f64 }
             }
             None => {
                 let (lo, hi) = pc::EDGE_AGE_MYR;
@@ -1616,7 +1615,7 @@ mod tests {
     }
 
     #[test]
-    #[cfg_attr(any(), bloomery("SURFACE-GEOLOGY-THICKNESS-002"))]
+    #[cfg_attr(any(), bloomery("SURFACE-GEOLOGY-THICKNESS-001"))]
     fn squeezed_crust_thickens() {
         // A collision into weak ground thickens the upper plate's crust behind its front,
         // most near it; the lower plate's and the far interior's stay as they were; ocean
@@ -1625,16 +1624,16 @@ mod tests {
         let weak = blocks_by(&w, |_, _| 1, &[blocks::terrane(300.0)]);
         let b = geology(&w, Some(&weak));
         let at = |lon: f64| f64::from(b.thickness[w.grid.locate(UnitVec3::from_lat_lon(0.0, lon)) as usize]);
-        let base = thickness::continental_km(300.0);
+        let base = geoforge_crust::continental_km(300.0);
         assert!(at(4.0) > base + 10.0 && at(4.0) > at(20.0) && at(20.0) >= at(60.0), "{} near, {} farther, {} far", at(4.0), at(20.0), at(60.0));
-        assert!((at(-20.0) - thickness::continental_km(0.0)).abs() < 1.0 && (at(120.0) - thickness::OCEAN_KM).abs() < 1e-6, "{} lower plate, {} ocean", at(-20.0), at(120.0));
+        assert!((at(-20.0) - geoforge_crust::continental_km(0.0)).abs() < 1.0 && (at(120.0) - geoforge_crust::OCEAN_KM).abs() < 1e-6, "{} lower plate, {} ocean", at(-20.0), at(120.0));
         // Past 70 km the root founders.
         let fast = geology(&world(20.0), Some(&weak));
-        assert!(fast.thickness.iter().all(|&t| f64::from(t) <= thickness::MAX_KM) && f64::from(fast.thickness[w.grid.locate(UnitVec3::from_lat_lon(0.0, 4.0)) as usize]) > at(4.0));
+        assert!(fast.thickness.iter().all(|&t| f64::from(t) <= geoforge_crust::MAX_KM) && f64::from(fast.thickness[w.grid.locate(UnitVec3::from_lat_lon(0.0, 4.0)) as usize]) > at(4.0));
     }
 
     #[test]
-    #[cfg_attr(any(), bloomery("SURFACE-GEOLOGY-THICKNESS-004"))]
+    #[cfg_attr(any(), bloomery("SURFACE-GEOLOGY-THICKNESS-002"))]
     fn advancing_plates_thicken_their_margin() {
         // Ocean floor sinks under a continent at 5 cm/yr: with the continent standing still,
         // its margin keeps its crust; advancing on the trench at 3 cm/yr, it thickens.
@@ -1646,7 +1645,7 @@ mod tests {
             let b = geology(&w, Some(&weak));
             f64::from(b.thickness[w.grid.locate(UnitVec3::from_lat_lon(0.0, 4.0)) as usize])
         };
-        let base = thickness::continental_km(300.0);
+        let base = geoforge_crust::continental_km(300.0);
         assert!(margin(0.0) < base + 1.0 && margin(3.0) > base + 3.0, "{} standing, {} advancing, {base} base", margin(0.0), margin(3.0));
     }
 
@@ -1697,9 +1696,9 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-GEOLOGY-THICKNESS-003"))]
+    #[cfg_attr(any(), bloomery("SURFACE-GEOLOGY-THICKNESS-004"))]
     #[cfg_attr(any(), bloomery("SURFACE-GEOLOGY-THICKNESS-005"))]
-    #[cfg_attr(any(), bloomery("SURFACE-GEOLOGY-THICKNESS-006"))]
-    #[cfg_attr(any(), bloomery("SURFACE-GEOLOGY-THICKNESS-007"))]
     fn edge_ages_set_the_shortening() {
         // The same collision run 20 and 60 Myr: the longer adds more crust behind its front.
         let w = world(5.0);
@@ -1724,7 +1723,7 @@ mod tests {
     }
 
     #[test]
-    #[cfg_attr(any(), bloomery("SURFACE-GEOLOGY-THICKNESS-009"))]
+    #[cfg_attr(any(), bloomery("SURFACE-GEOLOGY-THICKNESS-006"))]
     fn no_magma_over_a_flat_slab() {
         // Ocean floor sinks eastward under a continent at 6 cm/yr; a plume's track rides it to
         // the trench at the equator, flattening the slab there: the arc above gets no magma.
@@ -1746,6 +1745,6 @@ mod tests {
             mean(arc.iter().filter(|&&c| lat(c) < 3.0).map(|&c| f64::from(b.thickness[c as usize])).collect()),
             mean(arc.iter().filter(|&&c| lat(c) > 30.0).map(|&c| f64::from(b.thickness[c as usize])).collect()),
         );
-        assert!(over > 0.0 && beyond > over + thickness::arc_km(6.0, 40.0) * 0.8, "{over:.1} km over the flat slab, {beyond:.1} beyond ({} arc cells)", arc.len());
+        assert!(over > 0.0 && beyond > over + geoforge_crust::arc_km(6.0, 40.0) * 0.8, "{over:.1} km over the flat slab, {beyond:.1} beyond ({} arc cells)", arc.len());
     }
 }

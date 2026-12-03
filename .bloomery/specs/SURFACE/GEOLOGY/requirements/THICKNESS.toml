@@ -2,17 +2,6 @@ group = "THICKNESS"
 
 [[requirements]]
 id = "SURFACE-GEOLOGY-THICKNESS-001"
-title = "Old crust is thicker"
-manual = false
-design = "design/provinces.md#crust-thickness"
-
-[requirements.ears]
-type = "ubiquitous"
-system = "geoforge-geology"
-action = "make continental crust thicker the older its block, from young to Archean"
-
-[[requirements]]
-id = "SURFACE-GEOLOGY-THICKNESS-002"
 title = "Squeezed crust thickens"
 manual = false
 design = "design/provinces.md#crust-thickness"
@@ -24,18 +13,7 @@ system = "geoforge-geology"
 action = "thicken the upper plate's crust there, most near the front and never past 70 km, and leave the lower plate's and the far interior's as they were"
 
 [[requirements]]
-id = "SURFACE-GEOLOGY-THICKNESS-003"
-title = "Thick crust flows level"
-manual = false
-design = "design/provinces.md#crust-thickness"
-
-[requirements.ears]
-type = "ubiquitous"
-system = "geoforge-geology"
-action = "let thick crust flow toward thinner within its plate, conserving its volume"
-
-[[requirements]]
-id = "SURFACE-GEOLOGY-THICKNESS-004"
+id = "SURFACE-GEOLOGY-THICKNESS-002"
 title = "An advancing plate thickens its margin"
 manual = false
 design = "design/provinces.md#crust-thickness"
@@ -47,7 +25,7 @@ system = "geoforge-geology"
 action = "thicken the plate's weak margin by a share of its advance, and leave it as it was where the plate stands still"
 
 [[requirements]]
-id = "SURFACE-GEOLOGY-THICKNESS-005"
+id = "SURFACE-GEOLOGY-THICKNESS-003"
 title = "Longer-running edges thicken more"
 manual = false
 design = "design/provinces.md#crust-thickness"
@@ -58,7 +36,7 @@ system = "geoforge-geology"
 action = "thicken the crust behind a convergent edge by the shortening it has kept over the age it has run"
 
 [[requirements]]
-id = "SURFACE-GEOLOGY-THICKNESS-006"
+id = "SURFACE-GEOLOGY-THICKNESS-004"
 title = "Edge ages are drawn per pair of plates"
 manual = false
 design = "design/provinces.md#crust-thickness"
@@ -69,7 +47,7 @@ system = "geoforge-geology"
 action = "draw how long each convergent edge has run, 20–60 Myr, the same for every edge between the same two plates"
 
 [[requirements]]
-id = "SURFACE-GEOLOGY-THICKNESS-007"
+id = "SURFACE-GEOLOGY-THICKNESS-005"
 title = "Given edge ages stand in for drawn ones"
 manual = false
 design = "design/provinces.md#crust-thickness"
@@ -81,18 +59,7 @@ system = "geoforge-geology"
 action = "run each edge for the mean of the given ages along it"
 
 [[requirements]]
-id = "SURFACE-GEOLOGY-THICKNESS-008"
-title = "Arcs grow with their magma"
-manual = false
-design = "design/provinces.md#crust-thickness"
-
-[requirements.ears]
-type = "ubiquitous"
-system = "geoforge-geology"
-action = "add crust under an arc by its magma over the edge's age, more where the slab comes down faster, within bounds"
-
-[[requirements]]
-id = "SURFACE-GEOLOGY-THICKNESS-009"
+id = "SURFACE-GEOLOGY-THICKNESS-006"
 title = "No magma over a flat slab"
 manual = false
 design = "design/provinces.md#crust-thickness"

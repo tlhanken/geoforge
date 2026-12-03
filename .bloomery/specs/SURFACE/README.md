@@ -19,6 +19,7 @@ and the world seed.
 
 - [Shared Surface Rules](COMMON/README.md): Noise, preconditions, gravity-scaled relief, ramps and blurs.
 - [Plate Tectonics](TECTONICS/README.md): Plates, crust, boundaries and plate motion.
+- [Crust Thickness](CRUST/README.md): How thick the crust is, from its blocks, provinces and squeezed edges.
 - [Geology](GEOLOGY/README.md): Geological provinces and lithology from the plates.
 - [Elevation](ELEVATION/README.md): The rough heightmap from provinces, plates and crust age.
 - [Atmosphere Model](ATMOSPHERE/README.md): The coarse grid, transport, circulation cells and mass-conserving flows.

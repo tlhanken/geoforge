@@ -1,0 +1,24 @@
+# Crust thickness
+
+The crust's column per cell, km.
+
+## Base
+
+Ocean crust is 7 km (18 on oceanic plateaus and hotspot tracks); continents by their blocks'
+ages, 34 km young to 40 km old, an old belt's 10 km root fading with its age, a tenth less
+in a rift. An arc's magma adds crust over its edge's age, ~6 km over 40 Myr where the slab
+comes down at 5 cm/yr, more where it comes faster (from half to one and a half times as
+much), none where the geology says the slab runs flat; an edge whose age nobody gave has run
+40 Myr.
+
+## Squeezing
+
+Each convergent edge's kept shortening thickens the continental ground its push deforms by
+the excess squared, over a belt at least 100 km wide (what a narrower belt cannot hold
+escapes).
+
+## Flow
+
+Thick crust flows toward thinner within its plate's continent, faster the thicker it is from
+45 to 65 km, levelling plateaus over a few hundred km and keeping its volume; past 70 km its
+root founders.

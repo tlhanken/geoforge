@@ -378,6 +378,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "geoforge-crust"
+version = "0.2.0"
+dependencies = [
+ "geoforge-core",
+ "geoforge-products",
+ "geoforge-surface-common",
+]
+
+[[package]]
 name = "geoforge-deep-sky"
 version = "0.2.0"
 dependencies = [
@@ -445,6 +454,7 @@ version = "0.2.0"
 dependencies = [
  "geoforge-body",
  "geoforge-core",
+ "geoforge-crust",
  "geoforge-products",
  "geoforge-surface-common",
  "geoforge-tectonics",
