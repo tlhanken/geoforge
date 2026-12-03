@@ -66,3 +66,14 @@ type = "state"
 state = "a world's rain is methane"
 system = "geoforge-hydrology"
 action = "rain more and demand less on ground colder than the mean"
+
+[[requirements]]
+id = "SURFACE-HYDROLOGY-WATER-007"
+title = "Rivers drop their load"
+manual = false
+design = "design/water.md#erosion"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-hydrology"
+action = "carry eroded rock downstream and leave it on gentle slopes and in closed hollows up to their rims, passing it down steep channels"

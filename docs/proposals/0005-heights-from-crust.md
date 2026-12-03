@@ -197,7 +197,24 @@ when the branch merges.
   113), the Appalachians' and Urals' means 358 and 351 m (344, 362), land above 1 km 7%
   (21%). With CRUST1.0's thickness 16 of 21 pass (the Rockies 1667, Ethiopia 1073). A
   generated world: 10% of land above 1 km (7% before).
-- Next: Africa's superswell (a broad rise over an upwelling, not its plumes'), Central
-  Asia's far-field belts (the Tian Shan's and Mongolia's crust, 46–50 km in CRUST1.0, ours
-  35–43), the Cordillera's hot mantle (the Basin and Range); Arabia's young collision;
-  then wider, gentler flanks.
+- **Stage 5, history lite, arcs, superswells and sediment: first cut in.**
+  - `upwellings`: the two antipodal places the mantle wells up (Earth's under southern
+    Africa and the South Pacific; the plumes' own axis points at the Sahara, so Earth's are
+    given), each lifting a superswell of up to 600 m, 20° wide. With CRUST1.0 southern
+    Africa stands 953 m (1087; 418 before).
+  - `boundary_age`: how long each convergent edge has run as it runs today (Earth: India
+    50 Myr, Arabia 25, the Alps 35, the Andes 45, Taiwan 6; drawn 20–60 per plate pair);
+    shortening runs over it. Iran 2525 m (4488), Tibet's area above 4 km 1.78 million km²
+    (1.37; Earth 2.15).
+  - Arcs add their magma over the edge's age (~6 km over 40 Myr at 5 cm/yr, more where
+    the slab comes faster) and none over a slab running flat now.
+  - Erosion: an active belt's loss no longer also unloads the plate around it (counted
+    twice, it lifted Tibet's interior ~500 m), arcs are active, and the rock carried off
+    settles on gentle slopes and in closed hollows. The relief between neighbouring cells
+    at 1–2 km falls to 847 m (1287; Earth 579), the Cascades stand 860 m (Earth 860).
+  - Earth on its plates: 61 of 83 pass, 22 gaps; with CRUST1.0 17 of 21. A generated world
+    (42): 14% of land above 1 km (needs 15), 7.6% draining to no sea (8), its largest basin
+    14% of the land (at most 9.4): the Earth-like test stays ignored, but close.
+- Next: Central Asia's far-field belts (the Tian Shan 1049 m, Mongolia; crust 45 km where
+  CRUST1.0 has 50), the Cordillera's hot mantle (the Rockies 910, the Basin and Range),
+  sinking basins (the Amazon 387 m, 77); flatter flanks; then the Earth-like test.

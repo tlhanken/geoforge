@@ -16,10 +16,10 @@ largest remaining gaps in the model's own circulation. In order:
 3. **Temperatures that follow** (item 4): dry subtropical land 5–9 °C cold, tropical
    highlands' seasons too wide, Lima warm, Reykjavik cold on the model's winds.
 4. **Heights from the crust** (proposal 0005, branch `crust-heights`): stages 1–3, a
-   first calibration and stage 4 (plumes and painted belts) are in (Earth on its plates 60
-   of 83). Next: Africa's superswell, Central Asia's far-field belts, the Cordillera's hot
-   mantle, Arabia's young collision, gentler flanks; then the Earth-like terrain test back
-   on (10% of land above 1 km).
+   first calibration, stage 4 (plumes and painted belts) and stage 5 (superswells, edge
+   ages, arcs from magma, sediment) are in (Earth on its plates 61 of 83). Next: Central
+   Asia's far-field belts, the Cordillera's hot mantle, sinking basins, gentler flanks;
+   then the Earth-like terrain test back on.
 5. **Inland mountains** (item 10): proposal 0004 is in (old blocks, inland ranges where
    plate edges push weak ground; the Tian Shan now stands), and Tibet is the squeeze's, on
    Earth's real blocks. It left the Rockies under 500 m, so the next step is plate-edge

@@ -27,6 +27,7 @@ use geoforge_core::product::{LayerId, Precondition, ProductId};
 use geoforge_core::shapes::{Field, Partition};
 use geoforge_products::surface::{GeologicProvince as G, Province};
 use geoforge_products::{Generator, ProductData, Products, RunContext};
+use geoforge_surface_common::easing::smoothstep;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -50,6 +51,10 @@ pub struct ErosionParams {
     pub runoff_exponent: f64,
     /// Fu's Budyko parameter for runoff from rain and potential evaporation (as hydrology).
     pub budyko_w: f64,
+    /// What rivers carry settles on the way: each land cell keeps this times its share of the
+    /// drainage area of the sediment passing through (Yuan et al. 2019's G), a closed hollow
+    /// all it can hold up to its spill level. 0 carries it all to the sea.
+    pub deposition: f64,
     /// Extra sediment fill of closed land depressions after erosion, m (rifts excepted).
     /// Erosion already breaches sills where rivers are big, so the default is 0.
     pub sediment_fill_m: f64,
@@ -75,6 +80,7 @@ impl Default for ErosionParams {
             reference_runoff_mm: 300.0,
             runoff_exponent: 0.5,
             budyko_w: 3.0,
+            deposition: 1.0,
             sediment_fill_m: 0.0,
             peak_limit_m: 9000.0,
             rebound: 0.8,
@@ -119,7 +125,8 @@ pub fn erode(grid: &dyn Grid, h: &mut [f32], t: &Terrain<'_>, radius_km: f64, p:
     }
     let n = grid.len();
     let r_m = radius_km * 1000.0;
-    let area_m2: Vec<f64> = (0..n as Cell).map(|c| grid.area_sr(c) * r_m * r_m * water.map_or(1.0, |w| w[c as usize])).collect();
+    let cell_m2: Vec<f64> = (0..n as Cell).map(|c| grid.area_sr(c) * r_m * r_m).collect();
+    let area_m2: Vec<f64> = (0..n).map(|c| cell_m2[c] * water.map_or(1.0, |w| w[c])).collect();
     let dt = p.duration_myr * 1e6 / p.steps as f64;
     let mut receiver = vec![NONE; n];
     let mut dist = vec![1.0f64; n];
@@ -173,6 +180,9 @@ pub fn erode(grid: &dyn Grid, h: &mut [f32], t: &Terrain<'_>, radius_km: f64, p:
             let f = p.k * erodibility[ci] * acc[ci].powf(p.m) * dt / dist[ci];
             h[ci] = ((hi + f * hr) / (1.0 + f)).max(0.0) as f32;
         }
+        if p.deposition > 0.0 {
+            deposit(h, &before, &d, (&receiver, &dist), (&acc, &area_m2, &cell_m2), p.deposition);
+        }
         if p.rebound > 0.0 {
             rebound(grid, h, &before, active, loaded, radius_km, p);
         }
@@ -198,11 +208,46 @@ pub fn erode(grid: &dyn Grid, h: &mut [f32], t: &Terrain<'_>, radius_km: f64, p:
     }
 }
 
+/// Carry the rock removed since `before` downstream, upstream first (`down`: each cell's
+/// receiver and the distance to it, m): each land cell on a gentle slope keeps `g` times its
+/// share of the drainage area of what passes (`areas`: drainage and own area, alike weighted
+/// by runoff, and the cell's own area), all of it where no water runs, and a closed hollow all
+/// it can hold up to its spill level; steep channels pass it on, and what reaches the sea
+/// leaves the land.
+fn deposit(h: &mut [f32], before: &[f32], d: &crate::Drainage, down: (&[u32], &[f64]), areas: (&[f64], &[f64], &[f64]), g: f64) {
+    let ((receiver, dist), (acc, wet, cell)) = (down, areas);
+    let mut flux = vec![0.0f64; h.len()];
+    for &c in d.order.iter().rev() {
+        let ci = c as usize;
+        if h[ci] < 0.0 {
+            continue;
+        }
+        let a = cell[ci];
+        let passing = flux[ci];
+        // A hollow on the surface the water was routed over, not a channel just cut.
+        let room = (d.filled[ci] - f64::from(before[ci])).max(0.0) * a;
+        let slope = if receiver[ci] == NONE { 0.0 } else { (f64::from(h[ci]) - f64::from(h[receiver[ci] as usize])).max(0.0) / dist[ci] };
+        let gentle = 1.0 - smoothstep(DEPOSIT_SLOPES.0, DEPOSIT_SLOPES.1, slope);
+        let share = gentle * if acc[ci] > 0.0 { (g * wet[ci] / acc[ci]).min(1.0) } else { 1.0 };
+        let keep = if room > 0.0 { passing.min(room) } else { passing * share };
+        let eroded = f64::from(before[ci] - h[ci]).max(0.0) * a;
+        h[ci] += (keep / a) as f32;
+        if receiver[ci] != NONE {
+            flux[receiver[ci] as usize] += passing - keep + eroded;
+        }
+    }
+}
+
+/// Rivers drop their load on slopes gentler than the first (plains, 2 m per km) and carry
+/// it all down slopes steeper than the second.
+const DEPOSIT_SLOPES: (f64, f64) = (0.002, 0.01);
+
 /// Lift land by [`ErosionParams::rebound`] of the rock removed since `before`, spread over
 /// [`ErosionParams::rebound_km`]; active belts rise by all they lose, on average over their
 /// active neighbours, and so unload nothing.
 fn rebound(grid: &dyn Grid, h: &mut [f32], before: &[f32], active: &[f64], loaded: &[bool], radius_km: f64, p: &ErosionParams) {
-    let local: Vec<f64> = before.iter().zip(h.iter()).map(|(&b, &a)| if b >= 0.0 { f64::from(b - a).max(0.0) } else { 0.0 }).collect();
+    // What each land cell lost (deposits count against it, and load the plate).
+    let local: Vec<f64> = before.iter().zip(h.iter()).map(|(&b, &a)| if b >= 0.0 { f64::from(b - a) } else { 0.0 }).collect();
     // Active belts rise as fast as they wear down on average over their own neighbours.
     let near: Vec<f64> = (0..local.len())
         .map(|c| {
@@ -233,7 +278,7 @@ pub struct Erosion;
 impl Generator for Erosion {
     type Params = ErosionParams;
     const NAME: &'static str = "erosion";
-    const VERSION: u32 = 5;
+    const VERSION: u32 = 6;
     const LAYER: LayerId = LayerId::Erosion;
 
     fn needs() -> &'static [ProductId] {
@@ -474,5 +519,42 @@ mod tests {
         let ((active, _), (loaded, _)) = (eroded(0.8, 1.0, false), eroded(0.8, 0.0, true));
         assert!(active > mean1 && (active - start_mean).abs() < 0.05 * start_mean, "active {active:.0} of {start_mean:.0}");
         assert!((loaded - mean0).abs() < 1e-6, "loaded {loaded:.0}, bare {mean0:.0}");
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-HYDROLOGY-WATER-007"))]
+    fn rivers_drop_their_load() {
+        // A range in the east sheds rock over a plain sloping gently west to the sea, with a
+        // closed hollow 60 m deep in it: with deposition the plain aggrades and the hollow
+        // fills, never above its rim.
+        let g = EquirectGrid::new(128, 64).unwrap();
+        let n = g.len();
+        let hollow = |x: u32, y: u32| (40..44).contains(&x) && (30..34).contains(&y);
+        let start: Vec<f32> = (0..n as u32)
+            .map(|c| {
+                let (x, y) = g.xy(c);
+                match x {
+                    0..8 => -500.0,
+                    8..90 => 20.0 + 2.0 * (x - 8) as f32 - if hollow(x, y) { 60.0 } else { 0.0 },
+                    _ => 200.0 + 100.0 * (x - 90) as f32 + 30.0 * ((x * 7 + y * 13) % 5) as f32,
+                }
+            })
+            .collect();
+        let jitter = vec![0.5f32; n];
+        let eroded = |deposition: f64| {
+            let mut h = start.clone();
+            let terrain = Terrain { erodibility: &vec![1.0; n], active: &vec![0.0; n], loaded: &vec![false; n], water: None, jitter: &jitter };
+            erode(&g, &mut h, &terrain, 6371.0, &ErosionParams { deposition, rebound: 0.0, ..ErosionParams::default() });
+            h
+        };
+        let (bare, laden) = (eroded(0.0), eroded(1.0));
+        let mean = |h: &[f32], keep: &dyn Fn(u32, u32) -> bool| {
+            let v: Vec<f64> = (0..n as u32).filter(|&c| keep(g.xy(c).0, g.xy(c).1)).map(|c| f64::from(h[c as usize])).collect();
+            v.iter().sum::<f64>() / v.len() as f64
+        };
+        let plain = |x: u32, y: u32| (20..85).contains(&x) && !hollow(x, y);
+        assert!(mean(&laden, &plain) > mean(&bare, &plain) + 1.0, "plain {:.1} m laden, {:.1} bare", mean(&laden, &plain), mean(&bare, &plain));
+        let (filled, rim) = (mean(&laden, &|x, y| hollow(x, y)), mean(&laden, &|x, y| (38..46).contains(&x) && (28..36).contains(&y) && !hollow(x, y)));
+        assert!(filled > mean(&bare, &|x, y| hollow(x, y)) + 1.0 && filled <= rim + 1.0, "hollow {filled:.1} m, rim {rim:.1}");
     }
 }

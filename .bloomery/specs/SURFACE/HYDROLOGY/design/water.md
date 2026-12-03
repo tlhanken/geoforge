@@ -15,7 +15,10 @@ four-fifths of it comes back as uplift spread over ~150 km, so valleys deepen wh
 rise; active belts, a plateau's rim and arcs among them, rise by all they lose, on average
 over their active neighbours, and so unload nothing; forelands, loaded by the sediment shed
 into them, take none. A plateau's interior drains into its own basins, so its water never
-gathers to cut the rim through. Rivers cut for 3 Myr.
+gathers to cut the rim through. The rock carried off settles downstream: a cell on a gentle
+slope (under 2 m per km, none past 10) keeps its share of the drainage area of what passes,
+a closed hollow all it holds to its rim, and what reaches the sea leaves the land; deposits
+load the plate as erosion unloads it. Rivers cut for 3 Myr.
 
 ## Peak limit
 
