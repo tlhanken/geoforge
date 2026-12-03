@@ -6,7 +6,7 @@
 use super::{
     ARC_PEAK_M, ARC_RIDGE_M, ARC_SEGMENT_KM, ARC_VOLCANO_SPACING_KM, BASEMENT_BLOCK_KM, BASEMENT_EDGE_KM, BASEMENT_INTENSITY, BASEMENT_RANGE_M, BASEMENT_RISE_M, DYNAMIC_FAR_KM, DYNAMIC_FAST_CM_YR,
     DYNAMIC_FAST_CUT, DYNAMIC_LOW_SHARE, DYNAMIC_NEAR_KM, DYNAMIC_NOISE_M, DYNAMIC_SLOW_CM_YR, ElevationParams, OROGEN_SWELL_M, PLATEAU_EDGE_KM, PLUME_HEAD_MAX_AGE_MA, PLUME_SWELL_KM, PLUME_SWELL_M,
-    STRAIGHT_COAST_KM, gdh1_depth_m, isostatic_height_m, plateau_interior_km, plateau_tops, sea_level_for_volume, sparse_dist,
+    STRAIGHT_COAST_KM, SUPERSWELL_DEG, SUPERSWELL_M, gdh1_depth_m, isostatic_height_m, plateau_interior_km, plateau_tops, sea_level_for_volume, sparse_dist,
 };
 use geoforge_body::BodyContext;
 use geoforge_core::geom::UnitVec3;
@@ -53,6 +53,8 @@ pub(crate) struct Shaper<'a> {
     relief: f64,
     /// Plumes and their strengths.
     plumes: Vec<(UnitVec3, f64)>,
+    /// Upwellings and their strengths.
+    upwellings: Vec<(UnitVec3, f64)>,
 }
 
 impl<'a> Shaper<'a> {
@@ -93,6 +95,7 @@ impl<'a> Shaper<'a> {
             spacing_km: grid.spacing_rad() * r,
             relief,
             plumes: plumes(grid, inputs, provinces),
+            upwellings: inputs.upwellings().map_or_else(Vec::new, |f| grid.cells().filter(|&c| f.values[c as usize] > 0.0).map(|c| (grid.center(c), f64::from(f.values[c as usize]))).collect()),
         }
     }
 
@@ -114,9 +117,12 @@ impl<'a> Shaper<'a> {
         (0.85 + 1.4 * self.plateau_noise.fbm(pt, self.r / ARC_SEGMENT_KM, 2)).clamp(0.35, 1.3)
     }
 
-    /// The plumes' swell at `pt`, 0 to 1: each plume's Gaussian by its strength, merged.
-    fn swell(&self, pt: UnitVec3) -> f64 {
-        1.0 - (-self.plumes.iter().map(|(a, s)| s * (-(a.angle_to(pt) * self.r / PLUME_SWELL_KM).powi(2)).exp()).sum::<f64>()).exp()
+    /// The mantle's rise at `pt`, m: the plumes' swells (each a Gaussian by its strength,
+    /// merged) and the upwellings' superswells.
+    fn rise(&self, pt: UnitVec3) -> f64 {
+        let swell = 1.0 - (-self.plumes.iter().map(|(a, s)| s * (-(a.angle_to(pt) * self.r / PLUME_SWELL_KM).powi(2)).exp()).sum::<f64>()).exp();
+        let superswell: f64 = self.upwellings.iter().map(|(a, s)| s * (-(a.angle_to(pt).to_degrees() / SUPERSWELL_DEG).powi(2)).exp()).sum();
+        PLUME_SWELL_M * swell + SUPERSWELL_M * superswell
     }
 
     /// Heights by isostasy from the crust's `thickness` (km): continents stand as their
@@ -149,14 +155,14 @@ impl<'a> Shaper<'a> {
             .collect()
     }
 
-    /// The mantle's lift or sag under a continent, m: plume swells; hot mantle under a rift,
+    /// The mantle's lift or sag under a continent, m: plume swells and superswells; hot mantle under a rift,
     /// lifting its flanks while its axis drops; a sinking slab dragging the interior behind
     /// its margin down (the Amazon); and the basins and swells of mantle flow under old,
     /// stable crust, as many down as up.
     fn mantle(&self, c: Cell) -> f64 {
         let (p, pt) = (self.p, self.grid.center(c));
         let kind = self.provinces.row_at(c).map(|p| p.kind);
-        let swell = PLUME_SWELL_M * self.swell(pt);
+        let swell = self.rise(pt);
         let rift = if kind == Some(G::ContinentalRift) { rift_lift_m(self.bdist(c).unwrap_or(f64::INFINITY)) } else { 0.0 };
         let stable = matches!(kind, Some(G::Craton | G::Platform | G::PaleoOrogen | G::IntracratonicBasin) | None);
         let sag = if stable { -SLAB_SAG_M * (1.0 - smoothstep(DYNAMIC_NEAR_KM, DYNAMIC_FAR_KM, self.behind_margin_km[c as usize])) } else { 0.0 };
@@ -181,7 +187,7 @@ impl<'a> Shaper<'a> {
             -gdh1_depth_m(a) + sediment
         } else {
             let pt = self.grid.center(c);
-            base_cont + 650.0 * self.noise.fbm(pt, 1.6, 3) + 280.0 * self.noise.fbm(pt, 5.0, 3) + self.relief * PLUME_SWELL_M * self.swell(pt)
+            base_cont + 650.0 * self.noise.fbm(pt, 1.6, 3) + 280.0 * self.noise.fbm(pt, 5.0, 3) + self.relief * self.rise(pt)
         };
         let Some(key) = self.provinces.owner_of(c) else { return z };
         let Some(prov) = self.provinces.table.get(key) else { return z };
@@ -813,5 +819,28 @@ mod tests {
         let ((one, off), (five, _)) = (lift(1.0), lift(5.0));
         assert!((one - PLUME_SWELL_M * (1.0 - (-1.0f64).exp())).abs() < 30.0 && off < 0.6 * one, "{one:.0} over, {off:.0} off");
         assert!(five > one && five <= PLUME_SWELL_M, "{five:.0}");
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-ELEVATION-HEIGHTS-012"))]
+    fn upwellings_lift_superswells() {
+        // A platform over an upwelling at (0°, 0°): the full superswell over it, 1/e of it
+        // 20° off, none 60° off.
+        let body = Archetype::Earth.context(Key(1), "Earth");
+        let grid: AnyGrid = GridSpec::Equirect { width: 360, height: 180 }.build().unwrap();
+        let ctx = RunContext { root_seed: Seed(3), body: &body, grid: &grid };
+        let crust = vec![CrustType::Continental; grid.len()];
+        let mut table = Table::new();
+        table.insert(Key(1), geoforge_geology::provinces::platform(1e8));
+        let provinces = Partition { owner: Field::from_values(grid.spec(), vec![1; grid.len()]), table };
+        let mut v = vec![0.0f32; grid.len()];
+        v[grid.locate(UnitVec3::from_lat_lon(0.0, 0.0)) as usize] = 1.0;
+        let mut inputs = Products::new();
+        inputs.insert(ProductData::Upwellings(Field::from_values(grid.spec(), v)));
+        let flat = ElevationParams { basin_swell_m: 0.0, ..ElevationParams::default() };
+        let s = Shaper::new(&ctx, &inputs, &crust, &provinces, &flat);
+        let at = |lon: f64| s.mantle(grid.locate(UnitVec3::from_lat_lon(0.0, lon)));
+        let (over, off) = (at(0.5) - at(60.0), at(20.0) - at(60.0));
+        assert!((over - SUPERSWELL_M).abs() < 10.0 && (off - SUPERSWELL_M / std::f64::consts::E).abs() < 15.0, "{over:.0} over, {off:.0} 20° off");
     }
 }

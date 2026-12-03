@@ -58,7 +58,7 @@ pub const LITE: [&str; 13] = ["appearance", "plates", "provinces", "lithology", 
 pub(crate) const GROUPS: [(&str, &str, &[&str]); 11] = [
     ("appearance", "From space", &["appearance"]),
     ("tectonics", "Tectonics", &["plates", "earthquakes", "volcanoes", "tsunamis"]),
-    ("geology", "Geology", &["provinces", "lithology", "rock_age", "blocks", "crust_thickness", "plumes"]),
+    ("geology", "Geology", &["provinces", "lithology", "rock_age", "blocks", "crust_thickness", "plumes", "upwellings"]),
     ("elevation", "Elevation", &["rough_elevation"]),
     ("circulation", "Circulation", &["wind_jan", "wind_jul", "pressure_jan", "pressure_jul", "ocean_currents", "sst_anomaly"]),
     (
@@ -74,7 +74,7 @@ pub(crate) const GROUPS: [(&str, &str, &[&str]); 11] = [
 ];
 
 /// Each map's caption, by name.
-const CAPTIONS: [(&str, &str); 43] = [
+const CAPTIONS: [(&str, &str); 44] = [
     ("appearance", "True colour from space, without clouds: seas by depth, sea ice, land by what covers it, snow"),
     ("rough_elevation", "Elevation from the plates, before erosion"),
     ("elevation", "Elevation after erosion"),
@@ -84,6 +84,7 @@ const CAPTIONS: [(&str, &str); 43] = [
     ("rock_age", "Age of surface rock"),
     ("crust_thickness", "Crust thickness"),
     ("plumes", "Mantle plumes"),
+    ("upwellings", "Mantle upwellings"),
     ("blocks", "Old blocks of crust: cratons and the terranes welded to them"),
     ("temperature", "Annual mean temperature"),
     ("temperature_range", "Seasonal range, warmest to coldest month"),

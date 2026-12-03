@@ -28,11 +28,12 @@ thickness is used in place of the made one.
 
 ## Plumes
 
-Mantle plumes rise from the core in two clusters over antipodal upwellings (Earth's under
-Africa and the central Pacific): about 40 on a world Earth's size, none within 500 km of
-another, most within 50° of an upwelling's centre. Each leaves a hotspot track on the plate
-passing over it, ocean or continent, where the plate has carried it 200 km or more. Given
-plumes (Earth's hotspots) stand in for drawn ones.
+The mantle wells up at two antipodal places (Earth's under southern Africa and the South
+Pacific), stored as the `upwellings`, and plumes rise round them: about 40 on a world
+Earth's size, none within 500 km of another, most within 50° of an upwelling's centre. Each
+leaves a hotspot track on the plate passing over it, ocean or continent, where the plate has
+carried it 200 km or more. Given plumes and upwellings (Earth's hotspots and superswells)
+stand in for drawn ones.
 
 ## Lithology
 

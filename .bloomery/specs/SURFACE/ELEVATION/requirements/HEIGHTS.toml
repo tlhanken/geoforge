@@ -121,3 +121,14 @@ design = "design/heights.md#isostasy"
 type = "ubiquitous"
 system = "geoforge-elevation"
 action = "lift continents round each plume by up to 600 m over ~800 km, merging neighbouring plumes' swells without passing that height"
+
+[[requirements]]
+id = "SURFACE-ELEVATION-HEIGHTS-012"
+title = "Upwellings lift superswells"
+manual = false
+design = "design/heights.md#isostasy"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-elevation"
+action = "lift continents over each upwelling by up to 600 m, fading to a third 20° away"

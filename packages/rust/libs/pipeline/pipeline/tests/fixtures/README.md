@@ -15,6 +15,7 @@ cells, row 0 at the north pole.
 | `earth_blocks_720x360.png` | Earth's old blocks, index per half-degree cell, 8-bit (0: none), row order of `earth_blocks.csv` | Coarse outlines (a few hundred km) of the Precambrian cratons and the young orogenic belts, drawn by hand in `make_blocks.py` from textbook maps |
 | `earth_blocks.csv` | Block index, name, kind (craton, terrane or belt), age (Ma); the belts (the Laramide Rockies, the Appalachians, the Urals) are bands about their crests, drawn over the blocks they cross | as above |
 | `earth_plumes.csv` | Hotspot name, latitude, longitude (°): the 54 rows with coordinates | Wikipedia's *List of volcanic hotspots* (after Morgan & Morgan 2007, *GSA Special Paper* 430), typed in |
+| `earth_upwellings.csv` | Upwelling name, latitude, longitude (°): the centres of the African and South Pacific superswells | Nyblade & Robinson (1994), *Geophys. Res. Lett.* 21, 765; McNutt (1998), *Rev. Geophys.* 36, 211; the African one over the African LLSVP |
 | `earth_crust_thickness_360x180.png` | Earth's crust thickness, sediments and crystalline crust, one-degree cells, 16-bit, units of 10 m | CRUST1.0 (Laske, Ma, Masters & Pasyanos 2013), from the `crust1.bnds` model file |
 
 ## How the topography is conditioned

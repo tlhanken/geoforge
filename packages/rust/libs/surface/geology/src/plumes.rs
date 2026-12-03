@@ -17,9 +17,16 @@ fn point(rng: &mut StdRng) -> UnitVec3 {
     UnitVec3::from_lat_lon((2.0 * rng.r#gen::<f64>() - 1.0).asin().to_degrees(), 360.0 * rng.r#gen::<f64>() - 180.0)
 }
 
-/// A world's plumes, drawn from `seed` around two antipodal upwellings.
+/// A world's mantle: two antipodal upwellings and the plumes rising round them.
+pub struct Mantle {
+    /// One upwelling's centre; the other's is its antipode.
+    pub upwelling: UnitVec3,
+    pub plumes: Vec<UnitVec3>,
+}
+
+/// A world's mantle, drawn from `seed`.
 #[must_use]
-pub fn draw(seed: u64, radius_km: f64) -> Vec<UnitVec3> {
+pub fn draw(seed: u64, radius_km: f64) -> Mantle {
     let mut rng = StdRng::seed_from_u64(seed);
     let n = (EARTH_COUNT * (radius_km / 6371.0).powi(2)).round() as usize;
     let pole = point(&mut rng);
@@ -35,7 +42,7 @@ pub fn draw(seed: u64, radius_km: f64) -> Vec<UnitVec3> {
             out.push(q);
         }
     }
-    out
+    Mantle { upwelling: pole, plumes: out }
 }
 
 #[cfg(test)]
@@ -44,15 +51,17 @@ mod tests {
 
     #[test]
     #[cfg_attr(any(), bloomery("SURFACE-GEOLOGY-PLUMES-001"))]
+    #[cfg_attr(any(), bloomery("SURFACE-GEOLOGY-PLUMES-004"))]
     fn plumes_gather_over_two_upwellings() {
-        let p = draw(7, 6371.0);
+        let m = draw(7, 6371.0);
+        let p = &m.plumes;
         assert_eq!(p.len(), 40);
         assert!(p.iter().all(|a| p.iter().all(|b| a == b || a.angle_to(*b) * 6371.0 >= MIN_APART_KM)));
-        assert_eq!(draw(7, 6371.0), p);
-        // Spread evenly, a third of the plumes would lie within 50° of any axis; here most
-        // gather within 50° of one axis's two ends.
-        let near = |axis: UnitVec3| p.iter().filter(|q| q.angle_to(axis).min(std::f64::consts::PI - q.angle_to(axis)) < 50f64.to_radians()).count();
-        let best = p.iter().map(|&a| near(a)).max().unwrap_or(0);
-        assert!(best as f64 > 0.55 * p.len() as f64, "{best} of {}", p.len());
+        assert_eq!(&draw(7, 6371.0).plumes, p);
+        // Spread evenly, a third of the plumes would lie within 50° of an axis's two ends;
+        // here most gather within 50° of the upwellings'.
+        let a = |q: &UnitVec3| q.angle_to(m.upwelling).min(std::f64::consts::PI - q.angle_to(m.upwelling));
+        let near = p.iter().filter(|q| a(q) < 50f64.to_radians()).count();
+        assert!(near as f64 > 0.55 * p.len() as f64, "{near} of {}", p.len());
     }
 }

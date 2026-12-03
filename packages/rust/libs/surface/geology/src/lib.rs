@@ -54,7 +54,7 @@ pub struct Geology;
 impl Generator for Geology {
     type Params = GeologyParams;
     const NAME: &'static str = "geology";
-    const VERSION: u32 = 15;
+    const VERSION: u32 = 16;
     const LAYER: LayerId = LayerId::Geology;
 
     fn needs() -> &'static [ProductId] {
@@ -83,6 +83,7 @@ impl Generator for Geology {
                     age: inputs.crust_age().map(|f| f.values.as_slice()),
                     segments: &segments,
                     plumes: inputs.plumes().map(|f| f.values.as_slice()),
+                    upwellings: inputs.upwellings().map(|f| f.values.as_slice()),
                     radius_km: ctx.radius_km(),
                 },
                 &Seeds { provinces: ctx.seed(ProductId::Provinces).value(), blocks: ctx.seed(ProductId::Blocks).value() },
@@ -100,6 +101,9 @@ impl Generator for Geology {
             }
             if inputs.plumes().is_none() {
                 out.insert(ProductData::Plumes(Field::from_values(ctx.grid.spec(), built.plumes)));
+            }
+            if inputs.upwellings().is_none() {
+                out.insert(ProductData::Upwellings(Field::from_values(ctx.grid.spec(), built.upwellings)));
             }
             Some(built.provinces)
         };
@@ -1089,7 +1093,7 @@ fn kind_name(k: GeologicProvince) -> &'static str {
 }
 
 /// What a geology is built on: the plates, their crust and its age, their boundaries, and
-/// the mantle's plumes when given (each plume's strength at its cell).
+/// the mantle's plumes and upwellings when given (each one's strength at its cell).
 #[derive(Clone, Copy)]
 pub struct Plates<'a> {
     pub grid: &'a dyn Grid,
@@ -1098,6 +1102,7 @@ pub struct Plates<'a> {
     pub age: Option<&'a [f32]>,
     pub segments: &'a [BoundarySegment],
     pub plumes: Option<&'a [f32]>,
+    pub upwellings: Option<&'a [f32]>,
     pub radius_km: f64,
 }
 
@@ -1117,6 +1122,8 @@ pub struct Built {
     pub thickness: Vec<f32>,
     /// Each plume's strength at its cell, zero elsewhere (see [`plumes`]).
     pub plumes: Vec<f32>,
+    /// Each upwelling's strength at the cell over its centre, zero elsewhere.
+    pub upwellings: Vec<f32>,
 }
 
 /// Build provinces, the geology timeline and the blocks (v1's layer order: oldest first,
@@ -1124,17 +1131,18 @@ pub struct Built {
 #[must_use]
 pub fn build(on: &Plates<'_>, seeds: &Seeds, blocks: Option<&Partition<Block>>, p: &GeologyParams) -> Built {
     let seed = seeds.provinces;
-    let Plates { grid, plates, crust, age, segments, plumes, radius_km } = *on;
-    let plumes = plumes.map_or_else(
-        || {
-            let mut v = vec![0.0f32; grid.len()];
-            for q in plumes::draw(seed ^ 0x9_1D3E_5000, radius_km) {
-                v[grid.locate(q) as usize] = 1.0;
-            }
-            v
-        },
-        <[f32]>::to_vec,
-    );
+    let Plates { grid, plates, crust, age, segments, plumes, upwellings, radius_km } = *on;
+    let mantle = plumes::draw(seed ^ 0x9_1D3E_5000, radius_km);
+    let at = |points: &[UnitVec3]| {
+        let mut v = vec![0.0f32; grid.len()];
+        for &q in points {
+            v[grid.locate(q) as usize] = 1.0;
+        }
+        v
+    };
+    let plumes = plumes.map_or_else(|| at(&mantle.plumes), <[f32]>::to_vec);
+    let antipode = UnitVec3::from_lat_lon(-mantle.upwelling.to_lat_lon().lat_deg, mantle.upwelling.to_lat_lon().lon_deg + 180.0);
+    let upwellings = upwellings.map_or_else(|| at(&[mantle.upwelling, antipode]), <[f32]>::to_vec);
     let owner = &plates.owner.values;
     let r2 = radius_km * radius_km;
     let mut info: BTreeMap<u32, PlateInfo> = BTreeMap::new();
@@ -1237,7 +1245,7 @@ pub fn build(on: &Plates<'_>, seeds: &Seeds, blocks: Option<&Partition<Block>>, 
     for (i, e) in evs.into_iter().enumerate() {
         events.insert(Key(i as u64 + 1), e);
     }
-    Built { provinces: part, timeline: Timeline { events }, blocks, thickness, plumes }
+    Built { provinces: part, timeline: Timeline { events }, blocks, thickness, plumes, upwellings }
 }
 
 #[cfg(test)]
@@ -1295,7 +1303,7 @@ mod tests {
     fn geology(w: &World, blocks: Option<&Partition<Block>>) -> Built {
         let segments = boundaries::analyze(&w.grid, &w.plates, R, &BoundaryParams::default());
         build(
-            &Plates { grid: &w.grid, plates: &w.plates, crust: &w.crust, age: None, segments: &segments, plumes: None, radius_km: R },
+            &Plates { grid: &w.grid, plates: &w.plates, crust: &w.crust, age: None, segments: &segments, plumes: None, upwellings: None, radius_km: R },
             &Seeds { provinces: 1, blocks: 2 },
             blocks,
             &GeologyParams::default(),
@@ -1568,6 +1576,7 @@ mod tests {
     #[test]
     #[cfg_attr(any(), bloomery("SURFACE-GEOLOGY-PLUMES-002"))]
     #[cfg_attr(any(), bloomery("SURFACE-GEOLOGY-PLUMES-003"))]
+    #[cfg_attr(any(), bloomery("SURFACE-GEOLOGY-PLUMES-004"))]
     fn plumes_leave_tracks() {
         // Two plumes under the western plate, moving east at 12 cm/yr: one under its ocean,
         // one under its continent. Each leaves a track anchored on it, and the given plumes
@@ -1580,7 +1589,7 @@ mod tests {
             given[c as usize] = 1.0;
         }
         let b = build(
-            &Plates { grid: &w.grid, plates: &w.plates, crust: &w.crust, age: None, segments: &segments, plumes: Some(&given), radius_km: R },
+            &Plates { grid: &w.grid, plates: &w.plates, crust: &w.crust, age: None, segments: &segments, plumes: Some(&given), upwellings: None, radius_km: R },
             &Seeds { provinces: 1, blocks: 2 },
             None,
             &GeologyParams::default(),
@@ -1589,8 +1598,11 @@ mod tests {
         for (c, kind) in at.into_iter().zip([GeologicProvince::OceanicHotspotTrack, GeologicProvince::ContinentalHotspotTrack]) {
             assert!(b.provinces.table.rows.values().any(|p| p.kind == kind && p.anchor == Some(w.grid.center(c))), "{kind:?}");
         }
-        // Drawn, a world Earth's size has about forty.
-        assert!((35..=40).contains(&geology(&w, None).plumes.iter().filter(|&&v| v > 0.0).count()));
+        // Drawn, a world Earth's size has about forty, and two upwellings at opposite ends.
+        let drawn = geology(&w, None);
+        assert!((35..=40).contains(&drawn.plumes.iter().filter(|&&v| v > 0.0).count()));
+        let ups: Vec<UnitVec3> = w.grid.cells().filter(|&c| drawn.upwellings[c as usize] > 0.0).map(|c| w.grid.center(c)).collect();
+        assert!(ups.len() == 2 && ups[0].angle_to(ups[1]).to_degrees() > 176.0);
     }
 
     #[test]

@@ -27,7 +27,8 @@ craton's cold root holds it as if 4.3 km thinner. Calibrated on CRUST1.0 against
 heights scale as 1/g. Ocean floor keeps its age–depth curve. Passive margins keep their
 slope and shelf, a range's load bends a foreland basin down beside it. The mantle lifts and
 sags the crust too: each plume, a swell up to 600 m high and ~800 km wide round it,
-neighbouring swells merging but never higher (fitted to Earth's hotspots); hot mantle under
+neighbouring swells merging but never higher (fitted to Earth's hotspots); each upwelling, a
+superswell 600 m high and 20° wide over it (southern and eastern Africa's); hot mantle under
 a rift, a swell ~600 m high and ~200 km wide round its axis, whose graben drops 700 m below
 it; a sinking slab, dragging stable ground behind its margin down by up to 150 m; and the
 flow under old, stable crust, basins and swells of ±500 m some 1200 km across, as many down

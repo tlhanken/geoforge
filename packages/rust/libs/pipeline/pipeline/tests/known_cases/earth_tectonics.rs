@@ -53,8 +53,8 @@ fn earth() -> &'static Earth {
 
 /// Earth's inputs on grid `g` (720×360): PB2002's plates and motions, the crust (continental
 /// where ETOPO1's one-degree means, as the model's inputs always have been, stand above
-/// −2000 m), Earth's old blocks and its hotspots; and each plate's PB2002 code by partition
-/// key.
+/// −2000 m), Earth's old blocks, its hotspots and its upwellings; and each plate's PB2002
+/// code by partition key.
 pub fn inputs(g: &geoforge_core::grid::AnyGrid) -> (Products, BTreeMap<u32, String>) {
     let idx = crate::known::plate_index(g);
     let coarse = crate::known::etopo(g);
@@ -79,7 +79,8 @@ pub fn inputs(g: &geoforge_core::grid::AnyGrid) -> (Products, BTreeMap<u32, Stri
     inputs.insert(ProductData::Blocks(blocks(g, &crust)));
     inputs.insert(ProductData::Plates(Partition { owner, table }));
     inputs.insert(ProductData::CrustType(Field::from_values(g.spec(), crust)));
-    inputs.insert(ProductData::Plumes(crate::known::plumes(g)));
+    inputs.insert(ProductData::Plumes(crate::known::points(g, "earth_plumes.csv")));
+    inputs.insert(ProductData::Upwellings(crate::known::points(g, "earth_upwellings.csv")));
     (inputs, codes)
 }
 

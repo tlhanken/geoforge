@@ -53,6 +53,11 @@ const ARC_PEAK_M: f64 = 2400.0;
 /// m over 750–1050 km).
 const PLUME_SWELL_M: f64 = 600.0;
 const PLUME_SWELL_KM: f64 = 800.0;
+/// An upwelling lifts the continents over it in a superswell this high and this wide (1/e
+/// radius, degrees): Africa's stands southern and eastern Africa ~1 km high. Fitted on
+/// CRUST1.0's thickness with Earth's plumes, centred on the African LLSVP.
+const SUPERSWELL_M: f64 = 600.0;
+const SUPERSWELL_DEG: f64 = 20.0;
 const ARC_VOLCANO_SPACING_KM: f64 = 70.0;
 /// Length of the stretches an arc's height varies over.
 const ARC_SEGMENT_KM: f64 = 900.0;
@@ -151,14 +156,14 @@ pub struct Elevation;
 impl Generator for Elevation {
     type Params = ElevationParams;
     const NAME: &'static str = "elevation";
-    const VERSION: u32 = 17;
+    const VERSION: u32 = 18;
     const LAYER: LayerId = LayerId::Elevation;
 
     fn needs() -> &'static [ProductId] {
         &[ProductId::CrustType, ProductId::Provinces]
     }
     fn wants() -> &'static [ProductId] {
-        &[ProductId::CrustAge, ProductId::Plates, ProductId::Lithology, ProductId::CrustThickness, ProductId::Blocks, ProductId::Plumes]
+        &[ProductId::CrustAge, ProductId::Plates, ProductId::Lithology, ProductId::CrustThickness, ProductId::Blocks, ProductId::Plumes, ProductId::Upwellings]
     }
     fn applies(body: &BodyContext) -> Result<(), Precondition> {
         geoforge_surface_common::preconditions::plate_tectonics(body)

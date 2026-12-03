@@ -33,3 +33,14 @@ type = "event"
 trigger = "a world's plumes are given"
 system = "geoforge-geology"
 action = "draw the tracks from the given plumes and keep them unchanged"
+
+[[requirements]]
+id = "SURFACE-GEOLOGY-PLUMES-004"
+title = "Upwellings stand at opposite ends"
+manual = false
+design = "design/provinces.md#plumes"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-geology"
+action = "draw two upwellings at opposite ends of the world, the plumes gathering round them"

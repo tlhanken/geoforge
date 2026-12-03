@@ -84,10 +84,11 @@ pub fn crust_thickness(g: &AnyGrid) -> Vec<f32> {
         .collect()
 }
 
-/// Earth's hotspots (`earth_plumes.csv`) as plumes of strength 1 on grid `g`.
-pub fn plumes(g: &AnyGrid) -> Field<f32> {
+/// Points listed in a fixture (name, latitude, longitude) at strength 1 on grid `g`: Earth's
+/// hotspots (`earth_plumes.csv`) or its upwellings (`earth_upwellings.csv`).
+pub fn points(g: &AnyGrid, name: &str) -> Field<f32> {
     let mut v = vec![0.0; g.len()];
-    for r in csv("earth_plumes.csv") {
+    for r in csv(name) {
         v[at(g, r[1].parse().unwrap(), r[2].parse().unwrap()) as usize] = 1.0;
     }
     Field::from_values(g.spec(), v)

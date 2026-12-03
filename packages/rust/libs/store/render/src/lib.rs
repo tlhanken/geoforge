@@ -87,7 +87,7 @@ const CRUST_AGE: [(f64, [u8; 3]); 7] =
 const ROCK_AGE: [(f64, [u8; 3]); 7] =
     [(0.0, [230, 60, 50]), (66.0, [245, 170, 60]), (252.0, [240, 230, 90]), (541.0, [110, 190, 120]), (1000.0, [60, 150, 200]), (2500.0, [70, 70, 170]), (4000.0, [50, 30, 80])];
 /// Crust thickness, km: ocean floor, stretched margins, plains, cratons, ranges, plateaus.
-/// Plumes: dark ground, bright where a plume rises.
+/// Plumes and upwellings: dark ground, bright where one rises.
 const PLUMES: [(f64, [u8; 3]); 3] = [(0.0, [30, 30, 40]), (0.5, [200, 80, 30]), (1.0, [255, 220, 80])];
 const CRUST_THICKNESS: [(f64, [u8; 3]); 6] = [(5.0, [40, 70, 150]), (20.0, [120, 170, 210]), (32.0, [235, 230, 200]), (42.0, [200, 170, 110]), (55.0, [170, 80, 50]), (70.0, [90, 20, 40])];
 const SST_ANOMALY: [(f64, [u8; 3]); 5] = [(-8.0, [30, 60, 160]), (-3.0, [120, 170, 225]), (0.0, [245, 245, 245]), (3.0, [245, 170, 120]), (8.0, [170, 30, 30])];
@@ -141,7 +141,7 @@ pub fn legend(p: ProductId, ctx: &Products, sea: bool) -> Option<Legend> {
         ProductData::Precipitation(_) => ramp_of(&PRECIPITATION, "mm a year"),
         ProductData::RockAge(_) => ramp_of(&ROCK_AGE, "Ma"),
         ProductData::CrustThickness(_) => ramp_of(&CRUST_THICKNESS, "km"),
-        ProductData::Plumes(_) => ramp_of(&PLUMES, ""),
+        ProductData::Plumes(_) | ProductData::Upwellings(_) => ramp_of(&PLUMES, ""),
         ProductData::SstAnomaly(_) => ramp_of(&SST_ANOMALY, "K from the zonal mean"),
         ProductData::PrecipitationWarmShare(_) => ramp_of(&WARM_SHARE, "share falling in the warm half-year"),
         ProductData::WindJan(_) | ProductData::WindJul(_) => ramp_of(&speed_stops(15.0), "m/s"),
@@ -294,7 +294,7 @@ impl Canvas<'_> {
             ProductData::Lithology(_) | ProductData::Biome(_) | ProductData::Plates(_) | ProductData::Blocks(_) | ProductData::Provinces(_) | ProductData::Watersheds(_) => return self.regions(data),
             ProductData::RockAge(f) => image_of(spec, |i| ramp(&ROCK_AGE, f64::from(f.values[i])))?,
             ProductData::CrustThickness(f) => image_of(spec, |i| ramp(&CRUST_THICKNESS, f64::from(f.values[i])))?,
-            ProductData::Plumes(f) => image_of(spec, |i| ramp(&PLUMES, f64::from(f.values[i])))?,
+            ProductData::Plumes(f) | ProductData::Upwellings(f) => image_of(spec, |i| ramp(&PLUMES, f64::from(f.values[i])))?,
             ProductData::SstAnomaly(f) => image_of(spec, |i| if self.is_sea(i) { ramp(&SST_ANOMALY, f64::from(f.values[i])) } else { [215, 210, 200] })?,
             ProductData::PrecipitationWarmShare(f) => image_of(spec, |i| if self.is_sea(i) { [40, 50, 75] } else { self.lit(i, ramp(&WARM_SHARE, f64::from(f.values[i]))) })?,
             ProductData::WindJan(f) | ProductData::WindJul(f) | ProductData::OceanCurrents(f) => self.flow(&f.values, p == ProductId::OceanCurrents)?,
