@@ -53,8 +53,8 @@ fn earth() -> &'static Earth {
 
 /// Earth's inputs on grid `g` (720×360): PB2002's plates and motions, the crust (continental
 /// where ETOPO1's one-degree means, as the model's inputs always have been, stand above
-/// −2000 m), Earth's old blocks, its hotspots and its upwellings; and each plate's PB2002
-/// code by partition key.
+/// −2000 m), Earth's old blocks, its hotspots and upwellings, and how long its main
+/// collisions have run; and each plate's PB2002 code by partition key.
 pub fn inputs(g: &geoforge_core::grid::AnyGrid) -> (Products, BTreeMap<u32, String>) {
     let idx = crate::known::plate_index(g);
     let coarse = crate::known::etopo(g);
@@ -77,11 +77,36 @@ pub fn inputs(g: &geoforge_core::grid::AnyGrid) -> (Products, BTreeMap<u32, Stri
     let crust: Vec<CrustType> = coarse.iter().map(|&e| if e > -2000.0 { CrustType::Continental } else { CrustType::Oceanic }).collect();
     let mut inputs = Products::new();
     inputs.insert(ProductData::Blocks(blocks(g, &crust)));
+    inputs.insert(ProductData::BoundaryAge(edge_ages(g, &owner.values, &codes)));
     inputs.insert(ProductData::Plates(Partition { owner, table }));
     inputs.insert(ProductData::CrustType(Field::from_values(g.spec(), crust)));
     inputs.insert(ProductData::Plumes(crate::known::points(g, "earth_plumes.csv")));
     inputs.insert(ProductData::Upwellings(crate::known::points(g, "earth_upwellings.csv")));
     (inputs, codes)
+}
+
+/// How long Earth's plate edges have run as they run today (`earth_edge_ages.csv`, by plate
+/// pair), Ma, on the cells of each plate touching the other; zero where unlisted.
+fn edge_ages(g: &geoforge_core::grid::AnyGrid, owner: &[u32], codes: &BTreeMap<u32, String>) -> Field<f32> {
+    let key = |code: &str| codes.iter().find(|(_, c)| c.as_str() == code).map(|(&k, _)| k).unwrap();
+    let mut v = vec![0.0f32; g.len()];
+    for r in crate::known::csv("earth_edge_ages.csv") {
+        let (a, b, age) = (key(&r[0]), key(&r[1]), r[2].parse::<f32>().unwrap());
+        for c in g.cells() {
+            let o = owner[c as usize];
+            let other = if o == a {
+                b
+            } else if o == b {
+                a
+            } else {
+                continue;
+            };
+            if g.neighbors(c).iter().any(|n| owner[n as usize] == other) {
+                v[c as usize] = age;
+            }
+        }
+    }
+    Field::from_values(g.spec(), v)
 }
 
 /// Continental crust in none of Earth's mapped blocks: a middle-aged terrane, Ma.
@@ -317,18 +342,13 @@ fn elevation(s: &mut Scorecard, e: &Earth, steps: &[Step]) {
             52.0,
             60.0,
             800.0..=1800.0,
-            Some("PB2002's Arabia converges at 3.4–3.7 cm/yr against Eurasia, ~2.2 by GPS: its squeeze lifts Iran's weak terranes into a plateau, not ranges and basins"),
+            Some(
+                "PB2002's Arabia converges at 3.4–3.7 cm/yr against Eurasia (~2.2 by GPS): over its 25 Myr the squeeze thickens Iran's weak terranes to ~53 km (CRUST1.0 ~44) and lifts a plateau, not ranges and basins",
+            ),
         ),
         ("Mesopotamia, 30–34°N 43–47°E", 30.0..=34.0, 43.0, 47.0, -100.0..=400.0, None),
         ("central Andes, 15–25°S 70–65°W", -25.0..=-15.0, -70.0, -65.0, 2000.0..=4000.0, None),
-        (
-            "Peruvian Andes, 8–12°S 78–74°W",
-            -12.0..=-8.0,
-            -78.0,
-            -74.0,
-            1200.0..=3000.0,
-            Some("over Peru's flat slab the cordillera is ~300 km of 4 km highlands; the model's young-slab cordillera is ~150 km wide and its forearc erodes to sea level"),
-        ),
+        ("Peruvian Andes, 8–12°S 78–74°W", -12.0..=-8.0, -78.0, -74.0, 1200.0..=3000.0, None),
         (
             "Pampean ranges, 28–34°S 68–64°W",
             -34.0..=-28.0,
@@ -362,7 +382,7 @@ fn elevation(s: &mut Scorecard, e: &Earth, steps: &[Step]) {
             74.0,
             88.0,
             1500.0..=2500.0,
-            Some("the squeeze beyond the Tarim thickens the Tian Shan's crust to ~42 km where CRUST1.0 has ~50, and the Tarim sits low (proposal 0005, stage 2)"),
+            Some("the squeeze beyond the Tarim thickens the Tian Shan's crust to ~45 km where CRUST1.0 has ~50, and the Tarim sits low"),
         ),
         (
             "Mongolian plateau, 44–50°N 95–110°E",

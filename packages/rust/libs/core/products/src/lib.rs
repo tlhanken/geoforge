@@ -30,6 +30,9 @@ pub enum ProductData {
     /// Where the mantle wells up beneath the plumes: each upwelling's strength at the cell over
     /// its centre, zero elsewhere.
     Upwellings(Field<f32>),
+    /// How long each convergent plate edge has run as it runs today, Ma, on its cells; zero
+    /// elsewhere.
+    BoundaryAge(Field<f32>),
     Blocks(Partition<Block>),
     RoughElevation(Field<f32>),
     WindJan(Field<[f32; 2]>),
@@ -65,6 +68,7 @@ impl ProductData {
             ProductData::CrustThickness(_) => ProductId::CrustThickness,
             ProductData::Plumes(_) => ProductId::Plumes,
             ProductData::Upwellings(_) => ProductId::Upwellings,
+            ProductData::BoundaryAge(_) => ProductId::BoundaryAge,
             ProductData::Blocks(_) => ProductId::Blocks,
             ProductData::RoughElevation(_) => ProductId::RoughElevation,
             ProductData::Elevation(_) => ProductId::Elevation,
@@ -95,6 +99,7 @@ impl ProductData {
             | ProductData::CrustThickness(f)
             | ProductData::Plumes(f)
             | ProductData::Upwellings(f)
+            | ProductData::BoundaryAge(f)
             | ProductData::RoughElevation(f)
             | ProductData::Elevation(f)
             | ProductData::SstAnomaly(f)
@@ -116,6 +121,7 @@ impl ProductData {
             | ProductData::CrustThickness(f)
             | ProductData::Plumes(f)
             | ProductData::Upwellings(f)
+            | ProductData::BoundaryAge(f)
             | ProductData::RoughElevation(f)
             | ProductData::Elevation(f)
             | ProductData::SstAnomaly(f)
@@ -138,6 +144,7 @@ impl ProductData {
             ProductId::CrustThickness => ProductData::CrustThickness(f),
             ProductId::Plumes => ProductData::Plumes(f),
             ProductId::Upwellings => ProductData::Upwellings(f),
+            ProductId::BoundaryAge => ProductData::BoundaryAge(f),
             ProductId::RoughElevation => ProductData::RoughElevation(f),
             ProductId::Elevation => ProductData::Elevation(f),
             ProductId::SstAnomaly => ProductData::SstAnomaly(f),
@@ -233,6 +240,7 @@ getters! {
     crust_thickness => CrustThickness: Field<f32>,
     plumes => Plumes: Field<f32>,
     upwellings => Upwellings: Field<f32>,
+    boundary_age => BoundaryAge: Field<f32>,
     blocks => Blocks: Partition<Block>,
     rough_elevation => RoughElevation: Field<f32>,
     elevation => Elevation: Field<f32>,

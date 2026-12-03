@@ -163,6 +163,10 @@ pub const PASSIVE_MARGIN_DIVERGENT_WIDTH_KM: f64 = 350.0;
 pub const PASSIVE_MARGIN_OTHER_WIDTH_KM: f64 = 130.0;
 
 pub const HOTSPOT_LARGE_PLATE_THRESHOLD_KM2: f64 = 10_000_000.0;
+/// How long a plate edge has run as it runs today, Myr: drawn per pair of plates from this
+/// range (India's collision 50, Arabia's 25), or this where a given map says nothing.
+pub const EDGE_AGE_MYR: (f64, f64) = (20.0, 60.0);
+pub const EDGE_AGE_UNKNOWN_MYR: f64 = 40.0;
 pub const HOTSPOT_OCEANIC_MAX_LENGTH_KM: f64 = 2_400.0;
 /// Yellowstone's track, the Snake River Plain, runs ~800 km.
 pub const HOTSPOT_CONTINENTAL_MAX_LENGTH_KM: f64 = 800.0;

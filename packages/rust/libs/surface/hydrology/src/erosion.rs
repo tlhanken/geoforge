@@ -200,17 +200,19 @@ pub fn erode(grid: &dyn Grid, h: &mut [f32], t: &Terrain<'_>, radius_km: f64, p:
 
 /// Lift land by [`ErosionParams::rebound`] of the rock removed since `before`, spread over
 /// [`ErosionParams::rebound_km`]; active belts rise by all they lose, on average over their
-/// neighbours.
+/// active neighbours, and so unload nothing.
 fn rebound(grid: &dyn Grid, h: &mut [f32], before: &[f32], active: &[f64], loaded: &[bool], radius_km: f64, p: &ErosionParams) {
     let local: Vec<f64> = before.iter().zip(h.iter()).map(|(&b, &a)| if b >= 0.0 { f64::from(b - a).max(0.0) } else { 0.0 }).collect();
-    // Active belts rise as fast as they wear down on average over their neighbours.
+    // Active belts rise as fast as they wear down on average over their own neighbours.
     let near: Vec<f64> = (0..local.len())
         .map(|c| {
             let nbs = grid.neighbors(c as Cell);
-            (local[c] + nbs.iter().map(|nb| local[nb as usize]).sum::<f64>()) / (1.0 + nbs.len() as f64)
+            let (sum, weight) = nbs.iter().fold((local[c], 1.0), |(s, w), nb| (s + active[nb as usize] * local[nb as usize], w + active[nb as usize]));
+            sum / weight
         })
         .collect();
-    let mut load = local.clone();
+    // What active belts lose their tectonics put back, so only the rest unloads the plate.
+    let mut load: Vec<f64> = local.iter().zip(active).map(|(l, a)| l * (1.0 - a)).collect();
     let passes = (p.rebound_km / (grid.spacing_rad() * radius_km)).powi(2).ceil() as usize;
     for _ in 0..passes {
         let prev = load.clone();
@@ -231,7 +233,7 @@ pub struct Erosion;
 impl Generator for Erosion {
     type Params = ErosionParams;
     const NAME: &'static str = "erosion";
-    const VERSION: u32 = 4;
+    const VERSION: u32 = 5;
     const LAYER: LayerId = LayerId::Erosion;
 
     fn needs() -> &'static [ProductId] {
@@ -272,11 +274,11 @@ impl Generator for Erosion {
                         dry[i] = true;
                     }
                     // Active belts keep rising while they erode, a plateau's rim among them
-                    // (the Kunlun stands sheer above the Tarim).
+                    // (the Kunlun stands sheer above the Tarim), and arcs, whose magma
+                    // rebuilds what wears away.
                     let belt = match kind {
-                        Some(G::CollisionOrogen) => 1.0,
+                        Some(G::CollisionOrogen | G::VolcanicArc) => 1.0,
                         Some(G::OrogenicPlateau) if !deep => 1.0,
-                        Some(G::VolcanicArc) => 0.8,
                         Some(G::ContinentalRift | G::ContinentalHotspotTrack) => 0.4,
                         _ => 0.0,
                     };

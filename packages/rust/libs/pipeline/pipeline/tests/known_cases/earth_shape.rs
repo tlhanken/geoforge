@@ -145,8 +145,7 @@ pub fn tibet(s: &mut Scorecard, h: &Heights) {
     s.range("Tibet", format!("northern edge at 80–98°E, °N (ETOPO1 {:.1})", h.tibet_north_edge(r)), h.tibet_north_edge(z), 36.4..=38.4, "").gap(
         "rivers wear the rim back a cell where it drops to the Tarim, which sits near sea level on its craton (Earth's at 1.2 km); the Qaidam and the Qilian Shan, past 37°N, lie beyond the squeeze",
     );
-    s.range("Tibet", format!("area above 4 km, 70–105°E, million km² (ETOPO1 {:.2})", h.area_mkm2(&high(r, 70.0, 105.0))), h.area_mkm2(&high(z, 70.0, 105.0)), 1.6..=2.7, "")
-        .gap("the plates' squeeze thickens Tibet's crust to 60–65 km over a rounder, smaller area than CRUST1.0's 70 km (proposal 0005, stage 2)");
+    s.range("Tibet", format!("area above 4 km, 70–105°E, million km² (ETOPO1 {:.2})", h.area_mkm2(&high(r, 70.0, 105.0))), h.area_mkm2(&high(z, 70.0, 105.0)), 1.6..=2.7, "");
     let top = |v: &[f64]| {
         let cells = high(v, 70.0, 105.0);
         mean(h.grid, &cells, |c| v[c as usize])

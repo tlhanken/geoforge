@@ -4,7 +4,7 @@ use geoforge_core::grid::{Cell, Grid};
 use geoforge_core::shapes::Partition;
 use geoforge_products::surface::{Block, BoundarySegment, CrustType, GeologicProvince as G, Province};
 use geoforge_surface_common::easing::smoothstep;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// Ocean crust, km; on oceanic plateaus and hotspot tracks.
 pub const OCEAN_KM: f64 = 7.0;
@@ -13,20 +13,24 @@ pub const OCEAN_PLATEAU_KM: f64 = 18.0;
 pub const YOUNG_KM: f64 = 34.0;
 pub const OLD_KM: f64 = 40.0;
 pub const OLD_AGES_MA: (f64, f64) = (500.0, 2500.0);
-/// How long a convergent edge has shortened the crust behind it, Myr; the share of a
-/// collision's convergence kept in the crust (the rest subducts, erodes or escapes); the
-/// share of an overriding plate's advance on its trench kept (the central Andes took ~350
-/// km of South America's ~3 cm/yr westward drift).
-pub const SHORTENING_MYR: f64 = 40.0;
+/// The share of a collision's convergence kept in the crust (the rest subducts, erodes or
+/// escapes); the share of an overriding plate's advance on its trench kept (the central
+/// Andes took ~350 km of South America's ~3 cm/yr westward drift).
 pub const KEPT_SHARE: f64 = 0.45;
 pub const SLAB_KEPT_SHARE: f64 = 0.3;
 /// The narrowest a squeezed belt is, km.
 pub const BELT_MIN_KM: f64 = 100.0;
-/// Under an arc, km more; in a rift, this share; an old belt's root, km, fading over Myr.
-pub const ARC_KM: f64 = 6.0;
+/// In a rift, this share; an old belt's root, km, fading over Myr.
 pub const RIFT_SHARE: f64 = 0.9;
 pub const PALEO_ROOT_KM: f64 = 10.0;
 pub const PALEO_ROOT_MYR: f64 = 450.0;
+/// An arc's magma adds this much crust a year per km of arc, km² per Myr, where the slab comes
+/// down at this rate (faster brings more water down, within these shares), over an arc this
+/// wide: ~6 km over 40 Myr (Earth's arcs grow 20–90 km³ per km per Myr, most of it lost).
+pub const ARC_FLUX_KM2_PER_MYR: f64 = 15.0;
+pub const ARC_FLUX_RATE_CM_YR: f64 = 5.0;
+pub const ARC_FLUX_SHARES: (f64, f64) = (0.5, 1.5);
+pub const ARC_WIDTH_KM: f64 = 100.0;
 /// Crust thicker than this founders, its root turned to eclogite (Tibet's and the
 /// central Andes' are about 70 km).
 pub const MAX_KM: f64 = 70.0;
@@ -48,8 +52,8 @@ pub struct Squeeze {
     pub excess: f64,
 }
 
-/// What the thickness is made from; `shortening` is each convergent edge's kept shortening
-/// rate, cm/yr.
+/// What the thickness is made from; `shortening` is each convergent edge's shortening kept
+/// in the crust over the edge's age, km.
 pub struct Crust<'a> {
     pub grid: &'a dyn Grid,
     pub owner: &'a [u32],
@@ -59,7 +63,17 @@ pub struct Crust<'a> {
     pub segments: &'a [BoundarySegment],
     pub squeeze: &'a [Squeeze],
     pub shortening: &'a BTreeMap<usize, f64>,
+    /// How long each edge has run, Myr, and the arc cells over a flat slab, which get no magma.
+    pub edge_age_myr: &'a [f64],
+    pub arc_gaps: &'a BTreeSet<Cell>,
     pub radius_km: f64,
+}
+
+/// The crust an arc's magma has added, km, its slab coming down at `rate_cm_yr` for `myr`.
+#[must_use]
+pub fn arc_km(rate_cm_yr: f64, myr: f64) -> f64 {
+    let (lo, hi) = ARC_FLUX_SHARES;
+    ARC_FLUX_KM2_PER_MYR * (rate_cm_yr / ARC_FLUX_RATE_CM_YR).clamp(lo, hi) * myr / ARC_WIDTH_KM
 }
 
 impl Crust<'_> {
@@ -79,14 +93,16 @@ impl Crust<'_> {
         }
         let t = continental_km(self.blocks.row_at(c).map_or(0.0, |b| b.age_ma));
         match prov {
-            Some(p) if p.kind == G::VolcanicArc => t + ARC_KM,
+            Some(p) if p.kind == G::VolcanicArc && !self.arc_gaps.contains(&c) => {
+                t + arc_km(p.convergence_rate_cm_yr, p.boundary.and_then(|i| self.edge_age_myr.get(i)).copied().unwrap_or(crate::provinces::EDGE_AGE_UNKNOWN_MYR))
+            }
             Some(p) if p.kind == G::ContinentalRift => t * RIFT_SHARE,
             Some(p) if p.kind == G::PaleoOrogen => t + PALEO_ROOT_KM * (-p.age_ma / PALEO_ROOT_MYR).exp(),
             _ => t,
         }
     }
 
-    /// Each edge's kept shortening over [`SHORTENING_MYR`] thickens the continental ground
+    /// Each edge's kept shortening thickens the continental ground
     /// its push deforms by the excess squared, over a belt at least [`BELT_MIN_KM`] wide.
     fn squeezed(&self, t: &mut [f64]) {
         let r2 = self.radius_km * self.radius_km;
@@ -103,8 +119,7 @@ impl Crust<'_> {
         }
         for s in squeeze {
             let seg = &self.segments[s.segment];
-            // cm/yr is 10 km/Myr.
-            let volume = self.shortening.get(&s.segment).copied().unwrap_or(0.0) * 10.0 * SHORTENING_MYR * YOUNG_KM * seg.length_km;
+            let volume = self.shortening.get(&s.segment).copied().unwrap_or(0.0) * YOUNG_KM * seg.length_km;
             t[s.cell as usize] += volume * s.excess * s.excess / weight[&s.segment];
         }
     }
@@ -155,7 +170,19 @@ mod tests {
         table.insert(Key(1), crate::provinces::platform(1e7));
         let provinces = Partition { owner: Field::from_values(grid.spec(), vec![1; grid.len()]), table };
         let blocks = Partition { owner: Field::from_values(grid.spec(), vec![0; grid.len()]), table: Table::new() };
-        let c = Crust { grid: &grid, owner: &owner, crust: &crust, provinces: &provinces, blocks: &blocks, segments: &[], squeeze: &[], shortening: &BTreeMap::new(), radius_km: 6371.0 };
+        let c = Crust {
+            grid: &grid,
+            owner: &owner,
+            crust: &crust,
+            provinces: &provinces,
+            blocks: &blocks,
+            segments: &[],
+            squeeze: &[],
+            shortening: &BTreeMap::new(),
+            edge_age_myr: &[],
+            arc_gaps: &BTreeSet::new(),
+            radius_km: 6371.0,
+        };
         let lon = |i: usize| grid.center(i as Cell).to_lat_lon().lon_deg;
         let mut t: Vec<f64> = (0..grid.len()).map(|i| if lon(i) < 0.0 { 70.0 } else { 35.0 }).collect();
         let before: f64 = t.iter().sum();
@@ -163,5 +190,15 @@ mod tests {
         let at = |lo: f64| t[grid.locate(geoforge_core::geom::UnitVec3::from_lat_lon(0.0, lo)) as usize];
         assert!(at(-1.0) < 69.0 && at(1.0) > 35.0 && at(-1.0) - at(1.0) < 30.0, "{} | {}", at(-1.0), at(1.0));
         assert!((t.iter().sum::<f64>() - before).abs() < 1e-6 * before);
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-GEOLOGY-THICKNESS-008"))]
+    fn arcs_grow_with_their_magma() {
+        // ~6 km over 40 Myr at 5 cm/yr; more the longer the arc runs and the faster its slab
+        // comes down, within bounds.
+        assert!((arc_km(5.0, 40.0) - 6.0).abs() < 1e-9);
+        assert!(arc_km(5.0, 60.0) > arc_km(5.0, 20.0) && arc_km(7.0, 40.0) > arc_km(3.0, 40.0));
+        assert_eq!(arc_km(20.0, 40.0), arc_km(10.0, 40.0));
     }
 }

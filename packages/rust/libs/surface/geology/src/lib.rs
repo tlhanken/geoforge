@@ -27,7 +27,7 @@ use rand::rngs::StdRng;
 use rand::{Rng, SeedableRng};
 use serde::{Deserialize, Serialize};
 use std::cmp::Ordering;
-use std::collections::{BTreeMap, BinaryHeap, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, BinaryHeap, HashMap, HashSet};
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -54,7 +54,7 @@ pub struct Geology;
 impl Generator for Geology {
     type Params = GeologyParams;
     const NAME: &'static str = "geology";
-    const VERSION: u32 = 16;
+    const VERSION: u32 = 17;
     const LAYER: LayerId = LayerId::Geology;
 
     fn needs() -> &'static [ProductId] {
@@ -84,6 +84,7 @@ impl Generator for Geology {
                     segments: &segments,
                     plumes: inputs.plumes().map(|f| f.values.as_slice()),
                     upwellings: inputs.upwellings().map(|f| f.values.as_slice()),
+                    boundary_age: inputs.boundary_age().map(|f| f.values.as_slice()),
                     radius_km: ctx.radius_km(),
                 },
                 &Seeds { provinces: ctx.seed(ProductId::Provinces).value(), blocks: ctx.seed(ProductId::Blocks).value() },
@@ -104,6 +105,9 @@ impl Generator for Geology {
             }
             if inputs.upwellings().is_none() {
                 out.insert(ProductData::Upwellings(Field::from_values(ctx.grid.spec(), built.upwellings)));
+            }
+            if inputs.boundary_age().is_none() {
+                out.insert(ProductData::BoundaryAge(Field::from_values(ctx.grid.spec(), built.boundary_age)));
             }
             Some(built.provinces)
         };
@@ -221,7 +225,12 @@ struct B<'a> {
     shields: blocks::Cratons,
     /// Where convergent edges squeeze weak ground, and which edges are collisions.
     squeeze: Vec<thickness::Squeeze>,
+    /// Each convergent edge's shortening kept in the crust, km.
     shortening: BTreeMap<usize, f64>,
+    /// How long each edge has run as it runs today, Myr.
+    edge_age_myr: Vec<f64>,
+    /// Arc cells over a flat slab: no magma rises there.
+    arc_gaps: BTreeSet<Cell>,
 }
 
 impl B<'_> {
@@ -659,8 +668,8 @@ impl B<'_> {
             // the nearest start is the strongest push.
             let starts: Vec<(Cell, f64)> = rates.keys().filter(|&&c| p0(c) > 0.0).map(|&c| (c, reach * (top / p0(c)).ln())).collect();
             let velocity = |k: u32, c: Cell| self.plates.table.get(Key(u64::from(k))).map_or(geoforge_core::geom::Vec3::default(), |pl| pl.velocity_km_per_myr(self.grid.center(c), self.r));
-            // The shortening kept in the crust: a collision's convergence, or how fast the
-            // plate over a slab advances on its trench (km/Myr is 0.1 cm/yr).
+            // The shortening kept in the crust over the edge's age: a collision's convergence,
+            // or how fast the plate over a slab advances on its trench (km/Myr is 0.1 cm/yr).
             let kept = if colliding.is_empty() {
                 // Averaged along the edge, each cell by its width.
                 let (mut sum, mut len) = (0.0, 0.0);
@@ -673,7 +682,8 @@ impl B<'_> {
             } else {
                 s.rate_cm_yr * crate::thickness::KEPT_SHARE
             };
-            shortening.insert(i, kept);
+            // cm/yr is 10 km/Myr.
+            shortening.insert(i, kept * 10.0 * self.edge_age_myr[i]);
             let cost = |c: Cell| (owner[c as usize] == plate && crust[c as usize] == CrustType::Continental).then(|| pc::push_loss(strength(c)));
             for (c, (d, src)) in self.nearest_from(&starts, 4.0 * reach, cost) {
                 let push = top * (-d / reach).exp() * ahead(self.grid.center(src), self.grid.center(c), velocity(driver, src) - velocity(plate, src));
@@ -926,6 +936,12 @@ impl B<'_> {
             if cells.is_empty() {
                 continue;
             }
+            // Over a flat slab now, the arc dies: no slab lies under it at depth to melt.
+            if age == 0.0 {
+                let arc: BTreeSet<Cell> = self.regions.iter().filter(|(_, p)| p.kind == GeologicProvince::VolcanicArc && p.boundary == Some(i)).flat_map(|(cells, _)| cells.iter().copied()).collect();
+                let gap = near_trench.iter().filter(|&(c, &(_, src))| arc.contains(c) && centres.iter().any(|&k| self.km(src, k) <= half_length)).map(|(&c, _)| c).collect::<Vec<Cell>>();
+                self.arc_gaps.extend(gap);
+            }
             let at = self.grid.center(centres[centres.len() / 2]);
             self.events.push(Event {
                 t_ma: age,
@@ -1093,7 +1109,8 @@ fn kind_name(k: GeologicProvince) -> &'static str {
 }
 
 /// What a geology is built on: the plates, their crust and its age, their boundaries, and
-/// the mantle's plumes and upwellings when given (each one's strength at its cell).
+/// when given the mantle's plumes and upwellings (each one's strength at its cell) and how
+/// long each plate edge has run (Ma, on its cells).
 #[derive(Clone, Copy)]
 pub struct Plates<'a> {
     pub grid: &'a dyn Grid,
@@ -1103,6 +1120,7 @@ pub struct Plates<'a> {
     pub segments: &'a [BoundarySegment],
     pub plumes: Option<&'a [f32]>,
     pub upwellings: Option<&'a [f32]>,
+    pub boundary_age: Option<&'a [f32]>,
     pub radius_km: f64,
 }
 
@@ -1124,6 +1142,8 @@ pub struct Built {
     pub plumes: Vec<f32>,
     /// Each upwelling's strength at the cell over its centre, zero elsewhere.
     pub upwellings: Vec<f32>,
+    /// How long each convergent edge has run, Ma, on its cells; zero elsewhere.
+    pub boundary_age: Vec<f32>,
 }
 
 /// Build provinces, the geology timeline and the blocks (v1's layer order: oldest first,
@@ -1131,7 +1151,8 @@ pub struct Built {
 #[must_use]
 pub fn build(on: &Plates<'_>, seeds: &Seeds, blocks: Option<&Partition<Block>>, p: &GeologyParams) -> Built {
     let seed = seeds.provinces;
-    let Plates { grid, plates, crust, age, segments, plumes, upwellings, radius_km } = *on;
+    let Plates { grid, plates, crust, age, segments, plumes, upwellings, boundary_age, radius_km } = *on;
+    let edge_age_myr = edge_ages(segments, boundary_age, seed ^ 0xED6E_A6E5);
     let mantle = plumes::draw(seed ^ 0x9_1D3E_5000, radius_km);
     let at = |points: &[UnitVec3]| {
         let mut v = vec![0.0f32; grid.len()];
@@ -1184,6 +1205,8 @@ pub fn build(on: &Plates<'_>, seeds: &Seeds, blocks: Option<&Partition<Block>>, 
         shields: BTreeMap::new(),
         squeeze: Vec::new(),
         shortening: BTreeMap::new(),
+        edge_age_myr: edge_age_myr.clone(),
+        arc_gaps: BTreeSet::new(),
     };
 
     if p.oceanic {
@@ -1237,7 +1260,20 @@ pub fn build(on: &Plates<'_>, seeds: &Seeds, blocks: Option<&Partition<Block>>, 
     }
     let mut part = Partition { owner: Field::from_values(grid.spec(), owner_out), table };
     part.prune();
-    let thickness = thickness::Crust { grid, owner, crust, provinces: &part, blocks: &blocks, segments, squeeze: &b.squeeze, shortening: &b.shortening, radius_km }.thickness();
+    let thickness = thickness::Crust {
+        grid,
+        owner,
+        crust,
+        provinces: &part,
+        blocks: &blocks,
+        segments,
+        squeeze: &b.squeeze,
+        shortening: &b.shortening,
+        edge_age_myr: &b.edge_age_myr,
+        arc_gaps: &b.arc_gaps,
+        radius_km,
+    }
+    .thickness();
 
     let mut events = Table::new();
     let mut evs = b.events;
@@ -1245,7 +1281,37 @@ pub fn build(on: &Plates<'_>, seeds: &Seeds, blocks: Option<&Partition<Block>>, 
     for (i, e) in evs.into_iter().enumerate() {
         events.insert(Key(i as u64 + 1), e);
     }
-    Built { provinces: part, timeline: Timeline { events }, blocks, thickness, plumes, upwellings }
+    let boundary_age = boundary_age.map_or_else(
+        || {
+            let mut v = vec![0.0f32; grid.len()];
+            for (s, &t) in segments.iter().zip(&edge_age_myr).filter(|(s, _)| s.kind == BoundaryKind::Convergent) {
+                for &c in &s.cells {
+                    v[c as usize] = t as f32;
+                }
+            }
+            v
+        },
+        <[f32]>::to_vec,
+    );
+    Built { provinces: part, timeline: Timeline { events }, blocks, thickness, plumes, upwellings, boundary_age }
+}
+
+/// How long each plate edge has run as it runs today, Myr: the mean of the given ages along it
+/// (or [`pc::EDGE_AGE_UNKNOWN_MYR`] where none is given), or drawn for its pair of plates.
+fn edge_ages(segments: &[BoundarySegment], given: Option<&[f32]>, seed: u64) -> Vec<f64> {
+    segments
+        .iter()
+        .map(|s| match given {
+            Some(g) => {
+                let ages: Vec<f64> = s.cells.iter().map(|&c| f64::from(g[c as usize])).filter(|&t| t > 0.0).collect();
+                if ages.is_empty() { pc::EDGE_AGE_UNKNOWN_MYR } else { ages.iter().sum::<f64>() / ages.len() as f64 }
+            }
+            None => {
+                let (lo, hi) = pc::EDGE_AGE_MYR;
+                StdRng::seed_from_u64(seed ^ (s.a.0.min(s.b.0) << 32) ^ s.a.0.max(s.b.0)).gen_range(lo..hi)
+            }
+        })
+        .collect()
 }
 
 #[cfg(test)]
@@ -1300,10 +1366,17 @@ mod tests {
         World { plates: Partition { owner: Field::from_values(grid.spec(), owner), table }, grid, crust }
     }
 
+    /// The geology of `w`, every edge having run 40 Myr.
     fn geology(w: &World, blocks: Option<&Partition<Block>>) -> Built {
+        geology_aged(w, blocks, Some(40.0))
+    }
+
+    /// The geology of `w`, every edge having run `age` Myr (drawn when `None`).
+    fn geology_aged(w: &World, blocks: Option<&Partition<Block>>, age: Option<f32>) -> Built {
         let segments = boundaries::analyze(&w.grid, &w.plates, R, &BoundaryParams::default());
+        let given = age.map(|a| vec![a; w.grid.len()]);
         build(
-            &Plates { grid: &w.grid, plates: &w.plates, crust: &w.crust, age: None, segments: &segments, plumes: None, upwellings: None, radius_km: R },
+            &Plates { grid: &w.grid, plates: &w.plates, crust: &w.crust, age: None, segments: &segments, plumes: None, upwellings: None, boundary_age: given.as_deref(), radius_km: R },
             &Seeds { provinces: 1, blocks: 2 },
             blocks,
             &GeologyParams::default(),
@@ -1589,7 +1662,7 @@ mod tests {
             given[c as usize] = 1.0;
         }
         let b = build(
-            &Plates { grid: &w.grid, plates: &w.plates, crust: &w.crust, age: None, segments: &segments, plumes: Some(&given), upwellings: None, radius_km: R },
+            &Plates { grid: &w.grid, plates: &w.plates, crust: &w.crust, age: None, segments: &segments, plumes: Some(&given), upwellings: None, boundary_age: None, radius_km: R },
             &Seeds { provinces: 1, blocks: 2 },
             None,
             &GeologyParams::default(),
@@ -1617,5 +1690,58 @@ mod tests {
         assert!(old * 10 >= belt.len() * 9, "{old} of {}", belt.len());
         // No suture runs along a belt's edges.
         assert!(b.timeline.events.rows.values().all(|e| !e.note.starts_with("two old blocks welded")));
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-GEOLOGY-THICKNESS-005"))]
+    #[cfg_attr(any(), bloomery("SURFACE-GEOLOGY-THICKNESS-006"))]
+    #[cfg_attr(any(), bloomery("SURFACE-GEOLOGY-THICKNESS-007"))]
+    fn edge_ages_set_the_shortening() {
+        // The same collision run 20 and 60 Myr: the longer adds more crust behind its front.
+        let w = world(5.0);
+        let weak = blocks_by(&w, |_, _| 1, &[blocks::terrane(300.0)]);
+        let added = |b: &Built| w.grid.cells().filter(|&c| w.plates.owner.values[c as usize] == 1).map(|c| f64::from(b.thickness[c as usize]) * w.grid.area_sr(c)).sum::<f64>();
+        let (young, old) = (geology_aged(&w, Some(&weak), Some(20.0)), geology_aged(&w, Some(&weak), Some(60.0)));
+        assert!(added(&old) > added(&young) * 1.01, "{} after 60 Myr, {} after 20", added(&old), added(&young));
+        assert!(young.boundary_age.iter().all(|&t| t == 20.0));
+        // Drawn, every convergent edge between the same two plates has run as long, within
+        // the range.
+        let drawn = geology_aged(&w, Some(&weak), None);
+        let segments = boundaries::analyze(&w.grid, &w.plates, R, &BoundaryParams::default());
+        let mut by_pair: BTreeMap<(u64, u64), Vec<f32>> = BTreeMap::new();
+        for s in segments.iter().filter(|s| s.kind == BoundaryKind::Convergent) {
+            by_pair.entry((s.a.0.min(s.b.0), s.a.0.max(s.b.0))).or_default().extend(s.cells.iter().map(|&c| drawn.boundary_age[c as usize]));
+        }
+        assert!(!by_pair.is_empty());
+        for ages in by_pair.values() {
+            let (lo, hi) = pc::EDGE_AGE_MYR;
+            assert!(ages.iter().all(|&t| (lo..hi).contains(&f64::from(t)) && t == ages[0]), "{ages:?}");
+        }
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-GEOLOGY-THICKNESS-009"))]
+    fn no_magma_over_a_flat_slab() {
+        // Ocean floor sinks eastward under a continent at 6 cm/yr; a plume's track rides it to
+        // the trench at the equator, flattening the slab there: the arc above gets no magma.
+        let w = world_with(6.0, 60.0, |_, lon| (0.0..90.0).contains(&lon));
+        let segments = boundaries::analyze(&w.grid, &w.plates, R, &BoundaryParams::default());
+        let mut plumes = vec![0.0f32; w.grid.len()];
+        plumes[w.grid.locate(UnitVec3::from_lat_lon(0.0, -6.0)) as usize] = 1.0;
+        let ages = vec![40.0f32; w.grid.len()];
+        let b = build(
+            &Plates { grid: &w.grid, plates: &w.plates, crust: &w.crust, age: None, segments: &segments, plumes: Some(&plumes), upwellings: None, boundary_age: Some(&ages), radius_km: R },
+            &Seeds { provinces: 1, blocks: 2 },
+            None,
+            &GeologyParams::default(),
+        );
+        let arc: Vec<Cell> = w.grid.cells().filter(|&c| b.provinces.row_at(c).is_some_and(|p| p.kind == GeologicProvince::VolcanicArc)).collect();
+        let lat = |c: Cell| w.grid.center(c).to_lat_lon().lat_deg.abs();
+        let mean = |cells: Vec<f64>| cells.iter().sum::<f64>() / cells.len().max(1) as f64;
+        let (over, beyond) = (
+            mean(arc.iter().filter(|&&c| lat(c) < 3.0).map(|&c| f64::from(b.thickness[c as usize])).collect()),
+            mean(arc.iter().filter(|&&c| lat(c) > 30.0).map(|&c| f64::from(b.thickness[c as usize])).collect()),
+        );
+        assert!(over > 0.0 && beyond > over + thickness::arc_km(6.0, 40.0) * 0.8, "{over:.1} km over the flat slab, {beyond:.1} beyond ({} arc cells)", arc.len());
     }
 }
