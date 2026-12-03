@@ -1,0 +1,12 @@
+group = "BLUR"
+
+[[requirements]]
+id = "SURFACE-COMMON-BLUR-001"
+title = "Blurs alike at any resolution"
+manual = false
+design = "design/blur.md#reach"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-surface-common"
+action = "blur a field over a reach to the same profile and the same mean on a grid fine enough to blur on a coarser one as on a grid that blurs on itself"

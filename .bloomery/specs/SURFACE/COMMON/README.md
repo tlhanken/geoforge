@@ -1,7 +1,7 @@
 ---
 id: COMMON
 name: Shared Surface Rules
-tagline: Noise, preconditions, gravity-scaled relief and ramps.
+tagline: Noise, preconditions, gravity-scaled relief, ramps and blurs.
 description: |
   The common feature holds what surface generators share, above all the
   preconditions that pick which generator fills a layer.
@@ -20,7 +20,9 @@ Owned by `packages/rust/libs/surface/common`.
 ## Design documents
 
 - [Preconditions](design/preconditions.md)
+- [Blurs](design/blur.md)
 
 ## Requirement groups
 
 - `PRECONDITIONS`
+- `BLUR`

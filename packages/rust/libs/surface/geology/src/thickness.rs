@@ -126,21 +126,55 @@ impl Crust<'_> {
 
     /// Thick crust flows toward thinner within its plate, conserving its volume.
     fn flow(&self, t: &mut [f64]) {
-        let cont: Vec<Cell> = self.grid.cells().filter(|&c| self.crust[c as usize] == CrustType::Continental).collect();
-        let joined = |a: Cell, b: Cell| self.crust[b as usize] == CrustType::Continental && self.owner[a as usize] == self.owner[b as usize];
+        let (start, joined) = self.joined();
+        let hot = |t: &[f64], c: Cell| self.crust[c as usize] == CrustType::Continental && t[c as usize] > FLOW_KM.0;
         let passes = (FLOW_REACH_KM / (self.grid.spacing_rad() * self.radius_km)).powi(2).ceil() as usize;
-        for _ in 0..passes {
-            let mut d = vec![0.0; t.len()];
-            for &c in &cont {
-                for n in self.grid.neighbors(c).iter().filter(|&n| n > c && joined(c, n)) {
-                    let (a, b) = (t[c as usize], t[n as usize]);
-                    let q = 0.1 * smoothstep(FLOW_KM.0, FLOW_KM.1, a.max(b)) * (a - b);
+        let (mut d, mut stamp, mut touched) = (vec![0.0; t.len()], vec![usize::MAX; t.len()], Vec::new());
+        let mut hot_cells: Vec<Cell> = self.grid.cells().filter(|&c| hot(t, c)).collect();
+        for pass in 0..passes {
+            // Only crust thicker than the flow's start moves: each pair with such a side, once.
+            touched.clear();
+            let mut touch = |k: Cell| {
+                if stamp[k as usize] != pass {
+                    stamp[k as usize] = pass;
+                    touched.push(k);
+                }
+            };
+            for &c in &hot_cells {
+                for &b in joined[start[c as usize]..start[c as usize + 1]].iter().filter(|&&b| b > c || !hot(t, b)) {
+                    let (x, y) = (t[c as usize], t[b as usize]);
+                    let q = 0.1 * smoothstep(FLOW_KM.0, FLOW_KM.1, x.max(y)) * (x - y);
                     d[c as usize] -= q;
-                    d[n as usize] += q;
+                    d[b as usize] += q;
+                    touch(c);
+                    touch(b);
                 }
             }
-            cont.iter().for_each(|&c| t[c as usize] += d[c as usize]);
+            if touched.is_empty() {
+                break;
+            }
+            for &k in &touched {
+                t[k as usize] += std::mem::take(&mut d[k as usize]);
+            }
+            // Crust turns hot only where it just took some in.
+            hot_cells.clear();
+            hot_cells.extend(touched.iter().copied().filter(|&k| hot(t, k)));
         }
+    }
+
+    /// Each continental cell's neighbours on its own plate's continental crust: cell `c`'s are
+    /// `joined[start[c]..start[c + 1]]`.
+    fn joined(&self) -> (Vec<usize>, Vec<Cell>) {
+        let cont = |c: Cell| self.crust[c as usize] == CrustType::Continental;
+        let mut start = vec![0usize; self.grid.len() + 1];
+        let mut joined = Vec::new();
+        for c in self.grid.cells() {
+            if cont(c) {
+                joined.extend(self.grid.neighbors(c).iter().filter(|&b| cont(b) && self.owner[b as usize] == self.owner[c as usize]));
+            }
+            start[c as usize + 1] = joined.len();
+        }
+        (start, joined)
     }
 }
 

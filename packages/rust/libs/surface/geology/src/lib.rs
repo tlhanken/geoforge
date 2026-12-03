@@ -54,7 +54,7 @@ pub struct Geology;
 impl Generator for Geology {
     type Params = GeologyParams;
     const NAME: &'static str = "geology";
-    const VERSION: u32 = 17;
+    const VERSION: u32 = 18;
     const LAYER: LayerId = LayerId::Geology;
 
     fn needs() -> &'static [ProductId] {
@@ -1153,38 +1153,9 @@ pub fn build(on: &Plates<'_>, seeds: &Seeds, blocks: Option<&Partition<Block>>, 
     let seed = seeds.provinces;
     let Plates { grid, plates, crust, age, segments, plumes, upwellings, boundary_age, radius_km } = *on;
     let edge_age_myr = edge_ages(segments, boundary_age, seed ^ 0xED6E_A6E5);
-    let mantle = plumes::draw(seed ^ 0x9_1D3E_5000, radius_km);
-    let at = |points: &[UnitVec3]| {
-        let mut v = vec![0.0f32; grid.len()];
-        for &q in points {
-            v[grid.locate(q) as usize] = 1.0;
-        }
-        v
-    };
-    let plumes = plumes.map_or_else(|| at(&mantle.plumes), <[f32]>::to_vec);
-    let antipode = UnitVec3::from_lat_lon(-mantle.upwelling.to_lat_lon().lat_deg, mantle.upwelling.to_lat_lon().lon_deg + 180.0);
-    let upwellings = upwellings.map_or_else(|| at(&[mantle.upwelling, antipode]), <[f32]>::to_vec);
+    let (plumes, upwellings) = mantle_fields(grid, (plumes, upwellings), seed ^ 0x9_1D3E_5000, radius_km);
     let owner = &plates.owner.values;
-    let r2 = radius_km * radius_km;
-    let mut info: BTreeMap<u32, PlateInfo> = BTreeMap::new();
-    for c in grid.cells() {
-        let o = owner[c as usize];
-        if o == 0 {
-            continue;
-        }
-        let e = info.entry(o).or_insert(PlateInfo { area_km2: 0.0, cont: vec![], ocean: vec![], cont_area_km2: 0.0, kind: CrustType::Oceanic });
-        let a = grid.area_sr(c) * r2;
-        e.area_km2 += a;
-        if crust[c as usize] == CrustType::Continental {
-            e.cont.push(c);
-            e.cont_area_km2 += a;
-        } else {
-            e.ocean.push(c);
-        }
-    }
-    for i in info.values_mut() {
-        i.kind = if i.cont_area_km2 * 2.0 >= i.area_km2 { CrustType::Continental } else { CrustType::Oceanic };
-    }
+    let info = plate_info(grid, owner, crust, radius_km);
     let edges: Vec<Cell> = grid.cells().filter(|&c| grid.neighbors(c).iter().any(|n| owner[n as usize] != owner[c as usize])).collect();
     let edge_dist_km: Vec<f64> = distance_field(grid, edges, std::f64::consts::PI, |_| true).into_iter().map(|d| d * radius_km).collect();
 
@@ -1285,15 +1256,48 @@ pub fn build(on: &Plates<'_>, seeds: &Seeds, blocks: Option<&Partition<Block>>, 
         || {
             let mut v = vec![0.0f32; grid.len()];
             for (s, &t) in segments.iter().zip(&edge_age_myr).filter(|(s, _)| s.kind == BoundaryKind::Convergent) {
-                for &c in &s.cells {
-                    v[c as usize] = t as f32;
-                }
+                s.cells.iter().for_each(|&c| v[c as usize] = t as f32);
             }
             v
         },
         <[f32]>::to_vec,
     );
     Built { provinces: part, timeline: Timeline { events }, blocks, thickness, plumes, upwellings, boundary_age }
+}
+
+/// The plume and upwelling fields: as given, or drawn from `seed` (each plume, and the
+/// upwelling and its antipode, marked 1 at its cell).
+fn mantle_fields(grid: &dyn Grid, (plumes, upwellings): (Option<&[f32]>, Option<&[f32]>), seed: u64, radius_km: f64) -> (Vec<f32>, Vec<f32>) {
+    let mantle = plumes::draw(seed, radius_km);
+    let at = |points: &[UnitVec3]| {
+        let mut v = vec![0.0f32; grid.len()];
+        points.iter().for_each(|&q| v[grid.locate(q) as usize] = 1.0);
+        v
+    };
+    let ll = mantle.upwelling.to_lat_lon();
+    let antipode = UnitVec3::from_lat_lon(-ll.lat_deg, ll.lon_deg + 180.0);
+    (plumes.map_or_else(|| at(&mantle.plumes), <[f32]>::to_vec), upwellings.map_or_else(|| at(&[mantle.upwelling, antipode]), <[f32]>::to_vec))
+}
+
+/// Each plate's area, its continental and oceanic cells, and its kind (continental when
+/// continent covers half of it or more).
+fn plate_info(grid: &dyn Grid, owner: &[u32], crust: &[CrustType], radius_km: f64) -> BTreeMap<u32, PlateInfo> {
+    let mut info: BTreeMap<u32, PlateInfo> = BTreeMap::new();
+    for c in grid.cells().filter(|&c| owner[c as usize] != 0) {
+        let e = info.entry(owner[c as usize]).or_insert(PlateInfo { area_km2: 0.0, cont: vec![], ocean: vec![], cont_area_km2: 0.0, kind: CrustType::Oceanic });
+        let a = grid.area_sr(c) * radius_km * radius_km;
+        e.area_km2 += a;
+        if crust[c as usize] == CrustType::Continental {
+            e.cont.push(c);
+            e.cont_area_km2 += a;
+        } else {
+            e.ocean.push(c);
+        }
+    }
+    for i in info.values_mut() {
+        i.kind = if i.cont_area_km2 * 2.0 >= i.area_km2 { CrustType::Continental } else { CrustType::Oceanic };
+    }
+    info
 }
 
 /// How long each plate edge has run as it runs today, Myr: the mean of the given ages along it

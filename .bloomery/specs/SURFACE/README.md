@@ -17,7 +17,7 @@ and the world seed.
 
 ## Features
 
-- [Shared Surface Rules](COMMON/README.md): Noise, preconditions, gravity-scaled relief and ramps.
+- [Shared Surface Rules](COMMON/README.md): Noise, preconditions, gravity-scaled relief, ramps and blurs.
 - [Plate Tectonics](TECTONICS/README.md): Plates, crust, boundaries and plate motion.
 - [Geology](GEOLOGY/README.md): Geological provinces and lithology from the plates.
 - [Elevation](ELEVATION/README.md): The rough heightmap from provinces, plates and crust age.

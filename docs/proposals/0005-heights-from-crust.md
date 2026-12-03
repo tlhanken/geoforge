@@ -215,6 +215,14 @@ when the branch merges.
   - Earth on its plates: 61 of 83 pass, 22 gaps; with CRUST1.0 17 of 21. A generated world
     (42): 14% of land above 1 km (needs 15), 7.6% draining to no sea (8), its largest basin
     14% of the land (at most 9.4): the Earth-like test stays ignored, but close.
+  - Cost: smoothing by neighbour passes grew with the square of the resolution (rebound
+    over 150 km, crust flow over 500 km), so a 2048-wide world took 232 s (61 before the
+    proposal). Rebound now blurs on a fixed coarse grid and the flow touches only thick
+    crust: 75 s at 2048, 23 s at 1024 (21 before). Erosion runs twice the steps it did,
+    which is most of what remains.
+  - Code health: geology has grown to ~2360 production lines and scores 81.6 against its
+    reviewed 85.9 (a fall of more than 2 fails the gate); splitting the crust model out of
+    it is the fix, or the baseline is accepted.
 - Next: Central Asia's far-field belts (the Tian Shan 1049 m, Mongolia; crust 45 km where
   CRUST1.0 has 50), the Cordillera's hot mantle (the Rockies 910, the Basin and Range),
   sinking basins (the Amazon 387 m, 77); flatter flanks; then the Earth-like test.

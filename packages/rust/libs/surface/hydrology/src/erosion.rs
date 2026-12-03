@@ -27,6 +27,7 @@ use geoforge_core::product::{LayerId, Precondition, ProductId};
 use geoforge_core::shapes::{Field, Partition};
 use geoforge_products::surface::{GeologicProvince as G, Province};
 use geoforge_products::{Generator, ProductData, Products, RunContext};
+use geoforge_surface_common::blur::Blur;
 use geoforge_surface_common::easing::smoothstep;
 use serde::{Deserialize, Serialize};
 
@@ -130,6 +131,7 @@ pub fn erode(grid: &dyn Grid, h: &mut [f32], t: &Terrain<'_>, radius_km: f64, p:
     let dt = p.duration_myr * 1e6 / p.steps as f64;
     let mut receiver = vec![NONE; n];
     let mut dist = vec![1.0f64; n];
+    let blur = (p.rebound > 0.0).then(|| Blur::new(grid, p.rebound_km, radius_km));
     for _ in 0..p.steps {
         // Route on the depression-filled surface so water crosses basins.
         let d = drainage_with(grid, h, Some(jitter));
@@ -183,8 +185,8 @@ pub fn erode(grid: &dyn Grid, h: &mut [f32], t: &Terrain<'_>, radius_km: f64, p:
         if p.deposition > 0.0 {
             deposit(h, &before, &d, (&receiver, &dist), (&acc, &area_m2, &cell_m2), p.deposition);
         }
-        if p.rebound > 0.0 {
-            rebound(grid, h, &before, active, loaded, radius_km, p);
+        if let Some(blur) = &blur {
+            rebound(grid, h, &before, (active, loaded), blur, p.rebound);
         }
         // Hillslope diffusion (land only), so valley sides are slopes rather than steps.
         if p.hillslope > 0.0 {
@@ -242,34 +244,28 @@ fn deposit(h: &mut [f32], before: &[f32], d: &crate::Drainage, down: (&[u32], &[
 /// it all down slopes steeper than the second.
 const DEPOSIT_SLOPES: (f64, f64) = (0.002, 0.01);
 
-/// Lift land by [`ErosionParams::rebound`] of the rock removed since `before`, spread over
-/// [`ErosionParams::rebound_km`]; active belts rise by all they lose, on average over their
-/// active neighbours, and so unload nothing.
-fn rebound(grid: &dyn Grid, h: &mut [f32], before: &[f32], active: &[f64], loaded: &[bool], radius_km: f64, p: &ErosionParams) {
+/// Lift land by `share` of the rock removed since `before`, spread by `blur` (over
+/// [`ErosionParams::rebound_km`]); active belts rise by all they lose, on average over their
+/// active neighbours, and so unload nothing; `loaded` forelands take no rebound.
+fn rebound(grid: &dyn Grid, h: &mut [f32], before: &[f32], (active, loaded): (&[f64], &[bool]), blur: &Blur<'_>, share: f64) {
     // What each land cell lost (deposits count against it, and load the plate).
     let local: Vec<f64> = before.iter().zip(h.iter()).map(|(&b, &a)| if b >= 0.0 { f64::from(b - a) } else { 0.0 }).collect();
-    // Active belts rise as fast as they wear down on average over their own neighbours.
-    let near: Vec<f64> = (0..local.len())
-        .map(|c| {
-            let nbs = grid.neighbors(c as Cell);
-            let (sum, weight) = nbs.iter().fold((local[c], 1.0), |(s, w), nb| (s + active[nb as usize] * local[nb as usize], w + active[nb as usize]));
-            sum / weight
-        })
-        .collect();
     // What active belts lose their tectonics put back, so only the rest unloads the plate.
-    let mut load: Vec<f64> = local.iter().zip(active).map(|(l, a)| l * (1.0 - a)).collect();
-    let passes = (p.rebound_km / (grid.spacing_rad() * radius_km)).powi(2).ceil() as usize;
-    for _ in 0..passes {
-        let prev = load.clone();
-        for (c, l) in load.iter_mut().enumerate() {
-            let nbs = grid.neighbors(c as Cell);
-            *l = (prev[c] + nbs.iter().map(|nb| prev[nb as usize]).sum::<f64>()) / (1.0 + nbs.len() as f64);
-        }
-    }
+    let unload: Vec<f64> = local.iter().zip(active).map(|(l, a)| l * (1.0 - a)).collect();
+    let load = blur.apply(&unload);
     for (c, z) in h.iter_mut().enumerate() {
-        if *z > 0.0 && !loaded[c] {
-            *z += ((1.0 - active[c]) * p.rebound * load[c] + active[c] * near[c]) as f32;
+        if *z <= 0.0 || loaded[c] {
+            continue;
         }
+        let a = active[c];
+        // Active belts rise as fast as they wear down on average over their own neighbours.
+        let near = if a > 0.0 {
+            let (sum, weight) = grid.neighbors(c as Cell).iter().fold((local[c], 1.0), |(s, w), nb| (s + active[nb as usize] * local[nb as usize], w + active[nb as usize]));
+            sum / weight
+        } else {
+            0.0
+        };
+        *z += ((1.0 - a) * share * load[c] + a * near) as f32;
     }
 }
 
@@ -278,7 +274,7 @@ pub struct Erosion;
 impl Generator for Erosion {
     type Params = ErosionParams;
     const NAME: &'static str = "erosion";
-    const VERSION: u32 = 6;
+    const VERSION: u32 = 7;
     const LAYER: LayerId = LayerId::Erosion;
 
     fn needs() -> &'static [ProductId] {
