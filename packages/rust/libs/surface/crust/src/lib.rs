@@ -3,7 +3,7 @@
 
 use geoforge_core::grid::{Cell, Grid};
 use geoforge_core::shapes::Partition;
-use geoforge_products::surface::{Block, BoundarySegment, CrustType, GeologicProvince as G, Province};
+use geoforge_products::surface::{Block, BlockKind, BoundarySegment, CrustType, GeologicProvince as G, Province};
 use geoforge_surface_common::easing::smoothstep;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -100,25 +100,26 @@ impl Crust<'_> {
         }
     }
 
-    /// Each edge's kept shortening thickens the continental ground
-    /// its push deforms by the excess squared, over a belt at least [`BELT_MIN_KM`] wide.
+    /// Each edge's kept shortening thickens the continental ground its push deforms by the
+    /// excess squared, over a belt at least [`BELT_MIN_KM`] wide; ground squeezed to
+    /// [`MAX_KM`] takes no more, and the rest goes to the edge's other squeezed ground.
     fn squeezed(&self, t: &mut [f64]) {
         let r2 = self.radius_km * self.radius_km;
-        let squeeze: Vec<&Squeeze> = self.squeeze.iter().filter(|s| self.crust[s.cell as usize] == CrustType::Continental).collect();
-        let (mut weight, mut top): (BTreeMap<usize, f64>, BTreeMap<usize, f64>) = (BTreeMap::new(), BTreeMap::new());
-        for s in &squeeze {
-            *weight.entry(s.segment).or_default() += s.excess * s.excess * self.grid.area_sr(s.cell) * r2;
-            let t = top.entry(s.segment).or_default();
-            *t = f64::max(*t, s.excess * s.excess);
+        let mut by_edge: BTreeMap<usize, Vec<(Cell, f64)>> = BTreeMap::new();
+        for s in self.squeeze.iter().filter(|s| self.crust[s.cell as usize] == CrustType::Continental) {
+            by_edge.entry(s.segment).or_default().push((s.cell, s.excess * s.excess));
         }
-        // A belt is at least [`BELT_MIN_KM`] wide: shortening beyond what that holds escapes.
-        for (seg, w) in &mut weight {
-            *w = w.max(top[seg] * self.segments[*seg].length_km * BELT_MIN_KM);
-        }
-        for s in squeeze {
-            let seg = &self.segments[s.segment];
-            let volume = self.shortening.get(&s.segment).copied().unwrap_or(0.0) * YOUNG_KM * seg.length_km;
-            t[s.cell as usize] += volume * s.excess * s.excess / weight[&s.segment];
+        for (seg, cells) in by_edge {
+            let area = |c: Cell| self.grid.area_sr(c) * r2;
+            let weight: f64 = cells.iter().map(|&(c, w)| w * area(c)).sum();
+            let top = cells.iter().map(|&(_, w)| w).fold(0.0, f64::max);
+            // A belt is at least [`BELT_MIN_KM`] wide: shortening beyond what that holds escapes.
+            let volume = self.shortening.get(&seg).copied().unwrap_or(0.0) * YOUNG_KM * self.segments[seg].length_km;
+            let placed = volume * weight / weight.max(top * self.segments[seg].length_km * BELT_MIN_KM);
+            let k = fill(&cells.iter().map(|&(c, w)| (w, (MAX_KM - t[c as usize]).max(0.0), area(c))).collect::<Vec<_>>(), placed);
+            for (c, w) in cells {
+                t[c as usize] = (t[c as usize] + k * w).min(MAX_KM.max(t[c as usize]));
+            }
         }
     }
 
@@ -140,10 +141,11 @@ impl Crust<'_> {
             };
             for &c in &hot_cells {
                 for &b in joined[start[c as usize]..start[c as usize + 1]].iter().filter(|&&b| b > c || !hot(t, b)) {
-                    let (x, y) = (t[c as usize], t[b as usize]);
-                    let q = 0.1 * smoothstep(FLOW_KM.0, FLOW_KM.1, x.max(y)) * (x - y);
-                    d[c as usize] -= q;
-                    d[b as usize] += q;
+                    // A volume, in units of the smaller cell's area, so the crust's volume keeps.
+                    let (x, y, ac, ab) = (t[c as usize], t[b as usize], self.grid.area_sr(c), self.grid.area_sr(b));
+                    let q = 0.1 * smoothstep(FLOW_KM.0, FLOW_KM.1, x.max(y)) * (x - y) * ac.min(ab);
+                    d[c as usize] -= q / ac;
+                    d[b as usize] += q / ab;
                     touch(c);
                     touch(b);
                 }
@@ -163,7 +165,7 @@ impl Crust<'_> {
     /// Each continental cell's neighbours on its own plate's continental crust: cell `c`'s are
     /// `joined[start[c]..start[c + 1]]`.
     fn joined(&self) -> (Vec<usize>, Vec<Cell>) {
-        let cont = |c: Cell| self.crust[c as usize] == CrustType::Continental;
+        let cont = |c: Cell| self.crust[c as usize] == CrustType::Continental && self.blocks.row_at(c).is_none_or(|b| b.kind != BlockKind::Craton);
         let mut start = vec![0usize; self.grid.len() + 1];
         let mut joined = Vec::new();
         for c in self.grid.cells() {
@@ -176,12 +178,85 @@ impl Crust<'_> {
     }
 }
 
+/// How much to add per unit of weight so `volume` fits: each `(weight, room, area)` takes
+/// `k * weight` up to its room, and `k` is the least that places all of `volume`, or all the
+/// room there is.
+fn fill(cells: &[(f64, f64, f64)], volume: f64) -> f64 {
+    let mut order: Vec<&(f64, f64, f64)> = cells.iter().filter(|c| c.0 > 0.0).collect();
+    order.sort_by(|a, b| (a.1 / a.0).total_cmp(&(b.1 / b.0)));
+    // Walk the cells in the order they fill: those full hold their room, the rest share what is left.
+    let (mut full, mut open) = (0.0, order.iter().map(|c| c.0 * c.2).sum::<f64>());
+    for &&(w, room, area) in &order {
+        let k = (volume - full) / open;
+        if k <= room / w {
+            return k;
+        }
+        full += room * area;
+        open -= w * area;
+    }
+    order.last().map_or(0.0, |c| c.1 / c.0)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use geoforge_core::grid::GridSpec;
+    use geoforge_core::geom::UnitVec3;
+    use geoforge_core::grid::{AnyGrid, GridSpec};
     use geoforge_core::key::Key;
     use geoforge_core::shapes::{Field, Table};
+    use geoforge_products::surface::BoundaryKind;
+
+    /// One continental plate of platform on a 2° grid, its blocks numbered by `block` from
+    /// (lat, lon) into `rows` (0: none).
+    struct World {
+        grid: AnyGrid,
+        crust: Vec<CrustType>,
+        owner: Vec<u32>,
+        provinces: Partition<Province>,
+        blocks: Partition<Block>,
+        gaps: BTreeSet<Cell>,
+    }
+
+    fn world(block: impl Fn(f64, f64) -> u32, rows: &[Block]) -> World {
+        let grid = GridSpec::Equirect { width: 180, height: 90 }.build().unwrap();
+        let platform = Province { kind: G::Platform, elevation_intensity: 0.0, roughness: 0.0, width_km: 0.0, intensity: 0.0, convergence_rate_cm_yr: 0.0, boundary: None, age_ma: 0.0, anchor: None };
+        let mut table = Table::new();
+        table.insert(Key(1), platform);
+        let provinces = Partition { owner: Field::from_values(grid.spec(), vec![1; grid.len()]), table };
+        let ids = grid.cells().map(|c| grid.center(c).to_lat_lon()).map(|ll| block(ll.lat_deg, ll.lon_deg)).collect();
+        let mut table = Table::new();
+        for (i, r) in rows.iter().enumerate() {
+            table.insert(Key(i as u64 + 1), r.clone());
+        }
+        let blocks = Partition { owner: Field::from_values(grid.spec(), ids), table };
+        World { crust: vec![CrustType::Continental; grid.len()], owner: vec![1; grid.len()], provinces, blocks, gaps: BTreeSet::new(), grid }
+    }
+
+    impl World {
+        fn crust<'a>(&'a self, segments: &'a [BoundarySegment], squeeze: &'a [Squeeze], shortening: &'a BTreeMap<usize, f64>) -> Crust<'a> {
+            Crust {
+                grid: &self.grid,
+                owner: &self.owner,
+                crust: &self.crust,
+                provinces: &self.provinces,
+                blocks: &self.blocks,
+                segments,
+                squeeze,
+                shortening,
+                edge_age_myr: &[],
+                arc_gaps: &self.gaps,
+                radius_km: 6371.0,
+            }
+        }
+
+        fn at(&self, t: &[f64], lat: f64, lon: f64) -> f64 {
+            t[self.grid.locate(UnitVec3::from_lat_lon(lat, lon)) as usize]
+        }
+
+        fn volume(&self, t: &[f64]) -> f64 {
+            t.iter().enumerate().map(|(c, v)| v * self.grid.area_sr(c as Cell)).sum()
+        }
+    }
 
     #[test]
     #[cfg_attr(any(), bloomery("SURFACE-CRUST-THICKNESS-001"))]
@@ -195,34 +270,12 @@ mod tests {
     fn thick_crust_flows_level() {
         // A step from 70 to 35 km across a continent on one plate: the thick side flows
         // toward the thin, the step shrinks, and the crust's total stays.
-        let grid = GridSpec::Equirect { width: 180, height: 90 }.build().unwrap();
-        let crust = vec![CrustType::Continental; grid.len()];
-        let owner = vec![1; grid.len()];
-        let mut table = Table::new();
-        let platform = Province { kind: G::Platform, elevation_intensity: 0.0, roughness: 0.0, width_km: 0.0, intensity: 0.0, convergence_rate_cm_yr: 0.0, boundary: None, age_ma: 0.0, anchor: None };
-        table.insert(Key(1), platform);
-        let provinces = Partition { owner: Field::from_values(grid.spec(), vec![1; grid.len()]), table };
-        let blocks = Partition { owner: Field::from_values(grid.spec(), vec![0; grid.len()]), table: Table::new() };
-        let c = Crust {
-            grid: &grid,
-            owner: &owner,
-            crust: &crust,
-            provinces: &provinces,
-            blocks: &blocks,
-            segments: &[],
-            squeeze: &[],
-            shortening: &BTreeMap::new(),
-            edge_age_myr: &[],
-            arc_gaps: &BTreeSet::new(),
-            radius_km: 6371.0,
-        };
-        let lon = |i: usize| grid.center(i as Cell).to_lat_lon().lon_deg;
-        let mut t: Vec<f64> = (0..grid.len()).map(|i| if lon(i) < 0.0 { 70.0 } else { 35.0 }).collect();
-        let before: f64 = t.iter().sum();
-        c.flow(&mut t);
-        let at = |lo: f64| t[grid.locate(geoforge_core::geom::UnitVec3::from_lat_lon(0.0, lo)) as usize];
-        assert!(at(-1.0) < 69.0 && at(1.0) > 35.0 && at(-1.0) - at(1.0) < 30.0, "{} | {}", at(-1.0), at(1.0));
-        assert!((t.iter().sum::<f64>() - before).abs() < 1e-6 * before);
+        let w = world(|_, _| 0, &[]);
+        let mut t: Vec<f64> = w.grid.cells().map(|c| if w.grid.center(c).to_lat_lon().lon_deg < 0.0 { 70.0 } else { 35.0 }).collect();
+        let before = w.volume(&t);
+        w.crust(&[], &[], &BTreeMap::new()).flow(&mut t);
+        assert!(w.at(&t, 0.0, -1.0) < 69.0 && w.at(&t, 0.0, 1.0) > 35.0 && w.at(&t, 0.0, -1.0) - w.at(&t, 0.0, 1.0) < 30.0, "{} | {}", w.at(&t, 0.0, -1.0), w.at(&t, 0.0, 1.0));
+        assert!((w.volume(&t) - before).abs() < 1e-6 * before);
     }
 
     #[test]
@@ -233,5 +286,49 @@ mod tests {
         assert!((arc_km(5.0, 40.0) - 6.0).abs() < 1e-9);
         assert!(arc_km(5.0, 60.0) > arc_km(5.0, 20.0) && arc_km(7.0, 40.0) > arc_km(3.0, 40.0));
         assert_eq!(arc_km(20.0, 40.0), arc_km(10.0, 40.0));
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-CRUST-THICKNESS-004"))]
+    fn full_crust_passes_shortening_on() {
+        // An edge along the equator squeezes 0–20°N, hardest at the edge, with more
+        // shortening than the ground nearest it can hold: that ground fills to the cap and
+        // no further, the ground beyond takes the rest, and all of it stays in the crust.
+        let w = world(|_, _| 0, &[]);
+        let edge = BoundarySegment { a: Key(1), b: Key(2), kind: BoundaryKind::Convergent, cells: vec![], rate_cm_yr: 5.0, length_km: 40_000.0, cell_rates_cm_yr: vec![] };
+        let squeeze: Vec<Squeeze> = w
+            .grid
+            .cells()
+            .filter_map(|c| {
+                let lat = w.grid.center(c).to_lat_lon().lat_deg;
+                (0.0..20.0).contains(&lat).then(|| Squeeze { cell: c, segment: 0, excess: 1.0 - lat / 20.0 })
+            })
+            .collect();
+        let shortening = BTreeMap::from([(0, 1500.0)]);
+        let crust = w.crust(std::slice::from_ref(&edge), &squeeze, &shortening);
+        let mut t = vec![YOUNG_KM; w.grid.len()];
+        let before = w.volume(&t);
+        crust.squeezed(&mut t);
+        assert!((w.at(&t, 1.0, 0.0) - MAX_KM).abs() < 1e-9 && t.iter().all(|&v| v <= MAX_KM + 1e-9));
+        // Shared by the excess squared alone, ground at 15°N (a sixteenth of the edge's weight)
+        // would gain a sixteenth of what ground at the edge would.
+        let volume = 1500.0 * YOUNG_KM * edge.length_km;
+        let weight: f64 = squeeze.iter().map(|s| s.excess * s.excess * w.grid.area_sr(s.cell) * 6371.0 * 6371.0).sum();
+        let alone = volume / weight / 16.0;
+        assert!(w.at(&t, 15.0, 0.0) - YOUNG_KM > 1.2 * alone, "{:.1} km at 15°N, {alone:.1} alone", w.at(&t, 15.0, 0.0) - YOUNG_KM);
+        let added = (w.volume(&t) - before) * 6371.0 * 6371.0;
+        assert!((added - volume).abs() < 1e-6 * volume, "{added:.3e} km³");
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-CRUST-THICKNESS-005"))]
+    fn thick_crust_flows_around_cratons() {
+        // The same step with a craton east of 2°E: the thick crust flows up to it and the
+        // craton's crust stays as it was.
+        let craton = Block { kind: BlockKind::Craton, age_ma: 2500.0, strength: 1.0 };
+        let w = world(|_, lon| u32::from(lon > 2.0), &[craton]);
+        let mut t: Vec<f64> = w.grid.cells().map(|c| if w.grid.center(c).to_lat_lon().lon_deg < 0.0 { 70.0 } else { 35.0 }).collect();
+        w.crust(&[], &[], &BTreeMap::new()).flow(&mut t);
+        assert!(w.at(&t, 0.0, 1.0) > 35.0 && w.at(&t, 0.0, 3.0) == 35.0 && w.at(&t, 0.0, 20.0) == 35.0, "{} | {}", w.at(&t, 0.0, 1.0), w.at(&t, 0.0, 3.0));
     }
 }

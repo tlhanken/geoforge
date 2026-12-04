@@ -111,7 +111,8 @@ pub fn heights(s: &mut Scorecard, h: &Heights) {
     let band = |v: &[f64], cells: &[Cell], lo: f64, hi: f64| h.share(cells, |c| (lo..hi).contains(&v[c as usize]));
     s.range("shape", format!("land at 1–2 km, share of land (ETOPO1 {:.2})", band(r, &land_r, 1000.0, 2000.0)), band(z, &land_m, 1000.0, 2000.0), 0.10..=0.20, "")
         .gap("ranges rise as blocks with steep flanks: no wide foothills, no plate-edge uplands (North America's west), no plume domes or high blocks (Africa)");
-    s.range("shape", format!("land above 3 km, share of land (ETOPO1 {:.3})", band(r, &land_r, 3000.0, 9000.0)), band(z, &land_m, 3000.0, 9000.0), 0.015..=0.035, "");
+    s.range("shape", format!("land above 3 km, share of land (ETOPO1 {:.3})", band(r, &land_r, 3000.0, 9000.0)), band(z, &land_m, 3000.0, 9000.0), 0.015..=0.035, "")
+        .gap("3.9% of land: Tibet's, the Pamir's and the Tian Shan's high ground matches Earth's to within a tenth, but Iran (~0.4 million km² above 3 km, Earth's ~0) and the Andes south of 28°S (~0.35, Earth's 0.08) stand high");
     let all = h.cells(|_| true);
     let land = h.cells(|c| r[c as usize] >= 0.0);
     let deep = h.cells(|c| r[c as usize] < -2000.0);
@@ -142,15 +143,12 @@ pub fn tibet(s: &mut Scorecard, h: &Heights) {
             })
             .collect::<Vec<_>>()
     };
-    s.range("Tibet", format!("northern edge at 80–98°E, °N (ETOPO1 {:.1})", h.tibet_north_edge(r)), h.tibet_north_edge(z), 36.4..=38.4, "").gap(
-        "rivers wear the rim back a cell where it drops to the Tarim, which sits near sea level on its craton (Earth's at 1.2 km); the Qaidam and the Qilian Shan, past 37°N, lie beyond the squeeze",
-    );
+    s.range("Tibet", format!("northern edge at 80–98°E, °N (ETOPO1 {:.1})", h.tibet_north_edge(r)), h.tibet_north_edge(z), 36.4..=38.4, "");
     s.range("Tibet", format!("area above 4 km, 70–105°E, million km² (ETOPO1 {:.2})", h.area_mkm2(&high(r, 70.0, 105.0))), h.area_mkm2(&high(z, 70.0, 105.0)), 1.6..=2.7, "");
     let top = |v: &[f64]| {
         let cells = high(v, 70.0, 105.0);
         mean(h.grid, &cells, |c| v[c as usize])
     };
     s.range("Tibet", format!("mean height above 4 km, m (ETOPO1 {:.0})", top(r)), top(z), 4500.0..=5000.0, "m");
-    s.range("Tibet", format!("area above 4 km west of the Pamir, 55–72°E, million km² (ETOPO1 {:.2})", h.area_mkm2(&high(r, 55.0, 72.0))), h.area_mkm2(&high(z, 55.0, 72.0)), 0.0..=0.1, "")
-        .gap("PB2002's Arabia converges at 3.4–3.7 cm/yr (~2.2 by GPS): its squeeze lifts Iran's weak terranes into a plateau whose highest patches reach 4 km");
+    s.range("Tibet", format!("area above 4 km west of the Pamir, 55–72°E, million km² (ETOPO1 {:.2})", h.area_mkm2(&high(r, 55.0, 72.0))), h.area_mkm2(&high(z, 55.0, 72.0)), 0.0..=0.1, "");
 }

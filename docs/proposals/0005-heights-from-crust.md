@@ -222,6 +222,20 @@ when the branch merges.
     which is most of what remains.
   - Code health: geology had grown to ~2360 production lines (81.6 against its reviewed
     85.9); the crust model moved into its own crate, `geoforge-crust`, leaving geology 84.8.
-- Next: Central Asia's far-field belts (the Tian Shan 1049 m, Mongolia; crust 45 km where
-  CRUST1.0 has 50), the Cordillera's hot mantle (the Rockies 910, the Basin and Range),
-  sinking basins (the Amazon 387 m, 77); flatter flanks; then the Earth-like test.
+  - The rock catalogue moved into its own crate too, `geoforge-lithology`: geology 91.5.
+- Stage 6, the far field: an edge's squeezed ground fills to 70 km and passes what it
+  cannot hold to the rest of the ground the edge squeezes (8% of all squeezed crust had
+  been lost above the cap), so a full plateau grows outward; thick crust flows around
+  cratons, not into them (Tibet had spread into the Tarim), and the flow keeps volume, not
+  the sum of thicknesses, on cells of unequal area.
+  - Tian Shan 1990 m (1054; Earth 1985), its crust 51.7 km (46; CRUST1.0 52); the Pamir
+    3940 m (3081; 4192), Qaidam 3428 (2611; 3355); Tibet's area above 4 km 2.04 million
+    km² (1.78; 2.15), its northern edge 36.6°N (37.4). Earth on its plates 63 of 83, 20
+    gaps; land above 3 km becomes one (3.9% of land, Earth 3.3%: Iran and the Andes south
+    of 28°S stand high). A generated world (42): 16% of land above 1 km, 9.8% draining
+    to no sea, but its largest basin 12.7% of the land (at most 9.4).
+  - Still low: Mongolia (392 m, 1620) and the Altai on 34–37 km of crust where CRUST1.0
+    has ~48, and the Tarim (498 m, 1248), a craton whose basin filled with sediment.
+- Next: the Cordillera's hot mantle (the Rockies 892 m, the Basin and Range), sinking and
+  filling basins (the Amazon 386 m, 77; the Tarim), Central Asia's thick old crust; then
+  flatter flanks and the Earth-like test's largest basin.

@@ -15,10 +15,12 @@ much), none where the geology says the slab runs flat; an edge whose age nobody 
 
 Each convergent edge's kept shortening thickens the continental ground its push deforms by
 the excess squared, over a belt at least 100 km wide (what a narrower belt cannot hold
-escapes).
+escapes). Ground squeezed to 70 km takes no more: the rest goes to the edge's other squeezed
+ground, so a plateau, once full, passes its edge's shortening outward (Tibet's to the
+Qaidam, the Qilian Shan and, across the rigid Tarim, the Tian Shan).
 
 ## Flow
 
 Thick crust flows toward thinner within its plate's continent, faster the thicker it is from
-45 to 65 km, levelling plateaus over a few hundred km and keeping its volume; past 70 km its
-root founders.
+45 to 65 km, levelling plateaus over a few hundred km and keeping its volume; it flows
+around cratons, not into them. Past 70 km its root founders.

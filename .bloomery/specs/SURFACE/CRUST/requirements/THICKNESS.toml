@@ -32,3 +32,26 @@ design = "design/thickness.md#base"
 type = "ubiquitous"
 system = "geoforge-crust"
 action = "add crust under an arc by its magma over the edge's age, more where the slab comes down faster, within bounds"
+
+[[requirements]]
+id = "SURFACE-CRUST-THICKNESS-004"
+title = "Full crust passes shortening on"
+manual = false
+design = "design/thickness.md#squeezing"
+
+[requirements.ears]
+type = "state"
+state = "an edge's squeezed ground reaches 70 km"
+system = "geoforge-crust"
+action = "give the shortening it cannot hold to the edge's other squeezed ground, keeping its volume"
+
+[[requirements]]
+id = "SURFACE-CRUST-THICKNESS-005"
+title = "Thick crust flows around cratons"
+manual = false
+design = "design/thickness.md#flow"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-crust"
+action = "leave a craton's crust as it is when thick crust beside it flows"

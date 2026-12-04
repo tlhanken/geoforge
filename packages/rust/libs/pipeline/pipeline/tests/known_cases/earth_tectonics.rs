@@ -376,21 +376,16 @@ fn elevation(s: &mut Scorecard, e: &Earth, steps: &[Step]) {
                 "the painted Laramide belt keeps a 9 km root (41 km of crust; CRUST1.0 has 46) and Yellowstone's plume lifts it ~600 m; the Cordillera's hot mantle lifts it ~1 km more (the crust case, on CRUST1.0, reaches 1.7 km)",
             ),
         ),
-        (
-            "Tian Shan, 40–44°N 74–88°E",
-            40.0..=44.0,
-            74.0,
-            88.0,
-            1500.0..=2500.0,
-            Some("the squeeze beyond the Tarim thickens the Tian Shan's crust to ~45 km where CRUST1.0 has ~50, and the Tarim sits low"),
-        ),
+        ("Tian Shan, 40–44°N 74–88°E", 40.0..=44.0, 74.0, 88.0, 1500.0..=2500.0, None),
         (
             "Mongolian plateau, 44–50°N 95–110°E",
             44.0..=50.0,
             95.0,
             110.0,
             800.0..=2500.0,
-            Some("Tibet's weak terranes soak up India's push before it reaches Mongolia's; Mongolia's height owes much to the mantle beneath it (the Hangay dome), which the model has no plume for"),
+            Some(
+                "the blocks map's 400 Ma Central Asian belt gives Mongolia 34 km of crust where CRUST1.0 has ~48, and India's shortening, passed on beyond Tibet, thickens the Tian Shan but not Mongolia; its height owes much to the mantle beneath it (the Hangay dome), which the model has no plume for",
+            ),
         ),
         (
             "Central Australian ranges, 25–22°S 128–136°E",
