@@ -2,15 +2,12 @@
 geoforge-body = { workspace = true }
 geoforge-core = { workspace = true }
 geoforge-crust = { workspace = true }
+geoforge-lithology = { workspace = true }
 geoforge-products = { workspace = true }
 geoforge-surface-common = { workspace = true }
 geoforge-tectonics = { workspace = true }
 rand = { workspace = true }
-rayon = { workspace = true }
 serde = { workspace = true }
-
-[dev-dependencies]
-toml = { workspace = true }
 
 [package]
 description = "Geoforge geology: geological provinces and lithology from the plates"

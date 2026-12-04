@@ -1,0 +1,17 @@
+[dependencies]
+geoforge-core = { workspace = true }
+geoforge-products = { workspace = true }
+geoforge-surface-common = { workspace = true }
+rayon = { workspace = true }
+serde = { workspace = true }
+
+[dev-dependencies]
+toml = { workspace = true }
+
+[package]
+description = "Geoforge lithology: the rock catalogue, and the surface rock and its age drawn by province"
+edition.workspace = true
+license.workspace = true
+name = "geoforge-lithology"
+rust-version.workspace = true
+version.workspace = true

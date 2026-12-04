@@ -1,0 +1,36 @@
+group = "ROCKS"
+
+[[requirements]]
+id = "SURFACE-LITHOLOGY-ROCKS-001"
+title = "Rock mixes cover their draws"
+manual = false
+design = "design/lithology.md#mixes"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-lithology"
+action = "give every province a positive rock mix whose draws cover it end to end"
+
+[[requirements]]
+id = "SURFACE-LITHOLOGY-ROCKS-002"
+title = "Extra rocks join their settings"
+manual = false
+design = "design/lithology.md#extra-rocks"
+
+[requirements.ears]
+type = "optional"
+feature = "a world lists extra rocks"
+system = "geoforge-lithology"
+action = "add them only to the settings they name and refuse duplicate slugs"
+
+[[requirements]]
+id = "SURFACE-LITHOLOGY-ROCKS-003"
+title = "Extra rocks parse from TOML"
+manual = false
+design = "design/lithology.md#extra-rocks"
+
+[requirements.ears]
+type = "optional"
+feature = "a world lists extra rocks"
+system = "geoforge-lithology"
+action = "parse each rock and where it occurs from TOML"

@@ -45,6 +45,7 @@ geoforge-galaxy = { default-features = false, path = "packages/rust/libs/cosmos/
 geoforge-geology = { default-features = false, path = "packages/rust/libs/surface/geology" }
 geoforge-hydrology = { default-features = false, path = "packages/rust/libs/surface/hydrology" }
 geoforge-lid = { default-features = false, path = "packages/rust/libs/surface/lid" }
+geoforge-lithology = { default-features = false, path = "packages/rust/libs/surface/lithology" }
 geoforge-names = { default-features = false, path = "packages/rust/libs/names/names" }
 geoforge-physics = { default-features = false, path = "packages/rust/libs/core/physics" }
 geoforge-pipeline = { default-features = false, path = "packages/rust/libs/pipeline/pipeline" }

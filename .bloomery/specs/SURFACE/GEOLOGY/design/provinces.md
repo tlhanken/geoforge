@@ -34,6 +34,5 @@ stand in for drawn ones.
 
 ## Lithology
 
-Each province draws rocks from a weighted mix by setting and crust; weights are positive and
-a draw covers the whole mix. Extra rocks from TOML join only the settings they name;
-duplicate slugs are refused.
+The geology's lithology and rock ages are drawn from its provinces and crust by the
+Lithology feature's catalogue, with a world's extra rocks in it.

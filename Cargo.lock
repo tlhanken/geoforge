@@ -455,13 +455,12 @@ dependencies = [
  "geoforge-body",
  "geoforge-core",
  "geoforge-crust",
+ "geoforge-lithology",
  "geoforge-products",
  "geoforge-surface-common",
  "geoforge-tectonics",
  "rand",
- "rayon",
  "serde",
- "toml",
 ]
 
 [[package]]
@@ -473,6 +472,7 @@ dependencies = [
  "geoforge-core",
  "geoforge-elevation",
  "geoforge-geology",
+ "geoforge-lithology",
  "geoforge-products",
  "geoforge-surface-common",
  "serde",
@@ -486,11 +486,24 @@ dependencies = [
  "geoforge-core",
  "geoforge-elevation",
  "geoforge-geology",
+ "geoforge-lithology",
  "geoforge-products",
  "geoforge-surface-common",
  "rand",
  "rayon",
  "serde",
+]
+
+[[package]]
+name = "geoforge-lithology"
+version = "0.2.0"
+dependencies = [
+ "geoforge-core",
+ "geoforge-products",
+ "geoforge-surface-common",
+ "rayon",
+ "serde",
+ "toml",
 ]
 
 [[package]]

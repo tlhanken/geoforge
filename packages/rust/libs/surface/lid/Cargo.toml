@@ -3,6 +3,7 @@ geoforge-body = { workspace = true }
 geoforge-core = { workspace = true }
 geoforge-elevation = { workspace = true }
 geoforge-geology = { workspace = true }
+geoforge-lithology = { workspace = true }
 geoforge-products = { workspace = true }
 geoforge-surface-common = { workspace = true }
 rand = { workspace = true }

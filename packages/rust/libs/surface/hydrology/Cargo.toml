@@ -3,10 +3,13 @@ geoforge-body = { workspace = true }
 geoforge-climate = { workspace = true }
 geoforge-core = { workspace = true }
 geoforge-elevation = { workspace = true }
-geoforge-geology = { workspace = true }
+geoforge-lithology = { workspace = true }
 geoforge-products = { workspace = true }
 geoforge-surface-common = { workspace = true }
 serde = { workspace = true }
+
+[dev-dependencies]
+geoforge-geology = { workspace = true }
 
 [package]
 description = "Geoforge water on the land: rivers, lakes and drainage, erosion, and the methane cycle of cold worlds"

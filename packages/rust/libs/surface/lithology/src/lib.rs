@@ -360,7 +360,7 @@ mod tests {
     use super::*;
 
     #[test]
-    #[cfg_attr(any(), bloomery("SURFACE-GEOLOGY-PROVINCES-004"))]
+    #[cfg_attr(any(), bloomery("SURFACE-LITHOLOGY-ROCKS-001"))]
     fn earth_mixes_are_normalisable_and_pick_covers_them() {
         let cat = Catalog::new(&[]).unwrap();
         for kind in <G as geoforge_products::surface::Category>::ALL.iter().map(|k| Some(*k)).chain([None]) {
@@ -377,7 +377,7 @@ mod tests {
     }
 
     #[test]
-    #[cfg_attr(any(), bloomery("SURFACE-GEOLOGY-PROVINCES-005"))]
+    #[cfg_attr(any(), bloomery("SURFACE-LITHOLOGY-ROCKS-002"))]
     fn extra_rocks_join_their_settings() {
         let star = RockDef {
             rock: Rock { slug: "starmetal".into(), name: "Starmetal".into(), color: [200, 210, 255], erodibility: 0.1, tags: vec!["ore".into()] },
@@ -393,7 +393,7 @@ mod tests {
     }
 
     #[test]
-    #[cfg_attr(any(), bloomery("SURFACE-GEOLOGY-PROVINCES-006"))]
+    #[cfg_attr(any(), bloomery("SURFACE-LITHOLOGY-ROCKS-003"))]
     fn extra_rocks_parse_from_toml() {
         let t = r##"
             slug = "dreamstone"

@@ -6,7 +6,6 @@
 //! the elevation stands continents on, is in [`thickness`].
 
 pub mod blocks;
-pub mod lithology;
 pub mod plumes;
 pub mod provinces;
 
@@ -37,9 +36,9 @@ pub struct GeologyParams {
     pub stable_regions: bool,
     pub arc_systems: bool,
     pub extensional: bool,
-    /// Rocks added to Earth's catalog (see [`lithology::RockDef`]).
+    /// Rocks added to Earth's catalog (see [`geoforge_lithology::RockDef`]).
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub extra_rocks: Vec<lithology::RockDef>,
+    pub extra_rocks: Vec<geoforge_lithology::RockDef>,
 }
 
 impl Default for GeologyParams {
@@ -119,8 +118,8 @@ impl Generator for Geology {
             (None, None) => unreachable!("built above when provinces are missing"),
         };
         if inputs.lithology().is_none() || inputs.rock_age().is_none() {
-            let catalog = lithology::Catalog::new(&p.extra_rocks)?;
-            let (lith, age) = lithology::build(ctx.grid, &provinces, &crust.values, inputs.crust_age().map(|f| f.values.as_slice()), ctx.seed(ProductId::Lithology).value(), &catalog);
+            let catalog = geoforge_lithology::Catalog::new(&p.extra_rocks)?;
+            let (lith, age) = geoforge_lithology::build(ctx.grid, &provinces, &crust.values, inputs.crust_age().map(|f| f.values.as_slice()), ctx.seed(ProductId::Lithology).value(), &catalog);
             if inputs.lithology().is_none() {
                 out.insert(ProductData::Lithology(lith));
             }

@@ -298,7 +298,7 @@ impl Generator for Erosion {
         if ctx.body.interior.has_surface_liquid_water() && p.k > 0.0 {
             let grid = ctx.grid;
             let n = grid.len();
-            let mut erodibility = inputs.lithology().map_or_else(|| vec![0.6; n], geoforge_geology::lithology::erodibility);
+            let mut erodibility = inputs.lithology().map_or_else(|| vec![0.6; n], geoforge_lithology::erodibility);
             let mut active = vec![0.0; n];
             let mut loaded = vec![false; n];
             let mut dry = vec![false; n];

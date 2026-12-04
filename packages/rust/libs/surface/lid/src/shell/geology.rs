@@ -18,7 +18,7 @@ use geoforge_core::geom::UnitVec3;
 use geoforge_core::grid::{Cell, Grid, cells_within, components};
 use geoforge_core::product::{LayerId, Precondition, ProductId};
 use geoforge_core::shapes::{EventKind, Field, Partition, Timeline};
-use geoforge_geology::lithology::{self, RockDef};
+use geoforge_lithology::{self as lithology, RockDef};
 use geoforge_products::surface::{CrustType, GeologicProvince as G, Province};
 use geoforge_products::{Generator, ProductData, Products, RunContext};
 use geoforge_surface_common::preconditions;
