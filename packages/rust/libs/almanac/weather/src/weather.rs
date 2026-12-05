@@ -323,7 +323,6 @@ pub fn weather_map_image(world: &World, day: f64, width: u32) -> Result<(image::
 
 /// The northern season (−1 to 1) on Earth day `t`: the star's declination as a share of its
 /// swing; a plain sinusoid from the equinox for a world without a system; 0 without tilt.
-#[must_use]
 pub fn season_of(system: Option<geoforge_body::SolarSystem>, focus: geoforge_core::key::Key, body: &geoforge_body::BodyContext, year: f64) -> Box<dyn Fn(f64) -> f64> {
     let obliquity = body.exterior.obliquity_deg.to_radians().sin().abs();
     let frame = system.and_then(|s| {

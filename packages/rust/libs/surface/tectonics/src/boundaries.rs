@@ -190,10 +190,10 @@ fn smooth_kinds(grid: &dyn Grid, cells: &mut HashMap<Cell, Sample>, rings: usize
         }
         let own = snapshot[&c] as usize;
         let best = (0..3).max_by(|&i, &j| votes[i].cmp(&votes[j]).then((j == own).cmp(&(i == own)))).unwrap_or(own);
-        if votes[best] > votes[own] {
-            if let Some(s) = cells.get_mut(&c) {
-                s.kind = [BoundaryKind::Convergent, BoundaryKind::Divergent, BoundaryKind::Transform][best];
-            }
+        if votes[best] > votes[own]
+            && let Some(s) = cells.get_mut(&c)
+        {
+            s.kind = [BoundaryKind::Convergent, BoundaryKind::Divergent, BoundaryKind::Transform][best];
         }
     }
 }
@@ -211,10 +211,10 @@ fn merge_short(grid: &dyn Grid, cells: &mut HashMap<Cell, Sample>, min_cells: us
                 let mut votes = [0usize; 3];
                 for &c in &comp {
                     for n in grid.neighbors(c).iter() {
-                        if !set.contains(&n) {
-                            if let Some(s) = cells.get(&n) {
-                                votes[s.kind as usize] += 1;
-                            }
+                        if !set.contains(&n)
+                            && let Some(s) = cells.get(&n)
+                        {
+                            votes[s.kind as usize] += 1;
                         }
                     }
                 }

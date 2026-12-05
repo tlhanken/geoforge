@@ -442,10 +442,10 @@ fn classes(r: &Values, m: &[Option<String>], grid: &AnyGrid, height: Option<&[f6
         if r[c].is_some() && r[c] == m[c] {
             yes += a;
         }
-        if let (Some(x), Some(y)) = (&r[c], &m[c]) {
-            if group(x) == group(y) {
-                yes_group += a;
-            }
+        if let (Some(x), Some(y)) = (&r[c], &m[c])
+            && group(x) == group(y)
+        {
+            yes_group += a;
         }
         for (k, observed) in [(&r[c], true), (&m[c], false)] {
             let Some(k) = k else { continue };

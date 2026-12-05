@@ -167,10 +167,10 @@ fn place(system: &mut SolarSystem, address: Address, field: &Starfield) {
 pub fn body(address: &Address, system: &SolarSystem) -> Result<BodyContext, Unresolved> {
     let key = address.body.ok_or(Unresolved::Shallow { needs: Level::Body })?;
     let missing = || Unresolved::Missing(format!("body {key} in {}", system.root.name));
-    if address.star == Some(StarRef::Sun) {
-        if let Some(a) = system.node(key).and_then(|n| Archetype::ALL.into_iter().find(|a| a.real_body() == n.name)) {
-            return Ok(sol::archetype(REAL_SEED, a).1);
-        }
+    if address.star == Some(StarRef::Sun)
+        && let Some(a) = system.node(key).and_then(|n| Archetype::ALL.into_iter().find(|a| a.real_body() == n.name))
+    {
+        return Ok(sol::archetype(REAL_SEED, a).1);
     }
     // A node of the tree, or a belt's member.
     any_body(system, key).ok_or_else(missing)

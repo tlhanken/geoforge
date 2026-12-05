@@ -192,10 +192,10 @@ impl Viewer {
     /// # Errors
     /// If the address stops above a system or names nothing.
     pub fn system(&self, address: &Address) -> Result<Sys> {
-        if let Some(w) = self.made_in(address)? {
-            if let Some(system) = w.load_system()? {
-                return Ok(Sys { focus: Some(w.manifest.focus), system });
-            }
+        if let Some(w) = self.made_in(address)?
+            && let Some(system) = w.load_system()?
+        {
+            return Ok(Sys { focus: Some(w.manifest.focus), system });
         }
         let g = self.galaxy(address)?;
         let (system, focus) = resolve::system_or_barren(address, &g.field)?;

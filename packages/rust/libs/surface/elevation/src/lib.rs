@@ -221,7 +221,7 @@ const PLATEAU_LEVEL_KM: f64 = 250.0;
 
 /// Each plateau cell's top above the continental base, m: its province's height (see
 /// [`geoforge_geology::provinces::Collision`]) levelled across the plateau over
-/// [`PLATEAU_LEVEL_KM`].
+/// `PLATEAU_LEVEL_KM`.
 pub fn plateau_tops(grid: &dyn Grid, provinces: &Partition<Province>, r: f64, relief: f64) -> HashMap<Cell, f64> {
     use GeologicProvince as G;
     let mut top: HashMap<Cell, f64> = grid

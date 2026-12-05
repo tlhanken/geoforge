@@ -84,11 +84,12 @@ pub fn conserve(g: &AtmoGrid, radius_km: f64, open: &[bool], depth: &[f64], flow
             ue[i] = 0.5 * (flow[i].0 + flow[e].0) * blocked(i, e);
             ce[i] = face_depth(i, e) * blocked(i, e) * f.east_len / f.east_gap[y];
         }
-        if let Some(nb) = north_of(g, i) {
-            if open[i] && open[nb] {
-                vn[i] = 0.5 * (flow[i].1 + flow[nb].1) * blocked(i, nb);
-                cn[i] = face_depth(i, nb) * blocked(i, nb) * f.north_len[y] / f.north_gap;
-            }
+        if let Some(nb) = north_of(g, i)
+            && open[i]
+            && open[nb]
+        {
+            vn[i] = 0.5 * (flow[i].1 + flow[nb].1) * blocked(i, nb);
+            cn[i] = face_depth(i, nb) * blocked(i, nb) * f.north_len[y] / f.north_gap;
         }
     }
     // Net outflow of each cell, by transport (depth × speed × face length).
@@ -121,11 +122,11 @@ pub fn conserve(g: &AtmoGrid, radius_km: f64, open: &[bool], depth: &[f64], flow
                     let (o, q) = if open[i] { (i, depth[i] * flow[i].0) } else { (e, -depth[e] * flow[e].0) };
                     out[o] += q * f.east_len;
                 }
-                if let Some(nb) = north_of(g, i) {
-                    if open[i] != open[nb] {
-                        let (o, q) = if open[i] { (i, depth[i] * flow[i].1) } else { (nb, -depth[nb] * flow[nb].1) };
-                        out[o] += q * f.north_len[y];
-                    }
+                if let Some(nb) = north_of(g, i)
+                    && open[i] != open[nb]
+                {
+                    let (o, q) = if open[i] { (i, depth[i] * flow[i].1) } else { (nb, -depth[nb] * flow[nb].1) };
+                    out[o] += q * f.north_len[y];
                 }
             }
             out
@@ -160,11 +161,11 @@ pub fn conserve(g: &AtmoGrid, radius_km: f64, open: &[bool], depth: &[f64], flow
             let dpth = face_depth(i, e);
             ue[i] += (phi[e] - phi[i]) * ce[i] / (dpth * f.east_len).max(1e-12);
         }
-        if let Some(nb) = north_of(g, i) {
-            if cn[i] > 0.0 {
-                let dpth = face_depth(i, nb);
-                vn[i] += (phi[nb] - phi[i]) * cn[i] / (dpth * f.north_len[y]).max(1e-12);
-            }
+        if let Some(nb) = north_of(g, i)
+            && cn[i] > 0.0
+        {
+            let dpth = face_depth(i, nb);
+            vn[i] += (phi[nb] - phi[i]) * cn[i] / (dpth * f.north_len[y]).max(1e-12);
         }
     }
     // Back to the cells: the mean of each cell's two faces in each direction.
@@ -229,12 +230,12 @@ fn solve(g: &AtmoGrid, ce: &[f64], cn: &[f64], b: &[f64]) -> Vec<f64> {
                 out[i] += d;
                 out[e] -= d;
             }
-            if let Some(nb) = north_of(g, i) {
-                if cn[i] > 0.0 {
-                    let d = cn[i] * (x[i] - x[nb]);
-                    out[i] += d;
-                    out[nb] -= d;
-                }
+            if let Some(nb) = north_of(g, i)
+                && cn[i] > 0.0
+            {
+                let d = cn[i] * (x[i] - x[nb]);
+                out[i] += d;
+                out[nb] -= d;
             }
         }
         out

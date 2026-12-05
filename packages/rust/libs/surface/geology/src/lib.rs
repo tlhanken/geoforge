@@ -3,7 +3,7 @@
 //! cell, asymmetric collisions (the smaller continent goes under; see
 //! [`provinces::Collision`]), Andean margins built unlike island arcs, and plateaus and
 //! inland ranges where convergent edges squeeze weak blocks; the crust's thickness, which
-//! the elevation stands continents on, is in [`thickness`].
+//! the elevation stands continents on, is in [`geoforge_crust`].
 
 pub mod blocks;
 pub mod plumes;
@@ -1134,7 +1134,7 @@ pub struct Built {
     pub provinces: Partition<Province>,
     pub timeline: Timeline,
     pub blocks: Partition<Block>,
-    /// The crust's thickness, km (see [`thickness`]).
+    /// The crust's thickness, km (see [`geoforge_crust`]).
     pub thickness: Vec<f32>,
     /// Each plume's strength at its cell, zero elsewhere (see [`plumes`]).
     pub plumes: Vec<f32>,

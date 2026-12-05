@@ -161,12 +161,12 @@ pub fn drainage_with(grid: &dyn Grid, elev: &[f32], jitter: Option<&[f32]>) -> D
     }
     let mut order = Vec::new();
     // No land touches the sea (a world of one ocean-free continent): drain to the lowest cell.
-    if heap.is_empty() {
-        if let Some(c) = grid.cells().min_by(|&a, &b| elev[a as usize].total_cmp(&elev[b as usize])) {
-            seen[c as usize] = true;
-            heap.push(Item(filled[c as usize], 0, c));
-            order.push(c);
-        }
+    if heap.is_empty()
+        && let Some(c) = grid.cells().min_by(|&a, &b| elev[a as usize].total_cmp(&elev[b as usize]))
+    {
+        seen[c as usize] = true;
+        heap.push(Item(filled[c as usize], 0, c));
+        order.push(c);
     }
     while let Some(Item(level, _, c)) = heap.pop() {
         for nb in grid.neighbors(c).iter() {
@@ -429,10 +429,10 @@ impl Basins {
         let (exit, outflow) = (bk.exit, bk.out);
         if exit != NONE {
             acc[exit as usize] += outflow;
-            if let Some(k2) = self.of(exit as usize) {
-                if k2 != k {
-                    self.basins[k2].ext_inflow += outflow;
-                }
+            if let Some(k2) = self.of(exit as usize)
+                && k2 != k
+            {
+                self.basins[k2].ext_inflow += outflow;
             }
         }
         if !self.open_ok[k] {

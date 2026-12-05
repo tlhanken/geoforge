@@ -30,24 +30,24 @@
     {
       "manifest_path": "packages/rust/libs/almanac/ephemeris/Cargo.toml",
       "name": "geoforge-ephemeris",
-      "overall_score": 99.47,
+      "overall_score": 99.49,
       "sloc": 1110,
       "subscores": {
         "complexity": 0.07,
         "crateSize": 0.0,
         "duplication": 0.0,
-        "nesting": 0.05,
+        "nesting": 0.03,
         "size": 0.41
       }
     },
     {
       "manifest_path": "packages/rust/libs/almanac/weather/Cargo.toml",
       "name": "geoforge-weather",
-      "overall_score": 93.25,
-      "sloc": 1785,
+      "overall_score": 93.27,
+      "sloc": 1784,
       "subscores": {
         "complexity": 0.18,
-        "crateSize": 5.7,
+        "crateSize": 5.68,
         "duplication": 0.0,
         "nesting": 0.01,
         "size": 0.87
@@ -277,26 +277,26 @@
     {
       "manifest_path": "packages/rust/libs/store/store/Cargo.toml",
       "name": "geoforge-store",
-      "overall_score": 90.68,
-      "sloc": 1874,
+      "overall_score": 90.6,
+      "sloc": 1876,
       "subscores": {
-        "complexity": 0.96,
-        "crateSize": 7.48,
+        "complexity": 0.97,
+        "crateSize": 7.52,
         "duplication": 0.0,
         "nesting": 0.0,
-        "size": 0.89
+        "size": 0.9
       }
     },
     {
       "manifest_path": "packages/rust/libs/surface/atmosphere/Cargo.toml",
       "name": "geoforge-atmosphere",
-      "overall_score": 98.88,
-      "sloc": 1029,
+      "overall_score": 98.9,
+      "sloc": 1030,
       "subscores": {
         "complexity": 0.3,
         "crateSize": 0.0,
         "duplication": 0.05,
-        "nesting": 0.02,
+        "nesting": 0.0,
         "size": 0.75
       }
     },
@@ -444,7 +444,7 @@
       }
     }
   ],
-  "input_digest": "391e1185053ef804ac0291c5d3250d4ed8c92ab16ebf3c5bc6f0b1d83e0f02c3",
+  "input_digest": "5bf1228c5825ba6446e49a4172aac1d0f1794d1db4002eb472f12817c3d0514d",
   "policy": {
     "scoring": {
       "crateSlocLimit": 1500,
@@ -469,8 +469,8 @@
   "schema_version": 4,
   "workspace": {
     "crate_count": 34,
-    "overall_score": 96.03,
-    "sloc": 36399,
+    "overall_score": 96.02,
+    "sloc": 36401,
     "subscores": {
       "complexity": 0.39,
       "crateSize": 2.7,

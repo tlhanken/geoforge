@@ -301,11 +301,11 @@ pub fn eclipses(system: &SolarSystem, world: Key, from_day: f64, days: f64) -> V
                     if prev.1 < prev.0 && prev.1 <= sep {
                         let (tm, (sep_m, db, ds)) = refine(|x| geometry(x, lunar), t - 2.0 * dt, t);
                         let (rb, rs) = ((radius_au(o) / db).asin(), (radius_au(star.key) / ds).asin());
-                        if let Some(e) = (Alignment { sep: sep_m, rb, rs, my_radius, db, ds, star_r: radius_au(star.key) }).eclipse(lunar) {
-                            if (from_day..=from_day + days).contains(&tm) {
-                                let name = system.node(o).map_or_else(String::new, |n| n.name.clone());
-                                out.push(Eclipse { kind: e.0, coverage: e.1, day: tm, body: name, star: star.name.clone(), magnitude: e.2 });
-                            }
+                        if let Some(e) = (Alignment { sep: sep_m, rb, rs, my_radius, db, ds, star_r: radius_au(star.key) }).eclipse(lunar)
+                            && (from_day..=from_day + days).contains(&tm)
+                        {
+                            let name = system.node(o).map_or_else(String::new, |n| n.name.clone());
+                            out.push(Eclipse { kind: e.0, coverage: e.1, day: tm, body: name, star: star.name.clone(), magnitude: e.2 });
                         }
                     }
                     prev = (prev.1, sep);

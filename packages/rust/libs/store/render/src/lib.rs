@@ -249,10 +249,10 @@ pub fn render(p: ProductId, ctx: &Products, grid: &AnyGrid, radius_km: f64, sea:
     let Some(data) = ctx.get(p) else { return Ok(None) };
     let Some(mut img) = canvas.base(p, data, ctx, class)? else { return Ok(None) };
     // Overlays.
-    if matches!(p, ProductId::Plates | ProductId::CrustAge | ProductId::Provinces) {
-        if let Some(pt) = ctx.plates() {
-            plate_outlines(&mut img, grid, &pt.owner.values);
-        }
+    if matches!(p, ProductId::Plates | ProductId::CrustAge | ProductId::Provinces)
+        && let Some(pt) = ctx.plates()
+    {
+        plate_outlines(&mut img, grid, &pt.owner.values);
     }
     if matches!(p, ProductId::Biome | ProductId::Rivers | ProductId::Lakes | ProductId::Elevation | ProductId::Watersheds | ProductId::Precipitation) {
         water_overlay(&mut img, grid, ctx, if p == ProductId::Rivers { 1 } else { 3 });

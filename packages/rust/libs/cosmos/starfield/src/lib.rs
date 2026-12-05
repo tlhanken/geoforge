@@ -104,10 +104,10 @@ impl Starfield {
         if let Some(name) = self.edits.record(id).and_then(|r| r.name.clone()) {
             return name;
         }
-        if let StarId::Cluster { cluster, n } = id {
-            if let Some(c) = self.edits.clusters.iter().find(|c| c.n == *cluster) {
-                return format!("{} {}", c.name, n + 1);
-            }
+        if let StarId::Cluster { cluster, n } = id
+            && let Some(c) = self.edits.clusters.iter().find(|c| c.n == *cluster)
+        {
+            return format!("{} {}", c.name, n + 1);
         }
         geoforge_names::name(id.seed(self.galaxy_seed()).0)
     }

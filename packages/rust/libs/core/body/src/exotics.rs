@@ -115,10 +115,10 @@ impl Exotics {
             if !names.insert(m.name.trim().to_lowercase()) {
                 return bad(m, "named twice".into());
             }
-            if let Some(c) = &m.colour {
-                if parse_colour(c).is_none() {
-                    return bad(m, format!("colour '{c}' is not #rrggbb"));
-                }
+            if let Some(c) = &m.colour
+                && parse_colour(c).is_none()
+            {
+                return bad(m, format!("colour '{c}' is not #rrggbb"));
             }
             for f in &m.found {
                 if !(0.0..=1.0).contains(&f.chance) {

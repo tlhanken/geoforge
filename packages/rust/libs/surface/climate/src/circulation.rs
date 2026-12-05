@@ -359,10 +359,10 @@ impl Gyres<'_> {
     fn cold_coast(&self, i: usize, v: &mut (f64, f64)) {
         let lat = self.lat(i);
         let hemi = lat.signum();
-        if let Some(f) = self.hemisphere(lat).iter().find(|f| lat.abs() < f.front + 1.0) {
-            if v.1 * hemi > 0.0 {
-                v.1 *= 1.0 - (1.0 + SUBPOLAR_COAST_SHARE) * smoothstep(f.separation, f.separation + 3.0, lat.abs());
-            }
+        if let Some(f) = self.hemisphere(lat).iter().find(|f| lat.abs() < f.front + 1.0)
+            && v.1 * hemi > 0.0
+        {
+            v.1 *= 1.0 - (1.0 + SUBPOLAR_COAST_SHARE) * smoothstep(f.separation, f.separation + 3.0, lat.abs());
         }
     }
 

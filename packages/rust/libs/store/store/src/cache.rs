@@ -11,10 +11,12 @@ use geoforge_core::product::ProductId;
 pub fn field(world: &World, name: &str, version: u32, compute: impl FnOnce() -> Vec<f64>) -> Vec<f64> {
     let key = key(world, name, version);
     let path = world.root.join("cache").join("derived").join(format!("{name}.bin"));
-    if let Ok(bytes) = std::fs::read(&path) {
-        if bytes.len() >= 32 && bytes[..32] == key && (bytes.len() - 32) % 8 == 0 {
-            return bytes[32..].chunks_exact(8).map(|b| f64::from_le_bytes(b.try_into().expect("8 bytes"))).collect();
-        }
+    if let Ok(bytes) = std::fs::read(&path)
+        && bytes.len() >= 32
+        && bytes[..32] == key
+        && (bytes.len() - 32).is_multiple_of(8)
+    {
+        return bytes[32..].as_chunks::<8>().0.iter().copied().map(f64::from_le_bytes).collect();
     }
     let values = compute();
     let mut bytes = key.to_vec();

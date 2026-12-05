@@ -360,15 +360,15 @@ impl Viewer {
                 })
             })
             .collect();
-        if systems.is_empty() {
-            if let Some(star) = self.home_star(&galaxy).and_then(|s| star_id(&s).and_then(|id| g.field.star(&id))) {
-                systems.push(SystemDot {
-                    address: galaxy.star(StarRef::Star(star.id)).to_string(),
-                    name: g.field.name_of(&star.id),
-                    position_kpc: star.position_pc.map(|v| (v / 1000.0) as f32),
-                    made: false,
-                });
-            }
+        if systems.is_empty()
+            && let Some(star) = self.home_star(&galaxy).and_then(|s| star_id(&s).and_then(|id| g.field.star(&id)))
+        {
+            systems.push(SystemDot {
+                address: galaxy.star(StarRef::Star(star.id)).to_string(),
+                name: g.field.name_of(&star.id),
+                position_kpc: star.position_pc.map(|v| (v / 1000.0) as f32),
+                made: false,
+            });
         }
         let home = systems.first().map_or([0.0; 3], |s| s.position_kpc.map(|v| f64::from(v) * 1000.0));
         let globulars = crate::nebulae::globular_dots(&g.at, home);

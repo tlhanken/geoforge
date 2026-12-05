@@ -120,7 +120,7 @@ impl EquirectGrid {
     /// # Errors
     /// Width must be even and at least 4; height at least 2.
     pub fn new(width: u32, height: u32) -> Result<Self, crate::Error> {
-        if width < 4 || height < 2 || width % 2 != 0 {
+        if width < 4 || height < 2 || !width.is_multiple_of(2) {
             return Err(crate::Error::Invalid(format!("equirect grid {width}x{height}: width must be even and >= 4, height >= 2")));
         }
         let lon_res = 360.0 / f64::from(width);

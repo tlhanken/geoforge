@@ -82,10 +82,10 @@ pub fn create_world(root: &Path, opts: &NewWorld) -> Result<World> {
     opts.grid.build()?;
     let (system, body) = match &opts.body {
         Some(b) => {
-            if let Some(sys) = &opts.system {
-                if sys.node(b.key).is_none() {
-                    return Err(PipelineError::Invalid(format!("{} is not in the system {}", b.name, sys.root.name)));
-                }
+            if let Some(sys) = &opts.system
+                && sys.node(b.key).is_none()
+            {
+                return Err(PipelineError::Invalid(format!("{} is not in the system {}", b.name, sys.root.name)));
             }
             (opts.system.clone(), b.clone())
         }
@@ -508,10 +508,10 @@ impl LayerRun<'_> {
             out = if siblings_generated { self.run(&inputs)? } else { Products::new() };
         }
         for pp in &lp.products {
-            if !out.contains(pp.product) {
-                if let Some(d) = inputs.remove(pp.product) {
-                    out.insert(d);
-                }
+            if !out.contains(pp.product)
+                && let Some(d) = inputs.remove(pp.product)
+            {
+                out.insert(d);
             }
             if !matches!(world.manifest.source(pp.product), Source::Patched { .. }) {
                 status.remove(pp.product.name());

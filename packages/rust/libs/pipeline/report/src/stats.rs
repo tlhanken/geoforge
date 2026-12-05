@@ -208,11 +208,11 @@ fn hydrology(pr: &Products, g: &Cells<'_>) -> Option<Section> {
     let mut to_sea = 0.0;
     let mut mouths: Vec<f64> = Vec::new();
     for e in &rv.edges {
-        if let Some(to) = rv.nodes.get(e.to) {
-            if if g.sea { g.elev[to.cell as usize] < 0.0 } else { lk.owner.values[to.cell as usize] != 0 } {
-                to_sea += e.attrs.discharge_m3_s;
-                mouths.push(e.attrs.discharge_m3_s);
-            }
+        if let Some(to) = rv.nodes.get(e.to)
+            && if g.sea { g.elev[to.cell as usize] < 0.0 } else { lk.owner.values[to.cell as usize] != 0 }
+        {
+            to_sea += e.attrs.discharge_m3_s;
+            mouths.push(e.attrs.discharge_m3_s);
         }
     }
     mouths.sort_by(|a, b| b.total_cmp(a));

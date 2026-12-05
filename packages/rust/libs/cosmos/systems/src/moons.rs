@@ -117,11 +117,11 @@ pub(crate) fn moons(d: &mut Draw, keys: &mut KeyAllocator, host: &Host<'_>, big_
         .map(|(i, (mut spec, orbit))| {
             spec.name = format!("{} {}", host.name, LETTERS.get(i..=i).unwrap_or("+"));
             let mut node = moon(d, keys.fresh(), host.key, p.mass_kg, spec);
-            if orbit == Orbit::Captured {
-                if let Some(e) = node.elements.as_mut() {
-                    // Captured: a tilted orbit, backward for a giant's big catch.
-                    e.i_deg = if p.class == BodyClass::Terrestrial { d.range(0.0, 3.0) } else { d.range(130.0, 170.0) };
-                }
+            if orbit == Orbit::Captured
+                && let Some(e) = node.elements.as_mut()
+            {
+                // Captured: a tilted orbit, backward for a giant's big catch.
+                e.i_deg = if p.class == BodyClass::Terrestrial { d.range(0.0, 3.0) } else { d.range(130.0, 170.0) };
             }
             node
         })

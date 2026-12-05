@@ -230,12 +230,12 @@ impl Table {
     fn from_samples(samples: &[Sample], per: f64) -> Self {
         let mut t = Self { per_msun: [0.0; BINS], light: [0.0; BINS], bins: vec![BinKinds::default(); BINS] };
         for &(w, k, _, bin) in samples {
-            if let Some(b) = bin {
-                if w > 0.0 {
-                    t.per_msun[b] += w / per;
-                    t.light[b] += w / per * 10f64.powf(-0.4 * (k.absolute_v - SUN_V));
-                    t.bins[b].push(k, w);
-                }
+            if let Some(b) = bin
+                && w > 0.0
+            {
+                t.per_msun[b] += w / per;
+                t.light[b] += w / per * 10f64.powf(-0.4 * (k.absolute_v - SUN_V));
+                t.bins[b].push(k, w);
             }
         }
         t

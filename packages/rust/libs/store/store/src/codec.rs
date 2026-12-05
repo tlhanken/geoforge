@@ -138,10 +138,10 @@ pub fn read_content_hash(dir: &Path, p: ProductId) -> Option<Hash> {
 }
 
 pub(crate) fn decode_f32(b: &[u8]) -> Vec<f32> {
-    b.chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect()
+    b.as_chunks::<4>().0.iter().copied().map(f32::from_le_bytes).collect()
 }
 pub(crate) fn decode_u32(b: &[u8]) -> Vec<u32> {
-    b.chunks_exact(4).map(|c| u32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect()
+    b.as_chunks::<4>().0.iter().copied().map(u32::from_le_bytes).collect()
 }
 pub(crate) fn decode_cat<C: Category>(b: &[u8]) -> Result<Vec<C>> {
     b.iter().map(|&v| C::from_u8(v).ok_or_else(|| StoreError::Invalid(format!("unknown category value {v}")))).collect()
@@ -179,7 +179,7 @@ pub fn decode(p: ProductId, grid: GridSpec, bin: Option<&[u8]>, doc: Option<serd
         ProductId::Rivers => ProductData::Rivers(serde_json::from_value(doc.unwrap_or_default())?),
         ProductId::Deposits => ProductData::Deposits(serde_json::from_value(doc.unwrap_or_default())?),
         _ if p.value_type() == Some(ValueType::V2F32) => {
-            let v = decode_f32(need_bin(8)?).chunks_exact(2).map(|c| [c[0], c[1]]).collect();
+            let v = decode_f32(need_bin(8)?).as_chunks::<2>().0.to_vec();
             ProductData::from_vector(p, Field::from_values(grid, v)).expect("vector product")
         }
         _ => ProductData::from_scalar(p, Field::from_values(grid, decode_f32(need_bin(4)?))).expect("scalar product"),
@@ -193,15 +193,15 @@ pub fn decode(p: ProductId, grid: GridSpec, bin: Option<&[u8]>, doc: Option<serd
 /// # Errors
 /// Describes the first broken invariant.
 pub fn validate(data: &ProductData) -> Result<()> {
-    if let Some(f) = data.scalar() {
-        if f.values.iter().any(|v| !v.is_finite()) {
-            return Err(StoreError::Invalid("field contains non-finite values".into()));
-        }
+    if let Some(f) = data.scalar()
+        && f.values.iter().any(|v| !v.is_finite())
+    {
+        return Err(StoreError::Invalid("field contains non-finite values".into()));
     }
-    if let Some(f) = data.vector() {
-        if f.values.iter().any(|v| !v[0].is_finite() || !v[1].is_finite()) {
-            return Err(StoreError::Invalid("vector field contains non-finite values".into()));
-        }
+    if let Some(f) = data.vector()
+        && f.values.iter().any(|v| !v[0].is_finite() || !v[1].is_finite())
+    {
+        return Err(StoreError::Invalid("vector field contains non-finite values".into()));
     }
     match data {
         ProductData::Plates(p) => p.validate()?,
@@ -220,10 +220,10 @@ pub fn validate(data: &ProductData) -> Result<()> {
 /// On IO, format or validation errors.
 pub fn read_canonical(dir: &Path, p: ProductId, grid: GridSpec) -> Result<ProductData> {
     let env = read_env(dir, p)?;
-    if let Some(g) = env.body.grid {
-        if g != grid {
-            return Err(StoreError::Invalid(format!("{}: stored on {g:?}, world uses {grid:?}", p.name())));
-        }
+    if let Some(g) = env.body.grid
+        && g != grid
+    {
+        return Err(StoreError::Invalid(format!("{}: stored on {g:?}, world uses {grid:?}", p.name())));
     }
     let bin = match p.shape() {
         Shape::Field | Shape::Partition => Some(std::fs::read(dir.join(format!("{}.bin", p.name())))?),
