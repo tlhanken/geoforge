@@ -248,6 +248,20 @@ when the branch merges.
     Rockies 2282 m, correlation 0.79, skill 0.37); `earth_tectonics` 64 of 83 (19 gaps;
     Amazon basin 238 m passes, Rockies 1370 m, Tian Shan 1611 m, Tibet 4611 m);
     `earthlike_terrain` stays ignored (land above 1000 m 11.6%, needs 15%).
-- Next: the Cordillera's hot mantle (the Rockies 1370 m on plates), sinking and
-  filling basins (West Siberia 341–453 m; the Tarim), Central Asia's thick old crust; then
-  flatter flanks and the Earth-like test.
+- Stage 7, Central Asia's belts: the blocks map paints the Mongol-Okhotsk belt (closed
+  ~150 Ma: the Hangay, the Khentii, Transbaikalia) and the Altai-Sayan (Paleozoic, rebuilt
+  by India's far-field push since ~20 Ma); a painted belt keeps its root under the ranges
+  its ground now carries.
+  - Mongolia 637 m (196; Earth 1620), the Altai 900 (248; 1987), the Hangay 830 (229;
+    2138), on ~38–44 km of crust where CRUST1.0 has 47–51. Earth on its plates 65 of 83,
+    18 gaps (relief between cells at 1–2 km, 683 m against 579, passes); on CRUST1.0's
+    crust Mongolia stands 1807 m. The mean regional height error on land (~200 km means,
+    60°S–60°N) falls from 300 m to 290; Central Asia holds 17% of it (20%).
+  - Africa (14%): on CRUST1.0's crust the superswell fits as it stands (a least-squares
+    600–650 m over 20°); the plates' heights run 200–400 m lower because the blocks map
+    leaves south-central Africa (the Zimbabwe craton, the Pan-African belts) unpainted at
+    ~35 km where CRUST1.0 has ~42, and the swell itself stands the Sahara too high and the
+    south and east too low.
+- Next: Africa's blocks and an east-leaning swell; the Cordillera's hot mantle (the
+  Rockies 1330 m on plates); the Andes' squeeze kept out of the foreland and stopped at the
+  flat slab; sinking and filling basins (West Siberia; the Tarim); then the Earth-like test.

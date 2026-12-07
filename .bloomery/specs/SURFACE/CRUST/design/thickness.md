@@ -5,11 +5,11 @@ The crust's column per cell, km.
 ## Base
 
 Ocean crust is 7 km (18 on oceanic plateaus and hotspot tracks); continents by their blocks'
-ages, 34 km young to 40 km old, an old belt's 10 km root fading with its age, a tenth less
-in a rift. An arc's magma adds crust over its edge's age, ~6 km over 40 Myr where the slab
-comes down at 5 cm/yr, more where it comes faster (from half to one and a half times as
-much), none where the geology says the slab runs flat; an edge whose age nobody gave has run
-40 Myr.
+ages, 34 km young to 40 km old, an old belt's 10 km root fading with its age (a painted belt
+keeps it under ranges its ground now carries), a tenth less in a rift. An arc's magma adds
+crust over its edge's age, ~6 km over 40 Myr where the slab comes down at 5 cm/yr, more
+where it comes faster (from half to one and a half times as much), none where the geology
+says the slab runs flat; an edge whose age nobody gave has run 40 Myr.
 
 ## Squeezing
 

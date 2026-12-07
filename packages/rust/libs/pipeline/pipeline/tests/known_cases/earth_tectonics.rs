@@ -377,7 +377,7 @@ fn elevation(s: &mut Scorecard, e: &Earth, steps: &[Step]) {
             110.0,
             800.0..=2500.0,
             Some(
-                "the blocks map's 400 Ma Central Asian belt gives Mongolia 34 km of crust where CRUST1.0 has ~48, and India's shortening, passed on beyond Tibet, thickens the Tian Shan but not Mongolia; its height owes much to the mantle beneath it (the Hangay dome), which the model has no plume for",
+                "the Mongol-Okhotsk and Altai-Sayan belts give Mongolia ~38 km of crust (637 m) where CRUST1.0 has ~48; its height owes much to the mantle beneath it (the Hangay dome), and Earth's hotspot list has no plume there",
             ),
         ),
         (

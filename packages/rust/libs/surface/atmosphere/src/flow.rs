@@ -439,10 +439,10 @@ mod tests {
             if open[i] != open[e] {
                 assert!(ue[i].abs() < 1e-9, "flow through the coast east of {x},{y}: {}", ue[i]);
             }
-            if let Some(nb) = north_of(&g, i) {
-                if open[i] != open[nb] {
-                    assert!(vn[i].abs() < 1e-9, "flow through the coast north of {x},{y}: {}", vn[i]);
-                }
+            if let Some(nb) = north_of(&g, i)
+                && open[i] != open[nb]
+            {
+                assert!(vn[i].abs() < 1e-9, "flow through the coast north of {x},{y}: {}", vn[i]);
             }
             if open[i] {
                 let out = (ue[i] - ue[west]) * f.east_len + vn[i] * f.north_len[y] - south;

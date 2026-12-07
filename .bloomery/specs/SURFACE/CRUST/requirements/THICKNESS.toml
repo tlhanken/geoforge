@@ -55,3 +55,14 @@ design = "design/thickness.md#flow"
 type = "ubiquitous"
 system = "geoforge-crust"
 action = "leave a craton's crust as it is when thick crust beside it flows"
+
+[[requirements]]
+id = "SURFACE-CRUST-THICKNESS-006"
+title = "Painted belts keep their roots"
+manual = false
+design = "design/thickness.md#base"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-crust"
+action = "add an old belt's root, fading with its age, to the crust of a painted belt whatever province its ground carries"

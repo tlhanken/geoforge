@@ -11,8 +11,8 @@ cratons and Phanerozoic orogenic belts, good to a few hundred km: enough to say 
 ground is old and strong (the Tarim, the Siberian and Indian cratons) and which is young
 and weak (Tibet's terranes, the Central Asian belt, the Cordillera). Cratons are drawn
 first; a cell in two outlines takes the first. Old mountain belts (`BELTS`: the Laramide
-Rockies, the Appalachians, the Urals) are bands about their crests, drawn over the blocks
-they cross. Continental crust in no outline is left to the known case, which makes it one
+Rockies, the Appalachians, the Urals, the Mongol-Okhotsk belt, the Altai-Sayan) are bands
+about their crests, drawn over the blocks they cross. Continental crust in no outline is left to the known case, which makes it one
 middle-aged terrane.
 """
 import sys
@@ -63,6 +63,11 @@ BELTS = [
     ("Laramide Rockies", 60, 400, [(-105.5, 35.5), (-106, 38.5), (-107, 41), (-109.5, 43.5), (-112, 46), (-114, 48.5), (-116.5, 51), (-119, 53.5), (-122, 56)]),
     ("Appalachians", 300, 250, [(-86.5, 33.5), (-84, 35.2), (-81.5, 36.8), (-79, 38.8), (-77, 40.5), (-74.5, 42), (-72.5, 44), (-70, 45.8), (-67, 47), (-63, 47.5), (-58, 48.5)]),
     ("Urals", 300, 200, [(58, 50.5), (59, 53), (59.3, 56), (59.5, 59), (59.5, 62), (60.5, 65), (63, 67.5), (66, 68.5)]),
+    # Closed with the Mongol-Okhotsk Ocean ~150 Ma: the Hangay, the Khentii, Transbaikalia.
+    ("Mongol-Okhotsk belt", 150, 500, [(96, 46.5), (100, 47.2), (104, 47.8), (108, 48.6), (112, 50.2), (116, 51.6), (121, 52.6), (127, 53.4), (133, 54.2)]),
+    # Paleozoic belts rebuilt by India's far-field push since ~20 Ma: the Gobi and Mongolian
+    # Altai, the Russian Altai, the Western and Eastern Sayan.
+    ("Altai-Sayan", 20, 300, [(103, 44.6), (99, 45.3), (95, 46.6), (91, 48.0), (88, 49.6), (88.5, 51.2), (91, 52.3), (95, 52.6), (99, 52.0), (102, 51.6)]),
 ]
 
 

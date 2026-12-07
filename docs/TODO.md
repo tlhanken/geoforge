@@ -20,9 +20,9 @@ largest remaining gaps in the model's own circulation. In order:
    ages, arcs from magma, sediment), stage 6 (shortening a full plateau passes outward:
    the Tian Shan stands), and the Airy isostasy / warm young lithosphere / smooth slab-sag /
    margin-averaging pass (`elevation` v19: Basin and Range passes on CRUST1.0 at 18 of 21,
-   Amazon basin passes on Earth's plates at 64 of 83) are in. Next: the Cordillera's hot
-   mantle, sinking and filling basins, Central Asia's thick old crust, gentler flanks; then
-   the Earth-like terrain test.
+   Amazon basin passes on Earth's plates at 64 of 83) and stage 7 (Central Asia's painted
+   belts: 65 of 83) are in. Next: Africa's blocks and swell, the Cordillera's hot mantle,
+   the Andes' foreland, sinking and filling basins; then the Earth-like terrain test.
 5. **Inland mountains** (item 10): proposal 0004 is in (old blocks, inland ranges where
    plate edges push weak ground; the Tian Shan now stands), and Tibet is the squeeze's, on
    Earth's real blocks. It left the Rockies under 500 m, so the next step is plate-edge

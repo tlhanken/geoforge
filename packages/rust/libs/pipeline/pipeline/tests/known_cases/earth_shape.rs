@@ -124,8 +124,7 @@ pub fn heights(s: &mut Scorecard, h: &Heights) {
     s.range("shape", "overlap of land above 3 km with Earth's", h.overlap(3000.0, &all), 0.6..=1.0, "")
         .gap("Iran stands as a plateau on PB2002's fast Arabia, the Andean plateau runs on to 37°S, and Alaska stands as a plateau behind its arc");
     let flanks = |v: &[f64]| h.median_relief(v, &h.cells(|c| (1000.0..2000.0).contains(&v[c as usize])));
-    s.range("shape", format!("relief between neighbouring cells on land at 1–2 km (ETOPO1 {:.0})", flanks(r)), flanks(z), 350.0..=750.0, "m")
-        .gap("ranges and plateaus are raised whole, with cliff flanks: the 1–2 km band is mostly their steep sides");
+    s.range("shape", format!("relief between neighbouring cells on land at 1–2 km (ETOPO1 {:.0})", flanks(r)), flanks(z), 350.0..=750.0, "m");
     let floor = |v: &[f64]| h.median_relief(v, &h.cells(|c| v[c as usize] < -3000.0));
     s.range("shape", format!("relief between neighbouring cells on the deep sea floor (ETOPO1 {:.0})", floor(r)), floor(z), 220.0..=550.0, "m")
         .gap("no abyssal hills, fracture-zone troughs or seamount fields at this scale");

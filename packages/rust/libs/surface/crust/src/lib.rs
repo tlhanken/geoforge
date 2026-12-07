@@ -89,14 +89,17 @@ impl Crust<'_> {
         if self.crust[c as usize] == CrustType::Oceanic {
             return if prov.is_some_and(|p| matches!(p.kind, G::OceanicPlateau | G::OceanicHotspotTrack)) { OCEAN_PLATEAU_KM } else { OCEAN_KM };
         }
-        let t = continental_km(self.blocks.row_at(c).map_or(0.0, |b| b.age_ma));
+        let block = self.blocks.row_at(c);
+        let t = continental_km(block.map_or(0.0, |b| b.age_ma));
+        let root = |age_ma: f64| PALEO_ROOT_KM * (-age_ma / PALEO_ROOT_MYR).exp();
         match prov {
             Some(p) if p.kind == G::VolcanicArc && !self.arc_gaps.contains(&c) => {
                 t + arc_km(p.convergence_rate_cm_yr, p.boundary.and_then(|i| self.edge_age_myr.get(i)).copied().unwrap_or(EDGE_AGE_UNKNOWN_MYR))
             }
             Some(p) if p.kind == G::ContinentalRift => t * RIFT_SHARE,
-            Some(p) if p.kind == G::PaleoOrogen => t + PALEO_ROOT_KM * (-p.age_ma / PALEO_ROOT_MYR).exp(),
-            _ => t,
+            Some(p) if p.kind == G::PaleoOrogen => t + root(p.age_ma),
+            // A painted belt keeps its root under whatever else its ground now carries.
+            _ => block.filter(|b| b.kind == BlockKind::Belt).map_or(t, |b| t + root(b.age_ma)),
         }
     }
 
@@ -318,6 +321,20 @@ mod tests {
         assert!(w.at(&t, 15.0, 0.0) - YOUNG_KM > 1.2 * alone, "{:.1} km at 15°N, {alone:.1} alone", w.at(&t, 15.0, 0.0) - YOUNG_KM);
         let added = (w.volume(&t) - before) * 6371.0 * 6371.0;
         assert!((added - volume).abs() < 1e-6 * volume, "{added:.3e} km³");
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-CRUST-THICKNESS-006"))]
+    fn painted_belts_keep_their_roots() {
+        // A belt painted east of 0° on ground that carries a platform: its crust keeps the
+        // root of a belt its age, and the ground west of it, in no block, has none.
+        let belt = Block { kind: BlockKind::Belt, age_ma: 150.0, strength: 0.2 };
+        let w = world(|_, lon| u32::from(lon > 0.0), &[belt]);
+        let none = BTreeMap::new();
+        let crust = w.crust(&[], &[], &none);
+        let at = |lon: f64| crust.base(w.grid.locate(UnitVec3::from_lat_lon(0.0, lon)));
+        let root = PALEO_ROOT_KM * (-150.0 / PALEO_ROOT_MYR).exp();
+        assert!((at(10.0) - continental_km(150.0) - root).abs() < 1e-9 && (at(-10.0) - continental_km(0.0)).abs() < 1e-9, "{} | {}", at(10.0), at(-10.0));
     }
 
     #[test]
