@@ -135,7 +135,7 @@ impl<'a> Shaper<'a> {
                 if self.crust[c as usize] == CrustType::Oceanic {
                     return self.base_at(c);
                 }
-                let age = blocks.and_then(|b| b.row_at(c)).map_or(0.0, |r| r.age_ma);
+                let age = blocks.and_then(|b| b.row_at(c)).map_or(DEFAULT_CONTINENTAL_AGE_MA, |r| r.age_ma);
                 // A range's load bends the plate beside it down into a foreland basin.
                 let moat = match self.provinces.row_at(c) {
                     Some(prov) if prov.kind == G::ForelandBasin => {
@@ -165,7 +165,8 @@ impl<'a> Shaper<'a> {
         let swell = self.rise(pt);
         let rift = if kind == Some(G::ContinentalRift) { rift_lift_m(self.bdist(c).unwrap_or(f64::INFINITY)) } else { 0.0 };
         let stable = matches!(kind, Some(G::Craton | G::Platform | G::PaleoOrogen | G::IntracratonicBasin) | None);
-        let sag = if stable { -SLAB_SAG_M * (1.0 - smoothstep(DYNAMIC_NEAR_KM, DYNAMIC_FAR_KM, self.behind_margin_km[c as usize])) } else { 0.0 };
+        let d = self.behind_margin_km[c as usize];
+        let sag = -SLAB_SAG_M * smoothstep(0.0, SLAB_SAG_INSET_KM, d) * (1.0 - smoothstep(DYNAMIC_NEAR_KM, DYNAMIC_FAR_KM, d));
         let basins = if stable { p.basin_swell_m * self.basin_noise.fbm(pt, self.r / p.basin_swell_km.max(1.0), 3) } else { 0.0 };
         self.relief * (swell + rift + sag + basins)
     }
@@ -491,13 +492,14 @@ impl<'a> Shaper<'a> {
         let rs = self.p.roughness_scale;
         let gel_m = body.interior.surface_ocean_gel_km() * 1000.0;
         let areas: Vec<f64> = grid.cells().map(|c| grid.area_sr(c)).collect();
+        let cell_km: Vec<f64> = areas.iter().map(|&a| a.sqrt() * self.r).collect();
         let interior = e.clone();
         let detail: Vec<f64> = grid.cells().map(|c| 60.0 * rs * self.noise.fbm(grid.center(c), DETAIL_FREQ * 2.0, 4)).collect();
         let mut sea = if gel_m > 0.0 { sea_level_for_volume(&e, &areas, gel_m) } else { 0.0 };
         for _ in 0..6 {
             for (i, m) in margin.iter().enumerate() {
                 if let Some(m) = *m {
-                    e[i] = margin_height(m, sea, interior[i], detail[i]);
+                    e[i] = cell_margin_height(m, cell_km[i], sea, interior[i], detail[i]);
                 }
             }
             if gel_m <= 0.0 {
@@ -529,13 +531,30 @@ fn margin_height((d, sw, shelf): (f64, f64, f64), sea: f64, interior: f64, detai
     }
 }
 
+/// Average the margin profile across a cell of width `cell_km` centred at `d`, so coarse
+/// cells wider than the slope and shelf are not plunged wholly to `-3000 m`.
+fn cell_margin_height((d, sw, shelf): (f64, f64, f64), cell_km: f64, sea: f64, interior: f64, detail: f64) -> f64 {
+    const SAMPLES: usize = 4;
+    let total = sw + shelf;
+    let mut sum = 0.0;
+    for k in 0..SAMPLES {
+        let x = (d + ((k as f64 + 0.5) / SAMPLES as f64 - 0.5) * cell_km).max(0.0);
+        sum += if x < total { margin_height((x, sw, shelf), sea, interior, detail) } else { interior };
+    }
+    sum / SAMPLES as f64
+}
+
 /// Frequency of the terrain detail noise, per radian.
 const DETAIL_FREQ: f64 = 6.0;
 
 /// A hotspot track's seamounts stand about this far apart, km.
 const SEAMOUNT_SPACING_KM: f64 = 150.0;
-/// How far a sinking slab drags the interior behind its margin down, m.
+/// How far a sinking slab drags the interior behind its margin down, m, tapering in over this
+/// distance from active belts, km.
 const SLAB_SAG_M: f64 = 150.0;
+const SLAB_SAG_INSET_KM: f64 = 300.0;
+/// Default age for continental crust without a `blocks` partition (cooled platform), Ma.
+const DEFAULT_CONTINENTAL_AGE_MA: f64 = 500.0;
 
 /// Hot mantle's lift `d_km` from a rift's axis, m: a swell ~600 m high and ~200 km wide,
 /// its axis a graben 700 m below it.
@@ -783,6 +802,7 @@ mod tests {
         let flat = ElevationParams { basin_swell_m: 0.0, ..ElevationParams::default() };
         let s = Shaper::new(&ctx, &Products::new(), &crust, &provinces, &flat);
         let at = |lon: f64| s.mantle(grid.locate(UnitVec3::from_lat_lon(0.0, lon)));
+        assert!(at(-90.0).abs() < 1.0 && at(-88.0) < at(-90.0) && at(-88.0) > at(-85.0), "{} on arc, {} transition, {} behind", at(-90.0), at(-88.0), at(-85.0));
         assert!(at(-85.0) < at(0.0) - 100.0, "{} behind the arc, {} far", at(-85.0), at(0.0));
         let p = ElevationParams::default();
         let s = Shaper::new(&ctx, &Products::new(), &crust, &provinces, &p);

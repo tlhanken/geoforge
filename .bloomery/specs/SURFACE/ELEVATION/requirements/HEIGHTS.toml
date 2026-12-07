@@ -64,7 +64,7 @@ design = "design/heights.md#isostasy"
 [requirements.ears]
 type = "ubiquitous"
 system = "geoforge-elevation"
-action = "raise continental crust with its thickness on an S-curve from the plains to a plateau, an old craton lower, thin crust under the sea"
+action = "raise cooled continental crust smoothly along Airy's slope above the thickening knee, with old craton roots holding thick craton crust lower without sinking normal shields, and thin crust water-loaded under the sea"
 
 [[requirements]]
 id = "SURFACE-ELEVATION-HEIGHTS-007"
@@ -109,7 +109,7 @@ design = "design/heights.md#isostasy"
 [requirements.ears]
 type = "ubiquitous"
 system = "geoforge-elevation"
-action = "lift a rift's flanks above its graben, sag stable ground behind a slab's margin, and raise basins and swells on old stable crust as many down as up"
+action = "lift a rift's flanks above its graben, sag ground behind an active margin smoothly away from active belts, and raise basins and swells on old stable crust as many down as up"
 
 [[requirements]]
 id = "SURFACE-ELEVATION-HEIGHTS-011"
@@ -132,3 +132,14 @@ design = "design/heights.md#isostasy"
 type = "ubiquitous"
 system = "geoforge-elevation"
 action = "lift continents over each upwelling by up to 600 m, fading to a third 20° away"
+
+[[requirements]]
+id = "SURFACE-ELEVATION-HEIGHTS-013"
+title = "Young lithosphere stands warm"
+manual = false
+design = "design/heights.md#isostasy"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-elevation"
+action = "lift young reworked continental lithosphere above cooled middle-aged crust of the same thickness, fading over a few hundred Myr"

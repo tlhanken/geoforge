@@ -20,20 +20,24 @@ is a few tens of km.
 
 ## Isostasy
 
-Given the crust's thickness, continents stand as it holds them up: crust of 35 km or less
-near the plains' height, sinking under the sea where thinner (the deeper for the water's
-weight), thicker crust climbing an S-curve to a plateau's 4.65 km, half-way at 53 km; an old
-craton's cold root holds it as if 4.3 km thinner. Calibrated on CRUST1.0 against ETOPO1;
-heights scale as 1/g. Ocean floor keeps its age–depth curve. Passive margins keep their
-slope and shelf, a range's load bends a foreland basin down beside it. The mantle lifts and
-sags the crust too: each plume, a swell up to 600 m high and ~800 km wide round it,
-neighbouring swells merging but never higher (fitted to Earth's hotspots); each upwelling, a
-superswell 600 m high and 20° wide over it (southern and eastern Africa's); hot mantle under
-a rift, a swell ~600 m high and ~200 km wide round its axis, whose graben drops 700 m below
-it; a sinking slab, dragging stable ground behind its margin down by up to 150 m; and the
-flow under old, stable crust, basins and swells of ±500 m some 1200 km across, as many down
-as up. Before erosion the heights are roughened a little for rivers to find their way, and
-thickened crust more, as it is thickened (Tibet's ranges and lake basins).
+Given the crust's thickness, continents stand as it holds them up: cooled crust stands near
+the plains' height (~240 m), sinking at 65 m per km below 34 km and under the sea
+water-loaded by ρm / (ρm − ρw); thickened crust climbs smoothly above ~41 km at Airy's
+~150 m per km. An old craton's cold, dense root shifts that knee upward (~7 km, growing
+from 900 to 1700 Ma) without pulling normal-thickness shields underwater, while young,
+tectonically reworked lithosphere (fading from 150 to 450 Ma) stands up to ~650 m higher
+from hot, thin mantle lithosphere. Calibrated on CRUST1.0 against ETOPO1; heights scale as
+1/g. Ocean floor keeps its age–depth curve. Passive margins keep their slope and shelf, a
+range's load bends a foreland basin down beside it. The mantle lifts and sags the crust too:
+each plume, a swell up to 600 m high and ~800 km wide round it, neighbouring swells merging
+but never higher (fitted to Earth's hotspots); each upwelling, a superswell 600 m high and
+20° wide over it (southern and eastern Africa's); hot mantle under a rift, a swell ~600 m
+high and ~200 km wide round its axis, whose graben drops 700 m below it; a sinking slab,
+dragging ground behind an active margin down by up to 150 m (tapering smoothly away from
+active belts, full from 300 to 1000 km and fading by 3500 km); and the flow under old,
+stable crust, basins and swells of ±500 m some 1200 km across, as many down as up. Before
+erosion the heights are roughened a little for rivers to find their way, and thickened
+crust more, as it is thickened (Tibet's ranges and lake basins).
 
 ## Plateaus
 

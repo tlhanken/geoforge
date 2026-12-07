@@ -358,14 +358,7 @@ fn elevation(s: &mut Scorecard, e: &Earth, steps: &[Step]) {
             Some("no flat-slab segments: the model's slab is as old here as under the Altiplano, so the plateau runs on to 37°S"),
         ),
         ("Cascades, 43–48°N 123–120°W", 43.0..=48.0, -123.0, -120.0, 400.0..=1500.0, None),
-        (
-            "Amazon basin, 5°S–0 65–55°W",
-            -5.0..=0.0,
-            -65.0,
-            -55.0,
-            0.0..=300.0,
-            Some("plains stand by isostasy at ~350 m, and the Andean slab sags them only 150 m; the real basin sank ~400 m and filled with sediment"),
-        ),
+        ("Amazon basin, 5°S–0 65–55°W", -5.0..=0.0, -65.0, -55.0, 0.0..=300.0, None),
         (
             "Rocky Mountains, 38–42°N 110–105°W",
             38.0..=42.0,

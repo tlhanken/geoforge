@@ -236,6 +236,18 @@ when the branch merges.
     to no sea, but its largest basin 12.7% of the land (at most 9.4).
   - Still low: Mongolia (392 m, 1620) and the Altai on 34–37 km of crust where CRUST1.0
     has ~48, and the Tarim (498 m, 1248), a craton whose basin filled with sediment.
-- Next: the Cordillera's hot mantle (the Rockies 892 m, the Basin and Range), sinking and
-  filling basins (the Amazon 386 m, 77; the Tarim), Central Asia's thick old crust; then
-  flatter flanks and the Earth-like test's largest basin.
+- **Isostasy, warm young lithosphere, smooth slab sag, and margin averaging (`elevation` v19):**
+  - `isostatic_height_m` now uses a softplus Airy knee above ~41 km (~150 m/km) above a
+    ~240 m cooled plain, an old craton root shifting that knee upward (~7 km, 900–1700 Ma)
+    without pulling normal shields underwater, and warm young reworked lithosphere (+650 m,
+    fading 150–450 Ma).
+  - Slab sag tapers smoothly away from active belts (`SLAB_SAG_INSET_KM = 300 km`), and
+    `cell_margin_height` averages the passive margin profile across each cell so coarse cells
+    are not plunged wholly to `-3000 m`.
+  - Measured scorecards: `earth_crust` 18 of 21 (3 gaps; Basin and Range 1050 m passes,
+    Rockies 2282 m, correlation 0.79, skill 0.37); `earth_tectonics` 64 of 83 (19 gaps;
+    Amazon basin 238 m passes, Rockies 1370 m, Tian Shan 1611 m, Tibet 4611 m);
+    `earthlike_terrain` stays ignored (land above 1000 m 11.6%, needs 15%).
+- Next: the Cordillera's hot mantle (the Rockies 1370 m on plates), sinking and
+  filling basins (West Siberia 341–453 m; the Tarim), Central Asia's thick old crust; then
+  flatter flanks and the Earth-like test.

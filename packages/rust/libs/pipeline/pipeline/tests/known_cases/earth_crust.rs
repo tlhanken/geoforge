@@ -36,9 +36,6 @@ fn crust() -> &'static Crust {
     })
 }
 
-/// Why heights stand off their crust's: the mantle's heat, which has no term yet.
-const HEAT: &str =
-    "the mantle lifts only plume swells (~600 m over ~800 km) and rift axes: hot mantle under wide uplands (thin lithosphere, Africa's superswell) lifts them 1–1.5 km above what their crust holds up";
 const SUNK: &str = "a slab sags the ground behind it by 150 m at most: this sits ~400 m below what its crust holds up, over a sinking slab or a cold rift filled with sediment";
 
 fn median(mut v: Vec<f64>) -> f64 {
@@ -85,7 +82,7 @@ fn scorecard() -> &'static Scorecard {
             ("Tian Shan, 40–44°N 74–88°E", 40.0..=44.0, 74.0, 88.0, 1500.0..=2500.0, None),
             ("Rocky Mountains, 38–42°N 110–105°W", 38.0..=42.0, -110.0, -105.0, 1500.0..=3000.0, None),
             ("Mongolian plateau, 44–50°N 95–110°E", 44.0..=50.0, 95.0, 110.0, 800.0..=2500.0, None),
-            ("Basin and Range, 37–41°N 119–113°W", 37.0..=41.0, -119.0, -113.0, 1000.0..=2500.0, Some(HEAT)),
+            ("Basin and Range, 37–41°N 119–113°W", 37.0..=41.0, -119.0, -113.0, 1000.0..=2500.0, None),
             ("Ethiopian highlands, 5–10°N 36–40°E", 5.0..=10.0, 36.0, 40.0, 1000.0..=2600.0, None),
             ("southern Africa, 30–20°S 20–32°E", -30.0..=-20.0, 20.0, 32.0, 700.0..=1600.0, None),
             ("Canadian Shield, 50–60°N 100–80°W", 50.0..=60.0, -100.0, -80.0, 0.0..=500.0, None),

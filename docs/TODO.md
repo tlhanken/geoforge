@@ -16,11 +16,13 @@ largest remaining gaps in the model's own circulation. In order:
 3. **Temperatures that follow** (item 4): dry subtropical land 5–9 °C cold, tropical
    highlands' seasons too wide, Lima warm, Reykjavik cold on the model's winds.
 4. **Heights from the crust** (proposal 0005, branch `crust-heights`): stages 1–3, a
-   first calibration, stage 4 (plumes and painted belts) and stage 5 (superswells, edge
-   ages, arcs from magma, sediment) and stage 6 (shortening a full plateau passes outward:
-   the Tian Shan stands) are in (Earth on its plates 63 of 83). Next: the Cordillera's hot
+   first calibration, stage 4 (plumes and painted belts), stage 5 (superswells, edge
+   ages, arcs from magma, sediment), stage 6 (shortening a full plateau passes outward:
+   the Tian Shan stands), and the Airy isostasy / warm young lithosphere / smooth slab-sag /
+   margin-averaging pass (`elevation` v19: Basin and Range passes on CRUST1.0 at 18 of 21,
+   Amazon basin passes on Earth's plates at 64 of 83) are in. Next: the Cordillera's hot
    mantle, sinking and filling basins, Central Asia's thick old crust, gentler flanks; then
-   the Earth-like terrain test's largest basin.
+   the Earth-like terrain test.
 5. **Inland mountains** (item 10): proposal 0004 is in (old blocks, inland ranges where
    plate edges push weak ground; the Tian Shan now stands), and Tibet is the squeeze's, on
    Earth's real blocks. It left the Rockies under 500 m, so the next step is plate-edge

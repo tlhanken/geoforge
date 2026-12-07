@@ -369,13 +369,13 @@
       "manifest_path": "packages/rust/libs/surface/elevation/Cargo.toml",
       "name": "geoforge-elevation",
       "overall_score": 99.39,
-      "sloc": 876,
+      "sloc": 902,
       "subscores": {
-        "complexity": 0.15,
+        "complexity": 0.14,
         "crateSize": 0.0,
         "duplication": 0.0,
         "nesting": 0.0,
-        "size": 0.46
+        "size": 0.47
       }
     },
     {
@@ -444,7 +444,7 @@
       }
     }
   ],
-  "input_digest": "5bf1228c5825ba6446e49a4172aac1d0f1794d1db4002eb472f12817c3d0514d",
+  "input_digest": "2bb9aab9f2360cf7269fd416a1ac1b1f5bb1003f6d97edf815c7724e2a8a8deb",
   "policy": {
     "scoring": {
       "crateSlocLimit": 1500,
@@ -469,11 +469,11 @@
   "schema_version": 4,
   "workspace": {
     "crate_count": 34,
-    "overall_score": 96.02,
-    "sloc": 36401,
+    "overall_score": 96.03,
+    "sloc": 36427,
     "subscores": {
       "complexity": 0.39,
-      "crateSize": 2.7,
+      "crateSize": 2.69,
       "duplication": 0.12,
       "nesting": 0.01,
       "size": 0.75
