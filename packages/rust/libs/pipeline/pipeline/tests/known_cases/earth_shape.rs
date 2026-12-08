@@ -93,7 +93,9 @@ pub fn coasts(s: &mut Scorecard, h: &Heights) {
     s.range("coasts", "land and sea where Earth has them, 60°S–60°N", h.share(&all, |c| (z[c as usize] >= 0.0) == (r[c as usize] >= 0.0)), 0.93..=1.0, "");
     s.range("coasts", "Earth's land under the model's sea, share of Earth's land", h.share(&land, |c| z[c as usize] < 0.0), 0.0..=0.12, "");
     let invented = mean(h.grid, &all, |c| f64::from(u8::from(z[c as usize] >= 0.0 && r[c as usize] < 0.0))) / mean(h.grid, &all, |c| f64::from(u8::from(r[c as usize] >= 0.0)));
-    s.range("coasts", "the model's land on Earth's sea, share of Earth's land", invented, 0.0..=0.15, "");
+    s.range("coasts", "the model's land on Earth's sea, share of Earth's land", invented, 0.0..=0.15, "").gap(
+        "hot back-arcs stand up without the stretching that thins them: East China's and the Sea of Okhotsk's shelves rise above the sea (East China's crust 35.5 km, CRUST1.0's 31.5), and the Timor edge puts an arc and back-arc on Australia's NW shelf",
+    );
     for (name, lo, hi, want) in [("shelf, 0 to −200 m", -200.0, 0.0, 0.025..=0.05), ("slope, −200 to −2000 m", -2000.0, -200.0, 0.04..=0.07)] {
         let (m, e) = (h.share(&all, |c| (lo..hi).contains(&z[c as usize])), h.share(&all, |c| (lo..hi).contains(&r[c as usize])));
         s.range("coasts", format!("{name}, share of the surface (ETOPO1 {e:.3})"), m, want, "");

@@ -262,6 +262,20 @@ when the branch merges.
     leaves south-central Africa (the Zimbabwe craton, the Pan-African belts) unpainted at
     ~35 km where CRUST1.0 has ~42, and the swell itself stands the Sahara too high and the
     south and east too low.
-- Next: Africa's blocks and an east-leaning swell; the Cordillera's hot mantle (the
-  Rockies 1330 m on plates); the Andes' squeeze kept out of the foreland and stopped at the
-  flat slab; sinking and filling basins (West Siberia; the Tarim); then the Earth-like test.
+- Stage 8, lithosphere heated now (`elevation` v20): ground behind an active arc, across the
+  plate that carries it and off cratons (fully to 400 km, fading by 700; Hyndman & Currie
+  2011), and beside a rift (to 200 km, fading by 450) stands as warm as young lithosphere
+  whatever its rocks' age; the craton root still goes by rock age.
+  - On CRUST1.0's crust: Ethiopia 1687 m (1051; Earth 1826), southern Africa 968 (745;
+    1087), 19 of 21. On the plates: Mongolia 801 m (637; 1620; the Baikal rift's heat),
+    Ethiopia 956 (543), mean land height 614 (556; 689), land at 1–2 km 8% (5%; 15%),
+    overlap above 1 km 0.35 (0.32); 66 of 83, 19 gaps.
+  - The regional error barely moves (290 m to 289): Africa's share falls from 14% to 10%
+    and Central Asia's from 17% to 13%, but back-arcs that stretched now stand too high.
+    East China's crust is 35.5 km where CRUST1.0 has 31.5, and its shelf and the Sea of
+    Okhotsk's rise above the sea (the model's land on Earth's sea becomes a gap, 0.16),
+    with a misplaced arc on Australia's NW shelf at the Timor edge.
+- Next: back-arc stretching (an upper plate retreating from its trench stretches and thins
+  its back-arc: the Japan Sea, East China, the Aegean, the Basin and Range), then rift
+  subsidence and filling basins; the Andes' squeeze kept out of the foreland and stopped at
+  the flat slab; then the Earth-like test.

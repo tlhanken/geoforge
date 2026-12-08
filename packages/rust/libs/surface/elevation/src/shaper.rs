@@ -4,9 +4,10 @@
 //! with its shelves.
 
 use super::{
-    ARC_PEAK_M, ARC_RIDGE_M, ARC_SEGMENT_KM, ARC_VOLCANO_SPACING_KM, BASEMENT_BLOCK_KM, BASEMENT_EDGE_KM, BASEMENT_INTENSITY, BASEMENT_RANGE_M, BASEMENT_RISE_M, DYNAMIC_FAR_KM, DYNAMIC_FAST_CM_YR,
-    DYNAMIC_FAST_CUT, DYNAMIC_LOW_SHARE, DYNAMIC_NEAR_KM, DYNAMIC_NOISE_M, DYNAMIC_SLOW_CM_YR, ElevationParams, OROGEN_SWELL_M, PLATEAU_EDGE_KM, PLUME_HEAD_MAX_AGE_MA, PLUME_SWELL_KM, PLUME_SWELL_M,
-    STRAIGHT_COAST_KM, SUPERSWELL_DEG, SUPERSWELL_M, gdh1_depth_m, isostatic_height_m, plateau_interior_km, plateau_tops, sea_level_for_volume, sparse_dist,
+    ARC_PEAK_M, ARC_RIDGE_M, ARC_SEGMENT_KM, ARC_VOLCANO_SPACING_KM, BACK_ARC_HOT_KM, BASEMENT_BLOCK_KM, BASEMENT_EDGE_KM, BASEMENT_INTENSITY, BASEMENT_RANGE_M, BASEMENT_RISE_M, DYNAMIC_FAR_KM,
+    DYNAMIC_FAST_CM_YR, DYNAMIC_FAST_CUT, DYNAMIC_LOW_SHARE, DYNAMIC_NEAR_KM, DYNAMIC_NOISE_M, DYNAMIC_SLOW_CM_YR, ElevationParams, OROGEN_SWELL_M, PLATEAU_EDGE_KM, PLUME_HEAD_MAX_AGE_MA,
+    PLUME_SWELL_KM, PLUME_SWELL_M, STRAIGHT_COAST_KM, SUPERSWELL_DEG, SUPERSWELL_M, gdh1_depth_m, isostatic_height_m, lithosphere_heat, plateau_interior_km, plateau_tops, sea_level_for_volume,
+    sparse_dist,
 };
 use geoforge_body::BodyContext;
 use geoforge_core::geom::UnitVec3;
@@ -15,7 +16,7 @@ use geoforge_core::key::Key;
 use geoforge_core::product::ProductId;
 use geoforge_core::shapes::Partition;
 use geoforge_geology::provinces as pc;
-use geoforge_products::surface::{Block, BoundarySegment as Segment, CrustType, GeologicProvince as G, Province};
+use geoforge_products::surface::{Block, BlockKind, BoundarySegment as Segment, CrustType, GeologicProvince as G, Province};
 use geoforge_products::{Products, RunContext};
 use geoforge_surface_common::easing::smoothstep;
 use geoforge_surface_common::noise::TerrainNoise;
@@ -44,6 +45,8 @@ pub(crate) struct Shaper<'a> {
     edge_km: Vec<f64>,
     shelf_factor: Vec<f64>,
     behind_margin_km: Vec<f64>,
+    /// Distance behind the nearest arc, km (to [`BACK_ARC_HOT_KM`]'s far end).
+    behind_arc_km: Vec<f64>,
     plate_speed_cm_yr: Vec<f64>,
     by_owner: BTreeMap<Key, Vec<Cell>>,
     axis_km: BTreeMap<G, HashMap<Cell, f64>>,
@@ -87,6 +90,7 @@ impl<'a> Shaper<'a> {
             edge_km,
             shelf_factor,
             behind_margin_km: behind_margins(grid, provinces, r),
+            behind_arc_km: behind_arcs(grid, provinces, inputs.plates().map(|pl| pl.owner.values.as_slice()), r),
             plate_speed_cm_yr: plate_speeds(grid, inputs, r),
             by_owner,
             axis_km,
@@ -135,7 +139,10 @@ impl<'a> Shaper<'a> {
                 if self.crust[c as usize] == CrustType::Oceanic {
                     return self.base_at(c);
                 }
-                let age = blocks.and_then(|b| b.row_at(c)).map_or(DEFAULT_CONTINENTAL_AGE_MA, |r| r.age_ma);
+                let block = blocks.and_then(|b| b.row_at(c));
+                let age = block.map_or(DEFAULT_CONTINENTAL_AGE_MA, |r| r.age_ma);
+                let rift_km = self.axis_km.get(&G::ContinentalRift).and_then(|d| d.get(&c)).map_or(f64::INFINITY, |v| v * self.r);
+                let hot = lithosphere_heat(self.behind_arc_km[c as usize], rift_km, block.is_some_and(|b| b.kind == BlockKind::Craton));
                 // A range's load bends the plate beside it down into a foreland basin.
                 let moat = match self.provinces.row_at(c) {
                     Some(prov) if prov.kind == G::ForelandBasin => {
@@ -150,7 +157,7 @@ impl<'a> Shaper<'a> {
                 let (pt, t) = (self.grid.center(c), f64::from(thickness[c as usize]));
                 let faulted = SQUEEZED_RELIEF_M_PER_KM * (t - SQUEEZED_FROM_KM).max(0.0) * (self.noise.ridged(pt, DETAIL_FREQ * 3.0, 5) - 0.5);
                 let rough = self.p.roughness_scale * (SEED_ROUGHNESS_M * self.noise.fbm(pt, DETAIL_FREQ, 5) + faulted);
-                self.relief * isostatic_height_m(f64::from(thickness[c as usize]), age) + self.mantle(c) + moat + rough
+                self.relief * isostatic_height_m(f64::from(thickness[c as usize]), age, hot) + self.mantle(c) + moat + rough
             })
             .collect()
     }
@@ -610,6 +617,24 @@ fn behind_margins(grid: &dyn Grid, provinces: &Partition<Province>, r: f64) -> V
     if upper.is_empty() { vec![DYNAMIC_FAR_KM; grid.len()] } else { distance_field(grid, upper, 1.05 * DYNAMIC_FAR_KM / r, |_| true).into_iter().map(|d| (d * r).min(DYNAMIC_FAR_KM)).collect() }
 }
 
+/// Distance behind the nearest arc, across the plate that carries it (the slab's side stays
+/// cold), km, out to where its heat ends.
+fn behind_arcs(grid: &dyn Grid, provinces: &Partition<Province>, owner: Option<&[u32]>, r: f64) -> Vec<f64> {
+    let far = BACK_ARC_HOT_KM.1;
+    let plate = |c: Cell| owner.map_or(0, |o| o[c as usize]);
+    let mut arcs: BTreeMap<u32, Vec<Cell>> = BTreeMap::new();
+    for c in grid.cells().filter(|&c| provinces.row_at(c).is_some_and(|p| p.kind == G::VolcanicArc)) {
+        arcs.entry(plate(c)).or_default().push(c);
+    }
+    let mut d = vec![far; grid.len()];
+    for (upper, cells) in arcs {
+        for (c, v) in distance_field(grid, cells, 1.05 * far / r, |c| plate(c) == upper).into_iter().enumerate() {
+            d[c] = d[c].min(v * r);
+        }
+    }
+    d
+}
+
 /// How fast each cell's plate moves, cm/yr.
 fn plate_speeds(grid: &dyn Grid, inputs: &Products, r: f64) -> Vec<f64> {
     match inputs.plates() {
@@ -780,6 +805,25 @@ mod tests {
         let whole = uplift_height(&uplift, |_| 1);
         let halves = uplift_height(&uplift, |lon| if lon < 0.0 { 1 } else { 2 });
         assert!(whole > 0.0 && (halves - whole).abs() < 1e-6, "{halves} cut, {whole} whole");
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-ELEVATION-HEIGHTS-015"))]
+    fn only_the_upper_plate_heats() {
+        // An arc along 90°W on plate 1, which runs east of it; plate 2, west of the arc, goes
+        // down beneath it: the back-arc distance grows east across plate 1 and plate 2 has none.
+        let grid: AnyGrid = GridSpec::Equirect { width: 360, height: 180 }.build().unwrap();
+        let ll = |c: Cell| grid.center(c).to_lat_lon();
+        let mut table = Table::new();
+        table.insert(Key(1), geoforge_geology::provinces::volcanic_arc(5.0, 5000.0));
+        table.insert(Key(2), geoforge_geology::provinces::platform(1e8));
+        let arc = grid.cells().map(|c| if (-91.0..-89.0).contains(&ll(c).lon_deg) { 1 } else { 2 }).collect();
+        let provinces = Partition { owner: Field::from_values(grid.spec(), arc), table };
+        let plates: Vec<u32> = grid.cells().map(|c| if ll(c).lon_deg > -91.0 { 1 } else { 2 }).collect();
+        let d = behind_arcs(&grid, &provinces, Some(&plates), 6371.0);
+        let at = |lon: f64| d[grid.locate(UnitVec3::from_lat_lon(0.0, lon)) as usize];
+        assert!(at(-90.5) < 1.0 && at(-87.0) > 200.0 && at(-87.0) < 400.0 && at(-80.0) == BACK_ARC_HOT_KM.1, "{} {} {}", at(-90.5), at(-87.0), at(-80.0));
+        assert!(at(-93.0) == BACK_ARC_HOT_KM.1, "{} on the plate going down", at(-93.0));
     }
 
     #[test]

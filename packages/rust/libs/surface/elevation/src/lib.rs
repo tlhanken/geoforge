@@ -133,13 +133,19 @@ const ISOSTASY_ROOT_KM: f64 = 7.0;
 const ISOSTASY_ROOT_AGE_MA: (f64, f64) = (900.0, 1700.0);
 const ISOSTASY_WARM_M: f64 = 650.0;
 const ISOSTASY_WARM_AGE_MA: (f64, f64) = (150.0, 450.0);
+/// Lithosphere heated now stands warm whatever its rocks' age: behind an active arc, fully to
+/// the first distance and fading by the second (back-arcs run 250–900 km wide and end at
+/// craton edges; Hyndman & Currie 2011), and beside a rift's axis, km.
+pub const BACK_ARC_HOT_KM: (f64, f64) = (400.0, 700.0);
+pub const RIFT_HOT_KM: (f64, f64) = (200.0, 450.0);
 /// Under the sea, the water's weight presses crust further down: ρm / (ρm − ρw).
 const WATER_LOAD: f64 = 3.3 / (3.3 - 1.03);
 
 /// The height continental crust of `thickness_km`, formed or last reworked `age_ma` ago,
-/// stands at by isostasy, m from sea level, at Earth's gravity.
+/// with a share `hot` (0–1) of its lithosphere heated now, stands at by isostasy, m from sea
+/// level, at Earth's gravity.
 #[must_use]
-pub fn isostatic_height_m(thickness_km: f64, age_ma: f64) -> f64 {
+pub fn isostatic_height_m(thickness_km: f64, age_ma: f64, hot: f64) -> f64 {
     let (r0, r1) = ISOSTASY_ROOT_AGE_MA;
     let craton = geoforge_surface_common::easing::smoothstep(r0, r1, age_ma);
     let t_root = thickness_km - ISOSTASY_ROOT_KM * craton;
@@ -147,9 +153,18 @@ pub fn isostatic_height_m(thickness_km: f64, age_ma: f64) -> f64 {
     let thick_km = ISOSTASY_AIRY_SOFTNESS_KM * (x.max(0.0) + (-x.abs()).exp().ln_1p());
     let thin_m = ISOSTASY_THIN_M_PER_KM * (thickness_km - ISOSTASY_THIN_REF_KM).min(0.0);
     let (w0, w1) = ISOSTASY_WARM_AGE_MA;
-    let warm_m = ISOSTASY_WARM_M * (1.0 - geoforge_surface_common::easing::smoothstep(w0, w1, age_ma));
+    let warm_m = ISOSTASY_WARM_M * (1.0 - geoforge_surface_common::easing::smoothstep(w0, w1, age_ma)).max(hot);
     let dry = ISOSTASY_PLAIN_M + thin_m + ISOSTASY_AIRY_M_PER_KM * thick_km + warm_m;
     if dry < 0.0 { dry * WATER_LOAD } else { dry }
+}
+
+/// How much of a continent's lithosphere is heated now (0–1): behind an active arc, off
+/// cratons, `behind_arc_km` from it; or `rift_km` from a rift's axis.
+#[must_use]
+pub fn lithosphere_heat(behind_arc_km: f64, rift_km: f64, craton: bool) -> f64 {
+    let fade = |(near, far): (f64, f64), d: f64| 1.0 - geoforge_surface_common::easing::smoothstep(near, far, d);
+    let arc = if craton { 0.0 } else { fade(BACK_ARC_HOT_KM, behind_arc_km) };
+    arc.max(fade(RIFT_HOT_KM, rift_km))
 }
 
 /// Ocean depth (positive, m) for crust age `t` Ma, GDH1.
@@ -164,7 +179,7 @@ pub struct Elevation;
 impl Generator for Elevation {
     type Params = ElevationParams;
     const NAME: &'static str = "elevation";
-    const VERSION: u32 = 19;
+    const VERSION: u32 = 20;
     const LAYER: LayerId = LayerId::Elevation;
 
     fn needs() -> &'static [ProductId] {
@@ -380,15 +395,15 @@ mod tests {
     fn crust_stands_by_isostasy() {
         // Cooled middle-aged crust climbs monotonically from thin sea floor through the plains
         // onto Airy's ~150 m/km slope above the knee, without a steep cliff.
-        let cooled = |t: f64| isostatic_height_m(t, 500.0);
+        let cooled = |t: f64| isostatic_height_m(t, 500.0, 0.0);
         let heights: Vec<f64> = (20..=80).step_by(5).map(|t| cooled(f64::from(t))).collect();
         assert!(heights.windows(2).all(|w| w[1] > w[0]), "{heights:?}");
         assert!((150.0..=300.0).contains(&cooled(35.0)) && (4200.0..=5200.0).contains(&cooled(70.0)), "{} {}", cooled(35.0), cooled(70.0));
         let slope = (cooled(60.0) - cooled(50.0)) / 10.0;
         assert!((130.0..=165.0).contains(&slope), "slope {slope:.1} m/km");
         // An old craton's root holds thickened crust lower while keeping normal shields above sea level.
-        assert!(isostatic_height_m(50.0, 2700.0) < cooled(50.0) - 500.0);
-        assert!(isostatic_height_m(36.0, 2700.0) > 0.0, "shield {} m", isostatic_height_m(36.0, 2700.0));
+        assert!(isostatic_height_m(50.0, 2700.0, 0.0) < cooled(50.0) - 500.0);
+        assert!(isostatic_height_m(36.0, 2700.0, 0.0) > 0.0, "shield {} m", isostatic_height_m(36.0, 2700.0, 0.0));
         // Thin crust sinks under the sea, the deeper for the water's weight.
         let dry = ISOSTASY_PLAIN_M + ISOSTASY_THIN_M_PER_KM * (25.0 - ISOSTASY_THIN_REF_KM);
         assert!(cooled(25.0) < dry && cooled(25.0) < 0.0, "{} under the sea, {dry} dry", cooled(25.0));
@@ -398,11 +413,24 @@ mod tests {
     #[cfg_attr(any(), bloomery("SURFACE-ELEVATION-HEIGHTS-013"))]
     fn young_lithosphere_stands_warm() {
         for t in [35.0, 45.0] {
-            let hot = isostatic_height_m(t, 100.0);
-            let mid = isostatic_height_m(t, 250.0);
-            let cool = isostatic_height_m(t, 500.0);
+            let hot = isostatic_height_m(t, 100.0, 0.0);
+            let mid = isostatic_height_m(t, 250.0, 0.0);
+            let cool = isostatic_height_m(t, 500.0, 0.0);
             assert!(hot > cool + 400.0 && hot > mid && mid > cool, "at {t} km: {hot:.0} / {mid:.0} / {cool:.0}");
         }
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-ELEVATION-HEIGHTS-014"))]
+    fn back_arcs_and_rifts_stand_warm() {
+        // Heated through, middle-aged lithosphere stands as warm as young; the heat fades
+        // behind an arc and beside a rift, and a craton behind an arc stays cold.
+        assert!((isostatic_height_m(40.0, 500.0, 1.0) - isostatic_height_m(40.0, 0.0, 0.0)).abs() < 1e-9);
+        assert!(isostatic_height_m(40.0, 500.0, 1.0) > isostatic_height_m(40.0, 500.0, 0.0) + 600.0);
+        assert!((lithosphere_heat(100.0, f64::INFINITY, false) - 1.0).abs() < 1e-12);
+        assert!(lithosphere_heat(550.0, f64::INFINITY, false) > 0.1 && lithosphere_heat(550.0, f64::INFINITY, false) < 0.9);
+        assert!(lithosphere_heat(800.0, f64::INFINITY, false) == 0.0 && lithosphere_heat(100.0, f64::INFINITY, true) == 0.0);
+        assert!((lithosphere_heat(f64::INFINITY, 100.0, true) - 1.0).abs() < 1e-12 && lithosphere_heat(f64::INFINITY, 500.0, false) == 0.0);
     }
 
     #[test]
@@ -448,7 +476,7 @@ mod tests {
             let cells: Vec<Cell> = grid.cells().filter(|&c| (grid.center(c).to_lat_lon().lon_deg - lo).abs() < 10.0 && grid.center(c).to_lat_lon().lat_deg.abs() < 10.0).collect();
             cells.iter().map(|&c| f64::from(z[c as usize])).sum::<f64>() / cells.len() as f64
         };
-        let want = isostatic_height_m(70.0, 500.0) - isostatic_height_m(35.0, 500.0);
+        let want = isostatic_height_m(70.0, 500.0, 0.0) - isostatic_height_m(35.0, 500.0, 0.0);
         assert!((at(15.0) - at(-15.0) - want).abs() < 0.1 * want, "{} east, {} west", at(15.0), at(-15.0));
         assert!(at(60.0) < at(-15.0) - 2000.0, "ocean floor {} m", at(60.0));
     }

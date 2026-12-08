@@ -143,3 +143,25 @@ design = "design/heights.md#isostasy"
 type = "ubiquitous"
 system = "geoforge-elevation"
 action = "lift young reworked continental lithosphere above cooled middle-aged crust of the same thickness, fading over a few hundred Myr"
+
+[[requirements]]
+id = "SURFACE-ELEVATION-HEIGHTS-014"
+title = "Back-arcs and rifts stand warm"
+manual = false
+design = "design/heights.md#isostasy"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-elevation"
+action = "lift continental lithosphere behind an active arc off cratons, and beside a rift, as warm as young lithosphere whatever its rocks' age, fading with distance"
+
+[[requirements]]
+id = "SURFACE-ELEVATION-HEIGHTS-015"
+title = "Only the upper plate heats"
+manual = false
+design = "design/heights.md#isostasy"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-elevation"
+action = "measure an arc's back-arc across the plate that carries it, leaving the plate going down beneath it cold"
