@@ -23,8 +23,9 @@ largest remaining gaps in the model's own circulation. In order:
    Amazon basin passes on Earth's plates at 64 of 83) and stage 7 (Central Asia's painted
    belts: 65 of 83) and stage 8 (back-arcs stand warm, fitted on CRUST1.0: 64 of 83) are in.
    Stage 9 (slab margins: young slabs anchor less, slab pushes reach 500 km: 65 of 83) is
-   in. Next: the Altiplano's width, Iran, Central Asia, Africa, basins; then the Earth-like
-   terrain test.
+   in. Next: the Altiplano's width and Iran; Central Asia, Africa, the western US and
+   basins need a past (proposal 0006, history lite: thermotectonic age, Earth's blocks from
+   Hasterok et al. 2022, generated pasts); then the Earth-like terrain test.
 5. **Inland mountains** (item 10): proposal 0004 is in (old blocks, inland ranges where
    plate edges push weak ground; the Tian Shan now stands), and Tibet is the squeeze's, on
    Earth's real blocks. It left the Rockies under 500 m, so the next step is plate-edge
