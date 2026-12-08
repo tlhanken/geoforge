@@ -295,6 +295,15 @@ when the branch merges.
     superswell), which is what the Earth-like test now measures.
   - Tried and dropped: a cold, unshortened forearc (the flow thickens it anyway, and the
     volume it refuses spreads farther back: 286 m).
+- Shelves leave a landmass its core (`elevation` v22): a passive margin's shelf, slope
+  included, ends by halfway to its landmass's deepest ground (Madagascar, ringed by wide
+  stretched-crust shelves, had drowned: land 8% of it, now 42%; Earth 81%, its highlands
+  held up by mantle the model does not give it). Capping the slope too surfaced tiny
+  continental fragments (the model's land on Earth's sea 0.16), so the slope stands.
+  - The Timor edge's arc on Australia's NW shelf stays: the model puts ocean under
+    continent, while Australia's margin went under the Banda arc after its ocean was
+    consumed; that needs subduction polarity as an input (PB2002 writes it in its boundary
+    names).
 - Next: the Altiplano's width (crust thick out to ~800 km from the trench at 20°S on
   Earth), Iran (Arabia's rate), Central Asia's old crust, Africa; then basins and the
   Earth-like test.

@@ -165,3 +165,14 @@ design = "design/heights.md#isostasy"
 type = "ubiquitous"
 system = "geoforge-elevation"
 action = "measure an arc's back-arc across the plate that carries it, leaving the plate going down beneath it cold"
+
+[[requirements]]
+id = "SURFACE-ELEVATION-HEIGHTS-016"
+title = "Shelves leave a landmass its core"
+manual = false
+design = "design/heights.md#margins"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-elevation"
+action = "end a passive margin's shelf, slope included, by half the way from the crust's edge to its landmass's deepest ground"

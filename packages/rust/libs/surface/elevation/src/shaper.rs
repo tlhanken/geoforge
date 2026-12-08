@@ -43,6 +43,8 @@ pub(crate) struct Shaper<'a> {
     /// usual the shelf is at each place along a passive margin.
     edge_raw: Vec<f64>,
     edge_km: Vec<f64>,
+    /// How far inland its landmass's deepest ground lies, km (0 at sea).
+    core_km: Vec<f64>,
     shelf_factor: Vec<f64>,
     behind_margin_km: Vec<f64>,
     /// Distance behind the nearest arc, km (to [`BACK_ARC_HOT_KM`]'s far end).
@@ -71,6 +73,7 @@ impl<'a> Shaper<'a> {
         let seed = ctx.seed(ProductId::Elevation).value();
         let segments = inputs.plates().map(|pl| boundaries::analyze(grid, pl, r, &p.boundaries)).unwrap_or_default();
         let (edge_raw, edge_km, shelf_factor) = coast_edges(grid, crust, r, &segments, &TerrainNoise::new(seed ^ 0xC0A57));
+        let core_km = landmass_cores(grid, crust, &edge_raw);
         let by_owner = provinces.cells_by_owner();
         let axis_km = axis_distances(grid, provinces, &by_owner, &segments, r);
         let mut interior_km = belt_interiors(grid, provinces, &by_owner, r);
@@ -88,6 +91,7 @@ impl<'a> Shaper<'a> {
             basin_noise: TerrainNoise::new(seed ^ 0xBA51_5E11),
             edge_raw,
             edge_km,
+            core_km,
             shelf_factor,
             behind_margin_km: behind_margins(grid, provinces, r),
             behind_arc_km: behind_arcs(grid, provinces, inputs.plates().map(|pl| pl.owner.values.as_slice()), r),
@@ -413,6 +417,9 @@ impl<'a> Shaper<'a> {
                 let i = c as usize;
                 let (slope, shelf, varies) = self.margin_widths(c);
                 let shelf = if varies { shelf * self.shelf_factor[i] } else { shelf };
+                // A shelf is a landmass's drowned edge: past its slope it reaches at most halfway
+                // to the deepest ground (Madagascar keeps its highlands).
+                let shelf = shelf.min((SHELF_MAX_CORE_SHARE * self.core_km[i] - slope).max(0.0));
                 let d = self.edge_raw[i];
                 (self.crust[i] == CrustType::Continental && d < slope + shelf).then_some((d, slope, shelf))
             })
@@ -583,6 +590,9 @@ const SHELF_KM: f64 = 55.0;
 /// (Earth's run from ~10 km to over 1000), capped at `SHELF_MAX_FACTOR` times.
 const SHELF_SPREAD: f64 = 7.0;
 const SHELF_MAX_FACTOR: f64 = 10.0;
+/// A shelf reaches, slope included, at most this share of the way to its landmass's deepest
+/// ground (the slope itself, the drop at the crust's edge, always stands).
+const SHELF_MAX_CORE_SHARE: f64 = 0.5;
 
 /// Distance to the continent–ocean crust edge, both sides (km), raw and perturbed, and the
 /// shelf width's factor along margins.
@@ -607,6 +617,34 @@ fn coast_edges(grid: &dyn Grid, crust: &[CrustType], r: f64, segments: &[Segment
         shelf_factor.push((SHELF_SPREAD * open * (0.7 * n1 + 0.3 * n2)).exp().min(SHELF_MAX_FACTOR));
     }
     (edge_raw, edge_km, shelf_factor)
+}
+
+/// Each continental cell's landmass (continental crust joined cell to cell): how far inland
+/// its deepest ground lies, km; 0 on oceanic crust.
+fn landmass_cores(grid: &dyn Grid, crust: &[CrustType], edge_raw: &[f64]) -> Vec<f64> {
+    let mut core = vec![0.0; grid.len()];
+    let mut seen = vec![false; grid.len()];
+    for start in grid.cells().filter(|&c| crust[c as usize] == CrustType::Continental) {
+        if seen[start as usize] {
+            continue;
+        }
+        let (mut stack, mut cells) = (vec![start], Vec::new());
+        seen[start as usize] = true;
+        while let Some(c) = stack.pop() {
+            cells.push(c);
+            for n in grid.neighbors(c).iter() {
+                if crust[n as usize] == CrustType::Continental && !seen[n as usize] {
+                    seen[n as usize] = true;
+                    stack.push(n);
+                }
+            }
+        }
+        let deepest = cells.iter().map(|&c| edge_raw[c as usize]).fold(0.0, f64::max);
+        for c in cells {
+            core[c as usize] = deepest;
+        }
+    }
+    core
 }
 
 /// Distance behind the nearest active margin's upper plate (its arc or orogen), where the
@@ -769,6 +807,33 @@ mod tests {
         // The slope runs from 3 km down at the edge to the shelf break.
         assert!((margin_height((0.0, sw, 55.0), 0.0, 300.0, 0.0) + 3000.0).abs() < 1e-9);
         assert!((margin_height((sw, sw, 55.0), 0.0, 300.0, 0.0) + 130.0).abs() < 1e-9);
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-ELEVATION-HEIGHTS-016"))]
+    fn shelves_leave_a_landmass_its_core() {
+        // A microcontinent 4° across, its margins stretched (the widest shelves): wherever its
+        // shelf falls, it ends by halfway to the middle, which stays above the sea.
+        let body = Archetype::Earth.context(Key(1), "Earth");
+        let grid: AnyGrid = GridSpec::Equirect { width: 720, height: 360 }.build().unwrap();
+        let ctx = RunContext { root_seed: Seed(3), body: &body, grid: &grid };
+        let centre = UnitVec3::from_lat_lon(-20.0, 47.0);
+        let crust: Vec<CrustType> = grid.cells().map(|c| if grid.center(c).angle_to(centre).to_degrees() < 2.0 { CrustType::Continental } else { CrustType::Oceanic }).collect();
+        let mut table = Table::new();
+        table.insert(Key(1), geoforge_geology::provinces::extended_crust(1e3));
+        let provinces = Partition { owner: Field::from_values(grid.spec(), vec![1; grid.len()]), table };
+        let p = ElevationParams::default();
+        let s = Shaper::new(&ctx, &Products::new(), &crust, &provinces, &p);
+        let margins = s.margins();
+        let deepest = s.edge_raw.iter().zip(&crust).filter(|(_, k)| **k == CrustType::Continental).map(|(d, _)| *d).fold(0.0, f64::max);
+        assert!(deepest > 100.0, "deepest {deepest:.0} km");
+        for (c, m) in margins.iter().enumerate() {
+            if let Some((d, slope, shelf)) = m {
+                assert!(*shelf <= (0.5 * deepest - slope).max(0.0) + 1e-9, "cell {c}: {d:.0} km in, slope {slope:.0} + shelf {shelf:.0}, deepest {deepest:.0}");
+            }
+        }
+        let middle = grid.locate(centre) as usize;
+        assert!(margins[middle].is_none());
     }
 
     #[test]

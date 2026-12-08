@@ -16,7 +16,9 @@ A passive margin's slope keeps to the crust's edge, dropping 3 km below the sea 
 beyond it the shelf rises to the coast. The shelf's width varies along the margin, from a
 few tens of km at capes to several hundred in broad bays, so bays are shallow shelf seas,
 never deep water on continental crust. Stretched crust has wider shelves; an active margin's
-is a few tens of km.
+is a few tens of km. A shelf is a landmass's drowned edge: slope included, it reaches at
+most halfway to the landmass's deepest ground, so a narrow microcontinent (Madagascar) keeps
+its core above the sea.
 
 ## Isostasy
 
