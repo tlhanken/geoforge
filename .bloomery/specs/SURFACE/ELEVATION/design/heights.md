@@ -37,10 +37,10 @@ ground behind an active margin down by up to 150 m (tapering smoothly away from 
 belts, full from 300 to 1000 km and fading by 3500 km); and the flow under old, stable
 crust, basins and swells of ±500 m some 1200 km across, as many down as up. Before erosion
 the heights are roughened a little for rivers to find their way, and thickened crust more,
-as it is thickened (Tibet's ranges and lake basins). Lithosphere heated now stands as warm
-as young lithosphere whatever its rocks' age: behind an active arc across the plate that
-carries it, fully within ~400 km and fading by ~700 km, off cratons (back-arcs end at craton
-edges); and beside a rift, fully within ~200 km and fading by ~450 km.
+as it is thickened (Tibet's ranges and lake basins). Lithosphere behind an active arc is
+heated now whatever its rocks' age: across the plate that carries the arc, fully within ~400
+km and fading by ~700 km, off cratons (back-arcs end at craton edges), it stands
+three-quarters as warm as new lithosphere. A rift's heat is its own swell.
 
 ## Plateaus
 

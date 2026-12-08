@@ -141,8 +141,7 @@ impl<'a> Shaper<'a> {
                 }
                 let block = blocks.and_then(|b| b.row_at(c));
                 let age = block.map_or(DEFAULT_CONTINENTAL_AGE_MA, |r| r.age_ma);
-                let rift_km = self.axis_km.get(&G::ContinentalRift).and_then(|d| d.get(&c)).map_or(f64::INFINITY, |v| v * self.r);
-                let hot = lithosphere_heat(self.behind_arc_km[c as usize], rift_km, block.is_some_and(|b| b.kind == BlockKind::Craton));
+                let hot = lithosphere_heat(self.behind_arc_km[c as usize], block.is_some_and(|b| b.kind == BlockKind::Craton));
                 // A range's load bends the plate beside it down into a foreland basin.
                 let moat = match self.provinces.row_at(c) {
                     Some(prov) if prov.kind == G::ForelandBasin => {

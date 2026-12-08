@@ -133,11 +133,13 @@ const ISOSTASY_ROOT_KM: f64 = 7.0;
 const ISOSTASY_ROOT_AGE_MA: (f64, f64) = (900.0, 1700.0);
 const ISOSTASY_WARM_M: f64 = 650.0;
 const ISOSTASY_WARM_AGE_MA: (f64, f64) = (150.0, 450.0);
-/// Lithosphere heated now stands warm whatever its rocks' age: behind an active arc, fully to
-/// the first distance and fading by the second (back-arcs run 250–900 km wide and end at
-/// craton edges; Hyndman & Currie 2011), and beside a rift's axis, km.
+/// Lithosphere behind an active arc is heated now, whatever its rocks' age: fully to the first
+/// distance and fading by the second, km (back-arcs run 250–900 km wide and end at craton
+/// edges; Hyndman & Currie 2011). Heated through, it stands this share as warm as new
+/// lithosphere (fitted on CRUST1.0's crust against ETOPO1 over Earth's back-arcs: 0.73).
+/// A rift's heat is its own swell (see `rift_lift_m`).
 pub const BACK_ARC_HOT_KM: (f64, f64) = (400.0, 700.0);
-pub const RIFT_HOT_KM: (f64, f64) = (200.0, 450.0);
+pub const BACK_ARC_HEAT: f64 = 0.75;
 /// Under the sea, the water's weight presses crust further down: ρm / (ρm − ρw).
 const WATER_LOAD: f64 = 3.3 / (3.3 - 1.03);
 
@@ -158,13 +160,12 @@ pub fn isostatic_height_m(thickness_km: f64, age_ma: f64, hot: f64) -> f64 {
     if dry < 0.0 { dry * WATER_LOAD } else { dry }
 }
 
-/// How much of a continent's lithosphere is heated now (0–1): behind an active arc, off
-/// cratons, `behind_arc_km` from it; or `rift_km` from a rift's axis.
+/// How much of a continent's lithosphere is heated now (0–[`BACK_ARC_HEAT`]): behind an
+/// active arc, `behind_arc_km` from it, off cratons.
 #[must_use]
-pub fn lithosphere_heat(behind_arc_km: f64, rift_km: f64, craton: bool) -> f64 {
-    let fade = |(near, far): (f64, f64), d: f64| 1.0 - geoforge_surface_common::easing::smoothstep(near, far, d);
-    let arc = if craton { 0.0 } else { fade(BACK_ARC_HOT_KM, behind_arc_km) };
-    arc.max(fade(RIFT_HOT_KM, rift_km))
+pub fn lithosphere_heat(behind_arc_km: f64, craton: bool) -> f64 {
+    let (near, far) = BACK_ARC_HOT_KM;
+    if craton { 0.0 } else { BACK_ARC_HEAT * (1.0 - geoforge_surface_common::easing::smoothstep(near, far, behind_arc_km)) }
 }
 
 /// Ocean depth (positive, m) for crust age `t` Ma, GDH1.
@@ -179,7 +180,7 @@ pub struct Elevation;
 impl Generator for Elevation {
     type Params = ElevationParams;
     const NAME: &'static str = "elevation";
-    const VERSION: u32 = 20;
+    const VERSION: u32 = 21;
     const LAYER: LayerId = LayerId::Elevation;
 
     fn needs() -> &'static [ProductId] {
@@ -422,15 +423,14 @@ mod tests {
 
     #[test]
     #[cfg_attr(any(), bloomery("SURFACE-ELEVATION-HEIGHTS-014"))]
-    fn back_arcs_and_rifts_stand_warm() {
-        // Heated through, middle-aged lithosphere stands as warm as young; the heat fades
-        // behind an arc and beside a rift, and a craton behind an arc stays cold.
+    fn back_arcs_stand_warm() {
+        // Heated through, middle-aged lithosphere stands as warm as young; just behind an arc
+        // it is three-quarters heated, fading farther back, and a craton stays cold.
         assert!((isostatic_height_m(40.0, 500.0, 1.0) - isostatic_height_m(40.0, 0.0, 0.0)).abs() < 1e-9);
-        assert!(isostatic_height_m(40.0, 500.0, 1.0) > isostatic_height_m(40.0, 500.0, 0.0) + 600.0);
-        assert!((lithosphere_heat(100.0, f64::INFINITY, false) - 1.0).abs() < 1e-12);
-        assert!(lithosphere_heat(550.0, f64::INFINITY, false) > 0.1 && lithosphere_heat(550.0, f64::INFINITY, false) < 0.9);
-        assert!(lithosphere_heat(800.0, f64::INFINITY, false) == 0.0 && lithosphere_heat(100.0, f64::INFINITY, true) == 0.0);
-        assert!((lithosphere_heat(f64::INFINITY, 100.0, true) - 1.0).abs() < 1e-12 && lithosphere_heat(f64::INFINITY, 500.0, false) == 0.0);
+        let behind = isostatic_height_m(40.0, 500.0, lithosphere_heat(100.0, false)) - isostatic_height_m(40.0, 500.0, 0.0);
+        assert!(behind > 400.0 && behind < 550.0, "{behind:.0} m");
+        assert!(lithosphere_heat(550.0, false) > 0.1 && lithosphere_heat(550.0, false) < 0.6);
+        assert!(lithosphere_heat(800.0, false) == 0.0 && lithosphere_heat(100.0, true) == 0.0);
     }
 
     #[test]

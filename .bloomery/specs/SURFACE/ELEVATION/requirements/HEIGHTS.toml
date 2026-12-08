@@ -146,14 +146,14 @@ action = "lift young reworked continental lithosphere above cooled middle-aged c
 
 [[requirements]]
 id = "SURFACE-ELEVATION-HEIGHTS-014"
-title = "Back-arcs and rifts stand warm"
+title = "Back-arcs stand warm"
 manual = false
 design = "design/heights.md#isostasy"
 
 [requirements.ears]
 type = "ubiquitous"
 system = "geoforge-elevation"
-action = "lift continental lithosphere behind an active arc off cratons, and beside a rift, as warm as young lithosphere whatever its rocks' age, fading with distance"
+action = "lift continental lithosphere behind an active arc, off cratons, three-quarters as warm as new lithosphere whatever its rocks' age, fading with distance"
 
 [[requirements]]
 id = "SURFACE-ELEVATION-HEIGHTS-015"

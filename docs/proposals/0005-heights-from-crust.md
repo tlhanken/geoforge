@@ -262,20 +262,21 @@ when the branch merges.
     leaves south-central Africa (the Zimbabwe craton, the Pan-African belts) unpainted at
     ~35 km where CRUST1.0 has ~42, and the swell itself stands the Sahara too high and the
     south and east too low.
-- Stage 8, lithosphere heated now (`elevation` v20): ground behind an active arc, across the
+- Stage 8, back-arcs stand warm (`elevation` v21): ground behind an active arc, across the
   plate that carries it and off cratons (fully to 400 km, fading by 700; Hyndman & Currie
-  2011), and beside a rift (to 200 km, fading by 450) stands as warm as young lithosphere
-  whatever its rocks' age; the craton root still goes by rock age.
-  - On CRUST1.0's crust: Ethiopia 1687 m (1051; Earth 1826), southern Africa 968 (745;
-    1087), 19 of 21. On the plates: Mongolia 801 m (637; 1620; the Baikal rift's heat),
-    Ethiopia 956 (543), mean land height 614 (556; 689), land at 1–2 km 8% (5%; 15%),
-    overlap above 1 km 0.35 (0.32); 66 of 83, 19 gaps.
-  - The regional error barely moves (290 m to 289): Africa's share falls from 14% to 10%
-    and Central Asia's from 17% to 13%, but back-arcs that stretched now stand too high.
-    East China's crust is 35.5 km where CRUST1.0 has 31.5, and its shelf and the Sea of
-    Okhotsk's rise above the sea (the model's land on Earth's sea becomes a gap, 0.16),
-    with a misplaced arc on Australia's NW shelf at the Timor edge.
-- Next: back-arc stretching (an upper plate retreating from its trench stretches and thins
-  its back-arc: the Japan Sea, East China, the Aegean, the Basin and Range), then rift
-  subsidence and filling basins; the Andes' squeeze kept out of the foreland and stopped at
-  the flat slab; then the Earth-like test.
+  2011), stands three-quarters as warm as new lithosphere whatever its rocks' age; the
+  craton root still goes by rock age. The share is fitted on CRUST1.0's crust against
+  ETOPO1 over Earth's back-arcs (0.73). A first version also heated ground beside rifts,
+  fully: on CRUST1.0's crust that ground stood ~400 m too high (a fit of 0.21), because the
+  rift's own swell already lifts it, so rifts get no extra heat.
+  - On CRUST1.0's crust, hot ground stands within ~±130 m of Earth's in East Asia and the
+    Mediterranean (+240 to +410 with the full heat); skill 0.38, overlap above 1 km 0.44.
+  - On the plates the regional error is 295 m (290 at stage 7): heat is no longer the error
+    behind the arcs, their crust is. The Andes', Patagonia's and Iran's is too thick
+    (squeezed to ~50 km where CRUST1.0 has 37–44), East Asia's too thin (35.5, 38.5). The
+    model's land on Earth's sea becomes a gap (0.15): East China's and Okhotsk's shelves on
+    unstretched crust, and an arc misplaced on Australia's NW shelf at the Timor edge.
+- Next: crust thickness on the plates, by its biggest errors: the squeeze kept to a belt
+  ~300 km wide behind an ocean-continent margin and stopped at flat slabs (the Andes'
+  foreland, Patagonia), Arabia's rate (Iran), Central Asia's old crust; then basins and the
+  Earth-like test.
