@@ -85,7 +85,7 @@ action = "shorten the margin over an ocean slab by the upper plate's advance as 
 id = "SURFACE-GEOLOGY-THICKNESS-008"
 title = "Slab pushes reach less far"
 manual = false
-design = "design/provinces.md#inland-ranges"
+design = "design/blocks.md#inland-ranges"
 
 [requirements.ears]
 type = "ubiquitous"

@@ -19,6 +19,7 @@ and the world seed.
 
 - [Shared Surface Rules](COMMON/README.md): Noise, preconditions, gravity-scaled relief, ramps and blurs.
 - [Plate Tectonics](TECTONICS/README.md): Plates, crust, boundaries and plate motion.
+- [History](HISTORY/README.md): A world's past as events on today's map, and the fields compiled from them.
 - [Crust Thickness](CRUST/README.md): How thick the crust is, from its blocks, provinces and squeezed edges.
 - [Lithology](LITHOLOGY/README.md): Which rocks lie at the surface, and how old they are.
 - [Geology](GEOLOGY/README.md): Geological provinces and lithology from the plates.

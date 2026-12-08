@@ -1,0 +1,67 @@
+group = "EVENTS"
+
+[[requirements]]
+id = "SURFACE-HISTORY-EVENTS-001"
+title = "The past is GeoJSON"
+manual = false
+design = "design/events.md#events"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-history"
+action = "read and write a world's past events as a GeoJSON FeatureCollection, each event's kind and dates its properties"
+
+[[requirements]]
+id = "SURFACE-HISTORY-EVENTS-002"
+title = "The youngest event sets the age"
+manual = false
+design = "design/events.md#thermotectonic-age"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-history"
+action = "give each continental cell the age of the youngest event covering it as its thermotectonic age"
+
+[[requirements]]
+id = "SURFACE-HISTORY-EVENTS-003"
+title = "Without events lithosphere is as old as its block"
+manual = false
+design = "design/events.md#thermotectonic-age"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-history"
+action = "give continental cells no event covers their block's age, and ocean floor its crust's age"
+
+[[requirements]]
+id = "SURFACE-HISTORY-EVENTS-004"
+title = "Heat fades past an event's edge"
+manual = false
+design = "design/events.md#thermotectonic-age"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-history"
+action = "blend an event's age into the ground around it over ~200 km past its edge"
+
+[[requirements]]
+id = "SURFACE-HISTORY-EVENTS-005"
+title = "Cratons keep their age"
+manual = false
+design = "design/events.md#thermotectonic-age"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-history"
+action = "leave a craton's thermotectonic age at its block's age whatever events cover it"
+
+[[requirements]]
+id = "SURFACE-HISTORY-EVENTS-006"
+title = "Subduction heats its upper plate"
+manual = false
+design = "design/events.md#thermotectonic-age"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-history"
+action = "age the lithosphere on a subduction event's upper side, out to its reach, by when it ended, and leave the other side"

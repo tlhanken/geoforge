@@ -455,12 +455,23 @@ dependencies = [
  "geoforge-body",
  "geoforge-core",
  "geoforge-crust",
+ "geoforge-history",
  "geoforge-lithology",
  "geoforge-products",
  "geoforge-surface-common",
  "geoforge-tectonics",
  "rand",
  "serde",
+]
+
+[[package]]
+name = "geoforge-history"
+version = "0.2.0"
+dependencies = [
+ "geoforge-core",
+ "geoforge-products",
+ "geoforge-surface-common",
+ "serde_json",
 ]
 
 [[package]]

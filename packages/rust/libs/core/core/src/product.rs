@@ -88,6 +88,8 @@ pub enum ProductId {
     Lithology,
     RockAge,
     Blocks,
+    PastEvents,
+    ThermotectonicAge,
     CrustThickness,
     Plumes,
     Upwellings,
@@ -112,7 +114,7 @@ pub enum ProductId {
 }
 
 impl ProductId {
-    pub const ALL: [ProductId; 30] = [
+    pub const ALL: [ProductId; 32] = [
         ProductId::Plates,
         ProductId::CrustType,
         ProductId::CrustAge,
@@ -122,6 +124,8 @@ impl ProductId {
         ProductId::Lithology,
         ProductId::RockAge,
         ProductId::Blocks,
+        ProductId::PastEvents,
+        ProductId::ThermotectonicAge,
         ProductId::CrustThickness,
         ProductId::Plumes,
         ProductId::Upwellings,
@@ -158,6 +162,8 @@ impl ProductId {
             ProductId::Lithology => "lithology",
             ProductId::RockAge => "rock_age",
             ProductId::Blocks => "blocks",
+            ProductId::PastEvents => "past_events",
+            ProductId::ThermotectonicAge => "thermotectonic_age",
             ProductId::CrustThickness => "crust_thickness",
             ProductId::Plumes => "plumes",
             ProductId::Upwellings => "upwellings",
@@ -196,6 +202,8 @@ impl ProductId {
             | ProductId::Lithology
             | ProductId::RockAge
             | ProductId::Blocks
+            | ProductId::PastEvents
+            | ProductId::ThermotectonicAge
             | ProductId::CrustThickness
             | ProductId::Plumes
             | ProductId::Upwellings
@@ -218,6 +226,7 @@ impl ProductId {
             ProductId::CrustType
             | ProductId::CrustAge
             | ProductId::RockAge
+            | ProductId::ThermotectonicAge
             | ProductId::CrustThickness
             | ProductId::Plumes
             | ProductId::Upwellings
@@ -236,16 +245,16 @@ impl ProductId {
             | ProductId::CloudBands => Shape::Field,
             ProductId::TectonicEvents | ProductId::GeologyEvents => Shape::Timeline,
             ProductId::Rivers => Shape::Network,
-            ProductId::Deposits => Shape::Table,
+            ProductId::Deposits | ProductId::PastEvents => Shape::Table,
         }
     }
 
     /// A product its layer may leave out: the crust's thickness, the mantle's plumes and
-    /// upwellings and how long the plate edges have run, which only a plate-tectonic geology
-    /// makes; given or edited, they stand in for the made ones.
+    /// upwellings, how long the plate edges have run and the world's past, which only a
+    /// plate-tectonic geology makes; given or edited, they stand in for the made ones.
     #[must_use]
     pub fn optional(self) -> bool {
-        matches!(self, ProductId::CrustThickness | ProductId::Plumes | ProductId::Upwellings | ProductId::BoundaryAge)
+        matches!(self, ProductId::CrustThickness | ProductId::Plumes | ProductId::Upwellings | ProductId::BoundaryAge | ProductId::PastEvents | ProductId::ThermotectonicAge)
     }
 
     /// A partition whose table is a catalog of kinds (rocks, biomes) rather than of regions:
@@ -273,7 +282,7 @@ impl ProductId {
     #[must_use]
     pub fn unit(self) -> &'static str {
         match self {
-            ProductId::CrustAge | ProductId::RockAge | ProductId::BoundaryAge => "Ma",
+            ProductId::CrustAge | ProductId::RockAge | ProductId::BoundaryAge | ProductId::ThermotectonicAge => "Ma",
             ProductId::RoughElevation | ProductId::Elevation => "m",
             ProductId::CrustThickness => "km",
             ProductId::WindJan | ProductId::WindJul | ProductId::OceanCurrents => "m/s",

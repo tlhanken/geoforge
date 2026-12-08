@@ -1,0 +1,31 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [[-106.0, 20.0], [-110.0, 23.0], [-115.0, 30.0], [-120.0, 34.5], [-124.0, 40.0], [-125.0, 49.0]]
+      },
+      "properties": {
+        "name": "Farallon slab under western North America",
+        "kind": "subduction",
+        "from_ma": 80.0,
+        "to_ma": 20.0,
+        "upper": "right",
+        "reach_km": 1500.0
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": { "type": "Point", "coordinates": [100.0, 47.5] },
+      "properties": {
+        "name": "Mongolia's Cenozoic volcanism (Hangay)",
+        "kind": "plume_head",
+        "age_ma": 30.0,
+        "radius_km": 500.0,
+        "added_km": 0.0
+      }
+    }
+  ]
+}

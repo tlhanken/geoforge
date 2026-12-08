@@ -86,6 +86,9 @@ const CRUST_AGE: [(f64, [u8; 3]); 7] =
     [(0.0, [220, 40, 40]), (20.0, [250, 160, 40]), (60.0, [240, 230, 80]), (120.0, [80, 190, 110]), (180.0, [40, 110, 190]), (400.0, [70, 40, 130]), (2500.0, [40, 30, 60])];
 const ROCK_AGE: [(f64, [u8; 3]); 7] =
     [(0.0, [230, 60, 50]), (66.0, [245, 170, 60]), (252.0, [240, 230, 90]), (541.0, [110, 190, 120]), (1000.0, [60, 150, 200]), (2500.0, [70, 70, 170]), (4000.0, [50, 30, 80])];
+/// When the lithosphere was last heated or reworked, Ma: hot reds while it is still warm
+/// (under ~150 Ma), pale as it cools, blues for old, cold lithosphere.
+const THERMOTECTONIC_AGE: [(f64, [u8; 3]); 6] = [(0.0, [200, 30, 30]), (50.0, [240, 120, 50]), (150.0, [245, 215, 120]), (450.0, [235, 235, 225]), (1000.0, [120, 170, 210]), (2500.0, [40, 50, 130])];
 /// Crust thickness, km: ocean floor, stretched margins, plains, cratons, ranges, plateaus.
 /// How long plate edges have run, Myr: dark where none, bright where long.
 const BOUNDARY_AGE: [(f64, [u8; 3]); 4] = [(0.0, [30, 30, 40]), (10.0, [80, 140, 200]), (40.0, [230, 200, 90]), (100.0, [200, 60, 40])];
@@ -142,6 +145,7 @@ pub fn legend(p: ProductId, ctx: &Products, sea: bool) -> Option<Legend> {
         ProductData::TemperatureRange(_) => ramp_of(&TEMPERATURE_RANGE, "K, warmest to coldest month"),
         ProductData::Precipitation(_) => ramp_of(&PRECIPITATION, "mm a year"),
         ProductData::RockAge(_) => ramp_of(&ROCK_AGE, "Ma"),
+        ProductData::ThermotectonicAge(_) => ramp_of(&THERMOTECTONIC_AGE, "Ma since last heated"),
         ProductData::CrustThickness(_) => ramp_of(&CRUST_THICKNESS, "km"),
         ProductData::Plumes(_) | ProductData::Upwellings(_) => ramp_of(&PLUMES, ""),
         ProductData::BoundaryAge(_) => ramp_of(&BOUNDARY_AGE, "Ma"),
@@ -296,6 +300,7 @@ impl Canvas<'_> {
             ProductData::CrustType(f) => image_of(spec, |i| f.values[i].color())?,
             ProductData::Lithology(_) | ProductData::Biome(_) | ProductData::Plates(_) | ProductData::Blocks(_) | ProductData::Provinces(_) | ProductData::Watersheds(_) => return self.regions(data),
             ProductData::RockAge(f) => image_of(spec, |i| ramp(&ROCK_AGE, f64::from(f.values[i])))?,
+            ProductData::ThermotectonicAge(f) => image_of(spec, |i| ramp(&THERMOTECTONIC_AGE, f64::from(f.values[i])))?,
             ProductData::CrustThickness(f) => image_of(spec, |i| ramp(&CRUST_THICKNESS, f64::from(f.values[i])))?,
             ProductData::Plumes(f) | ProductData::Upwellings(f) => image_of(spec, |i| ramp(&PLUMES, f64::from(f.values[i])))?,
             ProductData::BoundaryAge(f) => image_of(spec, |i| ramp(&BOUNDARY_AGE, f64::from(f.values[i])))?,
@@ -313,7 +318,7 @@ impl Canvas<'_> {
                 deposit_markers(&mut img, t);
                 img
             }
-            ProductData::TectonicEvents(_) | ProductData::GeologyEvents(_) => return Ok(None),
+            ProductData::TectonicEvents(_) | ProductData::GeologyEvents(_) | ProductData::PastEvents(_) => return Ok(None),
         };
         Ok(Some(img))
     }

@@ -176,3 +176,15 @@ design = "design/heights.md#margins"
 type = "ubiquitous"
 system = "geoforge-elevation"
 action = "end a passive margin's shelf, slope included, by half the way from the crust's edge to its landmass's deepest ground"
+
+[[requirements]]
+id = "SURFACE-ELEVATION-HEIGHTS-017"
+title = "Warmth follows the thermotectonic age"
+manual = false
+design = "design/heights.md#isostasy"
+
+[requirements.ears]
+type = "optional"
+feature = "a thermotectonic age is given"
+system = "geoforge-elevation"
+action = "warm continental lithosphere by its thermotectonic age, and root old cratons by their blocks' age"

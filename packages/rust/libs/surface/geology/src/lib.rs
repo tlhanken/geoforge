@@ -52,7 +52,7 @@ pub struct Geology;
 impl Generator for Geology {
     type Params = GeologyParams;
     const NAME: &'static str = "geology";
-    const VERSION: u32 = 21;
+    const VERSION: u32 = 22;
     const LAYER: LayerId = LayerId::Geology;
 
     fn needs() -> &'static [ProductId] {
@@ -117,6 +117,22 @@ impl Generator for Geology {
             }
             (None, None) => unreachable!("built above when provinces are missing"),
         };
+        if inputs.thermotectonic_age().is_none() {
+            let empty = geoforge_products::history::PastEvents::default();
+            let past = inputs.past_events().unwrap_or(&empty);
+            let ground = geoforge_history::Ground {
+                grid: ctx.grid,
+                radius_km: ctx.radius_km(),
+                crust: &crust.values,
+                crust_age: inputs.crust_age().map(|f| f.values.as_slice()),
+                blocks: inputs.blocks().or_else(|| out.blocks()),
+            };
+            let age = geoforge_history::thermotectonic_age(&ground, past);
+            out.insert(ProductData::ThermotectonicAge(Field::from_values(ctx.grid.spec(), age)));
+        }
+        if inputs.past_events().is_none() {
+            out.insert(ProductData::PastEvents(geoforge_products::history::PastEvents::default()));
+        }
         if inputs.lithology().is_none() || inputs.rock_age().is_none() {
             let catalog = geoforge_lithology::Catalog::new(&p.extra_rocks)?;
             let (lith, age) = geoforge_lithology::build(ctx.grid, &provinces, &crust.values, inputs.crust_age().map(|f| f.values.as_slice()), ctx.seed(ProductId::Lithology).value(), &catalog);
@@ -1794,5 +1810,36 @@ mod tests {
             mean(arc.iter().filter(|&&c| lat(c) > 30.0).map(|&c| f64::from(b.thickness[c as usize])).collect()),
         );
         assert!(over > 0.0 && beyond > over + geoforge_crust::arc_km(6.0, 40.0) * 0.8, "{over:.1} km over the flat slab, {beyond:.1} beyond ({} arc cells)", arc.len());
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-GEOLOGY-BLOCKS-009"))]
+    fn geology_compiles_the_past() {
+        use geoforge_products::history::{EventKind, EventProperties, Geometry, PastEvent, PastEvents};
+        let grid = GridSpec::Equirect { width: 180, height: 90 }.build().unwrap();
+        let body = geoforge_body::Archetype::Earth.context(geoforge_core::key::Key(1), "Test");
+        let ctx = RunContext { root_seed: geoforge_core::seed::Seed(7), body: &body, grid: &grid };
+        let mut all = Products::new();
+        all.extend(geoforge_tectonics::Tectonics::run(&ctx, &all, &Default::default()).unwrap());
+        let tectonics = all.clone();
+        let first = Geology::run(&ctx, &tectonics, &GeologyParams::default()).unwrap();
+        assert_eq!(first.past_events(), Some(&PastEvents::default()), "an empty past to edit");
+        let (blocks, crust) = (first.blocks().unwrap(), &tectonics.crust_type().unwrap().values);
+        let c = grid.cells().find(|&c| crust[c as usize] == CrustType::Continental && blocks.row_at(c).is_some_and(|b| b.kind != BlockKind::Craton)).unwrap();
+        let own = blocks.row_at(c).unwrap().age_ma;
+        assert!((f64::from(first.thermotectonic_age().unwrap().values[c as usize]) - own).abs() < 1e-3, "no events: the block's age");
+        let ll = grid.center(c).to_lat_lon();
+        let head = PastEvent {
+            geometry: Geometry::Point { coordinates: [ll.lon_deg, ll.lat_deg] },
+            properties: EventProperties { name: String::new(), kind: EventKind::PlumeHead { age_ma: 10.0, radius_km: 300.0, added_km: 0.0 } },
+        };
+        let mut edited = tectonics.clone();
+        edited.insert(ProductData::PastEvents(PastEvents { features: vec![head] }));
+        let second = Geology::run(&ctx, &edited, &GeologyParams::default()).unwrap();
+        assert!((second.thermotectonic_age().unwrap().values[c as usize] - 10.0).abs() < 1e-3, "edited events compile");
+        assert!(second.past_events().is_none(), "the given past is kept");
+        let mut given = edited;
+        given.insert(ProductData::ThermotectonicAge(Field::from_values(grid.spec(), vec![5.0; grid.len()])));
+        assert!(Geology::run(&ctx, &given, &GeologyParams::default()).unwrap().thermotectonic_age().is_none(), "a given age stands");
     }
 }

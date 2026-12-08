@@ -87,7 +87,7 @@ pub fn gray_range(p: ProductId) -> Option<(f64, f64)> {
         ProductId::Temperature => (-90.0, 70.0),
         ProductId::TemperatureRange => (0.0, 80.0),
         ProductId::Precipitation => (0.0, 12_000.0),
-        ProductId::RockAge => (0.0, 4_500.0),
+        ProductId::RockAge | ProductId::ThermotectonicAge => (0.0, 4_500.0),
         ProductId::CrustThickness => (0.0, 150.0),
         ProductId::Plumes | ProductId::Upwellings => (0.0, 2.0),
         ProductId::BoundaryAge => (0.0, 200.0),

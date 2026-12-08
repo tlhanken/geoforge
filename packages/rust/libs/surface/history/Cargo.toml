@@ -1,0 +1,15 @@
+[dependencies]
+geoforge-core = { workspace = true }
+geoforge-products = { workspace = true }
+geoforge-surface-common = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+
+[package]
+description = "Geoforge history: a world's past as events on today's map, compiled into the fields the crust and the heights read"
+edition.workspace = true
+license.workspace = true
+name = "geoforge-history"
+rust-version.workspace = true
+version.workspace = true

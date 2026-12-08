@@ -53,8 +53,8 @@ fn earth() -> &'static Earth {
 
 /// Earth's inputs on grid `g` (720×360): PB2002's plates and motions, the crust (continental
 /// where ETOPO1's one-degree means, as the model's inputs always have been, stand above
-/// −2000 m), Earth's old blocks, its hotspots and upwellings, and how long its main
-/// collisions have run; and each plate's PB2002 code by partition key.
+/// −2000 m), Earth's old blocks, its hotspots and upwellings, how long its main collisions
+/// have run and its past (`earth_past_events.json`); and each plate's PB2002 code by partition key.
 pub fn inputs(g: &geoforge_core::grid::AnyGrid) -> (Products, BTreeMap<u32, String>) {
     let idx = crate::known::plate_index(g);
     let coarse = crate::known::etopo(g);
@@ -82,6 +82,7 @@ pub fn inputs(g: &geoforge_core::grid::AnyGrid) -> (Products, BTreeMap<u32, Stri
     inputs.insert(ProductData::CrustType(Field::from_values(g.spec(), crust)));
     inputs.insert(ProductData::Plumes(crate::known::points(g, "earth_plumes.csv")));
     inputs.insert(ProductData::Upwellings(crate::known::points(g, "earth_upwellings.csv")));
+    inputs.insert(ProductData::PastEvents(serde_json::from_str(&std::fs::read_to_string(crate::known::fixture("earth_past_events.json")).unwrap()).unwrap()));
     (inputs, codes)
 }
 
@@ -377,7 +378,7 @@ fn elevation(s: &mut Scorecard, e: &Earth, steps: &[Step]) {
             110.0,
             800.0..=2500.0,
             Some(
-                "the Mongol-Okhotsk and Altai-Sayan belts give Mongolia ~38 km of crust (637 m) where CRUST1.0 has ~48; its height owes much to the mantle beneath it (the Hangay dome), and Earth's hotspot list has no plume there",
+                "the Mongol-Okhotsk and Altai-Sayan belts give Mongolia ~38 km of crust where CRUST1.0 has ~48; the Hangay's Cenozoic heating (Earth's past events) warms it to ~800 m, and the rest is the thicker crust",
             ),
         ),
         (

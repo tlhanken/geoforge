@@ -134,9 +134,9 @@ impl<'a> Shaper<'a> {
     }
 
     /// Heights by isostasy from the crust's `thickness` (km): continents stand as their
-    /// crust and its blocks' ages hold them (see [`isostatic_height_m`]); ocean floor as in
+    /// crust, its blocks' ages and its lithosphere's thermotectonic age (`heated`, Ma) hold them (see [`isostatic_height_m`]); ocean floor as in
     /// [`Self::base`].
-    pub(crate) fn isostatic(&self, thickness: &[f32], blocks: Option<&Partition<Block>>) -> Vec<f64> {
+    pub(crate) fn isostatic(&self, thickness: &[f32], blocks: Option<&Partition<Block>>, heated: Option<&[f32]>) -> Vec<f64> {
         (0..self.grid.len() as Cell)
             .into_par_iter()
             .map(|c| {
@@ -145,6 +145,7 @@ impl<'a> Shaper<'a> {
                 }
                 let block = blocks.and_then(|b| b.row_at(c));
                 let age = block.map_or(DEFAULT_CONTINENTAL_AGE_MA, |r| r.age_ma);
+                let heated = heated.map_or(age, |h| f64::from(h[c as usize]));
                 let hot = lithosphere_heat(self.behind_arc_km[c as usize], block.is_some_and(|b| b.kind == BlockKind::Craton));
                 // A range's load bends the plate beside it down into a foreland basin.
                 let moat = match self.provinces.row_at(c) {
@@ -160,7 +161,7 @@ impl<'a> Shaper<'a> {
                 let (pt, t) = (self.grid.center(c), f64::from(thickness[c as usize]));
                 let faulted = SQUEEZED_RELIEF_M_PER_KM * (t - SQUEEZED_FROM_KM).max(0.0) * (self.noise.ridged(pt, DETAIL_FREQ * 3.0, 5) - 0.5);
                 let rough = self.p.roughness_scale * (SEED_ROUGHNESS_M * self.noise.fbm(pt, DETAIL_FREQ, 5) + faulted);
-                self.relief * isostatic_height_m(f64::from(thickness[c as usize]), age, hot) + self.mantle(c) + moat + rough
+                self.relief * isostatic_height_m(f64::from(thickness[c as usize]), age, heated, hot) + self.mantle(c) + moat + rough
             })
             .collect()
     }

@@ -24,8 +24,13 @@ largest remaining gaps in the model's own circulation. In order:
    belts: 65 of 83) and stage 8 (back-arcs stand warm, fitted on CRUST1.0: 64 of 83) are in.
    Stage 9 (slab margins: young slabs anchor less, slab pushes reach 500 km: 65 of 83) is
    in. Next: the Altiplano's width and Iran; Central Asia, Africa, the western US and
-   basins need a past (proposal 0006, history lite: thermotectonic age, Earth's blocks from
-   Hasterok et al. 2022, generated pasts); then the Earth-like terrain test.
+   basins need a past (proposal 0006, history lite). Its stage 1 is in, on trial: the past
+   as GeoJSON events (`past_events`, crate `geoforge-history`), compiled into a
+   thermotectonic age that the elevation's warmth reads; Earth's first two events (the
+   Farallon slab, Mongolia's Hangay) lift Mongolia ~160 m and leave the western US nearly
+   as it was (its painted 200 Ma Cordillera already stood warm). Next in 0006: Earth's
+   blocks and thermotectonic ages from Hasterok et al. 2022 and a warmth curve refitted on
+   them; then generated pasts; then the Earth-like terrain test.
 5. **Inland mountains** (item 10): proposal 0004 is in (old blocks, inland ranges where
    plate edges push weak ground; the Tian Shan now stands), and Tibet is the squeeze's, on
    Earth's real blocks. It left the Rockies under 500 m, so the next step is plate-edge

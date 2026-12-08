@@ -1,6 +1,7 @@
 //! What a product holds ([`ProductData`]), a bag of them ([`Products`]), and the contract a
 //! generator fills ([`Generator`]).
 
+pub mod history;
 pub mod surface;
 
 use crate::surface::{BiomeClass, Block, CrustType, GiantDeposit, Lake, Plate, Province, RiverNode, RiverReach, Rock, Watershed};
@@ -34,6 +35,10 @@ pub enum ProductData {
     /// elsewhere.
     BoundaryAge(Field<f32>),
     Blocks(Partition<Block>),
+    /// The world's past: events on today's map (see [`history`]).
+    PastEvents(history::PastEvents),
+    /// When each cell's lithosphere was last heated or reworked, Ma.
+    ThermotectonicAge(Field<f32>),
     RoughElevation(Field<f32>),
     WindJan(Field<[f32; 2]>),
     WindJul(Field<[f32; 2]>),
@@ -70,6 +75,8 @@ impl ProductData {
             ProductData::Upwellings(_) => ProductId::Upwellings,
             ProductData::BoundaryAge(_) => ProductId::BoundaryAge,
             ProductData::Blocks(_) => ProductId::Blocks,
+            ProductData::PastEvents(_) => ProductId::PastEvents,
+            ProductData::ThermotectonicAge(_) => ProductId::ThermotectonicAge,
             ProductData::RoughElevation(_) => ProductId::RoughElevation,
             ProductData::Elevation(_) => ProductId::Elevation,
             ProductData::WindJan(_) => ProductId::WindJan,
@@ -96,6 +103,7 @@ impl ProductData {
         match self {
             ProductData::CrustAge(f)
             | ProductData::RockAge(f)
+            | ProductData::ThermotectonicAge(f)
             | ProductData::CrustThickness(f)
             | ProductData::Plumes(f)
             | ProductData::Upwellings(f)
@@ -118,6 +126,7 @@ impl ProductData {
         match self {
             ProductData::CrustAge(f)
             | ProductData::RockAge(f)
+            | ProductData::ThermotectonicAge(f)
             | ProductData::CrustThickness(f)
             | ProductData::Plumes(f)
             | ProductData::Upwellings(f)
@@ -141,6 +150,7 @@ impl ProductData {
         Some(match id {
             ProductId::CrustAge => ProductData::CrustAge(f),
             ProductId::RockAge => ProductData::RockAge(f),
+            ProductId::ThermotectonicAge => ProductData::ThermotectonicAge(f),
             ProductId::CrustThickness => ProductData::CrustThickness(f),
             ProductId::Plumes => ProductData::Plumes(f),
             ProductId::Upwellings => ProductData::Upwellings(f),
@@ -242,6 +252,8 @@ getters! {
     upwellings => Upwellings: Field<f32>,
     boundary_age => BoundaryAge: Field<f32>,
     blocks => Blocks: Partition<Block>,
+    past_events => PastEvents: history::PastEvents,
+    thermotectonic_age => ThermotectonicAge: Field<f32>,
     rough_elevation => RoughElevation: Field<f32>,
     elevation => Elevation: Field<f32>,
     wind_jan => WindJan: Field<[f32; 2]>,

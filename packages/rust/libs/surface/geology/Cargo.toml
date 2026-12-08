@@ -2,6 +2,7 @@
 geoforge-body = { workspace = true }
 geoforge-core = { workspace = true }
 geoforge-crust = { workspace = true }
+geoforge-history = { workspace = true }
 geoforge-lithology = { workspace = true }
 geoforge-products = { workspace = true }
 geoforge-surface-common = { workspace = true }

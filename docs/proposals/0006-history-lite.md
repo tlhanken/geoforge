@@ -39,7 +39,49 @@ where overfitting creeps in.
 
 ## Design
 
-### Products (Geology layer, all optional inputs, all editable)
+### The past is a list of events
+
+A world's past is one product, `past_events`: a list of events, each a shape on today's map
+(events stay where their ground is now; reconstructing where it was is another, larger
+proposal) with a kind and its dates. Everything below is compiled from it.
+
+| Event | Shape | Properties | It sets |
+|---|---|---|---|
+| Craton | area | `age_ma` | an old block, strong and cold |
+| Terrane | area | `age_ma`, `origin` (arc, ocean, microcontinent) | an accreted block |
+| Collision | line | `age_ma`, `width_km` | a belt with its root along the line; reworked lithosphere across the width |
+| Subduction | line (the former trench) | `from_ma`, `to_ma`, `upper` (left or right of the line), `reach_km` | arc crust on the upper side; lithosphere heated out to the reach (a flat slab is a long reach) |
+| Rift | area, or line with `width_km` | `age_ma`, `beta`, `failed` | stretching and later subsidence; reworked lithosphere |
+| Plume head | point | `age_ma`, `radius_km`, `added_km` | flood-basalt crust; reworked lithosphere |
+
+The product's document is a GeoJSON FeatureCollection (longitude and latitude in degrees,
+the kind and dates as each feature's properties), so `geoforge export past_events` writes a
+file any GIS opens and `geoforge import past_events --authored` reads it back.
+
+**Compiling.** One pure function turns the events into fields, oldest first: blocks
+(cratons, then terranes, then belts over them); the thermotectonic age, at each cell the
+youngest event that reworked it and otherwise its block's age, with a soft edge so heat
+fades over ~200 km rather than stepping; stretching, multiplied where rifts overlap; and
+igneous crust, added where plume heads overlap. Cratons keep their age: a craton is
+lithosphere that escaped reworking, and an event that destroyed one (the North China
+craton) says so by repainting its block.
+
+**Three ways to edit.** Edit the events (the usual way), in a GIS or by hand. Patch a
+compiled field directly when the data is a grid rather than events (TC1's thermotectonic
+ages): a patch wins over the compiled value, as edits do everywhere. Or edit a generated
+past: the backward draw writes events, never fields, so an exported drawn past can have an
+event moved, re-dated or deleted and be imported back.
+
+**The past against the present.** An event is clipped to today's continental crust, and
+the report lists what was clipped. A subduction event on a trench that is active today
+joins today's arc.
+
+**Where it lives.** A new crate, `geoforge-history`, holds the compiler and (stage 3) the
+backward draw. The geology layer runs it and stores `past_events` and the compiled fields;
+crust, geology and elevation read the fields, never the events. The geology timeline
+(`geology_events`) stays what it is: a record of what the geology layer built, not an input.
+
+### Compiled products (Geology layer, all editable)
 
 | Product | Shape | Meaning |
 |---|---|---|
@@ -102,9 +144,15 @@ the blocks and crust are today, and replace the hand-painted `earth_blocks` map.
 
 ### Stages
 
-1. **Thermotectonic age.** The product; Earth's from Hasterok's last orogenic events (or
-   TC1); generated worlds' from today's plates plus drawn past subduction; elevation's
-   warmth reads it (stage 8's rule becomes its youngest case).
+1. **Events and the thermotectonic age.** `past_events` and the compiler's first field;
+   elevation's warmth reads the thermotectonic age, its craton root still the block's age.
+   Generated worlds have no events yet (their thermotectonic age is their blocks' age, so
+   their heights do not change); Earth gets a first, small set of Cenozoic events from the
+   literature (the Farallon slab under western North America, Mongolia's Cenozoic
+   volcanism) while its blocks stay painted. Only events younger than ~50 Myr, where the
+   warmth curve calibrated on block ages and a physical cooling curve (McKenzie's ~60 Myr
+   time constant) both call the lithosphere warm; older events wait for the curve to be
+   recalibrated on thermotectonic ages.
 2. **Earth's blocks from Hasterok's provinces,** replacing the painted map; the known cases
    re-baselined against them.
 3. **Generated pasts:** cratons, terranes, sutures and rifted margins from drawn
@@ -129,6 +177,10 @@ the literature, not fitted to the error map) and a generated world's hypsometry.
 
 ## Open Questions
 
+- The warmth curve (fading from 150 to 450 Ma) was fitted with block ages, which are rock
+  ages and older than the heating they stand for; on thermotectonic ages it should fade
+  faster. Refit it on CRUST1.0 once Earth's thermotectonic ages are imported (stage 2),
+  against McKenzie's cooling as the physical prior.
 - TC1's and Slab2's terms of use; which LIP compilation, and its licence.
 - How Hasterok's province classes map onto block kinds and strengths, and how coarse a
   rasterised province map may be before small terranes vanish.

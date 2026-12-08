@@ -58,7 +58,7 @@ pub const LITE: [&str; 13] = ["appearance", "plates", "provinces", "lithology", 
 pub(crate) const GROUPS: [(&str, &str, &[&str]); 11] = [
     ("appearance", "From space", &["appearance"]),
     ("tectonics", "Tectonics", &["plates", "earthquakes", "volcanoes", "tsunamis"]),
-    ("geology", "Geology", &["provinces", "lithology", "rock_age", "blocks", "crust_thickness", "plumes", "upwellings", "boundary_age"]),
+    ("geology", "Geology", &["provinces", "lithology", "rock_age", "blocks", "thermotectonic_age", "crust_thickness", "plumes", "upwellings", "boundary_age"]),
     ("elevation", "Elevation", &["rough_elevation"]),
     ("circulation", "Circulation", &["wind_jan", "wind_jul", "pressure_jan", "pressure_jul", "ocean_currents", "sst_anomaly"]),
     (
@@ -74,7 +74,7 @@ pub(crate) const GROUPS: [(&str, &str, &[&str]); 11] = [
 ];
 
 /// Each map's caption, by name.
-const CAPTIONS: [(&str, &str); 45] = [
+const CAPTIONS: [(&str, &str); 46] = [
     ("appearance", "True colour from space, without clouds: seas by depth, sea ice, land by what covers it, snow"),
     ("rough_elevation", "Elevation from the plates, before erosion"),
     ("elevation", "Elevation after erosion"),
@@ -82,6 +82,7 @@ const CAPTIONS: [(&str, &str); 45] = [
     ("provinces", "Geologic provinces"),
     ("lithology", "Surface rock"),
     ("rock_age", "Age of surface rock"),
+    ("thermotectonic_age", "When the lithosphere was last heated or reworked"),
     ("crust_thickness", "Crust thickness"),
     ("plumes", "Mantle plumes"),
     ("upwellings", "Mantle upwellings"),
