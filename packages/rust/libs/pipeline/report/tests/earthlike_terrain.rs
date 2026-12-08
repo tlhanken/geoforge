@@ -9,7 +9,7 @@ use geoforge_core::seed::Seed;
 use geoforge_pipeline::{self as pipe, GenerateOptions, NewWorld};
 
 #[test]
-#[ignore = "proposal 0005 in progress: 14.1% of land stands above 1000 m (needs 15), and one basin drains 13.2% of the land (no more than 9.4); 8.3% drains to no sea (passes)"]
+#[ignore = "proposal 0005 in progress: 9.9% of land stands above 1000 m (needs 15): slab margins no longer raise wide belts far behind their arcs, and little else lifts generated land; one basin drains 13.2% of the land (no more than 9.4)"]
 #[cfg_attr(any(), bloomery("PIPELINE-REPORT-REPORT-002"))]
 fn an_earthlike_world_stands_and_drains_like_earth() {
     let dir = std::env::temp_dir().join(format!("geoforge-earthlike-terrain-{}", std::process::id()));

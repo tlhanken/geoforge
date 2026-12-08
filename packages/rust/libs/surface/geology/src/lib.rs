@@ -52,7 +52,7 @@ pub struct Geology;
 impl Generator for Geology {
     type Params = GeologyParams;
     const NAME: &'static str = "geology";
-    const VERSION: u32 = 20;
+    const VERSION: u32 = 21;
     const LAYER: LayerId = LayerId::Geology;
 
     fn needs() -> &'static [ProductId] {
@@ -174,6 +174,8 @@ struct Push {
     rate: f64,
     collision: bool,
     segment: usize,
+    /// The share of its edge's shortening the pushing stretch keeps (see [`pc::slab_anchor`]).
+    share: f64,
 }
 
 /// A boundary's cells on one side (`keep`) and the normal convergence at each, cm/yr.
@@ -614,7 +616,7 @@ impl B<'_> {
             let strength = if seams.contains_key(&c) { row.strength.min(pc::SEAM_STRENGTH) } else { row.strength };
             let excess = at.push - strength;
             if excess > 0.0 {
-                self.squeeze.push(geoforge_crust::Squeeze { cell: c, segment: at.segment, excess });
+                self.squeeze.push(geoforge_crust::Squeeze { cell: c, segment: at.segment, excess, share: at.share });
             }
             if at.collision && excess >= pc::PLATEAU_EXCESS {
                 plateaus.entry((at.segment, rate_step(at.rate), pc::plateau_step(excess))).or_default().push(c);
@@ -666,14 +668,17 @@ impl B<'_> {
             // the nearest start is the strongest push.
             let starts: Vec<(Cell, f64)> = rates.keys().filter(|&&c| p0(c) > 0.0).map(|&c| (c, reach * (top / p0(c)).ln())).collect();
             let velocity = |k: u32, c: Cell| self.plates.table.get(Key(u64::from(k))).map_or(geoforge_core::geom::Vec3::default(), |pl| pl.velocity_km_per_myr(self.grid.center(c), self.r));
+            // How well the slab anchors its trench along each stretch of a slab edge.
+            let anchor: BTreeMap<Cell, f64> = rates.keys().map(|&c| (c, if colliding.is_empty() { self.slab_anchor(c, driver) } else { 1.0 })).collect();
             // The shortening kept in the crust over the edge's age: a collision's convergence,
-            // or how fast the plate over a slab advances on its trench (km/Myr is 0.1 cm/yr).
+            // or how fast the plate over a slab advances on its trench, as far as the slab
+            // anchors it (km/Myr is 0.1 cm/yr).
             let kept = if colliding.is_empty() {
                 // Averaged along the edge, each cell by its width.
                 let (mut sum, mut len) = (0.0, 0.0);
                 for &c in rates.keys() {
                     let (v, w) = (velocity(plate, c), self.grid.area_sr(c).sqrt());
-                    sum += w * (velocity(driver, c) - v).normalized().map_or(0.0, |d| -v.dot(d.v()));
+                    sum += w * anchor[&c] * (velocity(driver, c) - v).normalized().map_or(0.0, |d| -v.dot(d.v()));
                     len += w;
                 }
                 (sum / len.max(f64::MIN_POSITIVE) / 10.0).clamp(0.0, s.rate_cm_yr) * pc::SLAB_KEPT_SHARE
@@ -686,7 +691,7 @@ impl B<'_> {
             for (c, (d, src)) in self.nearest_from(&starts, 4.0 * reach, cost) {
                 let push = top * (-d / reach).exp() * ahead(self.grid.center(src), self.grid.center(c), velocity(driver, src) - velocity(plate, src));
                 if field.get(&c).is_none_or(|e| push > e.push) {
-                    field.insert(c, Push { push, rate: rates[&src], collision: colliding.contains(&src), segment: i });
+                    field.insert(c, Push { push, rate: rates[&src], collision: colliding.contains(&src), segment: i, share: anchor[&src] });
                 }
             }
         }
@@ -804,6 +809,18 @@ impl B<'_> {
     }
 
     /// Each edge cell's normal convergence averaged within [`pc::FRONT_RATE_KM`], cm/yr.
+    /// How well the slab of `under` anchors its trench at edge cell `c` ([`pc::slab_anchor`]
+    /// of the oldest ocean floor of `under` within two cells); fully where no age is known.
+    fn slab_anchor(&self, c: Cell, under: u32) -> f64 {
+        let Some(age) = self.age else { return 1.0 };
+        let mut near: Vec<Cell> = self.grid.neighbors(c).iter().collect();
+        for n in near.clone() {
+            near.extend(self.grid.neighbors(n).iter());
+        }
+        let slab = near.into_iter().filter(|&n| self.owner[n as usize] == under && self.crust[n as usize] == CrustType::Oceanic).map(|n| f64::from(age[n as usize])).fold(f64::NAN, f64::max);
+        if slab.is_nan() { 1.0 } else { pc::slab_anchor(slab) }
+    }
+
     fn front_rates(&self, at: &BTreeMap<Cell, f64>) -> BTreeMap<Cell, f64> {
         let pts: Vec<(Cell, UnitVec3, f64)> = at.iter().map(|(&c, &r)| (c, self.grid.center(c), r)).collect();
         let reach = pc::FRONT_RATE_KM / self.r;
@@ -1375,10 +1392,16 @@ mod tests {
 
     /// The geology of `w`, every edge having run `age` Myr (drawn when `None`).
     fn geology_aged(w: &World, blocks: Option<&Partition<Block>>, age: Option<f32>) -> Built {
+        geology_floored(w, blocks, age, None)
+    }
+
+    /// As [`geology_aged`], all ocean floor `floor_ma` old (unknown when `None`).
+    fn geology_floored(w: &World, blocks: Option<&Partition<Block>>, age: Option<f32>, floor_ma: Option<f32>) -> Built {
         let segments = boundaries::analyze(&w.grid, &w.plates, R, &BoundaryParams::default());
         let given = age.map(|a| vec![a; w.grid.len()]);
+        let floor = floor_ma.map(|a| vec![a; w.grid.len()]);
         build(
-            &Plates { grid: &w.grid, plates: &w.plates, crust: &w.crust, age: None, segments: &segments, plumes: None, upwellings: None, boundary_age: given.as_deref(), radius_km: R },
+            &Plates { grid: &w.grid, plates: &w.plates, crust: &w.crust, age: floor.as_deref(), segments: &segments, plumes: None, upwellings: None, boundary_age: given.as_deref(), radius_km: R },
             &Seeds { provinces: 1, blocks: 2 },
             blocks,
             &GeologyParams::default(),
@@ -1646,6 +1669,32 @@ mod tests {
         };
         let base = geoforge_crust::continental_km(300.0);
         assert!(margin(0.0) < base + 1.0 && margin(3.0) > base + 3.0, "{} standing, {} advancing, {base} base", margin(0.0), margin(3.0));
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-GEOLOGY-THICKNESS-007"))]
+    fn young_slabs_anchor_less() {
+        // A continent advancing at 3 cm/yr on a trench where ocean floor sinks at 5: over old,
+        // thick slab its margin thickens; over young, buoyant slab it hardly does.
+        let margin = |floor_ma: f32| {
+            let mut w = world_with(2.0, 60.0, |lat, lon| lat.abs() < 55.0 && (0.0..90.0).contains(&lon));
+            let deg_per_myr = (-3.0 * 10.0 / R).to_degrees();
+            w.plates.table.insert(Key(1), Plate { name: "P1".into(), euler_pole: UnitVec3::NORTH, rate_deg_per_myr: deg_per_myr, seed_point: UnitVec3::from_lat_lon(0.0, 45.0) });
+            let weak = blocks_by(&w, |_, _| 1, &[blocks::terrane(300.0)]);
+            let b = geology_floored(&w, Some(&weak), Some(40.0), Some(floor_ma));
+            f64::from(b.thickness[w.grid.locate(UnitVec3::from_lat_lon(0.0, 4.0)) as usize])
+        };
+        let base = geoforge_crust::continental_km(300.0);
+        assert!(margin(70.0) > base + 3.0 && margin(10.0) < base + 0.5, "{} over old slab, {} over young, {base} base", margin(70.0), margin(10.0));
+        assert!(pc::slab_anchor(10.0) == 0.0 && pc::slab_anchor(70.0) == 1.0 && pc::slab_anchor(40.0) > 0.3 && pc::slab_anchor(40.0) < 0.7);
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-GEOLOGY-THICKNESS-008"))]
+    fn slab_pushes_reach_less_far() {
+        // An ocean slab couples to the plate over it more weakly than a collision, and its
+        // push fades within a belt a few hundred km wide.
+        assert!(pc::push_reach_km(8.0, false) < pc::push_reach_km(2.0, true) && pc::push_reach_km(8.0, false) <= 600.0);
     }
 
     #[test]

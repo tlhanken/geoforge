@@ -172,6 +172,16 @@ pub const EDGE_AGE_MYR: (f64, f64) = (20.0, 60.0);
 /// Andes took ~350 km of South America's ~3 cm/yr westward drift).
 pub const KEPT_SHARE: f64 = 0.45;
 pub const SLAB_KEPT_SHARE: f64 = 0.3;
+/// How well a slab anchors its trench against the plate advancing over it, by its age where
+/// it goes down, Ma: barely when young and buoyant, fully when old and thick (the central
+/// Andes shortened most over Nazca's oldest slab; Capitanio et al. 2011).
+pub const SLAB_ANCHOR_AGE_MA: (f64, f64) = (20.0, 60.0);
+
+/// The share of its advance a plate over a slab `age_ma` old keeps as shortening (0–1).
+#[must_use]
+pub fn slab_anchor(age_ma: f64) -> f64 {
+    geoforge_surface_common::easing::smoothstep(SLAB_ANCHOR_AGE_MA.0, SLAB_ANCHOR_AGE_MA.1, age_ma)
+}
 pub const HOTSPOT_OCEANIC_MAX_LENGTH_KM: f64 = 2_400.0;
 /// Yellowstone's track, the Snake River Plain, runs ~800 km.
 pub const HOTSPOT_CONTINENTAL_MAX_LENGTH_KM: f64 = 800.0;
@@ -303,6 +313,9 @@ pub fn paleo_orogen(width_km: f64) -> Province {
 /// like India's (Tibet's northern edge, ~1000 km behind the Himalaya).
 pub const PUSH_REACH_KM: f64 = 1000.0;
 pub const PUSH_REACH_FAST_KM: f64 = 1500.0;
+/// An ocean slab's push fades over this, km: belts behind ocean-continent margins run some
+/// 300–500 km behind their arcs (the Andes beside the Altiplano, the Cordillera's thrust belts).
+pub const SLAB_PUSH_REACH_KM: f64 = 500.0;
 /// Collision rates over which the reach grows from the first to the second, cm/yr.
 pub const PUSH_FAST_RATE_CM_PER_YEAR: (f64, f64) = (2.0, 5.0);
 /// The push at the edge is the convergence rate over this, capped at [`PUSH_MAX`].
@@ -353,11 +366,11 @@ pub fn push_loss(strength: f64) -> f64 {
     1.0 - (1.0 - CRATON_PUSH_LOSS) * t
 }
 
-/// How far a push reaches across a continent: farther for a faster collision, km.
+/// How far a push reaches across a continent: an ocean slab's least, a collision's farther the faster it is, km.
 #[must_use]
 pub fn push_reach_km(rate: f64, collision: bool) -> f64 {
     if !collision {
-        return PUSH_REACH_KM;
+        return SLAB_PUSH_REACH_KM;
     }
     let (a, b) = PUSH_FAST_RATE_CM_PER_YEAR;
     PUSH_REACH_KM + (PUSH_REACH_FAST_KM - PUSH_REACH_KM) * smoothstep(a, b, rate)

@@ -113,8 +113,7 @@ pub fn heights(s: &mut Scorecard, h: &Heights) {
     let band = |v: &[f64], cells: &[Cell], lo: f64, hi: f64| h.share(cells, |c| (lo..hi).contains(&v[c as usize]));
     s.range("shape", format!("land at 1–2 km, share of land (ETOPO1 {:.2})", band(r, &land_r, 1000.0, 2000.0)), band(z, &land_m, 1000.0, 2000.0), 0.10..=0.20, "")
         .gap("ranges rise as blocks with steep flanks: no wide foothills, no plate-edge uplands (North America's west), no plume domes or high blocks (Africa)");
-    s.range("shape", format!("land above 3 km, share of land (ETOPO1 {:.3})", band(r, &land_r, 3000.0, 9000.0)), band(z, &land_m, 3000.0, 9000.0), 0.015..=0.035, "")
-        .gap("3.9% of land: Tibet's, the Pamir's and the Tian Shan's high ground matches Earth's to within a tenth, but Iran (~0.4 million km² above 3 km, Earth's ~0) and the Andes south of 28°S (~0.35, Earth's 0.08) stand high");
+    s.range("shape", format!("land above 3 km, share of land (ETOPO1 {:.3})", band(r, &land_r, 3000.0, 9000.0)), band(z, &land_m, 3000.0, 9000.0), 0.015..=0.035, "");
     let all = h.cells(|_| true);
     let land = h.cells(|c| r[c as usize] >= 0.0);
     let deep = h.cells(|c| r[c as usize] < -2000.0);

@@ -22,8 +22,9 @@ largest remaining gaps in the model's own circulation. In order:
    margin-averaging pass (`elevation` v19: Basin and Range passes on CRUST1.0 at 18 of 21,
    Amazon basin passes on Earth's plates at 64 of 83) and stage 7 (Central Asia's painted
    belts: 65 of 83) and stage 8 (back-arcs stand warm, fitted on CRUST1.0: 64 of 83) are in.
-   Next: crust thickness on the plates (the Andes' foreland and Patagonia, Iran, Central
-   Asia), basins; then the Earth-like terrain test.
+   Stage 9 (slab margins: young slabs anchor less, slab pushes reach 500 km: 65 of 83) is
+   in. Next: the Altiplano's width, Iran, Central Asia, Africa, basins; then the Earth-like
+   terrain test.
 5. **Inland mountains** (item 10): proposal 0004 is in (old blocks, inland ranges where
    plate edges push weak ground; the Tian Shan now stands), and Tibet is the squeeze's, on
    Earth's real blocks. It left the Rockies under 500 m, so the next step is plate-edge

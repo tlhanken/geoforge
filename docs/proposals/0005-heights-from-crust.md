@@ -276,7 +276,25 @@ when the branch merges.
     (squeezed to ~50 km where CRUST1.0 has 37–44), East Asia's too thin (35.5, 38.5). The
     model's land on Earth's sea becomes a gap (0.15): East China's and Okhotsk's shelves on
     unstretched crust, and an arc misplaced on Australia's NW shelf at the Timor edge.
-- Next: crust thickness on the plates, by its biggest errors: the squeeze kept to a belt
-  ~300 km wide behind an ocean-continent margin and stopped at flat slabs (the Andes'
-  foreland, Patagonia), Arabia's rate (Iran), Central Asia's old crust; then basins and the
+- Stage 9, slab margins: a plate over an ocean slab keeps its advance as shortening only as
+  far as the slab anchors the trench, by the slab's age where it goes down (barely under
+  20 Myr, fully past 60; Capitanio et al. 2011: the central Andes shortened most over
+  Nazca's oldest slab), each stretch's squeezed ground taking its share; and an ocean
+  slab's push fades over 500 km (a collision's over 1000–1500), as belts behind
+  ocean-continent margins run 300–500 km behind their arcs.
+  - The Andes had ~60 km of crust out to 800–1100 km from the trench at every latitude;
+    it now ends by 800–900 km, and Patagonia south of 45°S is back near CRUST1.0's.
+    Correlation over land 0.73 (0.70), skill over flat continents 0.27 (0.22), overlap above
+    3 km 0.54 (0.50), land above 3 km passes (0.03, Earth 0.033); regional error 284 m
+    (295); 65 of 83, 18 gaps. The Peruvian Andes 1791 m (2034), the central Andes 2310
+    (3170): the plateau now sits short of its width; the Cascades 595 (860).
+  - A generated world (42) loses high ground: 9.9% of its land above 1 km (14.1%), most of
+    it from the shorter slab reach (10.7% with the anchor alone undone). Its slab margins
+    had raised belts 500–1000 km behind their arcs, as the Andes' foreland was on Earth;
+    without them little else lifts generated land (no history of old belts, a single
+    superswell), which is what the Earth-like test now measures.
+  - Tried and dropped: a cold, unshortened forearc (the flow thickens it anyway, and the
+    volume it refuses spreads farther back: 286 m).
+- Next: the Altiplano's width (crust thick out to ~800 km from the trench at 20°S on
+  Earth), Iran (Arabia's rate), Central Asia's old crust, Africa; then basins and the
   Earth-like test.

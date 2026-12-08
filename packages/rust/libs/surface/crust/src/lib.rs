@@ -48,6 +48,9 @@ pub struct Squeeze {
     pub cell: Cell,
     pub segment: usize,
     pub excess: f64,
+    /// The share of its edge's shortening the stretch pushing it keeps (0–1): a young slab
+    /// anchors its trench less.
+    pub share: f64,
 }
 
 /// What the thickness is made from; `shortening` is each convergent edge's shortening kept
@@ -110,7 +113,7 @@ impl Crust<'_> {
         let r2 = self.radius_km * self.radius_km;
         let mut by_edge: BTreeMap<usize, Vec<(Cell, f64)>> = BTreeMap::new();
         for s in self.squeeze.iter().filter(|s| self.crust[s.cell as usize] == CrustType::Continental) {
-            by_edge.entry(s.segment).or_default().push((s.cell, s.excess * s.excess));
+            by_edge.entry(s.segment).or_default().push((s.cell, s.excess * s.excess * s.share));
         }
         for (seg, cells) in by_edge {
             let area = |c: Cell| self.grid.area_sr(c) * r2;
@@ -304,7 +307,7 @@ mod tests {
             .cells()
             .filter_map(|c| {
                 let lat = w.grid.center(c).to_lat_lon().lat_deg;
-                (0.0..20.0).contains(&lat).then(|| Squeeze { cell: c, segment: 0, excess: 1.0 - lat / 20.0 })
+                (0.0..20.0).contains(&lat).then(|| Squeeze { cell: c, segment: 0, excess: 1.0 - lat / 20.0, share: 1.0 })
             })
             .collect();
         let shortening = BTreeMap::from([(0, 1500.0)]);

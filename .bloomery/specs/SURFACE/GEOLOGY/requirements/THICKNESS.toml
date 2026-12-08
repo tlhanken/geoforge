@@ -69,3 +69,25 @@ type = "state"
 state = "a slab runs flat under an arc"
 system = "geoforge-geology"
 action = "add no magmatic crust to the arc above it"
+
+[[requirements]]
+id = "SURFACE-GEOLOGY-THICKNESS-007"
+title = "Young slabs anchor less"
+manual = false
+design = "design/provinces.md#crust-thickness"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-geology"
+action = "shorten the margin over an ocean slab by the upper plate's advance as far as the slab's age anchors the trench, barely under 20 Myr and fully past 60"
+
+[[requirements]]
+id = "SURFACE-GEOLOGY-THICKNESS-008"
+title = "Slab pushes reach less far"
+manual = false
+design = "design/provinces.md#inland-ranges"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-geology"
+action = "fade an ocean slab's push over a few hundred km, less far than a collision's"

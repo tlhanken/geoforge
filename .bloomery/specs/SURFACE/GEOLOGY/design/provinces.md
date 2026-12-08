@@ -20,8 +20,10 @@ the push of each convergent edge, and uses a given thickness in place of the mad
 edge has run as it runs today for an age (given, Earth's India 50 Myr and Arabia 25; or
 drawn, 20–60 Myr, one for each pair of plates), and shortens the crust behind it over that
 age, keeping 45% of a collision's convergence and 30% of how fast the plate over an ocean
-slab advances on its trench (South America's westward drift built the central Andes). An arc
-over a slab running flat gets no magma.
+slab advances on its trench (South America's westward drift built the central Andes), as far
+as the slab anchors the trench: each stretch by the age of the slab going down there, barely
+under 20 Myr and fully past 60 (the central Andes shortened most over Nazca's oldest slab),
+its squeezed ground taking its share. An arc over a slab running flat gets no magma.
 
 ## Plumes
 
