@@ -24,13 +24,17 @@ largest remaining gaps in the model's own circulation. In order:
    belts: 65 of 83) and stage 8 (back-arcs stand warm, fitted on CRUST1.0: 64 of 83) are in.
    Stage 9 (slab margins: young slabs anchor less, slab pushes reach 500 km: 65 of 83) is
    in. Next: the Altiplano's width and Iran; Central Asia, Africa, the western US and
-   basins need a past (proposal 0006, history lite). Its stage 1 is in, on trial: the past
-   as GeoJSON events (`past_events`, crate `geoforge-history`), compiled into a
-   thermotectonic age that the elevation's warmth reads; Earth's first two events (the
-   Farallon slab, Mongolia's Hangay) lift Mongolia ~160 m and leave the western US nearly
-   as it was (its painted 200 Ma Cordillera already stood warm). Next in 0006: Earth's
-   blocks and thermotectonic ages from Hasterok et al. 2022 and a warmth curve refitted on
-   them; then generated pasts; then the Earth-like terrain test.
+   basins need a past (proposal 0006, history lite). Stages 1 and 1b are in, on trial:
+   the past as GeoJSON events (`past_events`, crate `geoforge-history`) compiled into a
+   thermotectonic age (warmth and craton roots), collision roots over any block and
+   rifts' stretching (`stretching`, McKenzie's thermal lift). On the western US (old
+   Wyoming and Yavapai-Mazatzal crust, the Laramide and Sevier as collisions, the Basin
+   and Range as a rift; the Pacific's squeeze of California dated from ~5 Ma) its error
+   falls from ~550 m to ~150 m in the Rockies, ~230 to ~100 in the Basin and Range and
+   +1000 to −230 in northern California; the Colorado Plateau stays ~400 m low (its crust
+   ~5 km thin). Next in 0006: Earth's blocks and thermotectonic ages from Hasterok et al.
+   2022 for the rest of the world (Central Asia, Africa); then generated pasts; then the
+   Earth-like terrain test.
 5. **Inland mountains** (item 10): proposal 0004 is in (old blocks, inland ranges where
    plate edges push weak ground; the Tian Shan now stands), and Tibet is the squeeze's, on
    Earth's real blocks. It left the Rockies under 500 m, so the next step is plate-edge
