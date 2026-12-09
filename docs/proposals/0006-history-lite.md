@@ -160,6 +160,15 @@ the blocks and crust are today, and replace the hand-painted `earth_blocks` map.
    terranes they are, the Laramide and Sevier orogenies as collisions, the Basin and Range
    as a rift (β 1.5, 17 Ma). The Rockies' crust comes to CRUST1.0's (45.9 km vs 45.6) and
    the Basin and Range's height on CRUST1.0's crust to ETOPO1's (1768 m vs 1781).
+   *Tried for the rest of Earth (2026-12-09), not kept:* every province of Hasterok et
+   al. (2022) whose orogeny has ended as a collision dated by that orogeny
+   (`scripts/known-cases/hasterok_events.py`, ~300 events, +2.8 s per Earth run). The Tian
+   Shan, Mongolia, Ethiopia and central Australia rose toward Earth's; Sundaland, Kazakhstan,
+   northern Europe and the West Siberian plain rose ~500 m above it, where the old roots
+   collapsed or were stretched away (the Variscides, Sundaland) or a stretched basin sank
+   (West Siberia). Regional error 277 -> 293 m, so the import waits for what decides whether
+   an old root survives: Earth's crust thickness or post-orogenic stretching per province.
+   The GitHub copy of the provinces is GPL-3.0; fixtures come from the Zenodo release only.
 2. **Earth's blocks from Hasterok's provinces,** replacing the painted map; the known cases
    re-baselined against them.
 3. **Generated pasts:** cratons, terranes, sutures and rifted margins from drawn

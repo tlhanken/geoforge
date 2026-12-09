@@ -119,6 +119,8 @@ fn footprints(past: &PastEvents, radius_km: f64, keep: impl Fn(&EventKind) -> bo
 struct Footprint {
     age: f64,
     shape: Shape,
+    /// A cap holding the footprint and the widest fade past it: its centre and angular radius.
+    cap: (UnitVec3, f64),
 }
 
 enum Shape {
@@ -143,12 +145,25 @@ impl Footprint {
             (Geometry::Point { coordinates }, EventKind::PlumeHead { radius_km, .. }) => Shape::Near(vec![pt(coordinates)], rad(*radius_km)),
             _ => return None,
         };
-        Some(Self { age, shape })
+        let (pts, width) = match &shape {
+            Shape::Area(rings) => (rings.first()?.as_slice(), 0.0),
+            Shape::Near(pts, w) | Shape::Beside(pts, _, w) => (pts.as_slice(), *w),
+        };
+        let first = *pts.first()?;
+        // An outline wrapping the globe has no useful centre: then nothing is culled.
+        let cap = match pts.iter().fold(geoforge_core::geom::Vec3::default(), |a, q| a + q.v()).normalized() {
+            Some(centre) => (centre, pts.iter().map(|q| centre.angle_to(*q)).fold(0.0, f64::max) + width + rad(HEAT_EDGE_KM.max(CRUST_EDGE_KM))),
+            None => (first, std::f64::consts::PI),
+        };
+        Some(Self { age, shape, cap })
     }
 
     /// How far (radians) `p` lies outside the footprint: zero inside, `None` where the event
     /// does not reach at all (the far side of a subduction line).
     fn outside(&self, p: UnitVec3) -> Option<f64> {
+        if self.cap.0.angle_to(p) > self.cap.1 {
+            return None;
+        }
         match &self.shape {
             Shape::Area(rings) => {
                 let inside = rings.first().is_some_and(|r| winds(r, p)) && !rings[1..].iter().any(|r| winds(r, p));
