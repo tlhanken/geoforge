@@ -1,5 +1,6 @@
 [dependencies]
 geoforge-core = { workspace = true }
+geoforge-history = { workspace = true }
 geoforge-products = { workspace = true }
 geoforge-surface-common = { workspace = true }
 

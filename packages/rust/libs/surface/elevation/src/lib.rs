@@ -143,11 +143,11 @@ pub const BACK_ARC_HEAT: f64 = 0.75;
 /// Under the sea, the water's weight presses crust further down: ρm / (ρm − ρw).
 const WATER_LOAD: f64 = 3.3 / (3.3 - 1.03);
 
-/// The height continental crust of `thickness_km`, its block `age_ma` old (which roots a
-/// craton), its lithosphere last heated or reworked `heated_ma` ago and a share `hot` (0–1) of
-/// it heated now, stands at by isostasy, m from sea level, at Earth's gravity.
+/// The height continental crust of `thickness_km`, its lithosphere last heated or reworked
+/// `age_ma` ago (old enough, it has a craton's cold root; young, it stands warm) and a share
+/// `hot` (0–1) of it heated now, stands at by isostasy, m from sea level, at Earth's gravity.
 #[must_use]
-pub fn isostatic_height_m(thickness_km: f64, age_ma: f64, heated_ma: f64, hot: f64) -> f64 {
+pub fn isostatic_height_m(thickness_km: f64, age_ma: f64, hot: f64) -> f64 {
     let (r0, r1) = ISOSTASY_ROOT_AGE_MA;
     let craton = geoforge_surface_common::easing::smoothstep(r0, r1, age_ma);
     let t_root = thickness_km - ISOSTASY_ROOT_KM * craton;
@@ -155,9 +155,22 @@ pub fn isostatic_height_m(thickness_km: f64, age_ma: f64, heated_ma: f64, hot: f
     let thick_km = ISOSTASY_AIRY_SOFTNESS_KM * (x.max(0.0) + (-x.abs()).exp().ln_1p());
     let thin_m = ISOSTASY_THIN_M_PER_KM * (thickness_km - ISOSTASY_THIN_REF_KM).min(0.0);
     let (w0, w1) = ISOSTASY_WARM_AGE_MA;
-    let warm_m = ISOSTASY_WARM_M * (1.0 - geoforge_surface_common::easing::smoothstep(w0, w1, heated_ma)).max(hot);
+    let warm_m = ISOSTASY_WARM_M * (1.0 - geoforge_surface_common::easing::smoothstep(w0, w1, age_ma)).max(hot);
     let dry = ISOSTASY_PLAIN_M + thin_m + ISOSTASY_AIRY_M_PER_KM * thick_km + warm_m;
     if dry < 0.0 { dry * WATER_LOAD } else { dry }
+}
+
+/// McKenzie's (1978) thermal lift of stretched lithosphere, m per unit of `1 − 1/β`: a
+/// lithosphere 125 km thick, its base at 1333 °C, α = 3.28e-5 /K, stands αTmL / 2(1 − αTm)
+/// higher once stretched, before it cools.
+pub const STRETCH_LIFT_M: f64 = 125_000.0 * 3.28e-5 * 1333.0 / (2.0 * (1.0 - 3.28e-5 * 1333.0));
+/// The stretched lithosphere's cooling time, Myr (McKenzie 1978).
+pub const STRETCH_COOLING_MYR: f64 = 62.8;
+
+/// How much higher lithosphere stretched by `beta` stands, its heat `heated_ma` old, m.
+#[must_use]
+pub fn stretch_lift_m(beta: f64, heated_ma: f64) -> f64 {
+    STRETCH_LIFT_M * (1.0 - 1.0 / beta.max(1.0)) * (-heated_ma.max(0.0) / STRETCH_COOLING_MYR).exp()
 }
 
 /// How much of a continent's lithosphere is heated now (0–[`BACK_ARC_HEAT`]): behind an
@@ -180,14 +193,24 @@ pub struct Elevation;
 impl Generator for Elevation {
     type Params = ElevationParams;
     const NAME: &'static str = "elevation";
-    const VERSION: u32 = 23;
+    const VERSION: u32 = 24;
     const LAYER: LayerId = LayerId::Elevation;
 
     fn needs() -> &'static [ProductId] {
         &[ProductId::CrustType, ProductId::Provinces]
     }
     fn wants() -> &'static [ProductId] {
-        &[ProductId::CrustAge, ProductId::Plates, ProductId::Lithology, ProductId::CrustThickness, ProductId::Blocks, ProductId::ThermotectonicAge, ProductId::Plumes, ProductId::Upwellings]
+        &[
+            ProductId::CrustAge,
+            ProductId::Plates,
+            ProductId::Lithology,
+            ProductId::CrustThickness,
+            ProductId::Blocks,
+            ProductId::ThermotectonicAge,
+            ProductId::Stretching,
+            ProductId::Plumes,
+            ProductId::Upwellings,
+        ]
     }
     fn applies(body: &BodyContext) -> Result<(), Precondition> {
         geoforge_surface_common::preconditions::plate_tectonics(body)
@@ -203,7 +226,7 @@ impl Generator for Elevation {
         let shaper = Shaper::new(ctx, inputs, &crust.values, provinces, p);
         // Given the crust's thickness, continents stand by isostasy (proposal 0005).
         if let Some(thickness) = inputs.crust_thickness() {
-            let mut e = shaper.isostatic(&thickness.values, inputs.blocks(), inputs.thermotectonic_age().map(|f| f.values.as_slice()));
+            let mut e = shaper.isostatic(&thickness.values, inputs.blocks(), (inputs.thermotectonic_age().map(|f| f.values.as_slice()), inputs.stretching().map(|f| f.values.as_slice())));
             shaper.cut_trenches(&mut e);
             let margin = shaper.margins();
             let field = shaper.sea_level(e, &margin, ctx.body);
@@ -396,15 +419,15 @@ mod tests {
     fn crust_stands_by_isostasy() {
         // Cooled middle-aged crust climbs monotonically from thin sea floor through the plains
         // onto Airy's ~150 m/km slope above the knee, without a steep cliff.
-        let cooled = |t: f64| isostatic_height_m(t, 500.0, 500.0, 0.0);
+        let cooled = |t: f64| isostatic_height_m(t, 500.0, 0.0);
         let heights: Vec<f64> = (20..=80).step_by(5).map(|t| cooled(f64::from(t))).collect();
         assert!(heights.windows(2).all(|w| w[1] > w[0]), "{heights:?}");
         assert!((150.0..=300.0).contains(&cooled(35.0)) && (4200.0..=5200.0).contains(&cooled(70.0)), "{} {}", cooled(35.0), cooled(70.0));
         let slope = (cooled(60.0) - cooled(50.0)) / 10.0;
         assert!((130.0..=165.0).contains(&slope), "slope {slope:.1} m/km");
         // An old craton's root holds thickened crust lower while keeping normal shields above sea level.
-        assert!(isostatic_height_m(50.0, 2700.0, 2700.0, 0.0) < cooled(50.0) - 500.0);
-        assert!(isostatic_height_m(36.0, 2700.0, 2700.0, 0.0) > 0.0, "shield {} m", isostatic_height_m(36.0, 2700.0, 2700.0, 0.0));
+        assert!(isostatic_height_m(50.0, 2700.0, 0.0) < cooled(50.0) - 500.0);
+        assert!(isostatic_height_m(36.0, 2700.0, 0.0) > 0.0, "shield {} m", isostatic_height_m(36.0, 2700.0, 0.0));
         // Thin crust sinks under the sea, the deeper for the water's weight.
         let dry = ISOSTASY_PLAIN_M + ISOSTASY_THIN_M_PER_KM * (25.0 - ISOSTASY_THIN_REF_KM);
         assert!(cooled(25.0) < dry && cooled(25.0) < 0.0, "{} under the sea, {dry} dry", cooled(25.0));
@@ -414,9 +437,9 @@ mod tests {
     #[cfg_attr(any(), bloomery("SURFACE-ELEVATION-HEIGHTS-013"))]
     fn young_lithosphere_stands_warm() {
         for t in [35.0, 45.0] {
-            let hot = isostatic_height_m(t, 100.0, 100.0, 0.0);
-            let mid = isostatic_height_m(t, 250.0, 250.0, 0.0);
-            let cool = isostatic_height_m(t, 500.0, 500.0, 0.0);
+            let hot = isostatic_height_m(t, 100.0, 0.0);
+            let mid = isostatic_height_m(t, 250.0, 0.0);
+            let cool = isostatic_height_m(t, 500.0, 0.0);
             assert!(hot > cool + 400.0 && hot > mid && mid > cool, "at {t} km: {hot:.0} / {mid:.0} / {cool:.0}");
         }
     }
@@ -426,22 +449,21 @@ mod tests {
     fn back_arcs_stand_warm() {
         // Heated through, middle-aged lithosphere stands as warm as young; just behind an arc
         // it is three-quarters heated, fading farther back, and a craton stays cold.
-        assert!((isostatic_height_m(40.0, 500.0, 500.0, 1.0) - isostatic_height_m(40.0, 0.0, 0.0, 0.0)).abs() < 1e-9);
-        let behind = isostatic_height_m(40.0, 500.0, 500.0, lithosphere_heat(100.0, false)) - isostatic_height_m(40.0, 500.0, 500.0, 0.0);
+        assert!((isostatic_height_m(40.0, 500.0, 1.0) - isostatic_height_m(40.0, 0.0, 0.0)).abs() < 1e-9);
+        let behind = isostatic_height_m(40.0, 500.0, lithosphere_heat(100.0, false)) - isostatic_height_m(40.0, 500.0, 0.0);
         assert!(behind > 400.0 && behind < 550.0, "{behind:.0} m");
         assert!(lithosphere_heat(550.0, false) > 0.1 && lithosphere_heat(550.0, false) < 0.6);
         assert!(lithosphere_heat(800.0, false) == 0.0 && lithosphere_heat(100.0, true) == 0.0);
     }
 
     #[test]
-    #[cfg_attr(any(), bloomery("SURFACE-ELEVATION-HEIGHTS-017"))]
-    fn warmth_follows_the_thermotectonic_age() {
-        // Middle-aged crust heated 30 Myr ago stands as warm as young crust; its root still comes from
-        // its block's age, so a heated craton stands lower than heated middle-aged crust.
-        let heated = isostatic_height_m(40.0, 800.0, 30.0, 0.0) - isostatic_height_m(40.0, 800.0, 800.0, 0.0);
-        assert!(heated > 600.0, "{heated:.0} m");
-        assert!((isostatic_height_m(40.0, 800.0, 30.0, 0.0) - isostatic_height_m(40.0, 30.0, 30.0, 0.0)).abs() < 1e-9);
-        assert!(isostatic_height_m(50.0, 2700.0, 30.0, 0.0) < isostatic_height_m(50.0, 500.0, 30.0, 0.0) - 500.0);
+    #[cfg_attr(any(), bloomery("SURFACE-ELEVATION-HEIGHTS-018"))]
+    fn stretched_lithosphere_stands_warm() {
+        // McKenzie: stretched by 2 its lithosphere stands ~1.4 km warmer at once, fading with
+        // its cooling time; unstretched it stands as it was.
+        assert!((stretch_lift_m(2.0, 0.0) - STRETCH_LIFT_M / 2.0).abs() < 1e-9 && (1_300.0..1_500.0).contains(&stretch_lift_m(2.0, 0.0)));
+        assert!((stretch_lift_m(2.0, STRETCH_COOLING_MYR) - stretch_lift_m(2.0, 0.0) / std::f64::consts::E).abs() < 1e-9);
+        assert_eq!(stretch_lift_m(1.0, 10.0), 0.0);
     }
 
     #[test]
@@ -487,7 +509,7 @@ mod tests {
             let cells: Vec<Cell> = grid.cells().filter(|&c| (grid.center(c).to_lat_lon().lon_deg - lo).abs() < 10.0 && grid.center(c).to_lat_lon().lat_deg.abs() < 10.0).collect();
             cells.iter().map(|&c| f64::from(z[c as usize])).sum::<f64>() / cells.len() as f64
         };
-        let want = isostatic_height_m(70.0, 500.0, 500.0, 0.0) - isostatic_height_m(35.0, 500.0, 500.0, 0.0);
+        let want = isostatic_height_m(70.0, 500.0, 0.0) - isostatic_height_m(35.0, 500.0, 0.0);
         assert!((at(15.0) - at(-15.0) - want).abs() < 0.1 * want, "{} east, {} west", at(15.0), at(-15.0));
         assert!(at(60.0) < at(-15.0) - 2000.0, "ocean floor {} m", at(60.0));
     }

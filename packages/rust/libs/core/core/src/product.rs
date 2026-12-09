@@ -90,6 +90,7 @@ pub enum ProductId {
     Blocks,
     PastEvents,
     ThermotectonicAge,
+    Stretching,
     CrustThickness,
     Plumes,
     Upwellings,
@@ -114,7 +115,7 @@ pub enum ProductId {
 }
 
 impl ProductId {
-    pub const ALL: [ProductId; 32] = [
+    pub const ALL: [ProductId; 33] = [
         ProductId::Plates,
         ProductId::CrustType,
         ProductId::CrustAge,
@@ -126,6 +127,7 @@ impl ProductId {
         ProductId::Blocks,
         ProductId::PastEvents,
         ProductId::ThermotectonicAge,
+        ProductId::Stretching,
         ProductId::CrustThickness,
         ProductId::Plumes,
         ProductId::Upwellings,
@@ -164,6 +166,7 @@ impl ProductId {
             ProductId::Blocks => "blocks",
             ProductId::PastEvents => "past_events",
             ProductId::ThermotectonicAge => "thermotectonic_age",
+            ProductId::Stretching => "stretching",
             ProductId::CrustThickness => "crust_thickness",
             ProductId::Plumes => "plumes",
             ProductId::Upwellings => "upwellings",
@@ -204,6 +207,7 @@ impl ProductId {
             | ProductId::Blocks
             | ProductId::PastEvents
             | ProductId::ThermotectonicAge
+            | ProductId::Stretching
             | ProductId::CrustThickness
             | ProductId::Plumes
             | ProductId::Upwellings
@@ -227,6 +231,7 @@ impl ProductId {
             | ProductId::CrustAge
             | ProductId::RockAge
             | ProductId::ThermotectonicAge
+            | ProductId::Stretching
             | ProductId::CrustThickness
             | ProductId::Plumes
             | ProductId::Upwellings
@@ -254,7 +259,7 @@ impl ProductId {
     /// plate-tectonic geology makes; given or edited, they stand in for the made ones.
     #[must_use]
     pub fn optional(self) -> bool {
-        matches!(self, ProductId::CrustThickness | ProductId::Plumes | ProductId::Upwellings | ProductId::BoundaryAge | ProductId::PastEvents | ProductId::ThermotectonicAge)
+        matches!(self, ProductId::CrustThickness | ProductId::Plumes | ProductId::Upwellings | ProductId::BoundaryAge | ProductId::PastEvents | ProductId::ThermotectonicAge | ProductId::Stretching)
     }
 
     /// A partition whose table is a catalog of kinds (rocks, biomes) rather than of regions:

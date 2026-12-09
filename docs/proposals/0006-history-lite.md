@@ -144,8 +144,8 @@ the blocks and crust are today, and replace the hand-painted `earth_blocks` map.
 
 ### Stages
 
-1. **Events and the thermotectonic age.** `past_events` and the compiler's first field;
-   elevation's warmth reads the thermotectonic age, its craton root still the block's age.
+1. **Events and the thermotectonic age** (in, on trial). `past_events` and the compiler's
+   first field; elevation's warmth and its craton root read the thermotectonic age.
    Generated worlds have no events yet (their thermotectonic age is their blocks' age, so
    their heights do not change); Earth gets a first, small set of Cenozoic events from the
    literature (the Farallon slab under western North America, Mongolia's Cenozoic
@@ -153,11 +153,19 @@ the blocks and crust are today, and replace the hand-painted `earth_blocks` map.
    warmth curve calibrated on block ages and a physical cooling curve (McKenzie's ~60 Myr
    time constant) both call the lithosphere warm; older events wait for the curve to be
    recalibrated on thermotectonic ages.
+1b. **Roots and stretching** (in, on trial). Collisions leave roots over whatever block they
+   cross, so a block's age is its rock's and an orogeny's is its event's; rifts stretch the
+   crust (`stretching`, β), which the elevation lifts by McKenzie's thermal uplift. Tried on
+   the western US: the Wyoming province and Yavapai-Mazatzal crust repainted as the old
+   terranes they are, the Laramide and Sevier orogenies as collisions, the Basin and Range
+   as a rift (β 1.5, 17 Ma). The Rockies' crust comes to CRUST1.0's (45.9 km vs 45.6) and
+   the Basin and Range's height on CRUST1.0's crust to ETOPO1's (1768 m vs 1781).
 2. **Earth's blocks from Hasterok's provinces,** replacing the painted map; the known cases
    re-baselined against them.
 3. **Generated pasts:** cratons, terranes, sutures and rifted margins from drawn
    supercontinent cycles; the Earth-like terrain test as the check.
-4. **Stretching and subsidence,** then **igneous provinces** and **subduction polarity.**
+4. **Subsidence of stretched crust as it cools** (thermal sag basins), then **igneous
+   provinces** and **subduction polarity.**
 
 Each stage is judged on both Earth (the known cases and the error map, with constants from
 the literature, not fitted to the error map) and a generated world's hypsometry.

@@ -187,4 +187,16 @@ design = "design/heights.md#isostasy"
 type = "optional"
 feature = "a thermotectonic age is given"
 system = "geoforge-elevation"
-action = "warm continental lithosphere by its thermotectonic age, and root old cratons by their blocks' age"
+action = "warm continental lithosphere, and root it like a craton's, by its thermotectonic age rather than its block's age"
+
+[[requirements]]
+id = "SURFACE-ELEVATION-HEIGHTS-018"
+title = "Stretched lithosphere stands warm"
+manual = false
+design = "design/heights.md#isostasy"
+
+[requirements.ears]
+type = "optional"
+feature = "a stretching is given"
+system = "geoforge-elevation"
+action = "lift stretched continental lithosphere by McKenzie's thermal uplift for its stretching, cooling with its thermotectonic age"

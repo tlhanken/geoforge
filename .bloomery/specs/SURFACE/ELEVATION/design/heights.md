@@ -27,23 +27,25 @@ the plains' height (~240 m), sinking at 65 m per km below 34 km and under the se
 water-loaded by ρm / (ρm − ρw); thickened crust climbs smoothly above ~41 km at Airy's ~150
 m per km. An old craton's cold, dense root shifts that knee upward (~7 km, growing from 900
 to 1700 Ma) without pulling normal-thickness shields underwater, while lithosphere heated or
-reworked recently (by its thermotectonic age where one is given, otherwise its block's age;
-fading from 150 to 450 Ma) stands up to ~650 m higher from hot, thin mantle lithosphere.
-Calibrated on CRUST1.0 against ETOPO1; heights scale as 1/g. Ocean floor keeps its age–depth
-curve. Passive margins keep their slope and shelf, a range's load bends a foreland basin
-down beside it. The mantle lifts and sags the crust too: each plume, a swell up to 600 m
-high and ~800 km wide round it, neighbouring swells merging but never higher (fitted to
-Earth's hotspots); each upwelling, a superswell 600 m high and 20° wide over it (southern
-and eastern Africa's); hot mantle under a rift, a swell ~600 m high and ~200 km wide round
-its axis, whose graben drops 700 m below it; a sinking slab, dragging ground behind an
-active margin down by up to 150 m (tapering smoothly away from active belts, full from 300
-to 1000 km and fading by 3500 km); and the flow under old, stable crust, basins and swells
-of ±500 m some 1200 km across, as many down as up. Before erosion the heights are roughened
-a little for rivers to find their way, and thickened crust more, as it is thickened (Tibet's
-ranges and lake basins). Lithosphere behind an active arc is heated now whatever its rocks'
-age: across the plate that carries the arc, fully within ~400 km and fading by ~700 km, off
-cratons (back-arcs end at craton edges), it stands three-quarters as warm as new
-lithosphere. A rift's heat is its own swell.
+reworked recently (by its thermotectonic age where one is given, otherwise its block's age,
+fading from 150 to 450 Ma; the same age roots a craton) stands up to ~650 m higher from hot,
+thin mantle lithosphere, and stretched lithosphere stands McKenzie's thermal uplift higher
+still (~2.9 km per unit of 1 − 1/β, cooling over 62.8 Myr). Calibrated on CRUST1.0 against
+ETOPO1; heights scale as 1/g. Ocean floor keeps its age–depth curve. Passive margins keep
+their slope and shelf, a range's load bends a foreland basin down beside it. The mantle
+lifts and sags the crust too: each plume, a swell up to 600 m high and ~800 km wide round
+it, neighbouring swells merging but never higher (fitted to Earth's hotspots); each
+upwelling, a superswell 600 m high and 20° wide over it (southern and eastern Africa's); hot
+mantle under a rift, a swell ~600 m high and ~200 km wide round its axis, whose graben drops
+700 m below it; a sinking slab, dragging ground behind an active margin down by up to 150 m
+(tapering smoothly away from active belts, full from 300 to 1000 km and fading by 3500 km);
+and the flow under old, stable crust, basins and swells of ±500 m some 1200 km across, as
+many down as up. Before erosion the heights are roughened a little for rivers to find their
+way, and thickened crust more, as it is thickened (Tibet's ranges and lake basins).
+Lithosphere behind an active arc is heated now whatever its rocks' age: across the plate
+that carries the arc, fully within ~400 km and fading by ~700 km, off cratons (back-arcs end
+at craton edges), it stands three-quarters as warm as new lithosphere. A rift's heat is its
+own swell.
 
 ## Plateaus
 

@@ -10,8 +10,8 @@ The outlines are coarse polygons drawn by hand from textbook maps of Earth's Pre
 cratons and Phanerozoic orogenic belts, good to a few hundred km: enough to say which
 ground is old and strong (the Tarim, the Siberian and Indian cratons) and which is young
 and weak (Tibet's terranes, the Central Asian belt, the Cordillera). Cratons are drawn
-first; a cell in two outlines takes the first. Old mountain belts (`BELTS`: the Laramide
-Rockies, the Appalachians, the Urals, the Mongol-Okhotsk belt, the Altai-Sayan) are bands
+first; a cell in two outlines takes the first. Old mountain belts (`BELTS`: the
+Appalachians, the Urals, the Mongol-Okhotsk belt, the Altai-Sayan) are bands
 about their crests, drawn over the blocks they cross. Continental crust in no outline is left to the known case, which makes it one
 middle-aged terrane.
 """
@@ -51,6 +51,13 @@ BLOCKS = [
     ("Tibetan terranes", "terrane", 200, [(72, 35), (74, 37.5), (78, 37), (82, 36.5), (87, 37.5), (90, 38), (92, 39.5), (98, 39), (104, 39), (104, 36), (104, 33), (103, 31), (103, 28), (102, 26), (100, 23), (98, 24), (97, 28), (92, 28), (88, 27.5), (84, 28.3), (80, 30), (76, 32), (73, 33)]),
     ("Tethyan belt", "terrane", 150, [(26, 36), (26, 42), (30, 42), (36, 42), (42, 42), (48, 43), (50, 40), (53, 37), (58, 38), (62, 36), (66, 38), (70, 38), (72, 35), (73, 33), (74, 30), (70, 27), (68, 23), (62, 25), (58, 25), (56, 26), (52, 27), (50, 29), (48, 31), (44, 34), (42, 37), (36, 37), (32, 36), (28, 36)]),
     ("Indochina", "terrane", 500, [(98, 24), (100, 23), (108, 22), (110, 20), (108, 12), (105, 9), (103, 1), (98, 4), (95, 10), (97, 17), (98, 20)]),
+    # Old crust the Cordillera's orogenies reworked rather than built (Whitmeyer & Karlstrom
+    # 2007): the Archean Wyoming province under the Laramide ranges, and the Proterozoic
+    # Yavapai-Mazatzal crust under the Colorado Plateau, the southern Rockies and the eastern
+    # Basin and Range, out to the Precambrian edge (the 0.706 line). Their orogenies, the
+    # Laramide's roots and the Basin and Range's stretching are Earth's past events.
+    ("Wyoming province", "terrane", 2700, [(-112.5, 41.5), (-105.5, 41), (-104, 42.5), (-104, 45.5), (-106.5, 47), (-111, 47), (-113.5, 45.5)]),
+    ("Southwestern Laurentia (Yavapai-Mazatzal)", "terrane", 1700, [(-118, 34.5), (-117.5, 37.5), (-117, 41.5), (-112.5, 41.5), (-105.5, 41), (-104.5, 38), (-104, 36), (-105, 32), (-108, 31.5), (-111, 31.3), (-114.5, 32.3), (-116.5, 33.3)]),
     ("North American Cordillera", "terrane", 200, [(-117, 32), (-108, 31.5), (-105, 32), (-104, 36), (-105, 40), (-106, 44), (-112, 48), (-114, 50), (-117, 55), (-123, 60), (-130, 66), (-141, 69), (-150, 71), (-160, 71), (-168, 66), (-165, 60), (-155, 58), (-145, 60), (-135, 57), (-130, 52), (-125, 48), (-124, 42), (-122, 37), (-118, 33)]),
     ("Western and central Europe", "terrane", 350, [(-10, 36), (-9, 44), (-5, 48), (-6, 50), (-10, 52), (-8, 56), (-5, 59), (3, 60), (5, 62), (10, 64), (14, 68), (20, 70), (24, 69), (18, 66), (14, 62), (12, 58), (10, 56), (14, 54), (20, 52), (24, 50), (28, 48), (30, 46), (29, 41), (26, 40), (24, 38), (20, 40), (18, 40), (12, 38), (10, 37), (3, 37), (-5, 36)]),
     ("Tasmanides", "terrane", 400, [(140, -38), (146, -39), (150, -37), (153, -30), (153, -25), (149, -20), (145, -14), (142, -10), (141, -15), (140, -22), (139, -30), (139, -36)]),
@@ -58,9 +65,9 @@ BLOCKS = [
 ]
 
 # (name, age in Ma, width in km, crest as (lon, lat) vertices): when each belt last rose
-# (the Laramide orogeny, 80-40 Ma; the Alleghanian, ~300 Ma; the Uralian, ~300 Ma).
+# (the Alleghanian, ~300 Ma; the Uralian, ~300 Ma). The Laramide Rockies, which rose on
+# old crust, are a collision in Earth's past events instead.
 BELTS = [
-    ("Laramide Rockies", 60, 400, [(-105.5, 35.5), (-106, 38.5), (-107, 41), (-109.5, 43.5), (-112, 46), (-114, 48.5), (-116.5, 51), (-119, 53.5), (-122, 56)]),
     ("Appalachians", 300, 250, [(-86.5, 33.5), (-84, 35.2), (-81.5, 36.8), (-79, 38.8), (-77, 40.5), (-74.5, 42), (-72.5, 44), (-70, 45.8), (-67, 47), (-63, 47.5), (-58, 48.5)]),
     ("Urals", 300, 200, [(58, 50.5), (59, 53), (59.3, 56), (59.5, 59), (59.5, 62), (60.5, 65), (63, 67.5), (66, 68.5)]),
     # Closed with the Mongol-Okhotsk Ocean ~150 Ma: the Hangay, the Khentii, Transbaikalia.

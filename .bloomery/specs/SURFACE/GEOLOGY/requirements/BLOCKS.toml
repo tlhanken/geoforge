@@ -99,4 +99,4 @@ design = "design/blocks.md#blocks"
 [requirements.ears]
 type = "ubiquitous"
 system = "geoforge-geology"
-action = "compile the world's past events into its thermotectonic age, unless a thermotectonic age is given"
+action = "compile the world's past events into its thermotectonic age and stretching, unless they are given"

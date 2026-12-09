@@ -7,7 +7,7 @@ use super::{
     ARC_PEAK_M, ARC_RIDGE_M, ARC_SEGMENT_KM, ARC_VOLCANO_SPACING_KM, BACK_ARC_HOT_KM, BASEMENT_BLOCK_KM, BASEMENT_EDGE_KM, BASEMENT_INTENSITY, BASEMENT_RANGE_M, BASEMENT_RISE_M, DYNAMIC_FAR_KM,
     DYNAMIC_FAST_CM_YR, DYNAMIC_FAST_CUT, DYNAMIC_LOW_SHARE, DYNAMIC_NEAR_KM, DYNAMIC_NOISE_M, DYNAMIC_SLOW_CM_YR, ElevationParams, OROGEN_SWELL_M, PLATEAU_EDGE_KM, PLUME_HEAD_MAX_AGE_MA,
     PLUME_SWELL_KM, PLUME_SWELL_M, STRAIGHT_COAST_KM, SUPERSWELL_DEG, SUPERSWELL_M, gdh1_depth_m, isostatic_height_m, lithosphere_heat, plateau_interior_km, plateau_tops, sea_level_for_volume,
-    sparse_dist,
+    sparse_dist, stretch_lift_m,
 };
 use geoforge_body::BodyContext;
 use geoforge_core::geom::UnitVec3;
@@ -134,9 +134,10 @@ impl<'a> Shaper<'a> {
     }
 
     /// Heights by isostasy from the crust's `thickness` (km): continents stand as their
-    /// crust, its blocks' ages and its lithosphere's thermotectonic age (`heated`, Ma) hold them (see [`isostatic_height_m`]); ocean floor as in
+    /// crust, its lithosphere's age (its thermotectonic age `heated`, Ma, where given, else its
+    /// block's) and its stretching (`beta`) hold them (see [`isostatic_height_m`]); ocean floor as in
     /// [`Self::base`].
-    pub(crate) fn isostatic(&self, thickness: &[f32], blocks: Option<&Partition<Block>>, heated: Option<&[f32]>) -> Vec<f64> {
+    pub(crate) fn isostatic(&self, thickness: &[f32], blocks: Option<&Partition<Block>>, (heated, beta): (Option<&[f32]>, Option<&[f32]>)) -> Vec<f64> {
         (0..self.grid.len() as Cell)
             .into_par_iter()
             .map(|c| {
@@ -144,8 +145,8 @@ impl<'a> Shaper<'a> {
                     return self.base_at(c);
                 }
                 let block = blocks.and_then(|b| b.row_at(c));
-                let age = block.map_or(DEFAULT_CONTINENTAL_AGE_MA, |r| r.age_ma);
-                let heated = heated.map_or(age, |h| f64::from(h[c as usize]));
+                let age = lithosphere_age(block, heated.map(|h| f64::from(h[c as usize])));
+                let stretched = beta.map_or(0.0, |b| stretch_lift_m(f64::from(b[c as usize]), age));
                 let hot = lithosphere_heat(self.behind_arc_km[c as usize], block.is_some_and(|b| b.kind == BlockKind::Craton));
                 // A range's load bends the plate beside it down into a foreland basin.
                 let moat = match self.provinces.row_at(c) {
@@ -161,7 +162,7 @@ impl<'a> Shaper<'a> {
                 let (pt, t) = (self.grid.center(c), f64::from(thickness[c as usize]));
                 let faulted = SQUEEZED_RELIEF_M_PER_KM * (t - SQUEEZED_FROM_KM).max(0.0) * (self.noise.ridged(pt, DETAIL_FREQ * 3.0, 5) - 0.5);
                 let rough = self.p.roughness_scale * (SEED_ROUGHNESS_M * self.noise.fbm(pt, DETAIL_FREQ, 5) + faulted);
-                self.relief * isostatic_height_m(f64::from(thickness[c as usize]), age, heated, hot) + self.mantle(c) + moat + rough
+                self.relief * (isostatic_height_m(f64::from(thickness[c as usize]), age, hot) + stretched) + self.mantle(c) + moat + rough
             })
             .collect()
     }
@@ -657,6 +658,12 @@ fn behind_margins(grid: &dyn Grid, provinces: &Partition<Province>, r: f64) -> V
 
 /// Distance behind the nearest arc, across the plate that carries it (the slab's side stays
 /// cold), km, out to where its heat ends.
+/// How long ago a continent's lithosphere was last heated or reworked, Ma: its thermotectonic
+/// age where one is given, else its block's age.
+fn lithosphere_age(block: Option<&Block>, heated: Option<f64>) -> f64 {
+    heated.unwrap_or_else(|| block.map_or(DEFAULT_CONTINENTAL_AGE_MA, |r| r.age_ma))
+}
+
 fn behind_arcs(grid: &dyn Grid, provinces: &Partition<Province>, owner: Option<&[u32]>, r: f64) -> Vec<f64> {
     let far = BACK_ARC_HOT_KM.1;
     let plate = |c: Cell| owner.map_or(0, |o| o[c as usize]);
@@ -870,6 +877,19 @@ mod tests {
         let whole = uplift_height(&uplift, |_| 1);
         let halves = uplift_height(&uplift, |lon| if lon < 0.0 { 1 } else { 2 });
         assert!(whole > 0.0 && (halves - whole).abs() < 1e-6, "{halves} cut, {whole} whole");
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-ELEVATION-HEIGHTS-017"))]
+    fn warmth_follows_the_thermotectonic_age() {
+        // A 2000 Ma terrane heated 30 Myr ago stands as warm and rootless as crust that young;
+        // without a thermotectonic age it keeps its block's age, and crust in no block the
+        // default.
+        let old = Block { kind: BlockKind::Terrane, age_ma: 2000.0, strength: 0.5 };
+        assert_eq!(lithosphere_age(Some(&old), Some(30.0)), 30.0);
+        assert_eq!(lithosphere_age(Some(&old), None), 2000.0);
+        assert_eq!(lithosphere_age(None, None), DEFAULT_CONTINENTAL_AGE_MA);
+        assert!(isostatic_height_m(45.0, 30.0, 0.0) > isostatic_height_m(45.0, 2000.0, 0.0) + 1000.0, "warm and rootless");
     }
 
     #[test]

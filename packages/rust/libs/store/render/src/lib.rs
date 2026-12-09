@@ -89,6 +89,8 @@ const ROCK_AGE: [(f64, [u8; 3]); 7] =
 /// When the lithosphere was last heated or reworked, Ma: hot reds while it is still warm
 /// (under ~150 Ma), pale as it cools, blues for old, cold lithosphere.
 const THERMOTECTONIC_AGE: [(f64, [u8; 3]); 6] = [(0.0, [200, 30, 30]), (50.0, [240, 120, 50]), (150.0, [245, 215, 120]), (450.0, [235, 235, 225]), (1000.0, [120, 170, 210]), (2500.0, [40, 50, 130])];
+/// Stretching (β): unstretched crust white, deepening purples as rifts thin it.
+const STRETCHING: [(f64, [u8; 3]); 4] = [(1.0, [245, 245, 245]), (1.5, [200, 170, 220]), (2.5, [140, 90, 180]), (4.0, [70, 30, 110])];
 /// Crust thickness, km: ocean floor, stretched margins, plains, cratons, ranges, plateaus.
 /// How long plate edges have run, Myr: dark where none, bright where long.
 const BOUNDARY_AGE: [(f64, [u8; 3]); 4] = [(0.0, [30, 30, 40]), (10.0, [80, 140, 200]), (40.0, [230, 200, 90]), (100.0, [200, 60, 40])];
@@ -146,6 +148,7 @@ pub fn legend(p: ProductId, ctx: &Products, sea: bool) -> Option<Legend> {
         ProductData::Precipitation(_) => ramp_of(&PRECIPITATION, "mm a year"),
         ProductData::RockAge(_) => ramp_of(&ROCK_AGE, "Ma"),
         ProductData::ThermotectonicAge(_) => ramp_of(&THERMOTECTONIC_AGE, "Ma since last heated"),
+        ProductData::Stretching(_) => ramp_of(&STRETCHING, "β"),
         ProductData::CrustThickness(_) => ramp_of(&CRUST_THICKNESS, "km"),
         ProductData::Plumes(_) | ProductData::Upwellings(_) => ramp_of(&PLUMES, ""),
         ProductData::BoundaryAge(_) => ramp_of(&BOUNDARY_AGE, "Ma"),
@@ -301,6 +304,7 @@ impl Canvas<'_> {
             ProductData::Lithology(_) | ProductData::Biome(_) | ProductData::Plates(_) | ProductData::Blocks(_) | ProductData::Provinces(_) | ProductData::Watersheds(_) => return self.regions(data),
             ProductData::RockAge(f) => image_of(spec, |i| ramp(&ROCK_AGE, f64::from(f.values[i])))?,
             ProductData::ThermotectonicAge(f) => image_of(spec, |i| ramp(&THERMOTECTONIC_AGE, f64::from(f.values[i])))?,
+            ProductData::Stretching(f) => image_of(spec, |i| ramp(&STRETCHING, f64::from(f.values[i])))?,
             ProductData::CrustThickness(f) => image_of(spec, |i| ramp(&CRUST_THICKNESS, f64::from(f.values[i])))?,
             ProductData::Plumes(f) | ProductData::Upwellings(f) => image_of(spec, |i| ramp(&PLUMES, f64::from(f.values[i])))?,
             ProductData::BoundaryAge(f) => image_of(spec, |i| ramp(&BOUNDARY_AGE, f64::from(f.values[i])))?,

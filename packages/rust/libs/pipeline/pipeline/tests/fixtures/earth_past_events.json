@@ -5,7 +5,32 @@
       "type": "Feature",
       "geometry": {
         "type": "LineString",
-        "coordinates": [[-106.0, 20.0], [-110.0, 23.0], [-115.0, 30.0], [-120.0, 34.5], [-124.0, 40.0], [-125.0, 49.0]]
+        "coordinates": [
+          [
+            -106.0,
+            20.0
+          ],
+          [
+            -110.0,
+            23.0
+          ],
+          [
+            -115.0,
+            30.0
+          ],
+          [
+            -120.0,
+            34.5
+          ],
+          [
+            -124.0,
+            40.0
+          ],
+          [
+            -125.0,
+            49.0
+          ]
+        ]
       },
       "properties": {
         "name": "Farallon slab under western North America",
@@ -18,13 +43,180 @@
     },
     {
       "type": "Feature",
-      "geometry": { "type": "Point", "coordinates": [100.0, 47.5] },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          100.0,
+          47.5
+        ]
+      },
       "properties": {
         "name": "Mongolia's Cenozoic volcanism (Hangay)",
         "kind": "plume_head",
         "age_ma": 30.0,
         "radius_km": 500.0,
         "added_km": 0.0
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -105.5,
+            35.5
+          ],
+          [
+            -106.0,
+            38.5
+          ],
+          [
+            -107.0,
+            41.0
+          ],
+          [
+            -109.5,
+            43.5
+          ],
+          [
+            -112.0,
+            46.0
+          ],
+          [
+            -114.0,
+            48.5
+          ],
+          [
+            -116.5,
+            51.0
+          ],
+          [
+            -119.0,
+            53.5
+          ],
+          [
+            -122.0,
+            56.0
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Laramide orogeny (the Rocky Mountains)",
+        "kind": "collision",
+        "age_ma": 60.0,
+        "width_km": 400.0
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -116.5,
+            34.5
+          ],
+          [
+            -116.3,
+            37.0
+          ],
+          [
+            -116.0,
+            40.0
+          ],
+          [
+            -115.0,
+            43.0
+          ],
+          [
+            -114.5,
+            46.0
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Sevier orogeny (the Nevadaplano, from the Sierra Nevada arc to the Sevier front)",
+        "kind": "collision",
+        "age_ma": 80.0,
+        "width_km": 600.0
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -120.0,
+              40.5
+            ],
+            [
+              -119.5,
+              42.5
+            ],
+            [
+              -113.0,
+              42.3
+            ],
+            [
+              -112.0,
+              39.5
+            ],
+            [
+              -112.7,
+              37.0
+            ],
+            [
+              -111.5,
+              34.5
+            ],
+            [
+              -109.0,
+              33.0
+            ],
+            [
+              -108.0,
+              31.5
+            ],
+            [
+              -111.0,
+              31.3
+            ],
+            [
+              -114.5,
+              32.3
+            ],
+            [
+              -116.5,
+              33.3
+            ],
+            [
+              -117.5,
+              35.0
+            ],
+            [
+              -118.5,
+              36.5
+            ],
+            [
+              -120.0,
+              38.5
+            ],
+            [
+              -120.0,
+              40.5
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Basin and Range extension",
+        "kind": "rift",
+        "age_ma": 17.0,
+        "beta": 1.5,
+        "failed": false
       }
     }
   ]

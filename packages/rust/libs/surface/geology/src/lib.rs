@@ -52,7 +52,7 @@ pub struct Geology;
 impl Generator for Geology {
     type Params = GeologyParams;
     const NAME: &'static str = "geology";
-    const VERSION: u32 = 22;
+    const VERSION: u32 = 23;
     const LAYER: LayerId = LayerId::Geology;
 
     fn needs() -> &'static [ProductId] {
@@ -69,6 +69,11 @@ impl Generator for Geology {
         let plates = inputs.plates().ok_or(Error::MissingInput(ProductId::Plates))?;
         let crust = inputs.crust_type().ok_or(Error::MissingInput(ProductId::CrustType))?;
         let mut out = Products::new();
+        let empty = geoforge_products::history::PastEvents::default();
+        let past = inputs.past_events().unwrap_or(&empty);
+        let ground = geoforge_history::Ground { grid: ctx.grid, radius_km: ctx.radius_km(), crust: &crust.values, crust_age: inputs.crust_age().map(|f| f.values.as_slice()), blocks: None };
+        let roots = geoforge_history::roots(&ground, past);
+        let beta = inputs.stretching().map_or_else(|| geoforge_history::stretching(&ground, past), |f| f.values.clone());
         let provinces = if inputs.provinces().is_some() && inputs.geology_events().is_some() && inputs.blocks().is_some() {
             None
         } else {
@@ -83,6 +88,7 @@ impl Generator for Geology {
                     plumes: inputs.plumes().map(|f| f.values.as_slice()),
                     upwellings: inputs.upwellings().map(|f| f.values.as_slice()),
                     boundary_age: inputs.boundary_age().map(|f| f.values.as_slice()),
+                    past: Some(geoforge_crust::Past { roots: &roots, beta: &beta }),
                     radius_km: ctx.radius_km(),
                 },
                 &Seeds { provinces: ctx.seed(ProductId::Provinces).value(), blocks: ctx.seed(ProductId::Blocks).value() },
@@ -118,17 +124,12 @@ impl Generator for Geology {
             (None, None) => unreachable!("built above when provinces are missing"),
         };
         if inputs.thermotectonic_age().is_none() {
-            let empty = geoforge_products::history::PastEvents::default();
-            let past = inputs.past_events().unwrap_or(&empty);
-            let ground = geoforge_history::Ground {
-                grid: ctx.grid,
-                radius_km: ctx.radius_km(),
-                crust: &crust.values,
-                crust_age: inputs.crust_age().map(|f| f.values.as_slice()),
-                blocks: inputs.blocks().or_else(|| out.blocks()),
-            };
+            let ground = geoforge_history::Ground { blocks: inputs.blocks().or_else(|| out.blocks()), ..ground };
             let age = geoforge_history::thermotectonic_age(&ground, past);
             out.insert(ProductData::ThermotectonicAge(Field::from_values(ctx.grid.spec(), age)));
+        }
+        if inputs.stretching().is_none() {
+            out.insert(ProductData::Stretching(Field::from_values(ctx.grid.spec(), beta)));
         }
         if inputs.past_events().is_none() {
             out.insert(ProductData::PastEvents(geoforge_products::history::PastEvents::default()));
@@ -1152,6 +1153,8 @@ pub struct Plates<'a> {
     pub plumes: Option<&'a [f32]>,
     pub upwellings: Option<&'a [f32]>,
     pub boundary_age: Option<&'a [f32]>,
+    /// What the world's past did to its crust.
+    pub past: Option<geoforge_crust::Past<'a>>,
     pub radius_km: f64,
 }
 
@@ -1182,7 +1185,7 @@ pub struct Built {
 #[must_use]
 pub fn build(on: &Plates<'_>, seeds: &Seeds, blocks: Option<&Partition<Block>>, p: &GeologyParams) -> Built {
     let seed = seeds.provinces;
-    let Plates { grid, plates, crust, age, segments, plumes, upwellings, boundary_age, radius_km } = *on;
+    let Plates { grid, plates, crust, age, segments, plumes, upwellings, boundary_age, past, radius_km } = *on;
     let edge_age_myr = edge_ages(segments, boundary_age, seed ^ 0xED6E_A6E5);
     let (plumes, upwellings) = mantle_fields(grid, (plumes, upwellings), seed ^ 0x9_1D3E_5000, radius_km);
     let owner = &plates.owner.values;
@@ -1273,6 +1276,7 @@ pub fn build(on: &Plates<'_>, seeds: &Seeds, blocks: Option<&Partition<Block>>, 
         shortening: &b.shortening,
         edge_age_myr: &b.edge_age_myr,
         arc_gaps: &b.arc_gaps,
+        past,
         radius_km,
     }
     .thickness();
@@ -1417,7 +1421,18 @@ mod tests {
         let given = age.map(|a| vec![a; w.grid.len()]);
         let floor = floor_ma.map(|a| vec![a; w.grid.len()]);
         build(
-            &Plates { grid: &w.grid, plates: &w.plates, crust: &w.crust, age: floor.as_deref(), segments: &segments, plumes: None, upwellings: None, boundary_age: given.as_deref(), radius_km: R },
+            &Plates {
+                grid: &w.grid,
+                plates: &w.plates,
+                crust: &w.crust,
+                age: floor.as_deref(),
+                segments: &segments,
+                plumes: None,
+                upwellings: None,
+                boundary_age: given.as_deref(),
+                past: None,
+                radius_km: R,
+            },
             &Seeds { provinces: 1, blocks: 2 },
             blocks,
             &GeologyParams::default(),
@@ -1729,7 +1744,7 @@ mod tests {
             given[c as usize] = 1.0;
         }
         let b = build(
-            &Plates { grid: &w.grid, plates: &w.plates, crust: &w.crust, age: None, segments: &segments, plumes: Some(&given), upwellings: None, boundary_age: None, radius_km: R },
+            &Plates { grid: &w.grid, plates: &w.plates, crust: &w.crust, age: None, segments: &segments, plumes: Some(&given), upwellings: None, boundary_age: None, past: None, radius_km: R },
             &Seeds { provinces: 1, blocks: 2 },
             None,
             &GeologyParams::default(),
@@ -1797,7 +1812,7 @@ mod tests {
         plumes[w.grid.locate(UnitVec3::from_lat_lon(0.0, -6.0)) as usize] = 1.0;
         let ages = vec![40.0f32; w.grid.len()];
         let b = build(
-            &Plates { grid: &w.grid, plates: &w.plates, crust: &w.crust, age: None, segments: &segments, plumes: Some(&plumes), upwellings: None, boundary_age: Some(&ages), radius_km: R },
+            &Plates { grid: &w.grid, plates: &w.plates, crust: &w.crust, age: None, segments: &segments, plumes: Some(&plumes), upwellings: None, boundary_age: Some(&ages), past: None, radius_km: R },
             &Seeds { provinces: 1, blocks: 2 },
             None,
             &GeologyParams::default(),
@@ -1824,6 +1839,7 @@ mod tests {
         let tectonics = all.clone();
         let first = Geology::run(&ctx, &tectonics, &GeologyParams::default()).unwrap();
         assert_eq!(first.past_events(), Some(&PastEvents::default()), "an empty past to edit");
+        assert!(first.stretching().unwrap().values.iter().all(|&b| b == 1.0), "nothing stretched");
         let (blocks, crust) = (first.blocks().unwrap(), &tectonics.crust_type().unwrap().values);
         let c = grid.cells().find(|&c| crust[c as usize] == CrustType::Continental && blocks.row_at(c).is_some_and(|b| b.kind != BlockKind::Craton)).unwrap();
         let own = blocks.row_at(c).unwrap().age_ma;

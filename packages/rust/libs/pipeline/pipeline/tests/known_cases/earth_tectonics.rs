@@ -360,16 +360,7 @@ fn elevation(s: &mut Scorecard, e: &Earth, steps: &[Step]) {
         ),
         ("Cascades, 43–48°N 123–120°W", 43.0..=48.0, -123.0, -120.0, 400.0..=1500.0, None),
         ("Amazon basin, 5°S–0 65–55°W", -5.0..=0.0, -65.0, -55.0, 0.0..=300.0, None),
-        (
-            "Rocky Mountains, 38–42°N 110–105°W",
-            38.0..=42.0,
-            -110.0,
-            -105.0,
-            1500.0..=3000.0,
-            Some(
-                "the painted Laramide belt keeps a 9 km root (41 km of crust; CRUST1.0 has 46) and Yellowstone's plume lifts it ~600 m; the Cordillera's hot mantle lifts it ~1 km more (the crust case, on CRUST1.0, reaches 1.7 km)",
-            ),
-        ),
+        ("Rocky Mountains, 38–42°N 110–105°W", 38.0..=42.0, -110.0, -105.0, 1500.0..=3000.0, None),
         ("Tian Shan, 40–44°N 74–88°E", 40.0..=44.0, 74.0, 88.0, 1500.0..=2500.0, None),
         (
             "Mongolian plateau, 44–50°N 95–110°E",

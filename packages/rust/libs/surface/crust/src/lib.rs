@@ -67,7 +67,17 @@ pub struct Crust<'a> {
     /// How long each edge has run, Myr, and the arc cells over a flat slab, which get no magma.
     pub edge_age_myr: &'a [f64],
     pub arc_gaps: &'a BTreeSet<Cell>,
+    /// What the world's past did to its crust, if it has one.
+    pub past: Option<Past<'a>>,
     pub radius_km: f64,
+}
+
+/// What a world's past did to its crust (see `geoforge_history`): the roots its collisions
+/// left and how far its rifts stretched it (β), per cell.
+#[derive(Clone, Copy)]
+pub struct Past<'a> {
+    pub roots: &'a [Option<geoforge_history::Root>],
+    pub beta: &'a [f32],
 }
 
 /// The crust an arc's magma has added, km, its slab coming down at `rate_cm_yr` for `myr`.
@@ -95,15 +105,19 @@ impl Crust<'_> {
         let block = self.blocks.row_at(c);
         let t = continental_km(block.map_or(0.0, |b| b.age_ma));
         let root = |age_ma: f64| PALEO_ROOT_KM * (-age_ma / PALEO_ROOT_MYR).exp();
-        match prov {
+        let past_root = self.past.and_then(|p| p.roots[c as usize]).map_or(0.0, |r| r.share * root(r.age_ma));
+        let beta = self.past.map_or(1.0, |p| f64::from(p.beta[c as usize]).max(1.0));
+        let base = match prov {
             Some(p) if p.kind == G::VolcanicArc && !self.arc_gaps.contains(&c) => {
                 t + arc_km(p.convergence_rate_cm_yr, p.boundary.and_then(|i| self.edge_age_myr.get(i)).copied().unwrap_or(EDGE_AGE_UNKNOWN_MYR))
             }
             Some(p) if p.kind == G::ContinentalRift => t * RIFT_SHARE,
-            Some(p) if p.kind == G::PaleoOrogen => t + root(p.age_ma),
-            // A painted belt keeps its root under whatever else its ground now carries.
-            _ => block.filter(|b| b.kind == BlockKind::Belt).map_or(t, |b| t + root(b.age_ma)),
-        }
+            Some(p) if p.kind == G::PaleoOrogen => t + root(p.age_ma).max(past_root),
+            // A painted belt, like a past collision, keeps its root under whatever else its
+            // ground now carries.
+            _ => t + block.filter(|b| b.kind == BlockKind::Belt).map_or(0.0, |b| root(b.age_ma)).max(past_root),
+        };
+        base / beta
     }
 
     /// Each edge's kept shortening thickens the continental ground its push deforms by the
@@ -251,6 +265,7 @@ mod tests {
                 shortening,
                 edge_age_myr: &[],
                 arc_gaps: &self.gaps,
+                past: None,
                 radius_km: 6371.0,
             }
         }
@@ -350,5 +365,34 @@ mod tests {
         let mut t: Vec<f64> = w.grid.cells().map(|c| if w.grid.center(c).to_lat_lon().lon_deg < 0.0 { 70.0 } else { 35.0 }).collect();
         w.crust(&[], &[], &BTreeMap::new()).flow(&mut t);
         assert!(w.at(&t, 0.0, 1.0) > 35.0 && w.at(&t, 0.0, 3.0) == 35.0 && w.at(&t, 0.0, 20.0) == 35.0, "{} | {}", w.at(&t, 0.0, 1.0), w.at(&t, 0.0, 3.0));
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-CRUST-THICKNESS-007"))]
+    fn past_collisions_root_old_crust() {
+        // A collision 60 Myr ago across a 2500 Ma terrane east of 0°: the crust keeps the
+        // terrane's base and gains a root that young, scaled by its share of the belt.
+        let old = Block { kind: BlockKind::Terrane, age_ma: 2500.0, strength: 0.5 };
+        let w = world(|_, lon| u32::from(lon > 0.0), &[old]);
+        let roots: Vec<_> = w.grid.cells().map(|c| (w.grid.center(c).to_lat_lon().lon_deg.abs() < 20.0).then_some(geoforge_history::Root { age_ma: 60.0, share: 0.5 })).collect();
+        let beta = vec![1.0; w.grid.len()];
+        let none = BTreeMap::new();
+        let crust = Crust { past: Some(Past { roots: &roots, beta: &beta }), ..w.crust(&[], &[], &none) };
+        let at = |lon: f64| crust.base(w.grid.locate(UnitVec3::from_lat_lon(0.0, lon)));
+        let root = 0.5 * PALEO_ROOT_KM * (-60.0 / PALEO_ROOT_MYR).exp();
+        assert!((at(10.0) - OLD_KM - root).abs() < 1e-9, "{}", at(10.0));
+        assert!((at(-10.0) - YOUNG_KM - root).abs() < 1e-9 && (at(40.0) - OLD_KM).abs() < 1e-9);
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-CRUST-THICKNESS-008"))]
+    fn stretched_crust_is_thinner() {
+        let w = world(|_, _| 0, &[]);
+        let roots = vec![None; w.grid.len()];
+        let beta: Vec<f32> = w.grid.cells().map(|c| if w.grid.center(c).to_lat_lon().lon_deg > 0.0 { 1.5 } else { 1.0 }).collect();
+        let none = BTreeMap::new();
+        let crust = Crust { past: Some(Past { roots: &roots, beta: &beta }), ..w.crust(&[], &[], &none) };
+        let at = |lon: f64| crust.base(w.grid.locate(UnitVec3::from_lat_lon(0.0, lon)));
+        assert!((at(10.0) - YOUNG_KM / 1.5).abs() < 1e-9 && (at(-10.0) - YOUNG_KM).abs() < 1e-9);
     }
 }

@@ -39,6 +39,8 @@ pub enum ProductData {
     PastEvents(history::PastEvents),
     /// When each cell's lithosphere was last heated or reworked, Ma.
     ThermotectonicAge(Field<f32>),
+    /// How far rifts stretched the continental crust (β, 1 where none did).
+    Stretching(Field<f32>),
     RoughElevation(Field<f32>),
     WindJan(Field<[f32; 2]>),
     WindJul(Field<[f32; 2]>),
@@ -77,6 +79,7 @@ impl ProductData {
             ProductData::Blocks(_) => ProductId::Blocks,
             ProductData::PastEvents(_) => ProductId::PastEvents,
             ProductData::ThermotectonicAge(_) => ProductId::ThermotectonicAge,
+            ProductData::Stretching(_) => ProductId::Stretching,
             ProductData::RoughElevation(_) => ProductId::RoughElevation,
             ProductData::Elevation(_) => ProductId::Elevation,
             ProductData::WindJan(_) => ProductId::WindJan,
@@ -104,6 +107,7 @@ impl ProductData {
             ProductData::CrustAge(f)
             | ProductData::RockAge(f)
             | ProductData::ThermotectonicAge(f)
+            | ProductData::Stretching(f)
             | ProductData::CrustThickness(f)
             | ProductData::Plumes(f)
             | ProductData::Upwellings(f)
@@ -127,6 +131,7 @@ impl ProductData {
             ProductData::CrustAge(f)
             | ProductData::RockAge(f)
             | ProductData::ThermotectonicAge(f)
+            | ProductData::Stretching(f)
             | ProductData::CrustThickness(f)
             | ProductData::Plumes(f)
             | ProductData::Upwellings(f)
@@ -151,6 +156,7 @@ impl ProductData {
             ProductId::CrustAge => ProductData::CrustAge(f),
             ProductId::RockAge => ProductData::RockAge(f),
             ProductId::ThermotectonicAge => ProductData::ThermotectonicAge(f),
+            ProductId::Stretching => ProductData::Stretching(f),
             ProductId::CrustThickness => ProductData::CrustThickness(f),
             ProductId::Plumes => ProductData::Plumes(f),
             ProductId::Upwellings => ProductData::Upwellings(f),
@@ -254,6 +260,7 @@ getters! {
     blocks => Blocks: Partition<Block>,
     past_events => PastEvents: history::PastEvents,
     thermotectonic_age => ThermotectonicAge: Field<f32>,
+    stretching => Stretching: Field<f32>,
     rough_elevation => RoughElevation: Field<f32>,
     elevation => Elevation: Field<f32>,
     wind_jan => WindJan: Field<[f32; 2]>,

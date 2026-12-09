@@ -1,7 +1,9 @@
 //! A world's past: events on today's map ([`PastEvents`]) and the fields compiled from them.
 //!
 //! Events stay where their ground is now. [`thermotectonic_age`] compiles them into when each
-//! cell's lithosphere was last heated or reworked; nothing downstream reads the events.
+//! cell's lithosphere was last heated or reworked, [`roots`] into the roots past collisions
+//! left and [`stretching`] into how far rifts thinned the crust; nothing downstream reads the
+//! events.
 
 use geoforge_core::geom::UnitVec3;
 use geoforge_core::grid::{Cell, Grid};
@@ -13,6 +15,9 @@ use geoforge_surface_common::easing::smoothstep;
 /// An event's heat fades over this distance past its edge, km: about a lithosphere's
 /// thickness, so heated ground grades into cold rather than stepping.
 pub const HEAT_EDGE_KM: f64 = 200.0;
+/// A collision's root and a rift's stretching fade over this distance past their edge, km:
+/// about the width over which crust flexes.
+pub const CRUST_EDGE_KM: f64 = 100.0;
 /// Continental crust in no block is this old, Ma (the elevation layer's default too).
 pub const UNBLOCKED_AGE_MA: f64 = 500.0;
 
@@ -32,7 +37,7 @@ pub struct Ground<'a> {
 /// its crust's age.
 #[must_use]
 pub fn thermotectonic_age(ground: &Ground<'_>, past: &PastEvents) -> Vec<f32> {
-    let footprints: Vec<Footprint> = past.features.iter().filter_map(|e| Footprint::of(e, ground.radius_km)).collect();
+    let footprints = footprints(past, ground.radius_km, |_| true);
     let edge = HEAT_EDGE_KM / ground.radius_km;
     (0..ground.grid.len() as Cell)
         .map(|c| {
@@ -50,6 +55,64 @@ pub fn thermotectonic_age(ground: &Ground<'_>, past: &PastEvents) -> Vec<f32> {
             age as f32
         })
         .collect()
+}
+
+/// A past collision's root under a cell: when the crust was thickened and how much of the
+/// belt's full root it carries (0–1).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Root {
+    pub age_ma: f64,
+    pub share: f64,
+}
+
+/// The roots past collisions left in continental crust: at each cell the collision whose
+/// belt covers it most (the youngest of equals), its share fading over [`CRUST_EDGE_KM`] past
+/// the belt's edge; `None` where none reaches and under the ocean.
+#[must_use]
+pub fn roots(ground: &Ground<'_>, past: &PastEvents) -> Vec<Option<Root>> {
+    let belts = footprints(past, ground.radius_km, |k| matches!(k, EventKind::Collision { .. }));
+    let edge = CRUST_EDGE_KM / ground.radius_km;
+    (0..ground.grid.len() as Cell)
+        .map(|c| {
+            if ground.crust[c as usize] == CrustType::Oceanic {
+                return None;
+            }
+            let p = ground.grid.center(c);
+            belts
+                .iter()
+                .filter_map(|f| f.outside(p).map(|d| Root { age_ma: f.age, share: 1.0 - smoothstep(0.0, edge, d) }))
+                .filter(|r| r.share > 0.0)
+                .reduce(|a, b| if b.share > a.share || (b.share == a.share && b.age_ma < a.age_ma) { b } else { a })
+        })
+        .collect()
+}
+
+/// How far rifts stretched continental crust (β, 1 where none did): the product of each rift's
+/// factor over the cells it covers, fading to 1 over [`CRUST_EDGE_KM`] past its edge.
+#[must_use]
+pub fn stretching(ground: &Ground<'_>, past: &PastEvents) -> Vec<f32> {
+    let rifts: Vec<(Footprint, f64)> = past
+        .features
+        .iter()
+        .filter_map(|e| match e.properties.kind {
+            EventKind::Rift { beta, .. } => Footprint::of(e, ground.radius_km).map(|f| (f, beta.max(1.0))),
+            _ => None,
+        })
+        .collect();
+    let edge = CRUST_EDGE_KM / ground.radius_km;
+    (0..ground.grid.len() as Cell)
+        .map(|c| {
+            if ground.crust[c as usize] == CrustType::Oceanic {
+                return 1.0;
+            }
+            let p = ground.grid.center(c);
+            rifts.iter().filter_map(|(f, beta)| f.outside(p).map(|d| 1.0 + (beta - 1.0) * (1.0 - smoothstep(0.0, edge, d)))).product::<f64>() as f32
+        })
+        .collect()
+}
+
+fn footprints(past: &PastEvents, radius_km: f64, keep: impl Fn(&EventKind) -> bool) -> Vec<Footprint> {
+    past.features.iter().filter(|e| keep(&e.properties.kind)).filter_map(|e| Footprint::of(e, radius_km)).collect()
 }
 
 /// Where an event heats, and when.
@@ -70,11 +133,11 @@ enum Shape {
 impl Footprint {
     fn of(e: &PastEvent, radius_km: f64) -> Option<Self> {
         let pt = |c: &[f64; 2]| UnitVec3::from_lat_lon(c[1], c[0]);
-        let line = |cs: &[[f64; 2]]| cs.iter().map(pt).collect::<Vec<_>>();
+        let line = |cs: &[[f64; 2]]| densified(cs).iter().map(pt).collect::<Vec<_>>();
         let rad = |km: f64| km / radius_km;
         let age = e.properties.kind.heated_ma();
         let shape = match (&e.geometry, &e.properties.kind) {
-            (Geometry::Polygon { coordinates }, _) => Shape::Area(coordinates.iter().map(|r| line(r)).collect()),
+            (Geometry::Polygon { coordinates }, _) => Shape::Area(coordinates.iter().map(|r| line(&r.iter().chain(r.first()).copied().collect::<Vec<_>>())).collect()),
             (Geometry::LineString { coordinates }, EventKind::Subduction { upper, reach_km, .. }) => Shape::Beside(line(coordinates), *upper, rad(*reach_km)),
             (Geometry::LineString { coordinates }, EventKind::Collision { width_km, .. } | EventKind::Rift { width_km, .. }) => Shape::Near(line(coordinates), rad(width_km / 2.0)),
             (Geometry::Point { coordinates }, EventKind::PlumeHead { radius_km, .. }) => Shape::Near(vec![pt(coordinates)], rad(*radius_km)),
@@ -98,6 +161,23 @@ impl Footprint {
             }
         }
     }
+}
+
+/// The vertices with points added at most a degree apart, straight in longitude and latitude,
+/// so lines and rings follow the shapes a GIS draws rather than great circles.
+fn densified(cs: &[[f64; 2]]) -> Vec<[f64; 2]> {
+    let mut out: Vec<[f64; 2]> = cs
+        .windows(2)
+        .flat_map(|w| {
+            let n = (w[1][0] - w[0][0]).abs().max((w[1][1] - w[0][1]).abs()).ceil().max(1.0) as usize;
+            (0..n).map(move |i| {
+                let t = i as f64 / n as f64;
+                [w[0][0] + (w[1][0] - w[0][0]) * t, w[0][1] + (w[1][1] - w[0][1]) * t]
+            })
+        })
+        .collect();
+    out.extend(cs.last().copied());
+    out
 }
 
 /// Whether the closed ring winds around `p` (its angles about `p` sum to a full turn).
@@ -287,5 +367,39 @@ mod tests {
         let ages = w.compile(vec![event(Geometry::Polygon { coordinates: ring }, EventKind::Rift { age_ma: 40.0, beta: 1.5, failed: true, width_km: 0.0 })]);
         assert!((w.at(&ages, 20.0, 40.0) - 40.0).abs() < 1e-3);
         assert_eq!(w.at(&ages, 0.0, 40.0), 1000.0);
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-HISTORY-EVENTS-007"))]
+    fn collisions_leave_roots() {
+        let w = world();
+        let ground = Ground { grid: &w.grid, radius_km: R, crust: &w.crust, crust_age: None, blocks: Some(&w.blocks) };
+        let belt = |age_ma: f64| event(Geometry::LineString { coordinates: (0..=61).map(|i| [-10.5 + f64::from(i), 20.5]).collect() }, EventKind::Collision { age_ma, width_km: 200.0 });
+        let roots = roots(&ground, &PastEvents { features: vec![belt(300.0), belt(60.0)] });
+        let at = |lat: f64, lon: f64| roots[w.grid.locate(UnitVec3::from_lat_lon(lat, lon)) as usize];
+        assert_eq!(at(20.5, 40.5), Some(Root { age_ma: 60.0, share: 1.0 }), "the youngest of equals");
+        assert_eq!(at(20.5, -5.5).map(|r| r.share), Some(1.0), "over a craton too");
+        let flank = at(21.5, 40.5).unwrap().share;
+        assert!(0.0 < flank && flank < 1.0, "fading past the edge: {flank}");
+        assert_eq!(at(23.5, 40.5), None, "beyond the fade");
+        assert_eq!(at(-50.0, 40.0), None, "not under the ocean");
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-HISTORY-EVENTS-008"))]
+    fn rifts_stretch_the_crust() {
+        let w = world();
+        let ground = Ground { grid: &w.grid, radius_km: R, crust: &w.crust, crust_age: None, blocks: Some(&w.blocks) };
+        let rift = |beta: f64, lon1: f64| {
+            event(Geometry::Polygon { coordinates: vec![vec![[20.0, 0.0], [lon1, 0.0], [lon1, 20.0], [20.0, 20.0]]] }, EventKind::Rift { age_ma: 20.0, beta, failed: false, width_km: 0.0 })
+        };
+        let beta = stretching(&ground, &PastEvents { features: vec![rift(2.0, 60.0), rift(1.5, 30.0)] });
+        let at = |lat: f64, lon: f64| beta[w.grid.locate(UnitVec3::from_lat_lon(lat, lon)) as usize];
+        assert!((at(10.5, 50.5) - 2.0).abs() < 1e-6);
+        assert!((at(10.5, 25.5) - 3.0).abs() < 1e-6, "overlapping rifts multiply");
+        let flank = at(10.5, 60.5);
+        assert!(1.0 < flank && flank < 2.0, "fading past the edge: {flank}");
+        assert_eq!(at(10.5, 65.5), 1.0);
+        assert_eq!(at(-50.0, 50.0), 1.0, "ocean floor is not stretched");
     }
 }

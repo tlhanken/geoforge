@@ -66,3 +66,27 @@ design = "design/thickness.md#base"
 type = "ubiquitous"
 system = "geoforge-crust"
 action = "add an old belt's root, fading with its age, to the crust of a painted belt whatever province its ground carries"
+
+[[requirements]]
+id = "SURFACE-CRUST-THICKNESS-007"
+title = "Past collisions root old crust"
+manual = false
+design = "design/thickness.md#base"
+
+[requirements.ears]
+type = "optional"
+feature = "past events are given"
+system = "geoforge-crust"
+action = "add each past collision's root, by its age and share, to the base its block's age gives the crust"
+
+[[requirements]]
+id = "SURFACE-CRUST-THICKNESS-008"
+title = "Stretched crust is thinner"
+manual = false
+design = "design/thickness.md#base"
+
+[requirements.ears]
+type = "optional"
+feature = "past events are given"
+system = "geoforge-crust"
+action = "divide the continental crust's base by the stretching its rifts left"

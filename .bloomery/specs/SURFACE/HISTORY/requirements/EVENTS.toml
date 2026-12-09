@@ -65,3 +65,25 @@ design = "design/events.md#thermotectonic-age"
 type = "ubiquitous"
 system = "geoforge-history"
 action = "age the lithosphere on a subduction event's upper side, out to its reach, by when it ended, and leave the other side"
+
+[[requirements]]
+id = "SURFACE-HISTORY-EVENTS-007"
+title = "Collisions leave roots"
+manual = false
+design = "design/events.md#roots-and-stretching"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-history"
+action = "give the continental crust along a collision event a root dated by the collision, its share one across the belt and fading over ~100 km beyond"
+
+[[requirements]]
+id = "SURFACE-HISTORY-EVENTS-008"
+title = "Rifts stretch the crust"
+manual = false
+design = "design/events.md#roots-and-stretching"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-history"
+action = "stretch the continental crust inside a rift event by its factor, fading to none over ~100 km beyond its edge, overlapping rifts multiplying"
