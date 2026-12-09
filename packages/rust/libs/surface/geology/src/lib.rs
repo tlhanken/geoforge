@@ -69,11 +69,10 @@ impl Generator for Geology {
         let plates = inputs.plates().ok_or(Error::MissingInput(ProductId::Plates))?;
         let crust = inputs.crust_type().ok_or(Error::MissingInput(ProductId::CrustType))?;
         let mut out = Products::new();
-        let empty = geoforge_products::history::PastEvents::default();
-        let past = inputs.past_events().unwrap_or(&empty);
-        let ground = geoforge_history::Ground { grid: ctx.grid, radius_km: ctx.radius_km(), crust: &crust.values, crust_age: inputs.crust_age().map(|f| f.values.as_slice()), blocks: None };
-        let roots = geoforge_history::roots(&ground, past);
-        let beta = inputs.stretching().map_or_else(|| geoforge_history::stretching(&ground, past), |f| f.values.clone());
+        let past = inputs.past_events().cloned().unwrap_or_default();
+        let ground = past_ground(ctx, inputs, &crust.values);
+        let roots = geoforge_history::roots(&ground, &past);
+        let beta = inputs.stretching().map_or_else(|| geoforge_history::stretching(&ground, &past), |f| f.values.clone());
         let provinces = if inputs.provinces().is_some() && inputs.geology_events().is_some() && inputs.blocks().is_some() {
             None
         } else {
@@ -123,17 +122,7 @@ impl Generator for Geology {
             }
             (None, None) => unreachable!("built above when provinces are missing"),
         };
-        if inputs.thermotectonic_age().is_none() {
-            let ground = geoforge_history::Ground { blocks: inputs.blocks().or_else(|| out.blocks()), ..ground };
-            let age = geoforge_history::thermotectonic_age(&ground, past);
-            out.insert(ProductData::ThermotectonicAge(Field::from_values(ctx.grid.spec(), age)));
-        }
-        if inputs.stretching().is_none() {
-            out.insert(ProductData::Stretching(Field::from_values(ctx.grid.spec(), beta)));
-        }
-        if inputs.past_events().is_none() {
-            out.insert(ProductData::PastEvents(geoforge_products::history::PastEvents::default()));
-        }
+        store_past(ctx, inputs, (&crust.values, &past, beta), &mut out);
         if inputs.lithology().is_none() || inputs.rock_age().is_none() {
             let catalog = geoforge_lithology::Catalog::new(&p.extra_rocks)?;
             let (lith, age) = geoforge_lithology::build(ctx.grid, &provinces, &crust.values, inputs.crust_age().map(|f| f.values.as_slice()), ctx.seed(ProductId::Lithology).value(), &catalog);
@@ -172,6 +161,27 @@ struct PlateInfo {
 
 /// How far into a plate its side of a boundary is judged, km.
 const SIDE_KM: f64 = 200.0;
+
+/// The ground a world's past is compiled onto (its blocks left for the caller to add).
+fn past_ground<'a>(ctx: &RunContext<'a>, inputs: &'a Products, crust: &'a [CrustType]) -> geoforge_history::Ground<'a> {
+    geoforge_history::Ground { grid: ctx.grid, radius_km: ctx.radius_km(), crust, crust_age: inputs.crust_age().map(|f| f.values.as_slice()), blocks: None }
+}
+
+/// Store what the geology compiles from the world's past, where none is given: its
+/// thermotectonic age, its stretching (`beta`, already compiled) and, to edit, an empty past.
+fn store_past(ctx: &RunContext<'_>, inputs: &Products, (crust, past, beta): (&[CrustType], &geoforge_products::history::PastEvents, Vec<f32>), out: &mut Products) {
+    if inputs.thermotectonic_age().is_none() {
+        let ground = geoforge_history::Ground { blocks: inputs.blocks().or_else(|| out.blocks()), ..past_ground(ctx, inputs, crust) };
+        let age = geoforge_history::thermotectonic_age(&ground, past);
+        out.insert(ProductData::ThermotectonicAge(Field::from_values(ctx.grid.spec(), age)));
+    }
+    if inputs.stretching().is_none() {
+        out.insert(ProductData::Stretching(Field::from_values(ctx.grid.spec(), beta)));
+    }
+    if inputs.past_events().is_none() {
+        out.insert(ProductData::PastEvents(geoforge_products::history::PastEvents::default()));
+    }
+}
 
 /// How far from an arc's trench the upper plate's crust counts as hot and weak (the
 /// central Andes are ~600 km across from the trench to the Subandean front).
