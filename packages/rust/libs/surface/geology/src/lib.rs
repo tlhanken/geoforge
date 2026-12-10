@@ -52,7 +52,7 @@ pub struct Geology;
 impl Generator for Geology {
     type Params = GeologyParams;
     const NAME: &'static str = "geology";
-    const VERSION: u32 = 24;
+    const VERSION: u32 = 25;
     const LAYER: LayerId = LayerId::Geology;
 
     fn needs() -> &'static [ProductId] {
@@ -1226,7 +1226,7 @@ pub fn build(on: &Plates<'_>, seeds: &Seeds, blocks: Option<&Partition<Block>>, 
     let seed = seeds.provinces;
     let Plates { grid, plates, crust, age, segments, plumes, upwellings, boundary_age, past, radius_km } = *on;
     let edge_age_myr = edge_ages(segments, boundary_age, seed ^ 0xED6E_A6E5);
-    let (plumes, upwellings) = mantle_fields(grid, (plumes, upwellings), seed ^ 0x9_1D3E_5000, radius_km);
+    let (plumes, upwellings) = mantle_fields(grid, (plumes, upwellings), (seed ^ 0x9_1D3E_5000, largest_continent(grid, crust)), radius_km);
     let owner = &plates.owner.values;
     let info = plate_info(grid, owner, crust, radius_km);
     let edges: Vec<Cell> = grid.cells().filter(|&c| grid.neighbors(c).iter().any(|n| owner[n as usize] != owner[c as usize])).collect();
@@ -1341,8 +1341,8 @@ pub fn build(on: &Plates<'_>, seeds: &Seeds, blocks: Option<&Partition<Block>>, 
 
 /// The plume and upwelling fields: as given, or drawn from `seed` (each plume, and the
 /// upwelling and its antipode, marked 1 at its cell).
-fn mantle_fields(grid: &dyn Grid, (plumes, upwellings): (Option<&[f32]>, Option<&[f32]>), seed: u64, radius_km: f64) -> (Vec<f32>, Vec<f32>) {
-    let mantle = plumes::draw(seed, radius_km);
+fn mantle_fields(grid: &dyn Grid, (plumes, upwellings): (Option<&[f32]>, Option<&[f32]>), (seed, continent): (u64, Option<UnitVec3>), radius_km: f64) -> (Vec<f32>, Vec<f32>) {
+    let mantle = plumes::draw(seed, radius_km, continent);
     let at = |points: &[UnitVec3]| {
         let mut v = vec![0.0f32; grid.len()];
         points.iter().for_each(|&q| v[grid.locate(q) as usize] = 1.0);
@@ -1351,6 +1351,34 @@ fn mantle_fields(grid: &dyn Grid, (plumes, upwellings): (Option<&[f32]>, Option<
     let ll = mantle.upwelling.to_lat_lon();
     let antipode = UnitVec3::from_lat_lon(-ll.lat_deg, ll.lon_deg + 180.0);
     (plumes.map_or_else(|| at(&mantle.plumes), <[f32]>::to_vec), upwellings.map_or_else(|| at(&[mantle.upwelling, antipode]), <[f32]>::to_vec))
+}
+
+/// The middle of the largest continent (connected continental crust), by area.
+fn largest_continent(grid: &dyn Grid, crust: &[CrustType]) -> Option<UnitVec3> {
+    let mut seen = vec![false; grid.len()];
+    let mut best: Option<(f64, geoforge_core::geom::Vec3)> = None;
+    for c0 in grid.cells() {
+        if seen[c0 as usize] || crust[c0 as usize] != CrustType::Continental {
+            continue;
+        }
+        seen[c0 as usize] = true;
+        let (mut stack, mut area, mut sum) = (vec![c0], 0.0, geoforge_core::geom::Vec3::default());
+        while let Some(c) = stack.pop() {
+            let a = grid.area_sr(c);
+            area += a;
+            sum = sum + grid.center(c).v() * a;
+            for n in grid.neighbors(c).iter() {
+                if !seen[n as usize] && crust[n as usize] == CrustType::Continental {
+                    seen[n as usize] = true;
+                    stack.push(n);
+                }
+            }
+        }
+        if best.is_none_or(|(b, _)| area > b) {
+            best = Some((area, sum));
+        }
+    }
+    best.and_then(|(_, sum)| sum.normalized())
 }
 
 /// Each plate's area, its continental and oceanic cells, and its kind (continental when

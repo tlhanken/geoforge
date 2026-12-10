@@ -44,3 +44,14 @@ design = "design/provinces.md#plumes"
 type = "ubiquitous"
 system = "geoforge-geology"
 action = "draw two upwellings at opposite ends of the world, the plumes gathering round them"
+
+[[requirements]]
+id = "SURFACE-GEOLOGY-PLUMES-005"
+title = "An upwelling rises under the largest continent"
+manual = false
+design = "design/provinces.md#plumes"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-geology"
+action = "draw one upwelling within 15° of the middle of the largest continent, where it has one"
