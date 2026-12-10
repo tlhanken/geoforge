@@ -87,3 +87,14 @@ design = "design/events.md#roots-and-stretching"
 type = "ubiquitous"
 system = "geoforge-history"
 action = "stretch the continental crust inside a rift event by its factor, fading to none over ~100 km beyond its edge, overlapping rifts multiplying"
+
+[[requirements]]
+id = "SURFACE-HISTORY-EVENTS-009"
+title = "Margins grow continents outward"
+manual = false
+design = "design/events.md#drawn-pasts"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-history"
+action = "draw, for a world given no past, a young terrane over the upper plate's continental ground within a drawn reach of each subduction margin, the same for the same seed"

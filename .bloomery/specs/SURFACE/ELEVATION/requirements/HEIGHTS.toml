@@ -200,3 +200,14 @@ type = "optional"
 feature = "a stretching is given"
 system = "geoforge-elevation"
 action = "lift stretched continental lithosphere by McKenzie's thermal uplift for its stretching, cooling with its thermotectonic age"
+
+[[requirements]]
+id = "SURFACE-ELEVATION-HEIGHTS-019"
+title = "Only cratons keep roots"
+manual = false
+design = "design/heights.md#isostasy"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-elevation"
+action = "give only cratons a craton's cold root, leaving terranes and belts however old without one"

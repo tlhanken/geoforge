@@ -9,7 +9,8 @@ dates its properties: a craton or a terrane (an area, its age), a collision (a l
 and width), subduction (the former trench, the dates it ran from and to, which side was the
 upper plate and how far inland its heat reached), a rift (an area or a line with a width,
 its age, how far it stretched, whether it failed) and a plume head (a point, its age, its
-radius and the crust it added). Any GIS opens and edits it.
+radius and the crust it added). An area may also be given as points, each covering the
+event's radius or half its width round it. Any GIS opens and edits it.
 
 ## Thermotectonic age
 
@@ -28,3 +29,13 @@ belts overlap, the one covering a cell most counts, the youngest of equals. A ri
 the continental crust it covers by its factor β, fading to 1 over ~100 km beyond its edge;
 overlapping rifts multiply. Lines and rings run straight in longitude and latitude between
 their vertices, as a GIS draws them.
+
+## Drawn pasts
+
+A world given no past draws one backward from its present, from its seed. Continents grow
+outward at their subduction margins: on each convergent edge where continental crust
+overrides ocean floor, the upper plate's continental ground within a drawn reach of the
+trench (500 to 1500 km, from an arc's own width to a broad accretionary orogen's) is a
+terrane accreted within the present cycle (100 to 250 Ma, as the Cordillera's, the Andes'
+and Tibet's were), written as points ~150 km apart. The drawn past is stored like a given
+one, to export, edit and import.

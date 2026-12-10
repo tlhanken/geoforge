@@ -6,11 +6,13 @@
 //! events.
 
 use geoforge_core::geom::UnitVec3;
-use geoforge_core::grid::{Cell, Grid};
+use geoforge_core::grid::{Cell, Grid, distance_field};
 use geoforge_core::shapes::Partition;
-use geoforge_products::history::{EventKind, Geometry, PastEvent, PastEvents, Side};
+use geoforge_products::history::{EventKind, EventProperties, Geometry, PastEvent, PastEvents, Side, TerraneOrigin};
 use geoforge_products::surface::{Block, BlockKind, CrustType};
 use geoforge_surface_common::easing::smoothstep;
+use rand::rngs::StdRng;
+use rand::{Rng, SeedableRng};
 
 /// An event's heat fades over this distance past its edge, km: about a lithosphere's
 /// thickness, so heated ground grades into cold rather than stepping.
@@ -53,6 +55,63 @@ pub fn thermotectonic_age(ground: &Ground<'_>, past: &PastEvents) -> Vec<f32> {
             let p = ground.grid.center(c);
             let age = footprints.iter().filter_map(|f| f.outside(p).map(|d| f.age + (own - f.age) * smoothstep(0.0, edge, d))).fold(own, f64::min);
             age as f32
+        })
+        .collect()
+}
+
+/// A subduction margin of today's plates on a continent: the upper plate's key and its cells
+/// along the trench.
+pub struct Margin {
+    pub upper: u32,
+    pub cells: Vec<Cell>,
+}
+
+/// How long ago the terranes a margin accreted were welded on, Ma (drawn between): within
+/// the present supercontinent cycle, as the Cordillera's, the Andes' and Tibet's were.
+pub const ACCRETED_AGE_MA: (f64, f64) = (100.0, 250.0);
+/// How far inland of its trench a margin's accreted terranes reach, km (drawn between): from
+/// an arc's own width to a broad accretionary orogen's.
+pub const ACCRETED_REACH_KM: (f64, f64) = (500.0, 1500.0);
+/// Drawn areas are written as points this far apart, each covering as far round it.
+pub const DRAWN_SPACING_KM: f64 = 150.0;
+
+/// A generated world's past where none is given, drawn backward from its present:
+/// continents grow outward at their subduction margins, so the upper plate's continental
+/// ground within a drawn reach of each trench is a terrane accreted within the present
+/// cycle (a drawn age), written as points [`DRAWN_SPACING_KM`] apart. `owner` is each cell's
+/// plate; the same `seed` draws the same past.
+#[must_use]
+pub fn drawn(ground: &Ground<'_>, owner: &[u32], margins: &[Margin], seed: u64) -> PastEvents {
+    let mut rng = StdRng::seed_from_u64(seed);
+    let grid = ground.grid;
+    let mut features = Vec::new();
+    for m in margins {
+        let age_ma = rng.gen_range(ACCRETED_AGE_MA.0..ACCRETED_AGE_MA.1);
+        let reach = rng.gen_range(ACCRETED_REACH_KM.0..ACCRETED_REACH_KM.1) / ground.radius_km;
+        let on = |c: Cell| owner[c as usize] == m.upper && ground.crust[c as usize] == CrustType::Continental;
+        let d = distance_field(grid, m.cells.iter().copied().filter(|&c| on(c)), reach, on);
+        let cells: Vec<Cell> = (0..grid.len() as Cell).filter(|&c| d[c as usize] <= reach && on(c)).collect();
+        let coordinates = lattice(grid, &cells, DRAWN_SPACING_KM / ground.radius_km);
+        if !coordinates.is_empty() {
+            let kind = EventKind::Terrane { age_ma, origin: TerraneOrigin::Arc, radius_km: DRAWN_SPACING_KM };
+            features.push(PastEvent { geometry: Geometry::MultiPoint { coordinates }, properties: EventProperties { name: format!("accreted margin of plate {}", m.upper), kind } });
+        }
+    }
+    PastEvents { features }
+}
+
+/// One cell's longitude and latitude per lattice square `step` (radians) across, the first
+/// cell met in each.
+fn lattice(grid: &dyn Grid, cells: &[Cell], step: f64) -> Vec<[f64; 2]> {
+    let mut seen = std::collections::BTreeSet::new();
+    cells
+        .iter()
+        .filter_map(|&c| {
+            let ll = grid.center(c).to_lat_lon();
+            let row = (ll.lat_deg.to_radians() / step).floor() as i64;
+            let across = step / ll.lat_deg.to_radians().cos().max(0.05);
+            let col = (ll.lon_deg.to_radians() / across).floor() as i64;
+            seen.insert((row, col)).then_some([(ll.lon_deg * 1e3).round() / 1e3, (ll.lat_deg * 1e3).round() / 1e3])
         })
         .collect()
 }
@@ -128,6 +187,8 @@ enum Shape {
     Area(Vec<Vec<UnitVec3>>),
     /// Within `half` (radians) of a point or line.
     Near(Vec<UnitVec3>, f64),
+    /// Within `half` (radians) of any of several points.
+    Scattered(Vec<UnitVec3>, f64),
     /// On one side of a line, within `reach` (radians).
     Beside(Vec<UnitVec3>, Side, f64),
 }
@@ -143,11 +204,12 @@ impl Footprint {
             (Geometry::LineString { coordinates }, EventKind::Subduction { upper, reach_km, .. }) => Shape::Beside(line(coordinates), *upper, rad(*reach_km)),
             (Geometry::LineString { coordinates }, EventKind::Collision { width_km, .. } | EventKind::Rift { width_km, .. }) => Shape::Near(line(coordinates), rad(width_km / 2.0)),
             (Geometry::Point { coordinates }, EventKind::PlumeHead { radius_km, .. }) => Shape::Near(vec![pt(coordinates)], rad(*radius_km)),
+            (Geometry::MultiPoint { coordinates }, kind) => Shape::Scattered(coordinates.iter().map(pt).collect(), rad(kind.reach_km())),
             _ => return None,
         };
         let (pts, width) = match &shape {
             Shape::Area(rings) => (rings.first()?.as_slice(), 0.0),
-            Shape::Near(pts, w) | Shape::Beside(pts, _, w) => (pts.as_slice(), *w),
+            Shape::Near(pts, w) | Shape::Scattered(pts, w) | Shape::Beside(pts, _, w) => (pts.as_slice(), *w),
         };
         let first = *pts.first()?;
         // An outline wrapping the globe has no useful centre: then nothing is culled.
@@ -170,6 +232,7 @@ impl Footprint {
                 Some(if inside { 0.0 } else { rings.iter().map(|r| ring_distance(r, p)).fold(f64::INFINITY, f64::min) })
             }
             Shape::Near(pts, half) => Some((nearest(pts, p).0 - half).max(0.0)),
+            Shape::Scattered(pts, half) => Some((pts.iter().map(|q| q.angle_to(p)).fold(f64::INFINITY, f64::min) - half).max(0.0)),
             Shape::Beside(pts, side, reach) => {
                 let (d, left) = nearest(pts, p);
                 (left == (*side == Side::Left)).then_some((d - reach).max(0.0))
@@ -416,5 +479,35 @@ mod tests {
         assert!(1.0 < flank && flank < 2.0, "fading past the edge: {flank}");
         assert_eq!(at(10.5, 65.5), 1.0);
         assert_eq!(at(-50.0, 50.0), 1.0, "ocean floor is not stretched");
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-HISTORY-EVENTS-009"))]
+    fn margins_grow_continents_outward() {
+        // A trench along 0°E on the eastern plate (2, continental east of 0°): its past is a
+        // young terrane over the upper plate's ground near the trench, and none beyond.
+        let w = world();
+        let owner: Vec<u32> = w.grid.cells().map(|c| if w.grid.center(c).to_lat_lon().lon_deg >= 0.0 { 2 } else { 1 }).collect();
+        let trench: Vec<Cell> = w
+            .grid
+            .cells()
+            .filter(|&c| {
+                let l = w.grid.center(c).to_lat_lon();
+                (0.0..1.0).contains(&l.lon_deg) && l.lat_deg.abs() < 20.0
+            })
+            .collect();
+        let ground = Ground { grid: &w.grid, radius_km: R, crust: &w.crust, crust_age: None, blocks: Some(&w.blocks) };
+        let margins = [Margin { upper: 2, cells: trench }];
+        let past = drawn(&ground, &owner, &margins, 7);
+        assert_eq!(past, drawn(&ground, &owner, &margins, 7), "the same seed draws the same past");
+        assert_eq!(past.features.len(), 1);
+        let EventKind::Terrane { age_ma, .. } = past.features[0].properties.kind else { panic!() };
+        assert!((ACCRETED_AGE_MA.0..ACCRETED_AGE_MA.1).contains(&age_ma));
+        let Geometry::MultiPoint { coordinates } = &past.features[0].geometry else { panic!() };
+        let reach_deg = (ACCRETED_REACH_KM.1 / R).to_degrees() + 1.0;
+        assert!(coordinates.iter().all(|p| (0.0..reach_deg).contains(&p[0]) && p[1].abs() < 20.0 + reach_deg), "on the upper plate, within reach");
+        let ages = thermotectonic_age(&ground, &past);
+        let at = |lat: f64, lon: f64| f64::from(ages[w.grid.locate(UnitVec3::from_lat_lon(lat, lon)) as usize]);
+        assert!((at(10.5, 1.5) - age_ma).abs() < 1.0 && at(10.5, 40.5) == 1000.0, "young by the trench, its block's age far off");
     }
 }

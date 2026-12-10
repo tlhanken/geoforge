@@ -28,11 +28,12 @@ water-loaded by ρm / (ρm − ρw); thickened crust climbs smoothly above ~41 k
 m per km. An old craton's cold, dense root shifts that knee upward (~7 km, growing from 900
 to 1700 Ma) without pulling normal-thickness shields underwater, while lithosphere heated or
 reworked recently (by its thermotectonic age where one is given, otherwise its block's age,
-fading from 150 to 450 Ma; the same age roots a craton) stands up to ~650 m higher from hot,
-thin mantle lithosphere, and stretched lithosphere stands McKenzie's thermal uplift higher
-still (~2.9 km per unit of 1 − 1/β, cooling over 62.8 Myr). Calibrated on CRUST1.0 against
-ETOPO1; heights scale as 1/g. Ocean floor keeps its age–depth curve. Passive margins keep
-their slope and shelf, a range's load bends a foreland basin down beside it. The mantle
+fading from 150 to 450 Ma; the same age roots a craton; only cratons keep a root, as
+terranes and belts, however old, were accreted and reworked) stands up to ~650 m higher from
+hot, thin mantle lithosphere, and stretched lithosphere stands McKenzie's thermal uplift
+higher still (~2.9 km per unit of 1 − 1/β, cooling over 62.8 Myr). Calibrated on CRUST1.0
+against ETOPO1; heights scale as 1/g. Ocean floor keeps its age–depth curve. Passive margins
+keep their slope and shelf, a range's load bends a foreland basin down beside it. The mantle
 lifts and sags the crust too: each plume, a swell up to 600 m high and ~800 km wide round
 it, neighbouring swells merging but never higher (fitted to Earth's hotspots); each
 upwelling, a superswell 600 m high and 20° wide over it (southern and eastern Africa's); hot

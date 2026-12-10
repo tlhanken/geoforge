@@ -25,6 +25,10 @@ pub enum Geometry {
     Point {
         coordinates: [f64; 2],
     },
+    /// Points standing for an area, each covering the event's radius or width round it.
+    MultiPoint {
+        coordinates: Vec<[f64; 2]>,
+    },
     LineString {
         coordinates: Vec<[f64; 2]>,
     },
@@ -49,8 +53,13 @@ pub struct EventProperties {
 pub enum EventKind {
     /// An old block, strong and cold (an area).
     Craton { age_ma: f64 },
-    /// Crust welded on (an area).
-    Terrane { age_ma: f64, origin: TerraneOrigin },
+    /// Crust welded on: an area, or points each covering `radius_km` round it.
+    Terrane {
+        age_ma: f64,
+        origin: TerraneOrigin,
+        #[serde(default)]
+        radius_km: f64,
+    },
     /// Two continents met: a belt along the line, its lithosphere reworked across the width.
     Collision { age_ma: f64, width_km: f64 },
     /// An ocean slab went down the line (the former trench) from `from_ma` to `to_ma`, under
@@ -87,6 +96,17 @@ pub enum Side {
 }
 
 impl EventKind {
+    /// How far round each of its points the event reaches, km, where it is given as points.
+    #[must_use]
+    pub fn reach_km(&self) -> f64 {
+        match *self {
+            EventKind::Craton { .. } => 0.0,
+            EventKind::Terrane { radius_km, .. } | EventKind::PlumeHead { radius_km, .. } => radius_km,
+            EventKind::Collision { width_km, .. } | EventKind::Rift { width_km, .. } => width_km / 2.0,
+            EventKind::Subduction { reach_km, .. } => reach_km,
+        }
+    }
+
     /// When the event last heated or reworked the lithosphere it covers, Ma.
     #[must_use]
     pub fn heated_ma(&self) -> f64 {

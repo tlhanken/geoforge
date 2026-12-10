@@ -5,9 +5,9 @@
 
 use super::{
     ARC_PEAK_M, ARC_RIDGE_M, ARC_SEGMENT_KM, ARC_VOLCANO_SPACING_KM, BACK_ARC_HOT_KM, BASEMENT_BLOCK_KM, BASEMENT_EDGE_KM, BASEMENT_INTENSITY, BASEMENT_RANGE_M, BASEMENT_RISE_M, DYNAMIC_FAR_KM,
-    DYNAMIC_FAST_CM_YR, DYNAMIC_FAST_CUT, DYNAMIC_LOW_SHARE, DYNAMIC_NEAR_KM, DYNAMIC_NOISE_M, DYNAMIC_SLOW_CM_YR, ElevationParams, OROGEN_SWELL_M, PLATEAU_EDGE_KM, PLUME_HEAD_MAX_AGE_MA,
-    PLUME_SWELL_KM, PLUME_SWELL_M, STRAIGHT_COAST_KM, SUPERSWELL_DEG, SUPERSWELL_M, gdh1_depth_m, isostatic_height_m, lithosphere_heat, plateau_interior_km, plateau_tops, sea_level_for_volume,
-    sparse_dist, stretch_lift_m,
+    DYNAMIC_FAST_CM_YR, DYNAMIC_FAST_CUT, DYNAMIC_LOW_SHARE, DYNAMIC_NEAR_KM, DYNAMIC_NOISE_M, DYNAMIC_SLOW_CM_YR, ElevationParams, ISOSTASY_ROOT_AGE_MA, OROGEN_SWELL_M, PLATEAU_EDGE_KM,
+    PLUME_HEAD_MAX_AGE_MA, PLUME_SWELL_KM, PLUME_SWELL_M, STRAIGHT_COAST_KM, SUPERSWELL_DEG, SUPERSWELL_M, gdh1_depth_m, isostatic_height_m, lithosphere_heat, plateau_interior_km, plateau_tops,
+    sea_level_for_volume, sparse_dist, stretch_lift_m,
 };
 use geoforge_body::BodyContext;
 use geoforge_core::geom::UnitVec3;
@@ -145,7 +145,7 @@ impl<'a> Shaper<'a> {
                     return self.base_at(c);
                 }
                 let block = blocks.and_then(|b| b.row_at(c));
-                let age = lithosphere_age(block, heated.map(|h| f64::from(h[c as usize])));
+                let age = rooted_only_on_cratons(block, lithosphere_age(block, heated.map(|h| f64::from(h[c as usize]))));
                 let stretched = beta.map_or(0.0, |b| stretch_lift_m(f64::from(b[c as usize]), age));
                 let hot = lithosphere_heat(self.behind_arc_km[c as usize], block.is_some_and(|b| b.kind == BlockKind::Craton));
                 // A range's load bends the plate beside it down into a foreland basin.
@@ -664,6 +664,14 @@ fn lithosphere_age(block: Option<&Block>, heated: Option<f64>) -> f64 {
     heated.unwrap_or_else(|| block.map_or(DEFAULT_CONTINENTAL_AGE_MA, |r| r.age_ma))
 }
 
+/// The age the isostasy reads for a block's lithosphere: a craton's own, while any other
+/// block's stops short of the age at which a craton's root begins, since only cratons keep
+/// one (terranes, however old, were accreted and reworked). Warmth is gone by then, so it
+/// reads the same.
+fn rooted_only_on_cratons(block: Option<&Block>, age: f64) -> f64 {
+    if block.is_some_and(|b| b.kind == BlockKind::Craton) { age } else { age.min(ISOSTASY_ROOT_AGE_MA.0) }
+}
+
 fn behind_arcs(grid: &dyn Grid, provinces: &Partition<Province>, owner: Option<&[u32]>, r: f64) -> Vec<f64> {
     let far = BACK_ARC_HOT_KM.1;
     let plate = |c: Cell| owner.map_or(0, |o| o[c as usize]);
@@ -877,6 +885,20 @@ mod tests {
         let whole = uplift_height(&uplift, |_| 1);
         let halves = uplift_height(&uplift, |lon| if lon < 0.0 { 1 } else { 2 });
         assert!(whole > 0.0 && (halves - whole).abs() < 1e-6, "{halves} cut, {whole} whole");
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-ELEVATION-HEIGHTS-019"))]
+    fn only_cratons_keep_roots() {
+        // A 2500 Ma craton is rooted; a terrane as old reads as root-free; young ground of
+        // either kind reads its own age.
+        let craton = Block { kind: BlockKind::Craton, age_ma: 2500.0, strength: 1.0 };
+        let terrane = Block { kind: BlockKind::Terrane, age_ma: 2500.0, strength: 0.5 };
+        assert_eq!(rooted_only_on_cratons(Some(&craton), 2500.0), 2500.0);
+        assert_eq!(rooted_only_on_cratons(Some(&terrane), 2500.0), ISOSTASY_ROOT_AGE_MA.0);
+        assert_eq!(rooted_only_on_cratons(Some(&terrane), 300.0), 300.0);
+        assert_eq!(rooted_only_on_cratons(None, 500.0), 500.0);
+        assert!(isostatic_height_m(40.0, rooted_only_on_cratons(Some(&terrane), 2500.0), 0.0) > isostatic_height_m(40.0, 2500.0, 0.0) + 150.0);
     }
 
     #[test]

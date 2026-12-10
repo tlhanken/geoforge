@@ -130,7 +130,7 @@ const ISOSTASY_AIRY_M_PER_KM: f64 = 150.0;
 const ISOSTASY_AIRY_KNEE_KM: f64 = 41.0;
 const ISOSTASY_AIRY_SOFTNESS_KM: f64 = 3.0;
 const ISOSTASY_ROOT_KM: f64 = 7.0;
-const ISOSTASY_ROOT_AGE_MA: (f64, f64) = (900.0, 1700.0);
+pub(crate) const ISOSTASY_ROOT_AGE_MA: (f64, f64) = (900.0, 1700.0);
 const ISOSTASY_WARM_M: f64 = 650.0;
 const ISOSTASY_WARM_AGE_MA: (f64, f64) = (150.0, 450.0);
 /// Lithosphere behind an active arc is heated now, whatever its rocks' age: fully to the first
@@ -193,7 +193,7 @@ pub struct Elevation;
 impl Generator for Elevation {
     type Params = ElevationParams;
     const NAME: &'static str = "elevation";
-    const VERSION: u32 = 24;
+    const VERSION: u32 = 25;
     const LAYER: LayerId = LayerId::Elevation;
 
     fn needs() -> &'static [ProductId] {

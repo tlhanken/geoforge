@@ -173,6 +173,14 @@ the blocks and crust are today, and replace the hand-painted `earth_blocks` map.
    re-baselined against them.
 3. **Generated pasts:** cratons, terranes, sutures and rifted margins from drawn
    supercontinent cycles; the Earth-like terrain test as the check.
+   *First step in, on trial:* continents grow outward at today's subduction margins (a
+   terrane accreted 100–250 Ma over the upper plate's ground out to a drawn 500–1500 km),
+   and only cratons keep a cold root (terranes, however old, do not; Earth's heights do not
+   move, as its old terranes are cratons or reheated). Land above 1 km on seeds 42, 7 and
+   2026: 11 / 2.3 / 11.6% before, 18 / 3.4 / 22% after (Earth 27% with its ice caps); the
+   lithosphere under 250 Ma rises from none of the continents to 17 / 17 / 5% (Earth ~20%).
+   Seed 7 stays low: a larger, wetter world (radius 7350 km, its relief scaled down by its
+   gravity, its sea higher).
 4. **Subsidence of stretched crust as it cools** (thermal sag basins), then **igneous
    provinces** and **subduction polarity.**
 

@@ -472,6 +472,7 @@ dependencies = [
  "geoforge-core",
  "geoforge-products",
  "geoforge-surface-common",
+ "rand",
  "serde_json",
 ]
 

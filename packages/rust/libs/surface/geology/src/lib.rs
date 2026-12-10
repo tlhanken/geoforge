@@ -52,7 +52,7 @@ pub struct Geology;
 impl Generator for Geology {
     type Params = GeologyParams;
     const NAME: &'static str = "geology";
-    const VERSION: u32 = 23;
+    const VERSION: u32 = 24;
     const LAYER: LayerId = LayerId::Geology;
 
     fn needs() -> &'static [ProductId] {
@@ -69,14 +69,18 @@ impl Generator for Geology {
         let plates = inputs.plates().ok_or(Error::MissingInput(ProductId::Plates))?;
         let crust = inputs.crust_type().ok_or(Error::MissingInput(ProductId::CrustType))?;
         let mut out = Products::new();
-        let past = inputs.past_events().cloned().unwrap_or_default();
+        let given = inputs.provinces().is_some() && inputs.geology_events().is_some() && inputs.blocks().is_some();
+        let segments = if given && inputs.past_events().is_some() { Vec::new() } else { boundaries::analyze(ctx.grid, plates, ctx.radius_km(), &p.boundaries) };
         let ground = past_ground(ctx, inputs, &crust.values);
+        let past = inputs
+            .past_events()
+            .cloned()
+            .unwrap_or_else(|| geoforge_history::drawn(&ground, &plates.owner.values, &margins(&segments, &plates.owner.values, &crust.values), ctx.seed(ProductId::PastEvents).value()));
         let roots = geoforge_history::roots(&ground, &past);
         let beta = inputs.stretching().map_or_else(|| geoforge_history::stretching(&ground, &past), |f| f.values.clone());
-        let provinces = if inputs.provinces().is_some() && inputs.geology_events().is_some() && inputs.blocks().is_some() {
+        let provinces = if given {
             None
         } else {
-            let segments = boundaries::analyze(ctx.grid, plates, ctx.radius_km(), &p.boundaries);
             let built = build(
                 &Plates {
                     grid: ctx.grid,
@@ -162,13 +166,38 @@ struct PlateInfo {
 /// How far into a plate its side of a boundary is judged, km.
 const SIDE_KM: f64 = 200.0;
 
+/// The subduction margins on continents a generated past grows them outward from: each
+/// convergent edge where one plate meets it with continental crust and the other with ocean
+/// floor, the continental plate above.
+fn margins(segments: &[BoundarySegment], owner: &[u32], crust: &[CrustType]) -> Vec<geoforge_history::Margin> {
+    let share = |s: &BoundarySegment, k: Key| {
+        let on: Vec<Cell> = s.cells.iter().copied().filter(|&c| u64::from(owner[c as usize]) == k.0).collect();
+        let cont = on.iter().filter(|&&c| crust[c as usize] == CrustType::Continental).count();
+        let share = cont as f64 / on.len().max(1) as f64;
+        (on, share)
+    };
+    segments
+        .iter()
+        .filter(|s| s.kind == BoundaryKind::Convergent)
+        .filter_map(|s| {
+            let ((a, ca), (b, cb)) = (share(s, s.a), share(s, s.b));
+            let (upper, cells) = match (ca >= 0.5, cb >= 0.5) {
+                (true, false) => (s.a, a),
+                (false, true) => (s.b, b),
+                _ => return None,
+            };
+            Some(geoforge_history::Margin { upper: upper.0 as u32, cells })
+        })
+        .collect()
+}
+
 /// The ground a world's past is compiled onto (its blocks left for the caller to add).
 fn past_ground<'a>(ctx: &RunContext<'a>, inputs: &'a Products, crust: &'a [CrustType]) -> geoforge_history::Ground<'a> {
     geoforge_history::Ground { grid: ctx.grid, radius_km: ctx.radius_km(), crust, crust_age: inputs.crust_age().map(|f| f.values.as_slice()), blocks: None }
 }
 
 /// Store what the geology compiles from the world's past, where none is given: its
-/// thermotectonic age, its stretching (`beta`, already compiled) and, to edit, an empty past.
+/// thermotectonic age, its stretching (`beta`, already compiled) and, to edit, the past drawn.
 fn store_past(ctx: &RunContext<'_>, inputs: &Products, (crust, past, beta): (&[CrustType], &geoforge_products::history::PastEvents, Vec<f32>), out: &mut Products) {
     if inputs.thermotectonic_age().is_none() {
         let ground = geoforge_history::Ground { blocks: inputs.blocks().or_else(|| out.blocks()), ..past_ground(ctx, inputs, crust) };
@@ -179,7 +208,7 @@ fn store_past(ctx: &RunContext<'_>, inputs: &Products, (crust, past, beta): (&[C
         out.insert(ProductData::Stretching(Field::from_values(ctx.grid.spec(), beta)));
     }
     if inputs.past_events().is_none() {
-        out.insert(ProductData::PastEvents(geoforge_products::history::PastEvents::default()));
+        out.insert(ProductData::PastEvents(past.clone()));
     }
 }
 
@@ -1847,8 +1876,12 @@ mod tests {
         let mut all = Products::new();
         all.extend(geoforge_tectonics::Tectonics::run(&ctx, &all, &Default::default()).unwrap());
         let tectonics = all.clone();
-        let first = Geology::run(&ctx, &tectonics, &GeologyParams::default()).unwrap();
-        assert_eq!(first.past_events(), Some(&PastEvents::default()), "an empty past to edit");
+        let drawn = Geology::run(&ctx, &tectonics, &GeologyParams::default()).unwrap();
+        assert!(drawn.past_events().is_some_and(|p| !p.features.is_empty()), "a past drawn to edit");
+        assert_eq!(drawn.past_events(), Geology::run(&ctx, &tectonics, &GeologyParams::default()).unwrap().past_events(), "the same past each time");
+        let mut none = tectonics.clone();
+        none.insert(ProductData::PastEvents(PastEvents::default()));
+        let first = Geology::run(&ctx, &none, &GeologyParams::default()).unwrap();
         assert!(first.stretching().unwrap().values.iter().all(|&b| b == 1.0), "nothing stretched");
         let (blocks, crust) = (first.blocks().unwrap(), &tectonics.crust_type().unwrap().values);
         let c = grid.cells().find(|&c| crust[c as usize] == CrustType::Continental && blocks.row_at(c).is_some_and(|b| b.kind != BlockKind::Craton)).unwrap();

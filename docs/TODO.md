@@ -32,9 +32,11 @@ largest remaining gaps in the model's own circulation. In order:
    and Range as a rift; the Pacific's squeeze of California dated from ~5 Ma) its error
    falls from ~550 m to ~150 m in the Rockies, ~230 to ~100 in the Basin and Range and
    +1000 to −230 in northern California; the Colorado Plateau stays ~400 m low (its crust
-   ~5 km thin). Next in 0006: Earth's blocks and thermotectonic ages from Hasterok et al.
-   2022 for the rest of the world (Central Asia, Africa); then generated pasts; then the
-   Earth-like terrain test.
+   ~5 km thin). Generated pasts have begun (margins accreting young terranes; only cratons
+   keep roots): land above 1 km on seeds 42 / 7 / 2026 from 11 / 2 / 12% to 18 / 3 / 22%.
+   Next in 0006: Paleozoic reworking in generated pasts (the drawn paleo-orogens as
+   collisions), a rule for which old roots survive (then Hasterok et al. 2022 for Central
+   Asia and Africa), then the Earth-like terrain test.
 5. **Inland mountains** (item 10): proposal 0004 is in (old blocks, inland ranges where
    plate edges push weak ground; the Tian Shan now stands), and Tibet is the squeeze's, on
    Earth's real blocks. It left the Rockies under 500 m, so the next step is plate-edge
