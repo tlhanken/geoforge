@@ -34,9 +34,14 @@ largest remaining gaps in the model's own circulation. In order:
    +1000 to −230 in northern California; the Colorado Plateau stays ~400 m low (its crust
    ~5 km thin). Generated pasts have begun (margins accreting young terranes; only cratons
    keep roots): land above 1 km on seeds 42 / 7 / 2026 from 11 / 2 / 12% to 18 / 3 / 22%.
-   Next in 0006: Paleozoic reworking in generated pasts (the drawn paleo-orogens as
-   collisions), a rule for which old roots survive (then Hasterok et al. 2022 for Central
-   Asia and Africa), then the Earth-like terrain test.
+   Tried and not kept (2026-12-10): the drawn paleo-orogens as dated collisions (heights
+   +0–0.7 points of land above 1 km, the largest basin 13.8 -> 15.5%) and failed rifts from
+   passive coasts (no change to the largest basin). The Earth-like terrain test now fails
+   only on that basin: a continent spanning 130° of longitude drains through one foreland
+   trough at the foot of an orogen on its polar coast. Next: what parts a continent's
+   interior drainage (old belts and swells standing above the plains, dry interiors closing
+   into endorheic basins), then a rule for which old roots survive (and Hasterok et al.
+   2022 for Central Asia and Africa).
 5. **Inland mountains** (item 10): proposal 0004 is in (old blocks, inland ranges where
    plate edges push weak ground; the Tian Shan now stands), and Tibet is the squeeze's, on
    Earth's real blocks. It left the Rockies under 500 m, so the next step is plate-edge
