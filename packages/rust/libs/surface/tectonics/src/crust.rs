@@ -8,7 +8,7 @@ use geoforge_core::shapes::{Event, EventKind, Place, Table, Timeline};
 use geoforge_products::surface::{BoundaryKind, BoundarySegment, CrustType};
 use serde::{Deserialize, Serialize};
 use std::cmp::Ordering;
-use std::collections::{BTreeMap, BinaryHeap};
+use std::collections::{BTreeMap, BTreeSet, BinaryHeap};
 
 /// How crust type is generated when it is not authored.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -22,14 +22,16 @@ pub enum CrustMode {
     TargetFraction { target_fraction: f64 },
     /// Continents ride inside plates, as on Earth: most plates carry a continent covering
     /// part of their area, with ocean floor between it and the plate's edges (passive
-    /// margins); the largest plate and about `oceanic_plate_share` of the others are purely
-    /// oceanic. Continental crust totals about `target_fraction` of the surface.
-    Embedded { target_fraction: f64, oceanic_plate_share: f64 },
+    /// margins); the largest plate, the smallest, and others until they cover about
+    /// `oceanic_area_share` of the surface are purely oceanic (Earth's Pacific, Nazca, Cocos,
+    /// Philippine Sea and Caribbean plates cover about a quarter). Continental crust totals
+    /// about `target_fraction` of the surface, so a continent fills only part of its plate.
+    Embedded { target_fraction: f64, oceanic_area_share: f64 },
 }
 
 impl Default for CrustMode {
     fn default() -> Self {
-        CrustMode::Embedded { target_fraction: 0.38, oceanic_plate_share: 0.3 }
+        CrustMode::Embedded { target_fraction: 0.38, oceanic_area_share: 0.3 }
     }
 }
 
@@ -42,7 +44,7 @@ pub fn assign(grid: &dyn Grid, owner: &[u32], mode: CrustMode, seed: Seed, radiu
             let kinds = plate_kinds(&areas, mode, seed);
             owner.iter().map(|o| kinds.get(o).copied().unwrap_or(CrustType::Oceanic)).collect()
         }
-        CrustMode::Embedded { target_fraction, oceanic_plate_share } => embedded(grid, owner, target_fraction, oceanic_plate_share, seed),
+        CrustMode::Embedded { target_fraction, oceanic_area_share } => embedded(grid, owner, target_fraction, oceanic_area_share, seed),
     }
 }
 
@@ -56,12 +58,12 @@ fn embedded(grid: &dyn Grid, owner: &[u32], target: f64, oceanic_share: f64, see
     }
     let plate_area: BTreeMap<u32, f64> = cells.iter().map(|(&k, cs)| (k, cs.iter().map(|&c| area[c as usize]).sum())).collect();
     let largest = plate_area.iter().max_by(|a, b| a.1.total_cmp(b.1).then(b.0.cmp(a.0))).map(|(&k, _)| k);
+    let oceanic = oceanic_plates(&plate_area, largest, oceanic_share * total, seed);
     // Continental share of each plate: 0 for oceanic plates, otherwise a seeded draw.
     let mut share: BTreeMap<u32, f64> = BTreeMap::new();
-    for (&k, &a) in &plate_area {
+    for &k in plate_area.keys() {
         let s = seed.child_u64(b"continent", u64::from(k));
-        let oceanic = Some(k) == largest || geoforge_core::seed::unit(s.child(b"oceanic")) < oceanic_share || a / total < 0.004;
-        share.insert(k, if oceanic { 0.0 } else { geoforge_core::seed::range(s.child(b"share"), 0.3, 0.9) });
+        share.insert(k, if oceanic.contains(&k) { 0.0 } else { geoforge_core::seed::range(s.child(b"share"), 0.3, 0.9) });
     }
     // Scale shares to the target (capped at 95% of any plate).
     let want = target * total;
@@ -104,6 +106,27 @@ fn embedded(grid: &dyn Grid, owner: &[u32], target: f64, oceanic_share: f64, see
         }
     }
     out
+}
+
+/// Purely oceanic plates: the largest (Earth's Pacific) and the tiniest, then others in a
+/// seeded order while they fit in `budget` (an area in steradians), the last one at least half.
+fn oceanic_plates(plate_area: &BTreeMap<u32, f64>, largest: Option<u32>, budget: f64, seed: Seed) -> BTreeSet<u32> {
+    let total: f64 = plate_area.values().sum();
+    let mut oceanic: BTreeSet<u32> = plate_area.iter().filter(|&(&k, &a)| Some(k) == largest || a / total < 0.004).map(|(&k, _)| k).collect();
+    let mut covered: f64 = oceanic.iter().map(|k| plate_area[k]).sum();
+    let mut order: Vec<(f64, u32)> =
+        plate_area.keys().filter(|k| !oceanic.contains(k)).map(|&k| (geoforge_core::seed::unit(seed.child_u64(b"continent", u64::from(k)).child(b"oceanic")), k)).collect();
+    order.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
+    // Stop at the first plate past the budget, so a plate's area read a little differently
+    // on a coarser grid changes at most that one plate.
+    for (_, k) in order {
+        if covered + 0.5 * plate_area[&k] > budget {
+            break;
+        }
+        oceanic.insert(k);
+        covered += plate_area[&k];
+    }
+    oceanic
 }
 
 /// Dominant crust per plate.
@@ -351,4 +374,46 @@ pub fn infer_events(grid: &dyn Grid, owner: &[u32], crust: &[CrustType], age: &[
         );
     }
     Timeline { events }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use geoforge_core::grid::EquirectGrid;
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-TECTONICS-CRUST-001"))]
+    fn continents_fill_part_of_their_plates() {
+        let g = EquirectGrid::new(360, 180).unwrap();
+        // Twenty plates of uneven size round a Fibonacci spiral.
+        let golden = std::f64::consts::PI * (3.0 - 5f64.sqrt());
+        let seeds: Vec<UnitVec3> = (0..20)
+            .map(|i| {
+                let z = 1.0 - 2.0 * (f64::from(i) + 0.5) / 20.0;
+                UnitVec3::from_lat_lon(z.asin().to_degrees(), (golden * f64::from(i)).to_degrees() % 360.0 - 180.0)
+            })
+            .collect();
+        let owner = crate::partition::voronoi(&g, &seeds);
+        let area: Vec<f64> = g.cells().map(|c| g.area_sr(c)).collect();
+        let total: f64 = area.iter().sum();
+        for s in 1..6 {
+            let crust = assign(&g, &owner, CrustMode::default(), Seed::new(s), 6371.0);
+            let mut plate: BTreeMap<u32, (f64, f64)> = BTreeMap::new();
+            for (c, &o) in owner.iter().enumerate() {
+                let e = plate.entry(o).or_default();
+                e.0 += area[c];
+                if crust[c] == CrustType::Continental {
+                    e.1 += area[c];
+                }
+            }
+            let oceanic: f64 = plate.values().filter(|(_, cont)| *cont == 0.0).map(|(a, _)| a).sum::<f64>() / total;
+            let continental: f64 = plate.values().map(|(_, cont)| cont).sum::<f64>() / total;
+            assert!((0.22..=0.38).contains(&oceanic), "seed {s}: purely oceanic plates cover {oceanic:.2}");
+            assert!((continental - 0.38).abs() < 0.02, "seed {s}: continental crust {continental:.2}");
+            // A continent fills only part of its plate: ocean floor lies between it and most edges.
+            let carrying: Vec<f64> = plate.values().filter(|(_, cont)| *cont > 0.0).map(|(a, cont)| cont / a).collect();
+            let mean = carrying.iter().sum::<f64>() / carrying.len() as f64;
+            assert!(mean < 0.65, "seed {s}: continents fill {mean:.2} of their plates");
+        }
+    }
 }

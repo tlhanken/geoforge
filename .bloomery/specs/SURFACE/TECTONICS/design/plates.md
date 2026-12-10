@@ -13,3 +13,12 @@ velocity and never stored.
 Boundaries are classed convergent, divergent or transform by relative motion across them,
 with rates in cm/yr, for each stretch and for each of its cells (normal convergence falls
 where the boundary turns along the motion); their lengths are geodesic.
+
+## Crust
+
+Continents ride inside plates: the largest plate, the smallest, and others until they cover
+about 30% of the surface are purely oceanic (Earth's Pacific, Nazca, Cocos, Philippine Sea
+and Caribbean plates cover about a quarter), and each other plate carries one continent, a
+noisy blob set off its middle, over part of its area. Continental crust covers about 38% of
+the surface, so a continent fills only part of its plate and ocean floor lies between it and
+most of the plate's edges: its passive margins.

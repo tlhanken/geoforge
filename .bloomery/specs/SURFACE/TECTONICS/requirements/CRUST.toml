@@ -1,0 +1,12 @@
+group = "CRUST"
+
+[[requirements]]
+id = "SURFACE-TECTONICS-CRUST-001"
+title = "Continents fill part of their plates"
+manual = false
+design = "design/plates.md#crust"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-tectonics"
+action = "keep plates covering about 30% of the surface purely oceanic and set a continent over part of each other plate, continental crust covering about 38% of the surface"

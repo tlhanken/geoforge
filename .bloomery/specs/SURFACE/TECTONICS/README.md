@@ -26,4 +26,5 @@ Owned by `packages/rust/libs/surface/tectonics`.
 
 ## Requirement groups
 
+- `CRUST`
 - `PLATES`
