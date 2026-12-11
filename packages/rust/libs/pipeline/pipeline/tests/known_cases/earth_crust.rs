@@ -64,8 +64,7 @@ fn scorecard() -> &'static Scorecard {
             cov / (mean(g, &land, |c| (z[c as usize] - mx).powi(2)) * mean(g, &land, |c| (e.etopo[c as usize] - my).powi(2))).sqrt()
         };
         s.range("crust", "correlation over land", corr, 0.75..=1.0, "");
-        s.range("crust", "overlap of land above 1 km with Earth's", h.overlap(1000.0, &all), 0.45..=1.0, "")
-            .gap("most of Earth's 1–2 km uplands stand on hot mantle (the North American west, East and southern Africa, Iran), which has no term yet");
+        s.range("crust", "overlap of land above 1 km with Earth's", h.overlap(1000.0, &all), 0.45..=1.0, "");
         s.range("crust", "overlap of land above 3 km with Earth's", h.overlap(3000.0, &all), 0.6..=1.0, "");
         let on = |lo: f64, hi: f64, old: bool| -> Vec<Cell> {
             h.cells(|c| kinds[c as usize] == CrustType::Continental && (lo..hi).contains(&f64::from(e.thickness[c as usize])) && (age[c as usize] >= 1500.0) == old)

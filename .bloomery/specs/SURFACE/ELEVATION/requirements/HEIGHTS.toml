@@ -131,7 +131,7 @@ design = "design/heights.md#isostasy"
 [requirements.ears]
 type = "ubiquitous"
 system = "geoforge-elevation"
-action = "lift continents over each upwelling by up to 600 m, fading to a third 20° away"
+action = "lift continents over each upwelling by up to 1000 m, fading to a third 20° away"
 
 [[requirements]]
 id = "SURFACE-ELEVATION-HEIGHTS-013"

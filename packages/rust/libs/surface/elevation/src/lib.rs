@@ -54,9 +54,10 @@ const ARC_PEAK_M: f64 = 2400.0;
 const PLUME_SWELL_M: f64 = 600.0;
 const PLUME_SWELL_KM: f64 = 800.0;
 /// An upwelling lifts the continents over it in a superswell this high and this wide (1/e
-/// radius, degrees): Africa's stands southern and eastern Africa ~1 km high. Fitted on
-/// CRUST1.0's thickness with Earth's plumes, centred on the African LLSVP.
-const SUPERSWELL_M: f64 = 600.0;
+/// radius, degrees): Africa's stands southern and eastern Africa ~1 km high, the dynamic
+/// topography of the mantle rising over the African LLSVP (Lithgow-Bertelloni & Silver
+/// 1998; Nyblade & Robinson 1994).
+const SUPERSWELL_M: f64 = 1000.0;
 const SUPERSWELL_DEG: f64 = 20.0;
 const ARC_VOLCANO_SPACING_KM: f64 = 70.0;
 /// Length of the stretches an arc's height varies over.
@@ -193,7 +194,7 @@ pub struct Elevation;
 impl Generator for Elevation {
     type Params = ElevationParams;
     const NAME: &'static str = "elevation";
-    const VERSION: u32 = 25;
+    const VERSION: u32 = 26;
     const LAYER: LayerId = LayerId::Elevation;
 
     fn needs() -> &'static [ProductId] {

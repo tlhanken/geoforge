@@ -36,7 +36,8 @@ against ETOPO1; heights scale as 1/g. Ocean floor keeps its age–depth curve. P
 keep their slope and shelf, a range's load bends a foreland basin down beside it. The mantle
 lifts and sags the crust too: each plume, a swell up to 600 m high and ~800 km wide round
 it, neighbouring swells merging but never higher (fitted to Earth's hotspots); each
-upwelling, a superswell 600 m high and 20° wide over it (southern and eastern Africa's); hot
+upwelling, a superswell 1000 m high and 20° wide over it (southern and eastern Africa's: the
+dynamic topography of its rising mantle, ~1 km, Lithgow-Bertelloni & Silver 1998); hot
 mantle under a rift, a swell ~600 m high and ~200 km wide round its axis, whose graben drops
 700 m below it; a sinking slab, dragging ground behind an active margin down by up to 150 m
 (tapering smoothly away from active belts, full from 300 to 1000 km and fading by 3500 km);
