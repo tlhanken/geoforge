@@ -650,6 +650,240 @@
         "failed": true,
         "width_km": 300
       }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            100,
+            48
+          ],
+          [
+            110,
+            50.5
+          ],
+          [
+            120,
+            53
+          ],
+          [
+            130,
+            54
+          ],
+          [
+            138,
+            54
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Mongol–Okhotsk suture",
+        "kind": "collision",
+        "age_ma": 150,
+        "width_km": 500
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            104,
+            34
+          ],
+          [
+            110,
+            33.5
+          ],
+          [
+            116,
+            31
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Qinling–Dabie (North and South China)",
+        "kind": "collision",
+        "age_ma": 230,
+        "width_km": 300
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            103,
+            21
+          ],
+          [
+            106,
+            20
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Song Ma (Indochina and South China)",
+        "kind": "collision",
+        "age_ma": 240,
+        "width_km": 300
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            128,
+            71
+          ],
+          [
+            131,
+            66
+          ],
+          [
+            137,
+            62
+          ],
+          [
+            145,
+            60
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Verkhoyansk–Kolyma",
+        "kind": "collision",
+        "age_ma": 130,
+        "width_km": 400
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -162,
+            68
+          ],
+          [
+            -145,
+            68.5
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Brooks Range",
+        "kind": "collision",
+        "age_ma": 130,
+        "width_km": 300
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            54,
+            37
+          ],
+          [
+            60,
+            36
+          ],
+          [
+            67,
+            35.5
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Cimmerian (Iran and Turan)",
+        "kind": "collision",
+        "age_ma": 210,
+        "width_km": 300
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            80,
+            33
+          ],
+          [
+            90,
+            32
+          ],
+          [
+            95,
+            31
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Bangong–Nujiang (Lhasa and Qiangtang)",
+        "kind": "collision",
+        "age_ma": 120,
+        "width_km": 300
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -117,
+            49
+          ],
+          [
+            -122,
+            55
+          ],
+          [
+            -130,
+            60
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Omineca (the Intermontane terranes)",
+        "kind": "collision",
+        "age_ma": 170,
+        "width_km": 400
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            18.5,
+            -33.5
+          ],
+          [
+            26,
+            -33.5
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Cape Fold Belt",
+        "kind": "collision",
+        "age_ma": 250,
+        "width_km": 200
+      }
     }
   ]
 }

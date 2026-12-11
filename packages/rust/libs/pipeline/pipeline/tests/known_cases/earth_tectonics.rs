@@ -321,8 +321,7 @@ fn elevation(s: &mut Scorecard, e: &Earth, steps: &[Step]) {
     let (m, r) = both(&|v| where_mean(v, &mid, &|x| x >= 0.0));
     s.range("elevation", format!("mean land height, 60°S–60°N (ETOPO1 {r:.0})"), m, 450.0..=950.0, "m");
     let (m, r) = both(&|v| mean(g, &land, |c| f64::from(u8::from(v[c as usize] > 1000.0))));
-    s.range("elevation", format!("land above 1000 m, 60°S–60°N (ETOPO1 {r:.2})"), m, 0.13..=0.30, "")
-        .gap("inland ranges rise only within reach of a fast collision: no wide plate-edge deformation (the Rockies), no plume domes (Ethiopia), no high-standing basins (the Tarim)");
+    s.range("elevation", format!("land above 1000 m, 60°S–60°N (ETOPO1 {r:.2})"), m, 0.13..=0.30, "");
     let (m, r) = both(&|v| mean(g, &land, |c| f64::from(u8::from(v[c as usize] > 2000.0))));
     s.range("elevation", format!("land above 2000 m, 60°S–60°N (ETOPO1 {r:.2})"), m, 0.03..=0.10, "");
     let ridge: Vec<Cell> = steps.iter().filter(|st| st.class == "OSR").map(|st| at(g, st.lat, st.lon)).collect();
