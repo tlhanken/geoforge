@@ -374,14 +374,7 @@ fn elevation(s: &mut Scorecard, e: &Earth, steps: &[Step]) {
         ("Canadian Shield, 50–60°N 100–80°W", 50.0..=60.0, -100.0, -80.0, 0.0..=500.0, None),
         ("Siberian craton, 60–70°N 95–115°E", 60.0..=70.0, 95.0, 115.0, 0.0..=700.0, None),
         ("West Siberian plain, 55–65°N 65–80°E", 55.0..=65.0, 65.0, 80.0, -100.0..=300.0, None),
-        (
-            "Ethiopian highlands, 5–10°N 36–40°E",
-            5.0..=10.0,
-            36.0,
-            40.0,
-            1000.0..=2600.0,
-            Some("Afar's plume and the traps' heat (Earth's past events) lift it to ~970 m, but the rift thins the crust to ~32 km where CRUST1.0 has ~38 (the flood basalts thickened it)"),
-        ),
+        ("Ethiopian highlands, 5–10°N 36–40°E", 5.0..=10.0, 36.0, 40.0, 1000.0..=2600.0, None),
     ] {
         let cells = cells_in(g, lat, lon0, lon1);
         let (m, r) = both(&|v| mean(g, &cells, |c| v[c as usize]));

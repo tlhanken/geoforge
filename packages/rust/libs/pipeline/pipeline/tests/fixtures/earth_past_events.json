@@ -233,7 +233,7 @@
         "kind": "plume_head",
         "age_ma": 16,
         "radius_km": 400,
-        "added_km": 0.0
+        "added_km": 4.0
       }
     },
     {
@@ -250,7 +250,7 @@
         "kind": "plume_head",
         "age_ma": 30,
         "radius_km": 600,
-        "added_km": 0.0
+        "added_km": 4.0
       }
     },
     {
@@ -267,7 +267,7 @@
         "kind": "plume_head",
         "age_ma": 66,
         "radius_km": 700,
-        "added_km": 0.0
+        "added_km": 4.0
       }
     },
     {
@@ -284,7 +284,7 @@
         "kind": "plume_head",
         "age_ma": 118,
         "radius_km": 300,
-        "added_km": 0.0
+        "added_km": 4.0
       }
     },
     {
@@ -301,7 +301,7 @@
         "kind": "plume_head",
         "age_ma": 134,
         "radius_km": 800,
-        "added_km": 0.0
+        "added_km": 4.0
       }
     },
     {
@@ -318,7 +318,7 @@
         "kind": "plume_head",
         "age_ma": 183,
         "radius_km": 1000,
-        "added_km": 0.0
+        "added_km": 4.0
       }
     },
     {
@@ -335,7 +335,7 @@
         "kind": "plume_head",
         "age_ma": 252,
         "radius_km": 1000,
-        "added_km": 0.0
+        "added_km": 4.0
       }
     },
     {
@@ -352,7 +352,7 @@
         "kind": "plume_head",
         "age_ma": 260,
         "radius_km": 500,
-        "added_km": 0.0
+        "added_km": 4.0
       }
     },
     {

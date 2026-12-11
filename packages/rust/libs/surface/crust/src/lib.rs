@@ -78,6 +78,8 @@ pub struct Crust<'a> {
 pub struct Past<'a> {
     pub roots: &'a [Option<geoforge_history::Root>],
     pub beta: &'a [f32],
+    /// Crust plume heads added, km.
+    pub added_km: &'a [f32],
 }
 
 /// The crust an arc's magma has added, km, its slab coming down at `rate_cm_yr` for `myr`.
@@ -107,6 +109,7 @@ impl Crust<'_> {
         let root = |age_ma: f64| PALEO_ROOT_KM * (-age_ma / PALEO_ROOT_MYR).exp();
         let past_root = self.past.and_then(|p| p.roots[c as usize]).map_or(0.0, |r| r.share * root(r.age_ma));
         let beta = self.past.map_or(1.0, |p| f64::from(p.beta[c as usize]).max(1.0));
+        let added = self.past.map_or(0.0, |p| f64::from(p.added_km[c as usize]).max(0.0));
         let base = match prov {
             Some(p) if p.kind == G::VolcanicArc && !self.arc_gaps.contains(&c) => {
                 t + arc_km(p.convergence_rate_cm_yr, p.boundary.and_then(|i| self.edge_age_myr.get(i)).copied().unwrap_or(EDGE_AGE_UNKNOWN_MYR))
@@ -117,7 +120,8 @@ impl Crust<'_> {
             // ground now carries.
             _ => t + block.filter(|b| b.kind == BlockKind::Belt).map_or(0.0, |b| root(b.age_ma)).max(past_root),
         };
-        base / beta
+        // Stretched, with what plume heads added on top.
+        base / beta + added
     }
 
     /// Each edge's kept shortening thickens the continental ground its push deforms by the
@@ -376,8 +380,9 @@ mod tests {
         let w = world(|_, lon| u32::from(lon > 0.0), &[old]);
         let roots: Vec<_> = w.grid.cells().map(|c| (w.grid.center(c).to_lat_lon().lon_deg.abs() < 20.0).then_some(geoforge_history::Root { age_ma: 60.0, share: 0.5 })).collect();
         let beta = vec![1.0; w.grid.len()];
+        let zero = vec![0.0; w.grid.len()];
         let none = BTreeMap::new();
-        let crust = Crust { past: Some(Past { roots: &roots, beta: &beta }), ..w.crust(&[], &[], &none) };
+        let crust = Crust { past: Some(Past { roots: &roots, beta: &beta, added_km: &zero }), ..w.crust(&[], &[], &none) };
         let at = |lon: f64| crust.base(w.grid.locate(UnitVec3::from_lat_lon(0.0, lon)));
         let root = 0.5 * PALEO_ROOT_KM * (-60.0 / PALEO_ROOT_MYR).exp();
         assert!((at(10.0) - OLD_KM - root).abs() < 1e-9, "{}", at(10.0));
@@ -390,9 +395,24 @@ mod tests {
         let w = world(|_, _| 0, &[]);
         let roots = vec![None; w.grid.len()];
         let beta: Vec<f32> = w.grid.cells().map(|c| if w.grid.center(c).to_lat_lon().lon_deg > 0.0 { 1.5 } else { 1.0 }).collect();
+        let zero = vec![0.0; w.grid.len()];
         let none = BTreeMap::new();
-        let crust = Crust { past: Some(Past { roots: &roots, beta: &beta }), ..w.crust(&[], &[], &none) };
+        let crust = Crust { past: Some(Past { roots: &roots, beta: &beta, added_km: &zero }), ..w.crust(&[], &[], &none) };
         let at = |lon: f64| crust.base(w.grid.locate(UnitVec3::from_lat_lon(0.0, lon)));
         assert!((at(10.0) - YOUNG_KM / 1.5).abs() < 1e-9 && (at(-10.0) - YOUNG_KM).abs() < 1e-9);
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-CRUST-THICKNESS-009"))]
+    fn plume_heads_add_crust() {
+        // 4 km added east of 0° on stretched ground: the addition sits on top of the thinned crust.
+        let w = world(|_, _| 0, &[]);
+        let roots = vec![None; w.grid.len()];
+        let beta = vec![1.25; w.grid.len()];
+        let added: Vec<f32> = w.grid.cells().map(|c| if w.grid.center(c).to_lat_lon().lon_deg > 0.0 { 4.0 } else { 0.0 }).collect();
+        let none = BTreeMap::new();
+        let crust = Crust { past: Some(Past { roots: &roots, beta: &beta, added_km: &added }), ..w.crust(&[], &[], &none) };
+        let at = |lon: f64| crust.base(w.grid.locate(UnitVec3::from_lat_lon(0.0, lon)));
+        assert!((at(10.0) - (YOUNG_KM / 1.25 + 4.0)).abs() < 1e-9 && (at(-10.0) - YOUNG_KM / 1.25).abs() < 1e-9);
     }
 }

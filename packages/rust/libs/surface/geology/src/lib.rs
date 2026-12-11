@@ -52,7 +52,7 @@ pub struct Geology;
 impl Generator for Geology {
     type Params = GeologyParams;
     const NAME: &'static str = "geology";
-    const VERSION: u32 = 26;
+    const VERSION: u32 = 27;
     const LAYER: LayerId = LayerId::Geology;
 
     fn needs() -> &'static [ProductId] {
@@ -78,6 +78,7 @@ impl Generator for Geology {
             .unwrap_or_else(|| geoforge_history::drawn(&ground, &plates.owner.values, &margins(&segments, &plates.owner.values, &crust.values), ctx.seed(ProductId::PastEvents).value()));
         let roots = geoforge_history::roots(&ground, &past);
         let beta = inputs.stretching().map_or_else(|| geoforge_history::stretching(&ground, &past), |f| f.values.clone());
+        let added_km = geoforge_history::plume_crust(&ground, &past);
         let provinces = if given {
             None
         } else {
@@ -91,7 +92,7 @@ impl Generator for Geology {
                     plumes: inputs.plumes().map(|f| f.values.as_slice()),
                     upwellings: inputs.upwellings().map(|f| f.values.as_slice()),
                     boundary_age: inputs.boundary_age().map(|f| f.values.as_slice()),
-                    past: Some(geoforge_crust::Past { roots: &roots, beta: &beta }),
+                    past: Some(geoforge_crust::Past { roots: &roots, beta: &beta, added_km: &added_km }),
                     radius_km: ctx.radius_km(),
                 },
                 &Seeds { provinces: ctx.seed(ProductId::Provinces).value(), blocks: ctx.seed(ProductId::Blocks).value() },

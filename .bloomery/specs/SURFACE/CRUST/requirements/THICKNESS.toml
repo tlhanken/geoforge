@@ -90,3 +90,15 @@ type = "optional"
 feature = "past events are given"
 system = "geoforge-crust"
 action = "divide the continental crust's base by the stretching its rifts left"
+
+[[requirements]]
+id = "SURFACE-CRUST-THICKNESS-009"
+title = "Plume heads add crust"
+manual = false
+design = "design/thickness.md#base"
+
+[requirements.ears]
+type = "optional"
+feature = "past events are given"
+system = "geoforge-crust"
+action = "add the crust plume heads added on top of the stretched base"

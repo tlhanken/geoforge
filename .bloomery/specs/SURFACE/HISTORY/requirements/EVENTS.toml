@@ -109,3 +109,14 @@ design = "design/events.md#drawn-pasts"
 type = "ubiquitous"
 system = "geoforge-history"
 action = "draw, for a world given no past, plume heads and failed rifts on its continental crust at Earth's rates for its area, the same for the same seed"
+
+[[requirements]]
+id = "SURFACE-HISTORY-EVENTS-011"
+title = "Plume heads add crust"
+manual = false
+design = "design/events.md#roots-and-stretching"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-history"
+action = "give each continental cell the crust plume heads added across their reach, fading over ~100 km past it, overlapping heads adding up"

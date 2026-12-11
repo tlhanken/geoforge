@@ -108,6 +108,9 @@ pub fn drawn(ground: &Ground<'_>, owner: &[u32], margins: &[Margin], seed: u64) 
 pub const PLUME_HEAD_EVERY_KM2: f64 = 19e6;
 /// When drawn plume heads arrived, Ma (drawn between).
 pub const PLUME_HEAD_AGE_MA: (f64, f64) = (0.0, 300.0);
+/// How much crust a drawn plume head adds across its reach, km (drawn between): a flood
+/// basalt's 1–2 km of lava and the magma ponded under the crust.
+pub const PLUME_HEAD_ADDED_KM: (f64, f64) = (2.0, 6.0);
 /// How far round its centre a plume head heats the lithosphere, km (drawn between): a head
 /// some 1000 km across flattens to twice that under a plate (Campbell & Griffiths 1990).
 pub const PLUME_HEAD_RADIUS_KM: (f64, f64) = (500.0, 1000.0);
@@ -156,7 +159,11 @@ fn interior(ground: &Ground<'_>, rng: &mut StdRng) -> Vec<PastEvent> {
     };
     for i in 0..count(PLUME_HEAD_EVERY_KM2, rng) {
         let at = place(rng);
-        let kind = EventKind::PlumeHead { age_ma: rng.gen_range(PLUME_HEAD_AGE_MA.0..PLUME_HEAD_AGE_MA.1), radius_km: rng.gen_range(PLUME_HEAD_RADIUS_KM.0..PLUME_HEAD_RADIUS_KM.1), added_km: 0.0 };
+        let kind = EventKind::PlumeHead {
+            age_ma: rng.gen_range(PLUME_HEAD_AGE_MA.0..PLUME_HEAD_AGE_MA.1),
+            radius_km: rng.gen_range(PLUME_HEAD_RADIUS_KM.0..PLUME_HEAD_RADIUS_KM.1),
+            added_km: rng.gen_range(PLUME_HEAD_ADDED_KM.0..PLUME_HEAD_ADDED_KM.1),
+        };
         out.push(PastEvent { geometry: Geometry::Point { coordinates: lon_lat(at) }, properties: EventProperties { name: format!("plume head {}", i + 1), kind } });
     }
     for i in 0..count(SAG_EVERY_KM2, rng) {
@@ -243,6 +250,31 @@ pub fn stretching(ground: &Ground<'_>, past: &PastEvents) -> Vec<f32> {
             }
             let p = ground.grid.center(c);
             rifts.iter().filter_map(|(f, beta)| f.outside(p).map(|d| 1.0 + (beta - 1.0) * (1.0 - smoothstep(0.0, edge, d)))).product::<f64>() as f32
+        })
+        .collect()
+}
+
+/// The crust plume heads added, km: each head's `added_km` (flood basalts and the magma
+/// ponded under the crust) across its reach, fading over [`CRUST_EDGE_KM`] past it; heads
+/// that overlap add up.
+#[must_use]
+pub fn plume_crust(ground: &Ground<'_>, past: &PastEvents) -> Vec<f32> {
+    let heads: Vec<(Footprint, f64)> = past
+        .features
+        .iter()
+        .filter_map(|e| match e.properties.kind {
+            EventKind::PlumeHead { added_km, .. } if added_km > 0.0 => Footprint::of(e, ground.radius_km).map(|f| (f, added_km)),
+            _ => None,
+        })
+        .collect();
+    let edge = CRUST_EDGE_KM / ground.radius_km;
+    (0..ground.grid.len() as Cell)
+        .map(|c| {
+            if ground.crust[c as usize] == CrustType::Oceanic {
+                return 0.0;
+            }
+            let p = ground.grid.center(c);
+            heads.iter().filter_map(|(f, km)| f.outside(p).map(|d| km * (1.0 - smoothstep(0.0, edge, d)))).sum::<f64>() as f32
         })
         .collect()
 }
@@ -609,6 +641,8 @@ mod tests {
             let (Geometry::Point { coordinates }, EventKind::PlumeHead { age_ma, radius_km, .. }) = (&e.geometry, &e.properties.kind) else { panic!() };
             assert!(coordinates[1] > -30.0, "on the continent");
             assert!((PLUME_HEAD_AGE_MA.0..PLUME_HEAD_AGE_MA.1).contains(age_ma) && (PLUME_HEAD_RADIUS_KM.0..PLUME_HEAD_RADIUS_KM.1).contains(radius_km));
+            let EventKind::PlumeHead { added_km, .. } = &e.properties.kind else { panic!() };
+            assert!((PLUME_HEAD_ADDED_KM.0..PLUME_HEAD_ADDED_KM.1).contains(added_km));
         }
         for e in &sags {
             let (Geometry::LineString { coordinates }, EventKind::Rift { age_ma, beta, width_km, .. }) = (&e.geometry, &e.properties.kind) else { panic!() };
@@ -629,5 +663,21 @@ mod tests {
             Geometry::LineString { coordinates } => beta[cell(coordinates[coordinates.len() / 2])] > 1.1,
             _ => false,
         }));
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-HISTORY-EVENTS-011"))]
+    fn plume_heads_add_crust() {
+        // A head adding 4 km within 500 km of (10°N, 20°E), and one adding none.
+        let w = world();
+        let ground = Ground { grid: &w.grid, radius_km: R, crust: &w.crust, crust_age: None, blocks: Some(&w.blocks) };
+        let head = |lon: f64, added_km: f64| event(Geometry::Point { coordinates: [lon, 10.0] }, EventKind::PlumeHead { age_ma: 60.0, radius_km: 500.0, added_km });
+        let added = plume_crust(&ground, &PastEvents { features: vec![head(20.0, 4.0), head(60.0, 0.0)] });
+        let at = |lat: f64, lon: f64| f64::from(added[w.grid.locate(UnitVec3::from_lat_lon(lat, lon)) as usize]);
+        assert!((at(10.5, 20.5) - 4.0).abs() < 1e-6, "full inside");
+        let flank = at(north(10.0, 550.0), 20.0);
+        assert!(0.0 < flank && flank < 4.0, "fading past the edge: {flank}");
+        assert_eq!(at(10.5, 60.5), 0.0);
+        assert_eq!(at(-50.0, 20.0), 0.0, "none on ocean floor");
     }
 }

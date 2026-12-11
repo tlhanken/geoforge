@@ -27,7 +27,9 @@ fading over ~100 km beyond (the width over which crust flexes), dated by the col
 whatever block it sits on: the rock's age sets its base and the collision its root. Where
 belts overlap, the one covering a cell most counts, the youngest of equals. A rift stretches
 the continental crust it covers by its factor β, fading to 1 over ~100 km beyond its edge;
-overlapping rifts multiply. Lines and rings run straight in longitude and latitude between
+overlapping rifts multiply. A plume head adds its `added_km` of crust across its reach
+(flood basalts and the magma ponded under the crust), fading over ~100 km beyond;
+overlapping heads add up. Lines and rings run straight in longitude and latitude between
 their vertices, as a GIS draws them.
 
 ## Drawn pasts
@@ -42,10 +44,10 @@ do, at Earth's rates for their area, each placed at random on continental crust:
 heads, one per ~19 million km² (about ten large igneous provinces reached Earth's ~190
 million km² of continent in 300 Myr: Siberia, Karoo, Paraná, the Deccan, Ethiopia), 0 to 300
 Ma, heating 500 to 1000 km round them (a head flattens to ~2000 km across under a plate:
-Campbell & Griffiths 1990), and failed rifts, one per ~13 million km² (Earth's large
-intracratonic basins, most over failed rifts: West Siberia, Dniepr–Donets, Illinois,
-Amazonas, Congo), 250 to 550 Ma so their heat is gone and their thinned crust has sagged,
-stretched by 1.2 to 1.6 along a line 600 to 1800 km long and 250 to 500 km wide. Plume heads
-swell an interior and sags floor its basins: the swells between basins split a continent's
-drainage as Africa's do. The drawn past is stored like a given one, to export, edit and
-import.
+Campbell & Griffiths 1990) and adding 2 to 6 km of crust there, and failed rifts, one per
+~13 million km² (Earth's large intracratonic basins, most over failed rifts: West Siberia,
+Dniepr–Donets, Illinois, Amazonas, Congo), 250 to 550 Ma so their heat is gone and their
+thinned crust has sagged, stretched by 1.2 to 1.6 along a line 600 to 1800 km long and 250
+to 500 km wide. Plume heads swell an interior and sags floor its basins: the swells between
+basins split a continent's drainage as Africa's do. The drawn past is stored like a given
+one, to export, edit and import.

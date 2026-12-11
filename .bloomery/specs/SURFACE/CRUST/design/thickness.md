@@ -11,8 +11,9 @@ crust over its edge's age, ~6 km over 40 Myr where the slab comes down at 5 cm/y
 where it comes faster (from half to one and a half times as much), none where the geology
 says the slab runs flat; an edge whose age nobody gave has run 40 Myr. A world's past adds
 the roots its collisions left, by their age and share, over the base its rock's age sets
-(where a painted belt also roots it, the deeper root counts), and divides the base by the
-stretching its rifts left.
+(where a painted belt also roots it, the deeper root counts), divides the base by the
+stretching its rifts left, and adds on top the crust its plume heads added (their flood
+basalts and the magma ponded under the crust).
 
 ## Squeezing
 
