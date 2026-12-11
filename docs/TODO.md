@@ -50,21 +50,25 @@ largest remaining gaps in the model's own circulation. In order:
    0.15), land above 1 km 17.6% (Earth 25.4%). Tried and not kept: continents at their
    plate's leading edge, Earth-like crust ages by depth into a continent, Palaeozoic interior
    sutures (roots too worn to matter), stronger random basins and swells (Earth's error
-   281 -> 325 m). Next, from the Earth A/B's error map, in order:
-   a. Old sags fill with sediment (the Congo stands 140 m low on 8 km thinner crust; drawn
-      sags sink to the sea); plume heads add their crust (Ethiopia's ~6 km); polar land
-      scored against bedrock, not the ice surface.
-   b. Andean shortening peaking mid-zone, fading to a subduction zone's ends (Schellart
-      2017): the Altiplano 650 m low on 7 km thin crust, the Pampas and Patagonia 340–660 m
-      high on 6–8 km thick.
-   c. A collision's push carried through strong blocks to weak belts ~1500 km inland
-      (Mongolia 820 m low on 10 km thin crust, the Tarim 1070 m low).
-   d. The superswell at ~1 km over 2000+ km (East and southern Africa 480–730 m low on
-      right crust), and warm lithosphere's lift tied to heat flow with back-arcs stretched
-      (the Rockies and Colorado Plateau ~400–500 m low on right crust; the North Sea, Bering,
-      Korea high).
-   e. Hotspot tracks as past events traced back through plate motion, given for Earth (the
-      Hawaiian–Emperor bend), with real edifices; then an ice-sheet layer after climate.
+   281 -> 325 m). Then, from the Earth A/B's error map (11 December; regional error 280 ->
+   262 m, 68 -> 71 of 83): plume heads add their crust (277); slabs shorten most at their
+   middle, Schellart et al. 2007 (275); Earth's last continental collisions as past events
+   (272); the superswell at 1 km (262). Tried and not kept: sediment refilling old sags to the
+   column's weight (lifts West Siberia, Paris, the North Sea: sags fill to their outlet, not
+   their rims), warm lithosphere at 900–1100 m (lifts West Siberia and Tibet), longer hotspot
+   tracks with seamounts sinking with their floor (tracks follow PB2002's no-net-rotation
+   motion, ~2° off the chain, no Emperor bend). Next:
+   a. Patchy superswells: swells over the plumes round an upwelling with basins between, not
+      one smooth dome (generated continents tilt to drain one way: the largest basin grew
+      10.4 -> 13.0 Mkm²; Arabia, Brazil and Australia stand low).
+   b. Thicker Paleozoic crust (CRUST1.0 ~39 km, the model ~36), so past collisions' roots
+      reach Airy isostasy (Mongolia 630 m low); then the far-field push.
+   c. The central Andes' plateau past 61 km where shortening is greatest (CRUST1.0 73);
+      Arabia's rate from geodesy; flat-slab segments.
+   d. Hotspot tracks as past events in the hotspot frame, given for Earth with the Emperor
+      bend; an ice-sheet layer; polar land scored against bedrock.
+   e. Mexico's past; back-arc extension with arc heat (the North Sea, South China, Bering).
+   The Mongolian plateau passes at 800 m, its bound: small shifts of sea level flip it.
 5. **Inland mountains** (item 10): proposal 0004 is in (old blocks, inland ranges where
    plate edges push weak ground; the Tian Shan now stands), and Tibet is the squeeze's, on
    Earth's real blocks. It left the Rockies under 500 m, so the next step is plate-edge
