@@ -534,23 +534,23 @@ impl<'a> Shaper<'a> {
     }
 }
 
-/// A margin cell's height: on the slope, from 3 km below the sea at the crust's edge up to
-/// the shelf break 130 m down; on the shelf, rising to the coast, where the interior's own
-/// height takes over.
+/// A margin cell's height: on the slope, from [`EDGE_DEPTH_M`] below the sea at the crust's
+/// edge up to the shelf break [`SHELF_BREAK_M`] down; on the shelf, rising to the coast, where
+/// the interior's own height takes over.
 fn margin_height((d, sw, shelf): (f64, f64, f64), sea: f64, interior: f64, detail: f64) -> f64 {
     if d < sw {
         let t = smoothstep(0.0, sw, d);
-        sea - 3000.0 + (3000.0 - 130.0) * t + detail
+        sea - EDGE_DEPTH_M + (EDGE_DEPTH_M - SHELF_BREAK_M) * t + detail
     } else {
         let t = (d - sw) / shelf;
-        let shelf_z = sea - 130.0 + 140.0 * t + detail;
+        let shelf_z = sea - SHELF_BREAK_M + (SHELF_BREAK_M + 10.0) * t + detail;
         let w = smoothstep(0.75, 1.0, t);
         shelf_z * (1.0 - w) + interior.max(shelf_z) * w
     }
 }
 
 /// Average the margin profile across a cell of width `cell_km` centred at `d`, so coarse
-/// cells wider than the slope and shelf are not plunged wholly to `-3000 m`.
+/// cells wider than the slope and shelf are not plunged wholly to the slope's foot.
 fn cell_margin_height((d, sw, shelf): (f64, f64, f64), cell_km: f64, sea: f64, interior: f64, detail: f64) -> f64 {
     const SAMPLES: usize = 4;
     let total = sw + shelf;
@@ -586,6 +586,13 @@ const SEED_ROUGHNESS_M: f64 = 150.0;
 const SQUEEZED_RELIEF_M_PER_KM: f64 = 40.0;
 const SQUEEZED_FROM_KM: f64 = 40.0;
 
+/// Continental crust ends where its slope passes this depth below the sea, m: Earth's ground
+/// above 2 km down covers 40% of its surface, as its continental crust does, and the slope's
+/// foot and the rise beyond lie on the ocean's crust. A slope that ended 3 km down at the
+/// crust's edge drowned the first ~100 km of every continent's edge a kilometre too deep.
+const EDGE_DEPTH_M: f64 = 2000.0;
+/// The shelf break, m below the sea.
+const SHELF_BREAK_M: f64 = 130.0;
 /// The usual width of a passive margin's shelf beyond its slope, km: with the spread below,
 /// the share of sea at each distance inside Earth's 2 km isobath comes out near Earth's
 /// (94% in the first 100 km, about half at 150–200, a tenth beyond 400).
@@ -823,9 +830,20 @@ mod tests {
             }
         }
         assert!(on_shelf > 100);
-        // The slope runs from 3 km down at the edge to the shelf break.
-        assert!((margin_height((0.0, sw, 55.0), 0.0, 300.0, 0.0) + 3000.0).abs() < 1e-9);
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-ELEVATION-HEIGHTS-021"))]
+    fn the_crust_ends_2_km_down() {
+        // The slope runs from 2 km down at the crust's edge, rising all the way, to the shelf
+        // break, and the coarse cell on the edge is no deeper than the edge itself.
+        let sw = ElevationParams::default().slope_width_km;
+        assert!((margin_height((0.0, sw, 55.0), 0.0, 300.0, 0.0) + 2000.0).abs() < 1e-9);
         assert!((margin_height((sw, sw, 55.0), 0.0, 300.0, 0.0) + 130.0).abs() < 1e-9);
+        let slope: Vec<f64> = (0..=20).map(|k| margin_height((sw * f64::from(k) / 20.0, sw, 55.0), 0.0, 300.0, 0.0)).collect();
+        assert!(slope.windows(2).all(|w| w[1] > w[0]), "{slope:?}");
+        let edge_cell = cell_margin_height((0.0, sw, 55.0), 55.0, 0.0, 300.0, 0.0);
+        assert!((-2000.0..-1500.0).contains(&edge_cell), "{edge_cell:.0} m on the edge cell");
     }
 
     #[test]

@@ -12,13 +12,15 @@ Sea level is set so the ocean holds the body's volume of surface water.
 
 ## Margins
 
-A passive margin's slope keeps to the crust's edge, dropping 3 km below the sea there;
-beyond it the shelf rises to the coast. The shelf's width varies along the margin, from a
-few tens of km at capes to several hundred in broad bays, so bays are shallow shelf seas,
-never deep water on continental crust. Stretched crust has wider shelves; an active margin's
-is a few tens of km. A shelf is a landmass's drowned edge: slope included, it reaches at
-most halfway to the landmass's deepest ground, so a narrow microcontinent (Madagascar) keeps
-its core above the sea.
+A passive margin's slope keeps to the crust's edge, rising from 2 km below the sea there
+(continental crust ends where its slope passes 2 km down: Earth's ground above that depth
+covers 40% of its surface, as its continental crust does; the slope's foot and the rise lie
+on the ocean's crust); beyond it the shelf rises to the coast. The shelf's width varies
+along the margin, from a few tens of km at capes to several hundred in broad bays, so bays
+are shallow shelf seas, never deep water on continental crust. Stretched crust has wider
+shelves; an active margin's is a few tens of km. A shelf is a landmass's drowned edge: slope
+included, it reaches at most halfway to the landmass's deepest ground, so a narrow
+microcontinent (Madagascar) keeps its core above the sea.
 
 ## Isostasy
 

@@ -99,9 +99,6 @@ pub fn coasts(s: &mut Scorecard, h: &Heights) {
     for (name, lo, hi, want) in [("shelf, 0 to −200 m", -200.0, 0.0, 0.025..=0.05), ("slope, −200 to −2000 m", -2000.0, -200.0, 0.04..=0.07)] {
         let (m, e) = (h.share(&all, |c| (lo..hi).contains(&z[c as usize])), h.share(&all, |c| (lo..hi).contains(&r[c as usize])));
         s.range("coasts", format!("{name}, share of the surface (ETOPO1 {e:.3})"), m, want, "");
-        if name.starts_with("slope") {
-            s.gap("the slope drops 3 km over one fixed 90 km; Earth's widens and shoals where margins are old and sediment-laden");
-        }
     }
 }
 
@@ -111,13 +108,12 @@ pub fn heights(s: &mut Scorecard, h: &Heights) {
     let land_m = h.cells(|c| z[c as usize] >= 0.0);
     let land_r = h.cells(|c| r[c as usize] >= 0.0);
     let band = |v: &[f64], cells: &[Cell], lo: f64, hi: f64| h.share(cells, |c| (lo..hi).contains(&v[c as usize]));
-    s.range("shape", format!("land at 1–2 km, share of land (ETOPO1 {:.2})", band(r, &land_r, 1000.0, 2000.0)), band(z, &land_m, 1000.0, 2000.0), 0.10..=0.20, "")
-        .gap("Africa's superswell lifts its plateaus, but the uplands on hot or thickened ground stand low: North America's west and Mexico, Mongolia, Anatolia, Iberia");
+    s.range("shape", format!("land at 1–2 km, share of land (ETOPO1 {:.2})", band(r, &land_r, 1000.0, 2000.0)), band(z, &land_m, 1000.0, 2000.0), 0.10..=0.20, "");
     s.range("shape", format!("land above 3 km, share of land (ETOPO1 {:.3})", band(r, &land_r, 3000.0, 9000.0)), band(z, &land_m, 3000.0, 9000.0), 0.015..=0.035, "");
     let all = h.cells(|_| true);
     let land = h.cells(|c| r[c as usize] >= 0.0);
     let deep = h.cells(|c| r[c as usize] < -2000.0);
-    s.range("shape", "skill over flat continents and the age–depth curve, 60°S–60°N", h.skill(&all), 0.15..=1.0, "").gap("most of the error is the missing uplands' and the cliff-sided ranges'");
+    s.range("shape", "skill over flat continents and the age–depth curve, 60°S–60°N", h.skill(&all), 0.15..=1.0, "");
     s.range("shape", "skill over flat continents at 400 m, Earth's land", h.skill(&land), 0.1..=1.0, "");
     s.range("shape", "skill over the age–depth curve, deep ocean", h.skill(&deep), 0.1..=1.0, "").gap("the sea stands ~100 m off where the continents' isostatic heights move the ocean's volume");
     s.range("shape", "overlap of land above 1 km with Earth's", h.overlap(1000.0, &all), 0.45..=1.0, "")

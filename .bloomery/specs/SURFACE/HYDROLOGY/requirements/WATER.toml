@@ -42,7 +42,7 @@ design = "design/water.md#erosion"
 [requirements.ears]
 type = "ubiquitous"
 system = "geoforge-hydrology"
-action = "lift the land by most of the rock its rivers remove, spread over the plate's flexural reach, so a range's mean falls less and its peaks rise; an active belt by all of it and its neighbours by none of that, a loaded foreland by none"
+action = "lift the land by all the rock its rivers remove, spread over the plate's flexural reach, so a region's mean stands and its peaks rise; an active belt by all of it and its neighbours by none of that, a loaded foreland by none"
 
 [[requirements]]
 id = "SURFACE-HYDROLOGY-WATER-005"

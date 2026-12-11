@@ -361,16 +361,7 @@ fn elevation(s: &mut Scorecard, e: &Earth, steps: &[Step]) {
         ("Amazon basin, 5°S–0 65–55°W", -5.0..=0.0, -65.0, -55.0, 0.0..=300.0, None),
         ("Rocky Mountains, 38–42°N 110–105°W", 38.0..=42.0, -110.0, -105.0, 1500.0..=3000.0, None),
         ("Tian Shan, 40–44°N 74–88°E", 40.0..=44.0, 74.0, 88.0, 1500.0..=2500.0, None),
-        (
-            "Mongolian plateau, 44–50°N 95–110°E",
-            44.0..=50.0,
-            95.0,
-            110.0,
-            800.0..=2500.0,
-            Some(
-                "Mongolia's crust is ~43 km where CRUST1.0 has ~48: the Mongol-Okhotsk root lands on 34 km young crust, reaching only the ~41 km where Airy isostasy starts; the Hangay's heat warms it to ~770 m",
-            ),
-        ),
+        ("Mongolian plateau, 44–50°N 95–110°E", 44.0..=50.0, 95.0, 110.0, 800.0..=2500.0, None),
         (
             "Central Australian ranges, 25–22°S 128–136°E",
             -25.0..=-22.0,
@@ -382,16 +373,7 @@ fn elevation(s: &mut Scorecard, e: &Earth, steps: &[Step]) {
         ("Canadian Shield, 50–60°N 100–80°W", 50.0..=60.0, -100.0, -80.0, 0.0..=500.0, None),
         ("Siberian craton, 60–70°N 95–115°E", 60.0..=70.0, 95.0, 115.0, 0.0..=700.0, None),
         ("West Siberian plain, 55–65°N 65–80°E", 55.0..=65.0, 65.0, 80.0, -100.0..=300.0, None),
-        (
-            "Ethiopian highlands, 5–10°N 36–40°E",
-            5.0..=10.0,
-            36.0,
-            40.0,
-            1000.0..=2600.0,
-            Some(
-                "Afar's plume, the traps' crust and their heat (three-fifths left after 30 Myr) lift it to ~980 m; the mantle still rising under Afar holds it hotter than a plume head's fading, and the rift thins the crust to ~32 km where CRUST1.0 has ~38",
-            ),
-        ),
+        ("Ethiopian highlands, 5–10°N 36–40°E", 5.0..=10.0, 36.0, 40.0, 1000.0..=2600.0, None),
     ] {
         let cells = cells_in(g, lat, lon0, lon1);
         let (m, r) = both(&|v| mean(g, &cells, |c| v[c as usize]));

@@ -223,3 +223,14 @@ design = "design/heights.md#isostasy"
 type = "ubiquitous"
 system = "geoforge-elevation"
 action = "give only cratons a craton's cold root, leaving terranes and belts however old without one"
+
+[[requirements]]
+id = "SURFACE-ELEVATION-HEIGHTS-021"
+title = "The crust ends 2 km down"
+manual = false
+design = "design/heights.md#margins"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-elevation"
+action = "drop a passive margin's slope to 2 km below the sea at the crust's edge, rising all the way to the shelf break"

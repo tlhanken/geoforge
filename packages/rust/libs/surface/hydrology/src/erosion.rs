@@ -12,9 +12,11 @@
 //! receiver in one downstream-first pass. The scheme is stable for any step length, so a few
 //! long steps are enough. Big rivers incise while ridges (small drainage
 //! area) barely change, which carves dendritic valleys, breaches shallow basins and lets
-//! drainage networks merge as they do on real land. Eroded rock rebounds isostatically
-//! (four-fifths of it, spread over the plate's flexural reach; all of it in active belts,
-//! whose tectonics keep them up), so valleys deepen while peaks rise.
+//! drainage networks merge as they do on real land. Eroded rock rebounds isostatically, all
+//! of it, spread over the plate's flexural reach (in active belts, over their own
+//! neighbours, as their tectonics keep them up), so valleys deepen while peaks rise and a
+//! region's mean height stands: the crust its heights stand on is today's, already thinned by
+//! the erosion that cut today's valleys, so cutting them again must not lower it twice.
 //!
 //! Erodibility `K` scales with lithology (soft sediment wears fastest, cratonic basement and
 //! granite slowest). Sea cells are base level and do not change.
@@ -61,7 +63,10 @@ pub struct ErosionParams {
     pub sediment_fill_m: f64,
     /// Eroded load rebounds isostatically: this share of the rock rivers remove comes back
     /// as uplift, spread over the lithosphere's flexural reach (km), so cutting valleys
-    /// lowers a range's mean little and lifts its peaks.
+    /// keeps a region's mean and lifts its peaks. All of it: the crust thickness the heights
+    /// stand on is today's (as CRUST1.0's is), already thinned by the erosion that cut
+    /// today's valleys. Airy's ρc/ρm, four-fifths, would lower the land twice (on Earth's
+    /// plates it took land at 0.5–2 km down by 270–430 m on average).
     pub rebound: f64,
     pub rebound_km: f64,
     /// The tallest a peak stands at Earth's gravity, m (scaled by `relief::relief_scale`);
@@ -84,7 +89,7 @@ impl Default for ErosionParams {
             deposition: 1.0,
             sediment_fill_m: 0.0,
             peak_limit_m: 9000.0,
-            rebound: 0.8,
+            rebound: 1.0,
             rebound_km: 150.0,
         }
     }
@@ -274,7 +279,7 @@ pub struct Erosion;
 impl Generator for Erosion {
     type Params = ErosionParams;
     const NAME: &'static str = "erosion";
-    const VERSION: u32 = 7;
+    const VERSION: u32 = 8;
     const LAYER: LayerId = LayerId::Erosion;
 
     fn needs() -> &'static [ProductId] {
@@ -482,7 +487,7 @@ mod tests {
 
     /// The tilted plateau of `incision_is_bounded`, eroded with and without rebound: with it
     /// the land's mean falls less and its peaks stand higher, as cutting valleys unloads the
-    /// plate.
+    /// plate; with all of it, as by default, the mean stands.
     #[test]
     #[cfg_attr(any(), bloomery("SURFACE-HYDROLOGY-WATER-004"))]
     fn eroded_rock_rebounds() {
@@ -509,9 +514,11 @@ mod tests {
         };
         let ((mean0, top0), (mean1, top1)) = (eroded(0.0, 0.0, false), eroded(0.8, 0.0, false));
         assert!(mean1 > mean0 && top1 > top0, "mean {mean0:.0} → {mean1:.0}, top {top0:.0} → {top1:.0}");
-        // An active belt rises by all it loses; a loaded foreland by none.
         let land: Vec<f64> = start.iter().filter(|&&z| z > 0.0).map(|&z| f64::from(z)).collect();
         let start_mean = land.iter().sum::<f64>() / land.len() as f64;
+        let (all, top) = eroded(ErosionParams::default().rebound, 0.0, false);
+        assert!(all > mean1 && top > top1 && (all - start_mean).abs() < 0.05 * start_mean, "all {all:.0} of {start_mean:.0}, 0.8 {mean1:.0}");
+        // An active belt rises by all it loses; a loaded foreland by none.
         let ((active, _), (loaded, _)) = (eroded(0.8, 1.0, false), eroded(0.8, 0.0, true));
         assert!(active > mean1 && (active - start_mean).abs() < 0.05 * start_mean, "active {active:.0} of {start_mean:.0}");
         assert!((loaded - mean0).abs() < 1e-6, "loaded {loaded:.0}, bare {mean0:.0}");

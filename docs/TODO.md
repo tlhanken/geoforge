@@ -61,18 +61,31 @@ largest remaining gaps in the model's own circulation. In order:
    failed rifts no longer reset the thermotectonic age (their heat is McKenzie's, gone in
    ~60 Myr; the Paraná stood 680 m high on it), and old sags fill to the sea. Against 9
    December every continent but Asia is better (South America 396 -> 378, Asia 440 -> 424 but
-   423 at 7ea2071). Mongolia, Ethiopia and land at 1–2 km are gaps again, just under their
-   floors. Next:
+   423 at 7ea2071). Then (11 December, 255 m, 73 of 83): continental crust ends 2 km down
+   (the slope rose from 3 km down at the crust's edge, so every continent's first ~100 km sat
+   a kilometre deep: the slope's share of the surface 0.034 -> 0.065, Earth 0.065, and the sea
+   set by the ocean's volume moves from 48 m below the isostatic fit's sea to 12 m above it);
+   and eroded rock rebounds in full (the crust heights stand on is today's, already thinned by
+   the erosion that cut today's valleys; four-fifths took land at 0.5–2 km down by 270–430 m).
+   Mongolia, Ethiopia, land at 1–2 km, the slope's share and skill over flat continents pass;
+   generated worlds' mean land 731 -> 766 m (Earth 784), land above 1 km 18.3 -> 20.5%, the
+   largest basin 11.6 -> 10.4 Mkm². Tried and not kept: Phanerozoic crust at CRUST1.0's
+   36.8 km (every orogen +400 m), warmth 1000–1200 m (Tibet too high), rift flanks warm like
+   back-arcs (the Nubian side overshoots), Earth's crust edge at 3 km down in its inputs (the
+   sea rises over everything). Next:
    a. Warmth against heat flow by tectonothermal age (Vitorello & Pollack 1980) rather than
       one fade from 150 to 450 Ma: Mesozoic collisions keep their belts warm too long
-      (NE Iran +700 m, Verkhoyansk's north end +700, the Brooks Range's west end +550, Song Ma
-      +390 on the 130–240 Ma collisions of Earth's past), while the youngest lithosphere
-      stands 300–400 m low.
+      (NE Iran +750 m, Verkhoyansk's north end +800, the Brooks Range's west end +550, Song Ma
+      +400 on the 130–240 Ma collisions of Earth's past). By thermotectonic age on ordinary
+      crust the residual does not follow a reshaped curve (0–30 Ma is western North America
+      alone), so the overshoots are the collisions' roots, not their heat.
    b. Patchy superswells: swells over the plumes round an upwelling with basins between,
       not one smooth dome (the Congo basin rises with it; generated continents tilt to drain
       one way; Arabia, Brazil and Australia stand low).
-   c. Thicker Paleozoic crust (CRUST1.0 ~39 km, the model ~36), so past roots reach Airy
-      isostasy (Mongolia 640 m low); then the far-field push.
+   c. Thicker Paleozoic crust only where it was thickened (CRUST1.0 36.8 km on untouched
+      Phanerozoic blocks against the model's 34; a global base lifts every orogen); then the
+      far-field push. Madagascar's highlands (Neogene uplift over hot mantle) and its steep
+      eastern margin, which the 90 km slope still drowns.
    d. The central Andes' plateau past 61 km where shortening is greatest (CRUST1.0 73);
       Arabia's rate from geodesy; flat-slab segments.
    e. Hotspot tracks as past events in the hotspot frame, given for Earth with the Emperor
