@@ -111,7 +111,8 @@ pub fn heights(s: &mut Scorecard, h: &Heights) {
     let land_m = h.cells(|c| z[c as usize] >= 0.0);
     let land_r = h.cells(|c| r[c as usize] >= 0.0);
     let band = |v: &[f64], cells: &[Cell], lo: f64, hi: f64| h.share(cells, |c| (lo..hi).contains(&v[c as usize]));
-    s.range("shape", format!("land at 1–2 km, share of land (ETOPO1 {:.2})", band(r, &land_r, 1000.0, 2000.0)), band(z, &land_m, 1000.0, 2000.0), 0.10..=0.20, "");
+    s.range("shape", format!("land at 1–2 km, share of land (ETOPO1 {:.2})", band(r, &land_r, 1000.0, 2000.0)), band(z, &land_m, 1000.0, 2000.0), 0.10..=0.20, "")
+        .gap("Africa's superswell lifts its plateaus, but the uplands on hot or thickened ground stand low: North America's west and Mexico, Mongolia, Anatolia, Iberia");
     s.range("shape", format!("land above 3 km, share of land (ETOPO1 {:.3})", band(r, &land_r, 3000.0, 9000.0)), band(z, &land_m, 3000.0, 9000.0), 0.015..=0.035, "");
     let all = h.cells(|_| true);
     let land = h.cells(|c| r[c as usize] >= 0.0);

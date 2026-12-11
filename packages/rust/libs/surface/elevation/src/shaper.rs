@@ -134,10 +134,12 @@ impl<'a> Shaper<'a> {
     }
 
     /// Heights by isostasy from the crust's `thickness` (km): continents stand as their
-    /// crust, its lithosphere's age (its thermotectonic age `heated`, Ma, where given, else its
-    /// block's) and its stretching (`beta`) hold them (see [`isostatic_height_m`]); ocean floor as in
+    /// crust, its lithosphere's age (its thermotectonic age, Ma, where given, else its
+    /// block's), its stretching and the heat plume heads left hold them (see
+    /// [`isostatic_height_m`]); ocean floor as in
     /// [`Self::base`].
-    pub(crate) fn isostatic(&self, thickness: &[f32], blocks: Option<&Partition<Block>>, (heated, beta): (Option<&[f32]>, Option<&[f32]>)) -> Vec<f64> {
+    pub(crate) fn isostatic(&self, thickness: &[f32], blocks: Option<&Partition<Block>>, past: &crate::Past<'_>) -> Vec<f64> {
+        let (heated, beta) = (past.heated, past.beta);
         (0..self.grid.len() as Cell)
             .into_par_iter()
             .map(|c| {
@@ -147,7 +149,8 @@ impl<'a> Shaper<'a> {
                 let block = blocks.and_then(|b| b.row_at(c));
                 let age = rooted_only_on_cratons(block, lithosphere_age(block, heated.map(|h| f64::from(h[c as usize]))));
                 let stretched = beta.map_or(0.0, |b| stretch_lift_m(f64::from(b[c as usize]), age));
-                let hot = lithosphere_heat(self.behind_arc_km[c as usize], block.is_some_and(|b| b.kind == BlockKind::Craton));
+                let plume = past.plume_heat.map_or(0.0, |h| f64::from(h[c as usize]));
+                let hot = lithosphere_heat(self.behind_arc_km[c as usize], block.is_some_and(|b| b.kind == BlockKind::Craton)).max(plume);
                 // A range's load bends the plate beside it down into a foreland basin.
                 let moat = match self.provinces.row_at(c) {
                     Some(prov) if prov.kind == G::ForelandBasin => {
@@ -888,7 +891,7 @@ mod tests {
     }
 
     #[test]
-    #[cfg_attr(any(), bloomery("SURFACE-ELEVATION-HEIGHTS-019"))]
+    #[cfg_attr(any(), bloomery("SURFACE-ELEVATION-HEIGHTS-020"))]
     fn only_cratons_keep_roots() {
         // A 2500 Ma craton is rooted; a terrane as old reads as root-free; young ground of
         // either kind reads its own age.

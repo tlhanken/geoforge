@@ -203,6 +203,18 @@ action = "lift stretched continental lithosphere by McKenzie's thermal uplift fo
 
 [[requirements]]
 id = "SURFACE-ELEVATION-HEIGHTS-019"
+title = "Plume heat lifts and old sags fill"
+manual = false
+design = "design/heights.md#isostasy"
+
+[requirements.ears]
+type = "optional"
+feature = "past events are given"
+system = "geoforge-elevation"
+action = "warm continental lithosphere as much as its plume heads' heat still does, and raise the floors of filled sags to 10 m above the sea"
+
+[[requirements]]
+id = "SURFACE-ELEVATION-HEIGHTS-020"
 title = "Only cratons keep roots"
 manual = false
 design = "design/heights.md#isostasy"

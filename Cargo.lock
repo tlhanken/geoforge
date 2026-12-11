@@ -415,6 +415,7 @@ dependencies = [
  "geoforge-body",
  "geoforge-core",
  "geoforge-geology",
+ "geoforge-history",
  "geoforge-products",
  "geoforge-surface-common",
  "geoforge-tectonics",

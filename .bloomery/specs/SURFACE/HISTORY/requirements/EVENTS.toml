@@ -20,7 +20,7 @@ design = "design/events.md#thermotectonic-age"
 [requirements.ears]
 type = "ubiquitous"
 system = "geoforge-history"
-action = "give each continental cell the age of the youngest event covering it as its thermotectonic age"
+action = "give each continental cell the age of the youngest event covering it that reworks its lithosphere as its thermotectonic age"
 
 [[requirements]]
 id = "SURFACE-HISTORY-EVENTS-003"
@@ -120,3 +120,14 @@ design = "design/events.md#roots-and-stretching"
 type = "ubiquitous"
 system = "geoforge-history"
 action = "give each continental cell the crust plume heads added across their reach, fading over ~100 km past it, overlapping heads adding up"
+
+[[requirements]]
+id = "SURFACE-HISTORY-EVENTS-012"
+title = "Plume heads and failed rifts leave the lithosphere its age"
+manual = false
+design = "design/events.md#thermotectonic-age"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-history"
+action = "leave the thermotectonic age where only plume heads and failed rifts cover it, give each continental cell the share of full warmth plume heads still give it, fading with McKenzie's 62.8 Myr, and mark the sags of failed rifts older than 20 Myr as filled"

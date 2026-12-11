@@ -52,7 +52,7 @@ pub struct Geology;
 impl Generator for Geology {
     type Params = GeologyParams;
     const NAME: &'static str = "geology";
-    const VERSION: u32 = 28;
+    const VERSION: u32 = 29;
     const LAYER: LayerId = LayerId::Geology;
 
     fn needs() -> &'static [ProductId] {
@@ -1977,7 +1977,7 @@ mod tests {
     #[test]
     #[cfg_attr(any(), bloomery("SURFACE-GEOLOGY-BLOCKS-009"))]
     fn geology_compiles_the_past() {
-        use geoforge_products::history::{EventKind, EventProperties, Geometry, PastEvent, PastEvents};
+        use geoforge_products::history::{EventKind, EventProperties, Geometry, PastEvent, PastEvents, TerraneOrigin};
         let grid = GridSpec::Equirect { width: 180, height: 90 }.build().unwrap();
         let body = geoforge_body::Archetype::Earth.context(geoforge_core::key::Key(1), "Test");
         let ctx = RunContext { root_seed: geoforge_core::seed::Seed(7), body: &body, grid: &grid };
@@ -1997,8 +1997,8 @@ mod tests {
         assert!((f64::from(first.thermotectonic_age().unwrap().values[c as usize]) - own).abs() < 1e-3, "no events: the block's age");
         let ll = grid.center(c).to_lat_lon();
         let head = PastEvent {
-            geometry: Geometry::Point { coordinates: [ll.lon_deg, ll.lat_deg] },
-            properties: EventProperties { name: String::new(), kind: EventKind::PlumeHead { age_ma: 10.0, radius_km: 300.0, added_km: 0.0 } },
+            geometry: Geometry::MultiPoint { coordinates: vec![[ll.lon_deg, ll.lat_deg]] },
+            properties: EventProperties { name: String::new(), kind: EventKind::Terrane { age_ma: 10.0, origin: TerraneOrigin::Arc, radius_km: 300.0 } },
         };
         let mut edited = tectonics.clone();
         edited.insert(ProductData::PastEvents(PastEvents { features: vec![head] }));

@@ -53,7 +53,7 @@
       "properties": {
         "name": "Mongolia's Cenozoic volcanism (Hangay)",
         "kind": "plume_head",
-        "age_ma": 30.0,
+        "age_ma": 10.0,
         "radius_km": 500.0,
         "added_km": 0.0
       }

@@ -161,6 +161,18 @@ pub fn isostatic_height_m(thickness_km: f64, age_ma: f64, hot: f64) -> f64 {
     if dry < 0.0 { dry * WATER_LOAD } else { dry }
 }
 
+/// A filled sag's floor stands this high, m: sediment has filled it to the sea, and its rivers'
+/// plain a little above.
+pub const SAG_FLOOR_M: f32 = 10.0;
+
+/// What the past leaves a continent's lithosphere: when it was last reworked (`heated`, Ma),
+/// how far it was stretched (`beta`), and the share of full warmth plume heads still give it.
+pub(crate) struct Past<'a> {
+    pub heated: Option<&'a [f32]>,
+    pub beta: Option<&'a [f32]>,
+    pub plume_heat: Option<&'a [f32]>,
+}
+
 /// McKenzie's (1978) thermal lift of stretched lithosphere, m per unit of `1 − 1/β`: a
 /// lithosphere 125 km thick, its base at 1333 °C, α = 3.28e-5 /K, stands αTmL / 2(1 − αTm)
 /// higher once stretched, before it cools.
@@ -194,7 +206,7 @@ pub struct Elevation;
 impl Generator for Elevation {
     type Params = ElevationParams;
     const NAME: &'static str = "elevation";
-    const VERSION: u32 = 26;
+    const VERSION: u32 = 27;
     const LAYER: LayerId = LayerId::Elevation;
 
     fn needs() -> &'static [ProductId] {
@@ -209,6 +221,7 @@ impl Generator for Elevation {
             ProductId::Blocks,
             ProductId::ThermotectonicAge,
             ProductId::Stretching,
+            ProductId::PastEvents,
             ProductId::Plumes,
             ProductId::Upwellings,
         ]
@@ -227,10 +240,23 @@ impl Generator for Elevation {
         let shaper = Shaper::new(ctx, inputs, &crust.values, provinces, p);
         // Given the crust's thickness, continents stand by isostasy (proposal 0005).
         if let Some(thickness) = inputs.crust_thickness() {
-            let mut e = shaper.isostatic(&thickness.values, inputs.blocks(), (inputs.thermotectonic_age().map(|f| f.values.as_slice()), inputs.stretching().map(|f| f.values.as_slice())));
+            // What the past still holds: plume heads' fading heat, and failed rifts' sags
+            // sediment has filled.
+            let ground =
+                geoforge_history::Ground { grid: ctx.grid, radius_km: ctx.radius_km(), crust: &crust.values, crust_age: inputs.crust_age().map(|f| f.values.as_slice()), blocks: inputs.blocks() };
+            let (plume_heat, filled) = inputs.past_events().map_or_else(Default::default, |past| (geoforge_history::plume_heat(&ground, past), geoforge_history::filled_sags(&ground, past)));
+            let past = Past {
+                heated: inputs.thermotectonic_age().map(|f| f.values.as_slice()),
+                beta: inputs.stretching().map(|f| f.values.as_slice()),
+                plume_heat: (!plume_heat.is_empty()).then_some(plume_heat.as_slice()),
+            };
+            let mut e = shaper.isostatic(&thickness.values, inputs.blocks(), &past);
             shaper.cut_trenches(&mut e);
             let margin = shaper.margins();
-            let field = shaper.sea_level(e, &margin, ctx.body);
+            let mut field = shaper.sea_level(e, &margin, ctx.body);
+            for (z, _) in field.iter_mut().zip(&filled).filter(|(_, f)| **f) {
+                *z = z.max(SAG_FLOOR_M);
+            }
             out.insert(ProductData::RoughElevation(Field::from_values(ctx.grid.spec(), field)));
             return Ok(out);
         }
@@ -513,5 +539,65 @@ mod tests {
         let want = isostatic_height_m(70.0, 500.0, 0.0) - isostatic_height_m(35.0, 500.0, 0.0);
         assert!((at(15.0) - at(-15.0) - want).abs() < 0.1 * want, "{} east, {} west", at(15.0), at(-15.0));
         assert!(at(60.0) < at(-15.0) - 2000.0, "ocean floor {} m", at(60.0));
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-ELEVATION-HEIGHTS-019"))]
+    fn plume_heat_lifts_and_old_sags_fill() {
+        // A continent 60° in radius (a quarter of the sphere, so the sea stands near Earth's) on 35 km crust. Given a past, a fresh plume head west of its
+        // middle warms the ground under it, and a failed rift 300 Myr old east of it, its crust
+        // thinned to 8 km so its floor sank below the sea, is filled with sediment to the sea.
+        use geoforge_body::Archetype;
+        use geoforge_core::geom::UnitVec3;
+        use geoforge_core::grid::GridSpec;
+        use geoforge_core::key::Key;
+        use geoforge_core::seed::Seed;
+        use geoforge_core::shapes::{Field, Table};
+        use geoforge_products::history::{EventKind, EventProperties, Geometry, PastEvent, PastEvents};
+        use geoforge_products::surface::CrustType;
+        let body = Archetype::Earth.context(Key(1), "Earth");
+        let grid = GridSpec::Equirect { width: 360, height: 180 }.build().unwrap();
+        let ctx = RunContext { root_seed: Seed(3), body: &body, grid: &grid };
+        let land = |c: Cell| grid.center(c).angle_to(UnitVec3::from_lat_lon(0.0, 0.0)).to_degrees() < 60.0;
+        let in_sag = |c: Cell| land(c) && (grid.center(c).to_lat_lon().lon_deg - 15.0).abs() < 2.0 && grid.center(c).to_lat_lon().lat_deg.abs() < 12.0;
+        let mut table = Table::new();
+        table.insert(Key(1), geoforge_geology::provinces::platform(1e7));
+        table.insert(Key(2), geoforge_geology::provinces::abyssal_plain(1e8));
+        let mut inputs = Products::new();
+        inputs.insert(ProductData::CrustType(Field::from_values(grid.spec(), grid.cells().map(|c| if land(c) { CrustType::Continental } else { CrustType::Oceanic }).collect())));
+        inputs.insert(ProductData::Provinces(Partition { owner: Field::from_values(grid.spec(), grid.cells().map(|c| if land(c) { 1 } else { 2 }).collect()), table }));
+        inputs.insert(ProductData::CrustThickness(Field::from_values(
+            grid.spec(),
+            grid.cells()
+                .map(|c| {
+                    if !land(c) {
+                        7.0
+                    } else if in_sag(c) {
+                        8.0
+                    } else {
+                        35.0
+                    }
+                })
+                .collect(),
+        )));
+        let bare = Elevation::run(&ctx, &inputs, &ElevationParams::default()).unwrap().rough_elevation().unwrap().values.clone();
+        let event = |geometry, kind| PastEvent { geometry, properties: EventProperties { name: String::new(), kind } };
+        inputs.insert(ProductData::PastEvents(PastEvents {
+            features: vec![
+                event(Geometry::Point { coordinates: [-15.0, 0.0] }, EventKind::PlumeHead { age_ma: 0.0, radius_km: 800.0, added_km: 0.0 }),
+                event(Geometry::LineString { coordinates: vec![[15.0, -12.0], [15.0, 12.0]] }, EventKind::Rift { age_ma: 300.0, beta: 2.0, failed: true, width_km: 300.0 }),
+            ],
+        }));
+        let past = Elevation::run(&ctx, &inputs, &ElevationParams::default()).unwrap().rough_elevation().unwrap().values.clone();
+        let mean = |z: &[f32], f: &dyn Fn(Cell) -> bool| {
+            let cells: Vec<Cell> = grid.cells().filter(|&c| f(c)).collect();
+            cells.iter().map(|&c| f64::from(z[c as usize])).sum::<f64>() / cells.len() as f64
+        };
+        let head = |c: Cell| grid.center(c).angle_to(UnitVec3::from_lat_lon(0.0, -15.0)).to_degrees() < 4.0;
+        let lift = mean(&past, &head) - mean(&bare, &head);
+        assert!((lift - ISOSTASY_WARM_M).abs() < 0.15 * ISOSTASY_WARM_M, "a fresh head lifts {lift} m");
+        let sunk = grid.cells().filter(|&c| in_sag(c) && bare[c as usize] < 0.0).count();
+        assert!(sunk > 0, "the sag sank below the sea: {} m, {} m on the rest", mean(&bare, &in_sag), mean(&bare, &|c| land(c) && !in_sag(c)));
+        assert!(grid.cells().filter(|&c| in_sag(c)).all(|c| past[c as usize] >= SAG_FLOOR_M), "filled to the sea");
     }
 }

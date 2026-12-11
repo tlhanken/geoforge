@@ -14,11 +14,17 @@ event's radius or half its width round it. Any GIS opens and edits it.
 
 ## Thermotectonic age
 
-When each cell's lithosphere was last heated or reworked, Ma: the youngest event that covers
-it (subduction by when it ended, on its upper side out to its reach), and its block's age
-where none does. Heat fades over ~200 km past an event's edge, a lithosphere's thickness,
-rather than stepping. Cratons keep their blocks' age: a craton is lithosphere that escaped
-reworking. Ocean floor carries its crust's age.
+When each cell's lithosphere was last reworked, Ma: the youngest event that covers it and
+rebuilt it (a collision, an accreted terrane, subduction by when it ended, on its upper side
+out to its reach, an active rift), and its block's age where none does. A plume head and a
+failed rift leave it its age: their heat is gone in ~60 Myr (McKenzie 1978), and young plume
+heads stand over plumes still rising (Ethiopia over Afar). What heat a plume head still
+gives is its own: `exp(−age / 62.8 Myr)` of full warmth under it, fading over ~200 km past
+its reach. A failed rift older than 20 Myr, and the thinned ground ~100 km past it, is a sag
+sediment has filled to its outlet, the sea (Earth's intracratonic basins stand on land: the
+Congo, the Paraná, West Siberia). Heat fades over ~200 km past an event's edge, a
+lithosphere's thickness, rather than stepping. Cratons keep their blocks' age: a craton is
+lithosphere that escaped reworking. Ocean floor carries its crust's age.
 
 ## Roots and stretching
 

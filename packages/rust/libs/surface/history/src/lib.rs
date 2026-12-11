@@ -33,13 +33,16 @@ pub struct Ground<'a> {
     pub blocks: Option<&'a Partition<Block>>,
 }
 
-/// When each cell's lithosphere was last heated or reworked, Ma: the youngest event covering
-/// it, blended into the ground around over [`HEAT_EDGE_KM`] past the event's edge, and its
-/// block's age where no event reaches. Cratons keep their block's age; ocean floor carries
-/// its crust's age.
+/// When each cell's lithosphere was last reworked, Ma: the youngest event covering it that
+/// rebuilt the lithosphere (an orogeny, an accreted terrane, a subducting slab's heat, an
+/// active rift), blended into the ground around over [`HEAT_EDGE_KM`] past the event's edge,
+/// and its block's age where no event reaches. A plume head and a failed rift leave the
+/// lithosphere's age alone: their heat is gone in ~60 Myr (McKenzie 1978), and young plume
+/// heads stand over plumes still rising (Ethiopia over Afar, the Columbia River over
+/// Yellowstone). Cratons keep their block's age; ocean floor carries its crust's age.
 #[must_use]
 pub fn thermotectonic_age(ground: &Ground<'_>, past: &PastEvents) -> Vec<f32> {
-    let footprints = footprints(past, ground.radius_km, |_| true);
+    let footprints = footprints(past, ground.radius_km, reworks);
     let edge = HEAT_EDGE_KM / ground.radius_km;
     (0..ground.grid.len() as Cell)
         .map(|c| {
@@ -254,6 +257,42 @@ pub fn stretching(ground: &Ground<'_>, past: &PastEvents) -> Vec<f32> {
         .collect()
 }
 
+/// A plume head's heat fades as stretched lithosphere's does, Myr (McKenzie 1978): Ethiopia's
+/// 30 Ma traps keep three-fifths of it, the Paraná's 134 Ma basalts an eighth.
+pub const PLUME_HEAT_MYR: f64 = 62.8;
+
+/// How much of its lithosphere's full warmth each cell still holds from plume heads (0–1):
+/// `exp(−age / PLUME_HEAT_MYR)` under a head, fading over [`HEAT_EDGE_KM`] past its reach; the
+/// most where heads overlap. Ocean floor holds none.
+#[must_use]
+pub fn plume_heat(ground: &Ground<'_>, past: &PastEvents) -> Vec<f32> {
+    let heads = footprints(past, ground.radius_km, |k| matches!(k, EventKind::PlumeHead { .. }));
+    let edge = HEAT_EDGE_KM / ground.radius_km;
+    (0..ground.grid.len() as Cell)
+        .map(|c| {
+            if ground.crust[c as usize] == CrustType::Oceanic {
+                return 0.0;
+            }
+            let p = ground.grid.center(c);
+            heads.iter().filter_map(|f| f.outside(p).map(|d| (-f.age.max(0.0) / PLUME_HEAT_MYR).exp() * (1.0 - smoothstep(0.0, edge, d)))).fold(0.0, f64::max) as f32
+        })
+        .collect()
+}
+
+/// How long a failed rift's sag takes to fill with sediment to its outlet, Myr: sediment fills
+/// space below its base level, the sea, as fast as the sag cools and sinks.
+pub const SAG_FILL_MYR: f64 = 20.0;
+
+/// Which continental cells lie in a failed rift's sag older than [`SAG_FILL_MYR`], or in the
+/// thinned ground within [`CRUST_EDGE_KM`] past it, whose floor sediment has filled to sea level: Earth's intracratonic basins stand on land (the Congo,
+/// the Paraná, West Siberia), however deep their crust sank.
+#[must_use]
+pub fn filled_sags(ground: &Ground<'_>, past: &PastEvents) -> Vec<bool> {
+    let sags = footprints(past, ground.radius_km, |k| matches!(k, EventKind::Rift { failed: true, age_ma, .. } if *age_ma >= SAG_FILL_MYR));
+    let edge = CRUST_EDGE_KM / ground.radius_km;
+    (0..ground.grid.len() as Cell).map(|c| ground.crust[c as usize] == CrustType::Continental && sags.iter().any(|f| f.outside(ground.grid.center(c)).is_some_and(|d| d < edge))).collect()
+}
+
 /// The crust plume heads added, km: each head's `added_km` (flood basalts and the magma
 /// ponded under the crust) across its reach, fading over [`CRUST_EDGE_KM`] past it; heads
 /// that overlap add up.
@@ -277,6 +316,11 @@ pub fn plume_crust(ground: &Ground<'_>, past: &PastEvents) -> Vec<f32> {
             heads.iter().filter_map(|(f, km)| f.outside(p).map(|d| km * (1.0 - smoothstep(0.0, edge, d)))).sum::<f64>() as f32
         })
         .collect()
+}
+
+/// Whether an event rebuilds the lithosphere, setting its thermotectonic age.
+fn reworks(kind: &EventKind) -> bool {
+    !matches!(kind, EventKind::PlumeHead { .. } | EventKind::Rift { failed: true, .. })
 }
 
 fn footprints(past: &PastEvents, radius_km: f64, keep: impl Fn(&EventKind) -> bool) -> Vec<Footprint> {
@@ -464,8 +508,9 @@ mod tests {
         PastEvent { geometry, properties: EventProperties { name: String::new(), kind } }
     }
 
-    fn plume(lat: f64, lon: f64, age_ma: f64, radius_km: f64) -> PastEvent {
-        event(Geometry::Point { coordinates: [lon, lat] }, EventKind::PlumeHead { age_ma, radius_km, added_km: 0.0 })
+    /// A terrane welded on `age_ma` ago within `radius_km` of (lat, lon): it reworks the lithosphere.
+    fn welded(lat: f64, lon: f64, age_ma: f64, radius_km: f64) -> PastEvent {
+        event(Geometry::MultiPoint { coordinates: vec![[lon, lat]] }, EventKind::Terrane { age_ma, origin: TerraneOrigin::Arc, radius_km })
     }
 
     /// The point `km` north of (lat, lon).
@@ -498,9 +543,9 @@ mod tests {
     #[cfg_attr(any(), bloomery("SURFACE-HISTORY-EVENTS-002"))]
     fn the_youngest_event_sets_the_age() {
         let w = world();
-        let ages = w.compile(vec![plume(20.0, 40.0, 100.0, 800.0), plume(20.0, 40.0, 30.0, 400.0)]);
+        let ages = w.compile(vec![welded(20.0, 40.0, 100.0, 800.0), welded(20.0, 40.0, 30.0, 400.0)]);
         assert!((w.at(&ages, 20.0, 40.0) - 30.0).abs() < 1e-3, "{}", w.at(&ages, 20.0, 40.0));
-        assert!((w.at(&ages, north(20.0, 600.0), 40.0) - 100.0).abs() < 1e-3, "beyond the young head");
+        assert!((w.at(&ages, north(20.0, 600.0), 40.0) - 100.0).abs() < 1e-3, "beyond the young terrane");
     }
 
     #[test]
@@ -518,7 +563,7 @@ mod tests {
     fn heat_fades_past_an_events_edge() {
         let w = world();
         // On cell centres, a degree (~111 km) apart.
-        let ages = w.compile(vec![plume(0.5, 40.5, 30.0, 300.0)]);
+        let ages = w.compile(vec![welded(0.5, 40.5, 30.0, 300.0)]);
         let at = |deg: f64| w.at(&ages, 0.5 + deg, 40.5);
         assert!((at(2.0) - 30.0).abs() < 1e-3, "inside {}", at(2.0));
         let (near, far) = (at(3.0), at(4.0));
@@ -530,7 +575,7 @@ mod tests {
     #[cfg_attr(any(), bloomery("SURFACE-HISTORY-EVENTS-005"))]
     fn cratons_keep_their_age() {
         let w = world();
-        let ages = w.compile(vec![plume(20.0, 0.0, 30.0, 1500.0)]);
+        let ages = w.compile(vec![welded(20.0, 0.0, 30.0, 1500.0)]);
         assert_eq!(w.at(&ages, 20.0, -5.0), 2500.0);
         assert!((w.at(&ages, 20.0, 5.0) - 30.0).abs() < 1e-3);
     }
@@ -551,7 +596,7 @@ mod tests {
     fn areas_heat_inside_their_ring() {
         let w = world();
         let ring = vec![vec![[20.0, 10.0], [60.0, 10.0], [60.0, 30.0], [20.0, 30.0]]];
-        let ages = w.compile(vec![event(Geometry::Polygon { coordinates: ring }, EventKind::Rift { age_ma: 40.0, beta: 1.5, failed: true, width_km: 0.0 })]);
+        let ages = w.compile(vec![event(Geometry::Polygon { coordinates: ring }, EventKind::Rift { age_ma: 40.0, beta: 1.5, failed: false, width_km: 0.0 })]);
         assert!((w.at(&ages, 20.0, 40.0) - 40.0).abs() < 1e-3);
         assert_eq!(w.at(&ages, 0.0, 40.0), 1000.0);
     }
@@ -650,19 +695,45 @@ mod tests {
             assert!(coordinates.windows(2).all(|p| (p[1][0] - p[0][0]).abs() < 180.0), "no jump across the date line");
             assert!((SAG_AGE_MA.0..SAG_AGE_MA.1).contains(age_ma) && (SAG_BETA.0..SAG_BETA.1).contains(beta) && (SAG_WIDTH_KM.0..SAG_WIDTH_KM.1).contains(width_km));
         }
-        // A plume head over the terrane heats it; a sag's middle is stretched.
-        let ages = thermotectonic_age(&ground, &past);
-        let beta = stretching(&ground, &past);
+        // A plume head warms the ground under it for a while; a sag's middle is stretched and,
+        // being old, filled.
+        let (heat, beta, filled) = (plume_heat(&ground, &past), stretching(&ground, &past), filled_sags(&ground, &past));
         let cell = |c: [f64; 2]| w.grid.locate(UnitVec3::from_lat_lon(c[1], c[0])) as usize;
-        let heated = heads.iter().filter_map(|e| match (&e.geometry, &e.properties.kind) {
-            (Geometry::Point { coordinates }, EventKind::PlumeHead { age_ma, .. }) if coordinates[0] > 1.0 => Some((cell(*coordinates), *age_ma)),
-            _ => None,
-        });
-        assert!(heated.into_iter().all(|(c, age)| f64::from(ages[c]) <= age + 1.0), "heads heat the terrane");
-        assert!(sags.iter().all(|e| match &e.geometry {
-            Geometry::LineString { coordinates } => beta[cell(coordinates[coordinates.len() / 2])] > 1.1,
+        assert!(heads.iter().all(|e| match (&e.geometry, &e.properties.kind) {
+            (Geometry::Point { coordinates }, EventKind::PlumeHead { age_ma, .. }) => f64::from(heat[cell(*coordinates)]) >= (-age_ma / PLUME_HEAT_MYR).exp() - 1e-6,
             _ => false,
         }));
+        assert!(sags.iter().all(|e| match &e.geometry {
+            Geometry::LineString { coordinates } => beta[cell(coordinates[coordinates.len() / 2])] > 1.1 && filled[cell(coordinates[coordinates.len() / 2])],
+            _ => false,
+        }));
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-HISTORY-EVENTS-012"))]
+    fn plume_heads_and_failed_rifts_leave_the_lithosphere_its_age() {
+        // On the 1000 Ma terrane: a plume head and a failed rift leave its age; an active rift
+        // and a collision rework it. The head's heat fades with McKenzie's time; an old failed
+        // rift's sag is filled, a young one's not yet.
+        let w = world();
+        let ground = Ground { grid: &w.grid, radius_km: R, crust: &w.crust, crust_age: None, blocks: Some(&w.blocks) };
+        let line = |lat: f64| Geometry::LineString { coordinates: vec![[20.0, lat], [40.0, lat]] };
+        let rift = |lat: f64, age_ma: f64, failed: bool| event(line(lat), EventKind::Rift { age_ma, beta: 1.4, failed, width_km: 300.0 });
+        let past = PastEvents {
+            features: vec![
+                event(Geometry::Point { coordinates: [30.0, 10.0] }, EventKind::PlumeHead { age_ma: PLUME_HEAT_MYR, radius_km: 300.0, added_km: 0.0 }),
+                rift(25.0, 300.0, true),
+                rift(35.0, 10.0, true),
+                rift(45.0, 50.0, false),
+                event(line(-20.0), EventKind::Collision { age_ma: 80.0, width_km: 300.0 }),
+            ],
+        };
+        let (ages, heat, filled) = (thermotectonic_age(&ground, &past), plume_heat(&ground, &past), filled_sags(&ground, &past));
+        let at = |lat: f64| w.grid.locate(UnitVec3::from_lat_lon(lat, 30.0)) as usize;
+        assert_eq!((ages[at(10.0)], ages[at(25.0)], ages[at(35.0)]), (1000.0, 1000.0, 1000.0), "a head and failed rifts leave the age");
+        assert!((ages[at(45.0)] - 50.0).abs() < 1.0 && (ages[at(-20.0)] - 80.0).abs() < 1.0, "an active rift and a collision rework");
+        assert!((f64::from(heat[at(10.0)]) - (-1.0f64).exp()).abs() < 1e-3 && heat[at(-50.0)] == 0.0, "heat fades with McKenzie's time");
+        assert!(filled[at(25.0)] && !filled[at(35.0)] && !filled[at(45.0)] && !filled[at(10.0)], "old failed sags filled");
     }
 
     #[test]
