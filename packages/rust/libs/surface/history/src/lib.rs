@@ -97,7 +97,84 @@ pub fn drawn(ground: &Ground<'_>, owner: &[u32], margins: &[Margin], seed: u64) 
             features.push(PastEvent { geometry: Geometry::MultiPoint { coordinates }, properties: EventProperties { name: format!("accreted margin of plate {}", m.upper), kind } });
         }
     }
+    features.extend(interior(ground, &mut rng));
     PastEvents { features }
+}
+
+/// How much continental crust one plume head reaches within [`PLUME_HEAD_AGE_MA`], km²: about
+/// ten large igneous provinces erupted on Earth's ~190 million km² of continental crust in
+/// the last 300 Myr (Siberia, Emeishan, the Central Atlantic, Karoo, Paraná, Rajmahal,
+/// Deccan, Ethiopia, the Columbia River).
+pub const PLUME_HEAD_EVERY_KM2: f64 = 19e6;
+/// When drawn plume heads arrived, Ma (drawn between).
+pub const PLUME_HEAD_AGE_MA: (f64, f64) = (0.0, 300.0);
+/// How far round its centre a plume head heats the lithosphere, km (drawn between): a head
+/// some 1000 km across flattens to twice that under a plate (Campbell & Griffiths 1990).
+pub const PLUME_HEAD_RADIUS_KM: (f64, f64) = (500.0, 1000.0);
+/// How much continental crust one interior sag reaches, km²: Earth's large intracratonic
+/// basins, most over failed Palaeozoic or early Mesozoic rifts (West Siberia, Dniepr–Donets,
+/// Michigan, Illinois, Amazonas, Paraná, Congo, Taoudeni, Canning, Tarim).
+pub const SAG_EVERY_KM2: f64 = 13e6;
+/// When drawn interior rifts failed, Ma (drawn between): old enough that their heat has
+/// gone and only the thinned crust's sag is left.
+pub const SAG_AGE_MA: (f64, f64) = (250.0, 550.0);
+/// How far a drawn interior rift stretched its crust (β, drawn between).
+pub const SAG_BETA: (f64, f64) = (1.2, 1.6);
+/// A drawn interior rift's width and length, km (each drawn between).
+pub const SAG_WIDTH_KM: (f64, f64) = (250.0, 500.0);
+pub const SAG_LENGTH_KM: (f64, f64) = (600.0, 1800.0);
+
+/// The interior of a generated world's continents: plume heads that heated them (Africa's
+/// swells, the Deccan) and failed rifts whose thinned crust sagged into broad basins (the
+/// Congo, West Siberia), each placed at random on continental crust, as many as Earth's
+/// rates give for the continental area.
+fn interior(ground: &Ground<'_>, rng: &mut StdRng) -> Vec<PastEvent> {
+    let grid = ground.grid;
+    let cells: Vec<Cell> = (0..grid.len() as Cell).filter(|&c| ground.crust[c as usize] == CrustType::Continental).collect();
+    let mut cumulative = Vec::with_capacity(cells.len());
+    let mut total = 0.0;
+    for &c in &cells {
+        total += grid.area_sr(c);
+        cumulative.push(total);
+    }
+    let area_km2 = total * ground.radius_km * ground.radius_km;
+    let count = |every: f64, rng: &mut StdRng| {
+        let n = area_km2 / every;
+        n.floor() as usize + usize::from(rng.gen_range(0.0..1.0) < n.fract())
+    };
+    let place = |rng: &mut StdRng| {
+        let u = rng.gen_range(0.0..total);
+        grid.center(cells[cumulative.partition_point(|&a| a < u).min(cells.len() - 1)])
+    };
+    let mut out = Vec::new();
+    if cells.is_empty() {
+        return out;
+    }
+    let lon_lat = |p: UnitVec3| {
+        let ll = p.to_lat_lon();
+        [(ll.lon_deg * 1e3).round() / 1e3, (ll.lat_deg * 1e3).round() / 1e3]
+    };
+    for i in 0..count(PLUME_HEAD_EVERY_KM2, rng) {
+        let at = place(rng);
+        let kind = EventKind::PlumeHead { age_ma: rng.gen_range(PLUME_HEAD_AGE_MA.0..PLUME_HEAD_AGE_MA.1), radius_km: rng.gen_range(PLUME_HEAD_RADIUS_KM.0..PLUME_HEAD_RADIUS_KM.1), added_km: 0.0 };
+        out.push(PastEvent { geometry: Geometry::Point { coordinates: lon_lat(at) }, properties: EventProperties { name: format!("plume head {}", i + 1), kind } });
+    }
+    for i in 0..count(SAG_EVERY_KM2, rng) {
+        let mid = place(rng);
+        let bearing = rng.gen_range(0.0..360.0);
+        let half = rng.gen_range(SAG_LENGTH_KM.0..SAG_LENGTH_KM.1) / 2.0 / ground.radius_km;
+        let steps = (half.to_degrees().ceil() as usize).max(1);
+        // Longitudes run on past ±180° rather than jump, so the line stays short.
+        let mut coordinates: Vec<[f64; 2]> = (0..=2 * steps).map(|k| lon_lat(mid.travel(bearing, half * (k as f64 / steps as f64 - 1.0)))).collect();
+        for k in 1..coordinates.len() {
+            let prev = coordinates[k - 1][0];
+            coordinates[k][0] += 360.0 * ((prev - coordinates[k][0]) / 360.0).round();
+        }
+        let kind =
+            EventKind::Rift { age_ma: rng.gen_range(SAG_AGE_MA.0..SAG_AGE_MA.1), beta: rng.gen_range(SAG_BETA.0..SAG_BETA.1), failed: true, width_km: rng.gen_range(SAG_WIDTH_KM.0..SAG_WIDTH_KM.1) };
+        out.push(PastEvent { geometry: Geometry::LineString { coordinates }, properties: EventProperties { name: format!("failed rift {}", i + 1), kind } });
+    }
+    out
 }
 
 /// One cell's longitude and latitude per lattice square `step` (radians) across, the first
@@ -500,14 +577,57 @@ mod tests {
         let margins = [Margin { upper: 2, cells: trench }];
         let past = drawn(&ground, &owner, &margins, 7);
         assert_eq!(past, drawn(&ground, &owner, &margins, 7), "the same seed draws the same past");
-        assert_eq!(past.features.len(), 1);
-        let EventKind::Terrane { age_ma, .. } = past.features[0].properties.kind else { panic!() };
+        let terranes: Vec<&PastEvent> = past.features.iter().filter(|e| matches!(e.properties.kind, EventKind::Terrane { .. })).collect();
+        assert_eq!(terranes.len(), 1);
+        let EventKind::Terrane { age_ma, .. } = terranes[0].properties.kind else { panic!() };
         assert!((ACCRETED_AGE_MA.0..ACCRETED_AGE_MA.1).contains(&age_ma));
-        let Geometry::MultiPoint { coordinates } = &past.features[0].geometry else { panic!() };
+        let Geometry::MultiPoint { coordinates } = &terranes[0].geometry else { panic!() };
         let reach_deg = (ACCRETED_REACH_KM.1 / R).to_degrees() + 1.0;
         assert!(coordinates.iter().all(|p| (0.0..reach_deg).contains(&p[0]) && p[1].abs() < 20.0 + reach_deg), "on the upper plate, within reach");
-        let ages = thermotectonic_age(&ground, &past);
+        // The margin's terrane alone: the interior's plume heads fall at random.
+        let terrane = PastEvents { features: terranes.into_iter().cloned().collect() };
+        let ages = thermotectonic_age(&ground, &terrane);
         let at = |lat: f64, lon: f64| f64::from(ages[w.grid.locate(UnitVec3::from_lat_lon(lat, lon)) as usize]);
         assert!((at(10.5, 1.5) - age_ma).abs() < 1.0 && at(10.5, 40.5) == 1000.0, "young by the trench, its block's age far off");
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-HISTORY-EVENTS-010"))]
+    fn interiors_hold_plume_heads_and_sags() {
+        // The test continent covers ~380 million km²: Earth's rates give it ~20 plume heads
+        // and ~29 failed rifts, all on its crust, heating and thinning it where they fall.
+        let w = world();
+        let owner = vec![0; w.grid.len()];
+        let ground = Ground { grid: &w.grid, radius_km: R, crust: &w.crust, crust_age: None, blocks: Some(&w.blocks) };
+        let past = drawn(&ground, &owner, &[], 11);
+        let area_km2: f64 = w.grid.cells().filter(|&c| w.crust[c as usize] == CrustType::Continental).map(|c| w.grid.area_sr(c) * R * R).sum();
+        let heads: Vec<&PastEvent> = past.features.iter().filter(|e| matches!(e.properties.kind, EventKind::PlumeHead { .. })).collect();
+        let sags: Vec<&PastEvent> = past.features.iter().filter(|e| matches!(e.properties.kind, EventKind::Rift { failed: true, .. })).collect();
+        assert!((heads.len() as f64 - area_km2 / PLUME_HEAD_EVERY_KM2).abs() <= 1.0, "{} plume heads", heads.len());
+        assert!((sags.len() as f64 - area_km2 / SAG_EVERY_KM2).abs() <= 1.0, "{} sags", sags.len());
+        for e in &heads {
+            let (Geometry::Point { coordinates }, EventKind::PlumeHead { age_ma, radius_km, .. }) = (&e.geometry, &e.properties.kind) else { panic!() };
+            assert!(coordinates[1] > -30.0, "on the continent");
+            assert!((PLUME_HEAD_AGE_MA.0..PLUME_HEAD_AGE_MA.1).contains(age_ma) && (PLUME_HEAD_RADIUS_KM.0..PLUME_HEAD_RADIUS_KM.1).contains(radius_km));
+        }
+        for e in &sags {
+            let (Geometry::LineString { coordinates }, EventKind::Rift { age_ma, beta, width_km, .. }) = (&e.geometry, &e.properties.kind) else { panic!() };
+            assert!(coordinates[coordinates.len() / 2][1] > -30.0, "centred on the continent");
+            assert!(coordinates.windows(2).all(|p| (p[1][0] - p[0][0]).abs() < 180.0), "no jump across the date line");
+            assert!((SAG_AGE_MA.0..SAG_AGE_MA.1).contains(age_ma) && (SAG_BETA.0..SAG_BETA.1).contains(beta) && (SAG_WIDTH_KM.0..SAG_WIDTH_KM.1).contains(width_km));
+        }
+        // A plume head over the terrane heats it; a sag's middle is stretched.
+        let ages = thermotectonic_age(&ground, &past);
+        let beta = stretching(&ground, &past);
+        let cell = |c: [f64; 2]| w.grid.locate(UnitVec3::from_lat_lon(c[1], c[0])) as usize;
+        let heated = heads.iter().filter_map(|e| match (&e.geometry, &e.properties.kind) {
+            (Geometry::Point { coordinates }, EventKind::PlumeHead { age_ma, .. }) if coordinates[0] > 1.0 => Some((cell(*coordinates), *age_ma)),
+            _ => None,
+        });
+        assert!(heated.into_iter().all(|(c, age)| f64::from(ages[c]) <= age + 1.0), "heads heat the terrane");
+        assert!(sags.iter().all(|e| match &e.geometry {
+            Geometry::LineString { coordinates } => beta[cell(coordinates[coordinates.len() / 2])] > 1.1,
+            _ => false,
+        }));
     }
 }

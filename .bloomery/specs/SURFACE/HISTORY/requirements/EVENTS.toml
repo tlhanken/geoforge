@@ -98,3 +98,14 @@ design = "design/events.md#drawn-pasts"
 type = "ubiquitous"
 system = "geoforge-history"
 action = "draw, for a world given no past, a young terrane over the upper plate's continental ground within a drawn reach of each subduction margin, the same for the same seed"
+
+[[requirements]]
+id = "SURFACE-HISTORY-EVENTS-010"
+title = "Interiors hold plume heads and sags"
+manual = false
+design = "design/events.md#drawn-pasts"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-history"
+action = "draw, for a world given no past, plume heads and failed rifts on its continental crust at Earth's rates for its area, the same for the same seed"
