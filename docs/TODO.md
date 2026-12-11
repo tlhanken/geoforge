@@ -57,18 +57,27 @@ largest remaining gaps in the model's own circulation. In order:
    column's weight (lifts West Siberia, Paris, the North Sea: sags fill to their outlet, not
    their rims), warm lithosphere at 900–1100 m (lifts West Siberia and Tibet), longer hotspot
    tracks with seamounts sinking with their floor (tracks follow PB2002's no-net-rotation
-   motion, ~2° off the chain, no Emperor bend). Next:
-   a. Patchy superswells: swells over the plumes round an upwelling with basins between, not
-      one smooth dome (generated continents tilt to drain one way: the largest basin grew
-      10.4 -> 13.0 Mkm²; Arabia, Brazil and Australia stand low).
-   b. Thicker Paleozoic crust (CRUST1.0 ~39 km, the model ~36), so past collisions' roots
-      reach Airy isostasy (Mongolia 630 m low); then the far-field push.
-   c. The central Andes' plateau past 61 km where shortening is greatest (CRUST1.0 73);
+   motion, ~2° off the chain, no Emperor bend). Then (3e4c771, 257 m): plume heads and
+   failed rifts no longer reset the thermotectonic age (their heat is McKenzie's, gone in
+   ~60 Myr; the Paraná stood 680 m high on it), and old sags fill to the sea. Against 9
+   December every continent but Asia is better (South America 396 -> 378, Asia 440 -> 424 but
+   423 at 7ea2071). Mongolia, Ethiopia and land at 1–2 km are gaps again, just under their
+   floors. Next:
+   a. Warmth against heat flow by tectonothermal age (Vitorello & Pollack 1980) rather than
+      one fade from 150 to 450 Ma: Mesozoic collisions keep their belts warm too long
+      (NE Iran +700 m, Verkhoyansk's north end +700, the Brooks Range's west end +550, Song Ma
+      +390 on the 130–240 Ma collisions of Earth's past), while the youngest lithosphere
+      stands 300–400 m low.
+   b. Patchy superswells: swells over the plumes round an upwelling with basins between,
+      not one smooth dome (the Congo basin rises with it; generated continents tilt to drain
+      one way; Arabia, Brazil and Australia stand low).
+   c. Thicker Paleozoic crust (CRUST1.0 ~39 km, the model ~36), so past roots reach Airy
+      isostasy (Mongolia 640 m low); then the far-field push.
+   d. The central Andes' plateau past 61 km where shortening is greatest (CRUST1.0 73);
       Arabia's rate from geodesy; flat-slab segments.
-   d. Hotspot tracks as past events in the hotspot frame, given for Earth with the Emperor
+   e. Hotspot tracks as past events in the hotspot frame, given for Earth with the Emperor
       bend; an ice-sheet layer; polar land scored against bedrock.
-   e. Mexico's past; back-arc extension with arc heat (the North Sea, South China, Bering).
-   The Mongolian plateau passes at 800 m, its bound: small shifts of sea level flip it.
+   f. Mexico's past; back-arc extension with arc heat (South China, Bering).
 5. **Inland mountains** (item 10): proposal 0004 is in (old blocks, inland ranges where
    plate edges push weak ground; the Tian Shan now stands), and Tibet is the squeeze's, on
    Earth's real blocks. It left the Rockies under 500 m, so the next step is plate-edge
