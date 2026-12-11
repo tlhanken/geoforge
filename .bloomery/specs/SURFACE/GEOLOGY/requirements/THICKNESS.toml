@@ -83,6 +83,17 @@ action = "shorten the margin over an ocean slab by the upper plate's advance as 
 
 [[requirements]]
 id = "SURFACE-GEOLOGY-THICKNESS-008"
+title = "Slabs shorten most at their middle"
+manual = false
+design = "design/provinces.md#crust-thickness"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-geology"
+action = "shorten the margin over an ocean slab by how far it lies from the slab's ends, none at an end and fully 2000 km in"
+
+[[requirements]]
+id = "SURFACE-GEOLOGY-THICKNESS-009"
 title = "Slab pushes reach less far"
 manual = false
 design = "design/blocks.md#inland-ranges"

@@ -176,6 +176,12 @@ pub const SLAB_KEPT_SHARE: f64 = 0.3;
 /// it goes down, Ma: barely when young and buoyant, fully when old and thick (the central
 /// Andes shortened most over Nazca's oldest slab; Capitanio et al. 2011).
 pub const SLAB_ANCHOR_AGE_MA: (f64, f64) = (20.0, 60.0);
+/// How far in from a slab's end its trench comes to stand still, km: trenches roll back
+/// fastest within ~1500–2000 km of a slab's edge and barely move at the middle of slabs
+/// wider than ~4000 km (Schellart et al. 2007, *Nature* 446).
+pub const SLAB_EDGE_KM: f64 = 2000.0;
+/// A plate's trench cells this close are one slab, km.
+pub const SLAB_JOIN_KM: f64 = 300.0;
 
 /// The share of its advance a plate over a slab `age_ma` old keeps as shortening (0–1).
 #[must_use]

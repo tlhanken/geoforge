@@ -52,7 +52,7 @@ pub struct Geology;
 impl Generator for Geology {
     type Params = GeologyParams;
     const NAME: &'static str = "geology";
-    const VERSION: u32 = 27;
+    const VERSION: u32 = 28;
     const LAYER: LayerId = LayerId::Geology;
 
     fn needs() -> &'static [ProductId] {
@@ -701,16 +701,24 @@ impl B<'_> {
         let (owner, crust) = (self.owner, self.crust);
         let mut shortening = BTreeMap::new();
         let mut field: BTreeMap<Cell, Push> = BTreeMap::new();
-        for (i, s) in segments.iter().enumerate().filter(|(_, s)| s.kind == BoundaryKind::Convergent && s.rate_cm_yr > 0.0) {
-            let (a, b) = self.sides(s);
-            let (plate, driver, colliding) = match self.subduction(s) {
-                None => {
-                    let (lower, upper) = self.lower_and_upper(s, a, b, &arc_fronts);
-                    (upper.plate, lower.plate, self.colliding(s, lower.plate, upper.plate))
+        let fronts: Vec<(usize, &BoundarySegment, u32, u32, HashSet<Cell>)> = segments
+            .iter()
+            .enumerate()
+            .filter(|(_, s)| s.kind == BoundaryKind::Convergent && s.rate_cm_yr > 0.0)
+            .filter_map(|(i, s)| {
+                let (a, b) = self.sides(s);
+                match self.subduction(s) {
+                    None => {
+                        let (lower, upper) = self.lower_and_upper(s, a, b, &arc_fronts);
+                        Some((i, s, upper.plate, lower.plate, self.colliding(s, lower.plate, upper.plate)))
+                    }
+                    Some((under, over)) if over.continental => Some((i, s, over.plate, under.plate, HashSet::new())),
+                    Some(_) => None,
                 }
-                Some((under, over)) if over.continental => (over.plate, under.plate, HashSet::new()),
-                Some(_) => continue,
-            };
+            })
+            .collect();
+        let ends = self.slab_ends(&fronts);
+        for (i, s, plate, driver, colliding) in fronts {
             let rates = self.front_rates(&edge_rates(s, |c| owner[c as usize] == plate));
             let p0 = |c: Cell| {
                 let share = if colliding.contains(&c) { 1.0 } else { pc::SLAB_PUSH_SHARE };
@@ -726,7 +734,7 @@ impl B<'_> {
             let starts: Vec<(Cell, f64)> = rates.keys().filter(|&&c| p0(c) > 0.0).map(|&c| (c, reach * (top / p0(c)).ln())).collect();
             let velocity = |k: u32, c: Cell| self.plates.table.get(Key(u64::from(k))).map_or(geoforge_core::geom::Vec3::default(), |pl| pl.velocity_km_per_myr(self.grid.center(c), self.r));
             // How well the slab anchors its trench along each stretch of a slab edge.
-            let anchor: BTreeMap<Cell, f64> = rates.keys().map(|&c| (c, if colliding.is_empty() { self.slab_anchor(c, driver) } else { 1.0 })).collect();
+            let anchor: BTreeMap<Cell, f64> = rates.keys().map(|&c| (c, if colliding.is_empty() { self.slab_anchor(c, driver) * self.slab_middle(c, ends.get(&(driver, c))) } else { 1.0 })).collect();
             // The shortening kept in the crust over the edge's age: a collision's convergence,
             // or how fast the plate over a slab advances on its trench, as far as the slab
             // anchors it (km/Myr is 0.1 cm/yr).
@@ -868,6 +876,62 @@ impl B<'_> {
     /// Each edge cell's normal convergence averaged within [`pc::FRONT_RATE_KM`], cm/yr.
     /// How well the slab of `under` anchors its trench at edge cell `c` ([`pc::slab_anchor`]
     /// of the oldest ocean floor of `under` within two cells); fully where no age is known.
+    /// Each slab's two ends, for each of its edge cells keyed by the plate going down: a
+    /// slab is one plate's trench cells under continents or arcs, chained where they lie
+    /// within [`pc::SLAB_JOIN_KM`] (across the microplates over it: the Nazca slab runs
+    /// under South America, the Altiplano and the North Andes), its ends the farthest-apart
+    /// pair, found in two sweeps.
+    fn slab_ends(&self, fronts: &[(usize, &BoundarySegment, u32, u32, HashSet<Cell>)]) -> BTreeMap<(u32, Cell), (UnitVec3, UnitVec3)> {
+        let mut by_plate: BTreeMap<u32, Vec<Cell>> = BTreeMap::new();
+        for (_, s, plate, driver, _) in fronts.iter().filter(|f| f.4.is_empty()) {
+            by_plate.entry(*driver).or_default().extend(s.cells.iter().copied().filter(|&c| self.owner[c as usize] == *plate));
+        }
+        let join = pc::SLAB_JOIN_KM / self.r;
+        let mut out = BTreeMap::new();
+        for (driver, mut cells) in by_plate {
+            cells.sort_unstable();
+            cells.dedup();
+            let pts: Vec<UnitVec3> = cells.iter().map(|&c| self.grid.center(c)).collect();
+            let mut seen = vec![false; pts.len()];
+            for start in 0..pts.len() {
+                if seen[start] {
+                    continue;
+                }
+                // One slab: everything chained to `start`.
+                seen[start] = true;
+                let mut slab = vec![start];
+                let mut k = 0;
+                while k < slab.len() {
+                    let p = pts[slab[k]];
+                    for (q, pq) in pts.iter().enumerate() {
+                        if !seen[q] && p.angle_to(*pq) <= join {
+                            seen[q] = true;
+                            slab.push(q);
+                        }
+                    }
+                    k += 1;
+                }
+                let far = |from: UnitVec3| slab.iter().map(|&q| pts[q]).max_by(|a, b| from.angle_to(*a).total_cmp(&from.angle_to(*b))).unwrap_or(from);
+                let a = far(pts[start]);
+                let b = far(a);
+                for &q in &slab {
+                    out.insert((driver, cells[q]), (a, b));
+                }
+            }
+        }
+        out
+    }
+
+    /// How fully the middle of a wide slab holds its trench, 0 at a slab's end to 1 at
+    /// [`pc::SLAB_EDGE_KM`] in: mantle flows round a slab's ends, so its trench rolls back
+    /// there and stands still mid-slab, where the plate advancing on it shortens most
+    /// (Schellart et al. 2007; the central Andes over the Nazca slab's middle).
+    fn slab_middle(&self, c: Cell, ends: Option<&(UnitVec3, UnitVec3)>) -> f64 {
+        let Some(&(a, b)) = ends else { return 1.0 };
+        let p = self.grid.center(c);
+        smoothstep(0.0, pc::SLAB_EDGE_KM / self.r, p.angle_to(a).min(p.angle_to(b)))
+    }
+
     fn slab_anchor(&self, c: Cell, under: u32) -> f64 {
         let Some(age) = self.age else { return 1.0 };
         let mut near: Vec<Cell> = self.grid.neighbors(c).iter().collect();
@@ -1790,6 +1854,21 @@ mod tests {
 
     #[test]
     #[cfg_attr(any(), bloomery("SURFACE-GEOLOGY-THICKNESS-008"))]
+    fn slabs_shorten_most_at_their_middle() {
+        // A continent advancing at 3 cm/yr on a trench 12 000 km long over old slab: its
+        // margin thickens most mid-slab and hardly within a few hundred km of the slab's ends.
+        let mut w = world_with(2.0, 60.0, |lat, lon| lat.abs() < 55.0 && (0.0..90.0).contains(&lon));
+        let deg_per_myr = (-3.0 * 10.0 / R).to_degrees();
+        w.plates.table.insert(Key(1), Plate { name: "P1".into(), euler_pole: UnitVec3::NORTH, rate_deg_per_myr: deg_per_myr, seed_point: UnitVec3::from_lat_lon(0.0, 45.0) });
+        let weak = blocks_by(&w, |_, _| 1, &[blocks::terrane(300.0)]);
+        let b = geology_floored(&w, Some(&weak), Some(40.0), Some(70.0));
+        let at = |lat: f64| f64::from(b.thickness[w.grid.locate(UnitVec3::from_lat_lon(lat, 4.0)) as usize]);
+        let base = geoforge_crust::continental_km(300.0);
+        assert!(at(0.0) > base + 3.0 && at(51.0) - base < 0.5 * (at(0.0) - base), "{} mid-slab, {} by its end, {base} base", at(0.0), at(51.0));
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-GEOLOGY-THICKNESS-009"))]
     fn slab_pushes_reach_less_far() {
         // An ocean slab couples to the plate over it more weakly than a collision, and its
         // push fades within a belt a few hundred km wide.
