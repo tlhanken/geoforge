@@ -362,16 +362,7 @@ fn elevation(s: &mut Scorecard, e: &Earth, steps: &[Step]) {
         ("Amazon basin, 5°S–0 65–55°W", -5.0..=0.0, -65.0, -55.0, 0.0..=300.0, None),
         ("Rocky Mountains, 38–42°N 110–105°W", 38.0..=42.0, -110.0, -105.0, 1500.0..=3000.0, None),
         ("Tian Shan, 40–44°N 74–88°E", 40.0..=44.0, 74.0, 88.0, 1500.0..=2500.0, None),
-        (
-            "Mongolian plateau, 44–50°N 95–110°E",
-            44.0..=50.0,
-            95.0,
-            110.0,
-            800.0..=2500.0,
-            Some(
-                "the Mongol-Okhotsk and Altai-Sayan belts give Mongolia ~38 km of crust where CRUST1.0 has ~48; the Hangay's Cenozoic heating (Earth's past events) warms it to ~800 m, and the rest is the thicker crust",
-            ),
-        ),
+        ("Mongolian plateau, 44–50°N 95–110°E", 44.0..=50.0, 95.0, 110.0, 800.0..=2500.0, None),
         (
             "Central Australian ranges, 25–22°S 128–136°E",
             -25.0..=-22.0,
@@ -382,21 +373,14 @@ fn elevation(s: &mut Scorecard, e: &Earth, steps: &[Step]) {
         ),
         ("Canadian Shield, 50–60°N 100–80°W", 50.0..=60.0, -100.0, -80.0, 0.0..=500.0, None),
         ("Siberian craton, 60–70°N 95–115°E", 60.0..=70.0, 95.0, 115.0, 0.0..=700.0, None),
-        (
-            "West Siberian plain, 55–65°N 65–80°E",
-            55.0..=65.0,
-            65.0,
-            80.0,
-            -100.0..=300.0,
-            Some("far from every slab and slow over the mantle, the interior swell lifts it as it lifts Africa; the real plain sank over a Triassic rift and filled with sediment"),
-        ),
+        ("West Siberian plain, 55–65°N 65–80°E", 55.0..=65.0, 65.0, 80.0, -100.0..=300.0, None),
         (
             "Ethiopian highlands, 5–10°N 36–40°E",
             5.0..=10.0,
             36.0,
             40.0,
             1000.0..=2600.0,
-            Some("Afar's plume lifts ~600 m, but the rift thins the crust to ~32 km where CRUST1.0 has ~38 (the flood basalts thickened it)"),
+            Some("Afar's plume and the traps' heat (Earth's past events) lift it to ~970 m, but the rift thins the crust to ~32 km where CRUST1.0 has ~38 (the flood basalts thickened it)"),
         ),
     ] {
         let cells = cells_in(g, lat, lon0, lon1);

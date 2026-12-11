@@ -218,6 +218,438 @@
         "beta": 1.5,
         "failed": false
       }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -118.5,
+          46.0
+        ]
+      },
+      "properties": {
+        "name": "Columbia River basalts",
+        "kind": "plume_head",
+        "age_ma": 16,
+        "radius_km": 400,
+        "added_km": 0.0
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          38.0,
+          10.0
+        ]
+      },
+      "properties": {
+        "name": "Ethiopian traps",
+        "kind": "plume_head",
+        "age_ma": 30,
+        "radius_km": 600,
+        "added_km": 0.0
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          75.0,
+          19.0
+        ]
+      },
+      "properties": {
+        "name": "Deccan traps",
+        "kind": "plume_head",
+        "age_ma": 66,
+        "radius_km": 700,
+        "added_km": 0.0
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          87.5,
+          25.0
+        ]
+      },
+      "properties": {
+        "name": "Rajmahal traps",
+        "kind": "plume_head",
+        "age_ma": 118,
+        "radius_km": 300,
+        "added_km": 0.0
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -51.0,
+          -24.0
+        ]
+      },
+      "properties": {
+        "name": "Paraná–Etendeka",
+        "kind": "plume_head",
+        "age_ma": 134,
+        "radius_km": 800,
+        "added_km": 0.0
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          30.0,
+          -25.0
+        ]
+      },
+      "properties": {
+        "name": "Karoo",
+        "kind": "plume_head",
+        "age_ma": 183,
+        "radius_km": 1000,
+        "added_km": 0.0
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          100.0,
+          65.0
+        ]
+      },
+      "properties": {
+        "name": "Siberian traps",
+        "kind": "plume_head",
+        "age_ma": 252,
+        "radius_km": 1000,
+        "added_km": 0.0
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          103.0,
+          26.0
+        ]
+      },
+      "properties": {
+        "name": "Emeishan",
+        "kind": "plume_head",
+        "age_ma": 260,
+        "radius_km": 500,
+        "added_km": 0.0
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            75,
+            55
+          ],
+          [
+            76,
+            63
+          ],
+          [
+            77,
+            72
+          ]
+        ]
+      },
+      "properties": {
+        "name": "West Siberian rift",
+        "kind": "rift",
+        "age_ma": 250,
+        "beta": 1.4,
+        "failed": true,
+        "width_km": 800
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            3,
+            52
+          ],
+          [
+            2.5,
+            57
+          ],
+          [
+            2.5,
+            62
+          ]
+        ]
+      },
+      "properties": {
+        "name": "North Sea rifts",
+        "kind": "rift",
+        "age_ma": 160,
+        "beta": 1.5,
+        "failed": true,
+        "width_km": 300
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            30,
+            51
+          ],
+          [
+            35,
+            49.5
+          ],
+          [
+            39,
+            48
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Dniepr–Donets aulacogen",
+        "kind": "rift",
+        "age_ma": 370,
+        "beta": 1.3,
+        "failed": true,
+        "width_km": 150
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -90.5,
+            35.5
+          ],
+          [
+            -88.5,
+            38
+          ],
+          [
+            -88,
+            39.5
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Reelfoot rift (Illinois basin)",
+        "kind": "rift",
+        "age_ma": 530,
+        "beta": 1.3,
+        "failed": true,
+        "width_km": 250
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            0.5,
+            48.5
+          ],
+          [
+            5.0,
+            48.5
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Paris basin grabens",
+        "kind": "rift",
+        "age_ma": 250,
+        "beta": 1.2,
+        "failed": true,
+        "width_km": 300
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            17,
+            -4
+          ],
+          [
+            22,
+            0
+          ],
+          [
+            26,
+            3
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Congo basin rifts",
+        "kind": "rift",
+        "age_ma": 700,
+        "beta": 1.3,
+        "failed": true,
+        "width_km": 600
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70,
+            -3.5
+          ],
+          [
+            -60,
+            -2.5
+          ],
+          [
+            -50,
+            -2
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Amazonas–Solimões graben",
+        "kind": "rift",
+        "age_ma": 550,
+        "beta": 1.3,
+        "failed": true,
+        "width_km": 400
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -45,
+            -10
+          ],
+          [
+            -44,
+            -3
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Parnaíba basin",
+        "kind": "rift",
+        "age_ma": 450,
+        "beta": 1.25,
+        "failed": true,
+        "width_km": 500
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -53,
+            -30
+          ],
+          [
+            -51,
+            -22
+          ],
+          [
+            -52,
+            -16
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Paraná basin",
+        "kind": "rift",
+        "age_ma": 460,
+        "beta": 1.25,
+        "failed": true,
+        "width_km": 600
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            14,
+            9
+          ],
+          [
+            22,
+            10
+          ],
+          [
+            30,
+            11
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Central African rifts",
+        "kind": "rift",
+        "age_ma": 130,
+        "beta": 1.3,
+        "failed": true,
+        "width_km": 300
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            121,
+            -17
+          ],
+          [
+            125,
+            -20
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Canning basin",
+        "kind": "rift",
+        "age_ma": 450,
+        "beta": 1.3,
+        "failed": true,
+        "width_km": 300
+      }
     }
   ]
 }
