@@ -42,6 +42,29 @@ largest remaining gaps in the model's own circulation. In order:
    interior drainage (old belts and swells standing above the plains, dry interiors closing
    into endorheic basins), then a rule for which old roots survive (and Hasterok et al.
    2022 for Central Asia and Africa).
+   Done 2026-12-10/11: an upwelling under the largest continent; continents fill only part
+   of their plates (oceanic plates chosen by area); drawn interiors hold plume heads and
+   failed-rift sags at Earth's rates; Earth's past gives its flood basalts and rift basins
+   (68 of 83, regional error 280 m). The Earth-like suite (`scripts/earthlike`, seeds 1–5):
+   largest basin 16.8 -> 11.3 Mkm² (Earth 5.9), its share of its continent 0.16 (Earth
+   0.15), land above 1 km 17.6% (Earth 25.4%). Tried and not kept: continents at their
+   plate's leading edge, Earth-like crust ages by depth into a continent, Palaeozoic interior
+   sutures (roots too worn to matter), stronger random basins and swells (Earth's error
+   281 -> 325 m). Next, from the Earth A/B's error map, in order:
+   a. Old sags fill with sediment (the Congo stands 140 m low on 8 km thinner crust; drawn
+      sags sink to the sea); plume heads add their crust (Ethiopia's ~6 km); polar land
+      scored against bedrock, not the ice surface.
+   b. Andean shortening peaking mid-zone, fading to a subduction zone's ends (Schellart
+      2017): the Altiplano 650 m low on 7 km thin crust, the Pampas and Patagonia 340–660 m
+      high on 6–8 km thick.
+   c. A collision's push carried through strong blocks to weak belts ~1500 km inland
+      (Mongolia 820 m low on 10 km thin crust, the Tarim 1070 m low).
+   d. The superswell at ~1 km over 2000+ km (East and southern Africa 480–730 m low on
+      right crust), and warm lithosphere's lift tied to heat flow with back-arcs stretched
+      (the Rockies and Colorado Plateau ~400–500 m low on right crust; the North Sea, Bering,
+      Korea high).
+   e. Hotspot tracks as past events traced back through plate motion, given for Earth (the
+      Hawaiian–Emperor bend), with real edifices; then an ice-sheet layer after climate.
 5. **Inland mountains** (item 10): proposal 0004 is in (old blocks, inland ranges where
    plate edges push weak ground; the Tian Shan now stands), and Tibet is the squeeze's, on
    Earth's real blocks. It left the Rockies under 500 m, so the next step is plate-edge

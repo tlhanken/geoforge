@@ -1,0 +1,21 @@
+# Earth-like suite and Earth error map
+
+Measures how Earth-like generated worlds are, and where the model misses Earth on its real
+plates. Nothing here is fitted to; it is how changes are judged.
+
+- `suite.sh BIN LABEL SEED...` — makes Earth-archetype worlds (1024 wide) with the `geoforge`
+  binary BIN, writes `$SUITE_DIR/LABEL-SEED.json` (metrics) and `.relief` (interior relief by
+  scale), and deletes each world. `TOMLSED` applies a sed expression to `world.toml` first.
+- `suite_cmp.py SEEDS LABEL...` — means over seeds (comma-separated), beside Earth's
+  (`earth_reference.json`, the same metrics on ETOPO1 through the model's hydrology).
+- `suite_metrics.py WORLD...` — land share, land above 1 km, mean land height, largest
+  drainage basins and their share of land and of their continent, mean height by distance
+  inland, share of coast near active belts.
+- `bandrelief.py [--stable] WORLD...` — interior relief at 100 / 300 / 1000 / 3000 km scales.
+- `coastplate.py`, `inland_diag.py`, `platemap.py` — coast-to-plate-edge distances, inland
+  profiles split by active and passive coasts, a map of plates and the five largest basins.
+- `errmask.py OUT.png` — the model on Earth's plates (`KNOWN_CASES_DUMP=1` known cases'
+  `tectonics_elevation.f32`) against ETOPO1: the regional (~200 km) error and its largest
+  regions.
+- `heightmaps.py OUT_DIR` — real and model heightmaps, their difference, hypsometry and
+  summary numbers.
