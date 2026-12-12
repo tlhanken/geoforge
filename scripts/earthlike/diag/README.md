@@ -18,3 +18,8 @@ these read `target/known-cases/` and the fixtures, 720x360.
   Earth's and the model's, against continental residual topography (Stephenson et al. 2024,
   MIT; `BINNED_RESIDUAL_ELEVATION/binned_res_topo_1_deg.dat` from
   github.com/sstephenson2/global-residual-topography) at 1–10°.
+- `lithosphere_check.py POINTWISE.csv [elev.f32]` the most a lithosphere or a mantle term
+  could remove from the error: the error at stations against their measured lithosphere
+  thickness (Hoggard et al. 2021) and residual topography, and the support beyond the crust
+  by lithosphere thickness (`POINTWISE_RESIDUAL_ELEVATION/res_topo_pointwise.csv`, same
+  repository).

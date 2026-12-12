@@ -78,6 +78,41 @@ Stages: (1) the residual-topography check and component dumps (the baseline abov
 (2) lithosphere and thermal isostasy; (3) mantle support from upwellings and slabs;
 (4) recalibrate the end heights and retire the replaced terms; (5) the generated suite.
 
+## Findings of the stage 1 check (11 December)
+
+Run before building stage 2 (`scripts/earthlike/diag/lithosphere_check.py`, on the 3473
+one-degree bins on land with stations in the Stephenson et al. dataset, which also carries
+Hoggard et al. 2021's thickness at each station):
+
+- **The lithosphere's thickness explains little of the error.** A perfect lithosphere term
+  can remove no more than a straight-line fit of the error on the measured thickness: 373 ->
+  367 m at 1°, 341 -> 324 m at 5°, 350 -> 308 m at 10° (r = -0.16 to -0.27). Thermal
+  isostasy at its physical slope (αTm/2 ≈ 22 m per km of lithosphere) makes the heights
+  worse (356 -> 418 m at 1° on CRUST1.0's crust, chemical buoyancy offsetting 80% of a
+  craton's root); the best fit wants 7–9 m/km and then matches today's warmth by
+  thermotectonic age (353 against 356 m). The age already carries what the thickness knows.
+- **Thin lithosphere is under-supported, as a class.** Where the lithosphere is under 110 km
+  the model stands 170–440 m below what Earth needs beyond its crust; over 130 km it is
+  within ~100 m. That is the part a lithosphere term would fix, and it is the 5% above.
+- **The model's predictors are spent.** Over all land, the best straight-line combination of
+  every under-crust predictor the model has (warmth by age, plume distance, upwellings,
+  connected distance from convergence through non-cratonic ground, cratons, orogens) leaves
+  182 m at 5°; the model's own terms leave 189.
+- **A perfect mantle term removes at most ~12%.** The error's fit on residual topography:
+  373 -> 341 m at 1°, 341 -> 300 m at 5°, 350 -> 289 m at 10°. The earlier figure (a third)
+  compared Earth's own support with the residual, not the model's error.
+- **Where the error is instead** (share of the regional error, ~200 km, with the signed
+  mean): platforms 21% (-50 m), basement uplifts 13% (-28), cratons 12% (-69), paleo-orogens
+  12% (-75), extended crust 10% (-159), rifts 7.6% (-233), plateaus 7.1% (+107), forelands
+  5.8%, arcs 3.4%, collision orogens 3.2% (+150), forearcs 1.9% (-164). At active margins
+  erosion strips over-thick forearcs and its full rebound lifts the arc behind (the Atacama
+  forearc at 24.75°S stands 5200 m before erosion, 660 m after, against Earth's 2950; the arc
+  150 km inland rises ~1000 m above its rough height).
+
+So stage 2 as designed would be a refactor without a measurable gain on Earth. Stage 3 keeps
+its case for generated worlds (structured interiors in place of random swells and basins),
+with a ceiling of about a tenth of Earth's error.
+
 ## Alternatives Considered
 
 - **Keep tuning the terms.** Diminishing returns: each fix moves a compensation elsewhere

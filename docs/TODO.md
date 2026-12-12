@@ -112,7 +112,9 @@ largest remaining gaps in the model's own circulation. In order:
    shift, back-arc and plume heat, superswells, swells, slab sag, random basins) with a
    lithosphere and a mantle-support product checked against residual topography
    (`scripts/earthlike/diag/residual_test.py`): the model's support beyond its crust matches
-   Stephenson et al. 2024 at r = 0.49–0.60, Earth's at 0.83.
+   Stephenson et al. 2024 at r = 0.49–0.60, Earth's at 0.83. Its stage 1 check
+   (`lithosphere_check.py`, findings in the proposal) says a perfect lithosphere term removes
+   ~5% of the error and a perfect mantle term ~12%; stage 2 is not worth building for Earth.
    g. Where shortening goes (12 December, first stage done: 253 m, 73 of 83). The squeeze now
       weights ground by its excess^1.5 and a toe: a collision's front takes 30% of its share,
       rising to all of it 300 km behind; over a slab nothing within 50 km of the trench
