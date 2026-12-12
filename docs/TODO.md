@@ -72,7 +72,24 @@ largest remaining gaps in the model's own circulation. In order:
    largest basin 11.6 -> 10.4 Mkm². Tried and not kept: Phanerozoic crust at CRUST1.0's
    36.8 km (every orogen +400 m), warmth 1000–1200 m (Tibet too high), rift flanks warm like
    back-arcs (the Nubian side overshoots), Earth's crust edge at 3 km down in its inputs (the
-   sea rises over everything). Next:
+   sea rises over everything). Then (diagnosis only, 11 December): by province on Earth's
+   plates the model's crust against CRUST1.0 is too thick in collision orogens (+5.9 km),
+   arcs (+4.0), forearcs (+6.6) and accretionary wedges (+11), too thin on cratons (−2.7) and
+   platforms (−2.2), and Tibet's plateau too thin (66.7 against 73): so collision orogens
+   stand ~770 m high and arcs ~720 (Zagros +1000, Burma +970, the Bolivian lowlands +1600
+   under an orogen province), while cratons and platforms, half the interior, stand 70–100 m
+   low. Erosion still lowers narrow wet uplands (the Mexican plateau 956 -> 490 m, eastern
+   South Africa 1159 -> 828, Anatolia 901 -> 538) because rebound blurred onto the sea, active
+   belts and loaded basins is lost (~37% of it on Earth). Tried and not kept: closed basins
+   that keep their water by their water balance (Sobel et al. 2003; 259 m, the Himalayan
+   front aggrades), rebound spread over the land that can take it (254, or 261 when active
+   belts are excluded too: small islands and Patagonia over-lift), rifts thinned only along
+   their axis (256: Airy's soft knee gives the shoulders nothing), Phanerozoic crust at 36.8 km
+   with less shortening kept (272: Tibet thins, the belts barely), no slab sag (260, the shelf
+   fails), no random basins and swells (245, but flatter generated interiors). Arabia at its
+   geodetic rate (ArRajehi et al. 2010: 25 mm/yr at the Makran against PB2002's 37) needs
+   Nubia's too, or the Red Sea opens at 5 mm/yr. Land below the sea but cut off from it (the
+   Amazon at −220 m, the Tarim, the Ordos) is taken for sea by erosion. Next:
    a. Warmth against heat flow by tectonothermal age (Vitorello & Pollack 1980) rather than
       one fade from 150 to 450 Ma: Mesozoic collisions keep their belts warm too long
       (NE Iran +750 m, Verkhoyansk's north end +800, the Brooks Range's west end +550, Song Ma
@@ -91,6 +108,9 @@ largest remaining gaps in the model's own circulation. In order:
    e. Hotspot tracks as past events in the hotspot frame, given for Earth with the Emperor
       bend; an ice-sheet layer; polar land scored against bedrock.
    f. Mexico's past; back-arc extension with arc heat (South China, Bering).
+   g. Where shortening goes: cold, strong forearcs pass the push on to the hot arc and
+      back-arc (Hyndman et al. 2005) and thick belts flow into their plateaus, so belts and
+      forearcs stop overshooting CRUST1.0 while Tibet thickens.
 5. **Inland mountains** (item 10): proposal 0004 is in (old blocks, inland ranges where
    plate edges push weak ground; the Tian Shan now stands), and Tibet is the squeeze's, on
    Earth's real blocks. It left the Rockies under 500 m, so the next step is plate-edge
