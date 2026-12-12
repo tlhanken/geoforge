@@ -110,7 +110,18 @@ largest remaining gaps in the model's own circulation. In order:
    f. Mexico's past; back-arc extension with arc heat (South China, Bering).
    g. Where shortening goes: cold, strong forearcs pass the push on to the hot arc and
       back-arc (Hyndman et al. 2005) and thick belts flow into their plateaus, so belts and
-      forearcs stop overshooting CRUST1.0 while Tibet thickens.
+      forearcs stop overshooting CRUST1.0 while Tibet thickens. By source on Earth's plates
+      (base + squeeze + flow): collision orogens 34.7 + 18.1 − 0.6 (CRUST1.0 46.3), forearcs
+      34.5 + 10.7 − 2.3 (36.2), arcs 38.8 + 9.3 − 2.7 (41.5), plateaus 35.5 + 23.8 − 2.1
+      (55.6, Tibet 41.7 + 28.3 − 3.3 against 73). Not kept: forearcs left unsqueezed (crust
+      closer to CRUST1.0, but the central Andes' western flank, already 700–1300 m low, drops
+      another 300–600 m: 256 m); a 78 km ceiling (collision belts thicken further, Tibet
+      above 4 km stands at 5289 m against 4750: 263 m). Needs the squeeze's distribution
+      redesigned against CRUST1.0, not its constants.
+   h. Generated stable interiors stand 150–250 m above the Earth case's (platforms 565 m on
+      38.9 km of 1.8 Ga crust in seed 1, against ~410 m on 36.9 km in Earth's), so the inland
+      profile runs high 250–1000 km in and the Earth case low: generated block ages and
+      CRUST1.0's thickness by age want checking together.
 5. **Inland mountains** (item 10): proposal 0004 is in (old blocks, inland ranges where
    plate edges push weak ground; the Tian Shan now stands), and Tibet is the squeeze's, on
    Earth's real blocks. It left the Rockies under 500 m, so the next step is plate-edge
