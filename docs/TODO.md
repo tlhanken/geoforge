@@ -168,7 +168,15 @@ largest remaining gaps in the model's own circulation. In order:
    h. Generated stable interiors stand 150–250 m above the Earth case's (platforms 565 m on
       38.9 km of 1.8 Ga crust in seed 1, against ~410 m on 36.9 km in Earth's), so the inland
       profile runs high 250–1000 km in and the Earth case low: generated block ages and
-      CRUST1.0's thickness by age want checking together.
+      CRUST1.0's thickness by age want checking together. Land at 60°S–60°N (12 December):
+      generated worlds put 73–75% of it at 200–1000 m (Earth 51%), 9–14% under 200 m (27%)
+      and 9–10% at 1–2 km (15%). Their old crust is mostly terranes (77%, Proterozoic ages from
+      the plate-edge distance) with no craton root, where Earth's Precambrian crust is mostly
+      cratonic. Tried: roots on old terranes too (the middle moves down to 200–500 m, but the
+      uplands and the relief shrink and the basins grow); younger generated crust (a third
+      Phanerozoic, as Earth's: a little more lowland, less high ground). What they lack is
+      Earth's spread, lowlands from sags and forelands and uplands from swells and plateaus,
+      not a shift.
 5. **Inland mountains** (item 10): proposal 0004 is in (old blocks, inland ranges where
    plate edges push weak ground; the Tian Shan now stands), and Tibet is the squeeze's, on
    Earth's real blocks. It left the Rockies under 500 m, so the next step is plate-edge

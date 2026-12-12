@@ -2,7 +2,7 @@
 
 - Proposal #: 0007
 - Start Date: 2026-12-12
-- Status: draft
+- Status: deferred
 - Origin: emerged in discussion, from the error budget after the crust rework (8891e64)
 
 ## Summary
@@ -112,6 +112,14 @@ Hoggard et al. 2021's thickness at each station):
 So stage 2 as designed would be a refactor without a measurable gain on Earth. Stage 3 keeps
 its case for generated worlds (structured interiors in place of random swells and basins),
 with a ceiling of about a tenth of Earth's error.
+
+Deferred (12 December). What the error pointed to instead, and was done: the crust thinning
+toward the ocean (CRUST1.0's profile), coastal plains behind the shelves, erosion's rebound
+kept on the land, no random basins and swells where the crust is given, PB2002's microplate
+edges at their own ages and Arabia's at GPS's budget, the upper plate of the Andes' retroarc
+front, and the documented Cenozoic heat under Arabia, Kenya and the Atlas: Earth's regional
+error 253 -> 224 m. A lift far from active margins, a refit of the swells, and moving the
+African upwelling made the heights worse or no better.
 
 ## Alternatives Considered
 
