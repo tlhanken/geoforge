@@ -918,6 +918,23 @@
         "radius_km": 600.0,
         "added_km": 0.0
       }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -5.0,
+          32.5
+        ]
+      },
+      "properties": {
+        "name": "the Moroccan hot line (the Atlas's Miocene–Quaternary volcanism over thin lithosphere, Missenard et al. 2006)",
+        "kind": "plume_head",
+        "age_ma": 10.0,
+        "radius_km": 500.0,
+        "added_km": 0.0
+      }
     }
   ]
 }

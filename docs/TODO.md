@@ -134,7 +134,10 @@ largest remaining gaps in the model's own circulation. In order:
    (Africa's regional error 270 -> 256 m), and the Kenya dome's (the East African plume's
    Miocene-Quaternary volcanism, ~15 Ma; 232 m, Africa 251 m). Arabia's edge runs 18 Myr:
    ~27 Myr of contact at GPS's ~2.2 cm/yr at PB2002's 3.4–3.7 (227 m, Asia 390 -> 371 m; Iran's
-   crust 53 -> 49 km against CRUST1.0's 43; land above 3 km overlaps Earth's). Tried and dropped: thicker young crust (37 km,
+   crust 53 -> 49 km against CRUST1.0's 43; land above 3 km overlaps Earth's). The Moroccan
+   hot line (the Atlas's Miocene-Quaternary volcanism over thin lithosphere, ~10 Ma) joins the
+   past (224 m, Africa 245 m). These heads are documented heat, not fits: the Middle Atlas,
+   the harrats and the Kenya dome each erupted over lithosphere thinned to ~60-80 km. Tried and dropped: thicker young crust (37 km,
    CRUST1.0's; regional -4 m but per cell +7: back-arc shelves such as the Okhotsk, Yellow
    and Sunda seas, thinned by back-arc extension the model lacks, rise above the sea); no slab
    sag (-3 m regional, +8 per cell); a lift far from active margins (worse at every scale);
