@@ -170,20 +170,17 @@ impl<'a> Shaper<'a> {
             .collect()
     }
 
-    /// The mantle's lift or sag under a continent, m: plume swells and superswells; hot mantle under a rift,
-    /// lifting its flanks while its axis drops; a sinking slab dragging the interior behind
-    /// its margin down (the Amazon); and the basins and swells of mantle flow under old,
-    /// stable crust, as many down as up.
+    /// The mantle's lift or sag under a continent, m: plume swells and superswells; hot mantle
+    /// under a rift, lifting its flanks while its axis drops; and a sinking slab dragging the
+    /// interior behind its margin down (the Amazon). A world's basins and swells come from its
+    /// past (failed rifts, plume heads) and its plumes, not from noise.
     fn mantle(&self, c: Cell) -> f64 {
-        let (p, pt) = (self.p, self.grid.center(c));
         let kind = self.provinces.row_at(c).map(|p| p.kind);
-        let swell = self.rise(pt);
+        let swell = self.rise(self.grid.center(c));
         let rift = if kind == Some(G::ContinentalRift) { rift_lift_m(self.bdist(c).unwrap_or(f64::INFINITY)) } else { 0.0 };
-        let stable = matches!(kind, Some(G::Craton | G::Platform | G::PaleoOrogen | G::IntracratonicBasin) | None);
         let d = self.behind_margin_km[c as usize];
         let sag = -SLAB_SAG_M * smoothstep(0.0, SLAB_SAG_INSET_KM, d) * (1.0 - smoothstep(DYNAMIC_NEAR_KM, DYNAMIC_FAR_KM, d));
-        let basins = if stable { p.basin_swell_m * self.basin_noise.fbm(pt, self.r / p.basin_swell_km.max(1.0), 3) } else { 0.0 };
-        self.relief * (swell + rift + sag + basins)
+        self.relief * (swell + rift + sag)
     }
 
     /// Step 1: base and province relief, the smooth part.
@@ -518,6 +515,10 @@ impl<'a> Shaper<'a> {
             for (i, m) in margin.iter().enumerate() {
                 if let Some(m) = *m {
                     e[i] = cell_margin_height(m, cell_km[i], sea, interior[i], detail[i]);
+                } else if self.crust[i] == CrustType::Continental && self.edge_raw[i] < COASTAL_PLAIN_REACH_KM {
+                    // Sediment shed from the land fills the necked crust behind the shelf
+                    // to about the sea's level: a coastal plain.
+                    e[i] = interior[i].max(sea + COASTAL_PLAIN_M);
                 }
             }
             if gel_m <= 0.0 {
@@ -561,6 +562,12 @@ fn cell_margin_height((d, sw, shelf): (f64, f64, f64), cell_km: f64, sea: f64, i
     }
     sum / SAMPLES as f64
 }
+
+/// Continental ground this near its crust's edge, km, past its margin, stands no lower than
+/// this, m from the sea: sediment shed from the land fills necked crust to the sea's mean level
+/// over its glacial cycles, ~50 m down (the plains the sea's last rise drowned are the shelves).
+const COASTAL_PLAIN_REACH_KM: f64 = 540.0;
+const COASTAL_PLAIN_M: f64 = -50.0;
 
 /// Frequency of the terrain detail noise, per radian.
 const DETAIL_FREQ: f64 = 6.0;
@@ -833,6 +840,35 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-ELEVATION-HEIGHTS-022"))]
+    fn coastal_plains_fill_to_the_sea() {
+        // A continent whose crust stands 400 m under the sea everywhere (on a body whose sea
+        // level is its datum): past its margin, the ground near its edge is filled to just
+        // under the sea, the far interior is not.
+        let body = Archetype::Mars.context(Key(1), "Mars");
+        let grid: AnyGrid = GridSpec::Equirect { width: 720, height: 360 }.build().unwrap();
+        let ctx = RunContext { root_seed: Seed(3), body: &body, grid: &grid };
+        let centre = UnitVec3::from_lat_lon(0.0, 0.0);
+        let crust: Vec<CrustType> = grid.cells().map(|c| if grid.center(c).angle_to(centre).to_degrees() < 30.0 { CrustType::Continental } else { CrustType::Oceanic }).collect();
+        let mut table = Table::new();
+        table.insert(Key(1), geoforge_geology::provinces::platform(1e7));
+        let provinces = Partition { owner: Field::from_values(grid.spec(), vec![1; grid.len()]), table };
+        let p = ElevationParams::default();
+        let s = Shaper::new(&ctx, &Products::new(), &crust, &provinces, &p);
+        let margin = s.margins();
+        let e: Vec<f64> = crust.iter().map(|&k| if k == CrustType::Continental { -400.0 } else { -4000.0 }).collect();
+        let z = s.sea_level(e, &margin, &body);
+        let (mut near, mut far) = (Vec::new(), Vec::new());
+        for c in grid.cells().filter(|&c| crust[c as usize] == CrustType::Continental && margin[c as usize].is_none()) {
+            if s.edge_raw[c as usize] < COASTAL_PLAIN_REACH_KM { near.push(z[c as usize]) } else { far.push(z[c as usize]) }
+        }
+        let lowest_near = near.iter().copied().fold(f32::INFINITY, f32::min);
+        let highest_far = far.iter().copied().fold(f32::NEG_INFINITY, f32::max);
+        assert!(!near.is_empty() && !far.is_empty() && (lowest_near - COASTAL_PLAIN_M as f32).abs() < 1.0, "near {lowest_near:.0} m");
+        assert!(highest_far < lowest_near - 100.0, "far {highest_far:.0} m, near {lowest_near:.0} m");
+    }
+
+    #[test]
     #[cfg_attr(any(), bloomery("SURFACE-ELEVATION-HEIGHTS-021"))]
     fn the_crust_ends_2_km_down() {
         // The slope runs from 2 km down at the crust's edge, rising all the way, to the shelf
@@ -960,7 +996,7 @@ mod tests {
         // A rift's swell lifts its flanks above its graben, and fades far from its axis.
         assert!(rift_lift_m(0.0) < rift_lift_m(60.0) - 300.0 && rift_lift_m(60.0) > 300.0 && rift_lift_m(800.0).abs() < 1.0);
         // A platform with an arc along 90°W: stable ground just behind the arc sags below
-        // the far interior, whose basins and swells are as many down as up.
+        // the far interior, which no noise roughens.
         let body = Archetype::Earth.context(Key(1), "Earth");
         let grid: AnyGrid = GridSpec::Equirect { width: 360, height: 180 }.build().unwrap();
         let ctx = RunContext { root_seed: Seed(3), body: &body, grid: &grid };
@@ -971,17 +1007,13 @@ mod tests {
         table.insert(Key(2), geoforge_geology::provinces::platform(1e8));
         let owner = grid.cells().map(|c| if (-91.0..-89.0).contains(&ll(c).lon_deg) { 1 } else { 2 }).collect();
         let provinces = Partition { owner: Field::from_values(grid.spec(), owner), table };
-        let flat = ElevationParams { basin_swell_m: 0.0, ..ElevationParams::default() };
-        let s = Shaper::new(&ctx, &Products::new(), &crust, &provinces, &flat);
+        let p = ElevationParams::default();
+        let s = Shaper::new(&ctx, &Products::new(), &crust, &provinces, &p);
         let at = |lon: f64| s.mantle(grid.locate(UnitVec3::from_lat_lon(0.0, lon)));
         assert!(at(-90.0).abs() < 1.0 && at(-88.0) < at(-90.0) && at(-88.0) > at(-85.0), "{} on arc, {} transition, {} behind", at(-90.0), at(-88.0), at(-85.0));
         assert!(at(-85.0) < at(0.0) - 100.0, "{} behind the arc, {} far", at(-85.0), at(0.0));
-        let p = ElevationParams::default();
-        let s = Shaper::new(&ctx, &Products::new(), &crust, &provinces, &p);
         let far: Vec<f64> = grid.cells().filter(|&c| ll(c).lon_deg > 0.0 && ll(c).lat_deg.abs() < 45.0).map(|c| s.mantle(c)).collect();
-        let mean = far.iter().sum::<f64>() / far.len() as f64;
-        let sd = (far.iter().map(|v| (v - mean).powi(2)).sum::<f64>() / far.len() as f64).sqrt();
-        assert!(sd > 100.0 && mean.abs() < 0.25 * sd, "mean {mean:.0} m, spread {sd:.0} m");
+        assert!(far.iter().all(|v| v.abs() < 1.0), "far interior spans {:.0}..{:.0} m", far.iter().copied().fold(f64::INFINITY, f64::min), far.iter().copied().fold(f64::NEG_INFINITY, f64::max));
     }
 
     #[test]

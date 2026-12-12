@@ -99,7 +99,8 @@ pub struct ElevationParams {
     pub plateau_m: f64,
     /// Width of the continental slope, km.
     pub slope_width_km: f64,
-    /// Basins and swells of stable continents: how far the broad sags and rises stand from
+    /// Basins and swells of stable continents where no crust thickness is given (with one, a
+    /// world's past and plumes make them): how far the broad sags and rises stand from
     /// the mean, m (fractal noise peak; its spread is about a quarter of this). Africa is
     /// a mosaic of them a thousand kilometres or so across — the Congo, Chad, Taoudeni and
     /// Kalahari basins between the Ahaggar, Tibesti, Darfur and Bié swells (Burke 1996) — and
@@ -206,7 +207,7 @@ pub struct Elevation;
 impl Generator for Elevation {
     type Params = ElevationParams;
     const NAME: &'static str = "elevation";
-    const VERSION: u32 = 28;
+    const VERSION: u32 = 29;
     const LAYER: LayerId = LayerId::Elevation;
 
     fn needs() -> &'static [ProductId] {

@@ -36,6 +36,8 @@ fn crust() -> &'static Crust {
     })
 }
 
+/// Why the Tian Shan stands low on CRUST1.0's crust.
+const TIAN_SHAN: &str = "on CRUST1.0's crust the Tian Shan stands ~1.5 km, Earth's ~2 km: it rides hot, thin mantle (slow upper mantle under the range: Roecker et al. 1993), as northern Tibet does, which the heights give no support";
 const SUNK: &str = "a slab sags the ground behind it by 150 m at most: this sits ~400 m below what its crust holds up, over a sinking slab or a cold rift filled with sediment";
 
 fn median(mut v: Vec<f64>) -> f64 {
@@ -78,7 +80,7 @@ fn scorecard() -> &'static Scorecard {
             ("Tibet, 30–35°N 80–95°E", 30.0..=35.0, 80.0, 95.0, 4000.0..=5500.0, None),
             ("central Andes, 15–25°S 70–65°W", -25.0..=-15.0, -70.0, -65.0, 2500.0..=4000.0, None),
             ("Iranian plateau, 30–35°N 52–60°E", 30.0..=35.0, 52.0, 60.0, 800.0..=1800.0, None),
-            ("Tian Shan, 40–44°N 74–88°E", 40.0..=44.0, 74.0, 88.0, 1500.0..=2500.0, None),
+            ("Tian Shan, 40–44°N 74–88°E", 40.0..=44.0, 74.0, 88.0, 1500.0..=2500.0, Some(TIAN_SHAN)),
             ("Rocky Mountains, 38–42°N 110–105°W", 38.0..=42.0, -110.0, -105.0, 1500.0..=3000.0, None),
             ("Mongolian plateau, 44–50°N 95–110°E", 44.0..=50.0, 95.0, 110.0, 800.0..=2500.0, None),
             ("Basin and Range, 37–41°N 119–113°W", 37.0..=41.0, -119.0, -113.0, 1000.0..=2500.0, None),

@@ -115,6 +115,14 @@ largest remaining gaps in the model's own circulation. In order:
    Stephenson et al. 2024 at r = 0.49–0.60, Earth's at 0.83. Its stage 1 check
    (`lithosphere_check.py`, findings in the proposal) says a perfect lithosphere term removes
    ~5% of the error and a perfect mantle term ~12%; stage 2 is not worth building for Earth.
+   Instead (12 December: 246 m, 74 of 83): continental crust thins toward the ocean (a third of
+   its block's base at the edge, regained over ~180 km: CRUST1.0's profile from the 2 km
+   isobath); behind the shelf, necked crust fills to 50 m under the sea (coastal plains, the
+   shelves the sea's last rise drowned); eroded rock rebounds under the land, not the sea, and
+   forelands rebound like the rest (erosion took 136 m off the land's mean, 400 off forelands);
+   the random basins and swells are gone where the crust is given (they cost Earth 8 m; a
+   world's basins come from its past's sags and its plumes). Earth's land on the model's sea
+   passes; the Tian Shan on CRUST1.0's crust falls to 1.49 km (a gap: hot mantle).
    g. Where shortening goes (12 December, first stage done: 253 m, 73 of 83). The squeeze now
       weights ground by its excess^1.5 and a toe: a collision's front takes 30% of its share,
       rising to all of it 300 km behind; over a slab nothing within 50 km of the trench

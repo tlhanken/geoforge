@@ -13,7 +13,11 @@ says the slab runs flat; an edge whose age nobody gave has run 40 Myr. A world's
 the roots its collisions left, by their age and share, over the base its rock's age sets
 (where a painted belt also roots it, the deeper root counts), divides the base by the
 stretching its rifts left, and adds on top the crust its plume heads added (their flood
-basalts and the magma ponded under the crust).
+basalts and the magma ponded under the crust). Continental crust thins toward its edge with
+the ocean, a rifted margin's necked crust or an active margin's forearc wedge: at the edge
+its block's base keeps 35%, regaining it over ~180 km (an e-folding; CRUST1.0 against
+distance from Earth's 2 km isobath: 31% over 176 km at passive margins, 45% over 191 km at
+active ones); what arcs, roots and plume heads add comes on top.
 
 ## Squeezing
 

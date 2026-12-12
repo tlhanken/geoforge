@@ -50,11 +50,23 @@ pub const MAX_KM: f64 = 70.0;
 /// the squeeze itself spreads a plateau as CRUST1.0 has it, so flow only smooths it.
 pub const FLOW_KM: (f64, f64) = (45.0, 65.0);
 pub const FLOW_REACH_KM: f64 = 150.0;
+/// Continental crust thins toward its edge with the ocean's: a rifted margin's necked crust,
+/// an active margin's forearc wedge. At the edge it keeps this share of its thickness,
+/// regaining it over this distance, km (an e-folding; CRUST1.0 against distance from Earth's
+/// 2 km isobath: 0.31 over 176 km at passive margins, 0.45 over 191 km at active ones).
+pub const MARGIN_EDGE_SHARE: f64 = 0.35;
+pub const MARGIN_TAPER_KM: f64 = 180.0;
 
 /// Continental crust of a block this old, km.
 #[must_use]
 pub fn continental_km(age_ma: f64) -> f64 {
     YOUNG_KM + (OLD_KM - YOUNG_KM) * smoothstep(OLD_AGES_MA.0, OLD_AGES_MA.1, age_ma)
+}
+
+/// The share of its thickness continental crust `d_km` inside its edge with the ocean keeps.
+#[must_use]
+pub fn margin_taper(d_km: f64) -> f64 {
+    1.0 - (1.0 - MARGIN_EDGE_SHARE) * (-d_km.max(0.0) / MARGIN_TAPER_KM).exp()
 }
 
 /// How far a convergent edge's push exceeds the ground's strength at a place.
@@ -110,19 +122,22 @@ impl Crust<'_> {
     /// The crust's thickness, km, per cell: its base, squeezed, then flowed, up to [`MAX_KM`].
     #[must_use]
     pub fn thickness(&self) -> Vec<f32> {
-        let mut t: Vec<f64> = self.grid.cells().map(|c| self.base(c)).collect();
+        let edge = self.edge_km();
+        let mut t: Vec<f64> = self.grid.cells().map(|c| self.base(c, margin_taper(edge[c as usize]))).collect();
         self.squeezed(&mut t);
         self.flow(&mut t);
         t.into_iter().map(|v| v.min(MAX_KM) as f32).collect()
     }
 
-    fn base(&self, c: Cell) -> f64 {
+    /// Cell `c`'s crust before squeezing, its block's share `taper` of it kept at a margin
+    /// (what arcs, roots and plume heads add comes on top).
+    fn base(&self, c: Cell, taper: f64) -> f64 {
         let prov = self.provinces.row_at(c);
         if self.crust[c as usize] == CrustType::Oceanic {
             return if prov.is_some_and(|p| matches!(p.kind, G::OceanicPlateau | G::OceanicHotspotTrack)) { OCEAN_PLATEAU_KM } else { OCEAN_KM };
         }
         let block = self.blocks.row_at(c);
-        let t = continental_km(block.map_or(0.0, |b| b.age_ma));
+        let t = continental_km(block.map_or(0.0, |b| b.age_ma)) * taper;
         let root = |age_ma: f64| PALEO_ROOT_KM * (-age_ma / PALEO_ROOT_MYR).exp();
         let past_root = self.past.and_then(|p| p.roots[c as usize]).map_or(0.0, |r| r.share * root(r.age_ma));
         let beta = self.past.map_or(1.0, |p| f64::from(p.beta[c as usize]).max(1.0));
@@ -164,6 +179,16 @@ impl Crust<'_> {
                 t[c as usize] = (t[c as usize] + k * w).min(MAX_KM.max(t[c as usize]));
             }
         }
+    }
+
+    /// How far each continental cell lies inside the crust's edge with the ocean, km (from the
+    /// boundary between cells), out to where the taper has faded; infinite beyond and at sea.
+    fn edge_km(&self) -> Vec<f64> {
+        let ocean = |c: Cell| self.crust[c as usize] == CrustType::Oceanic;
+        let edge = self.grid.cells().filter(|&c| ocean(c) && self.grid.neighbors(c).iter().any(|n| !ocean(n)));
+        let half = 0.5 * self.grid.spacing_rad() * self.radius_km;
+        let d = geoforge_core::grid::distance_field(self.grid, edge, 8.0 * MARGIN_TAPER_KM / self.radius_km, |c| !ocean(c));
+        d.into_iter().enumerate().map(|(c, v)| if ocean(c as Cell) { f64::INFINITY } else { v * self.radius_km - half }).collect()
     }
 
     /// How far each cell lies from the nearest edge that squeezes ground, km, out to where
@@ -342,6 +367,26 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-CRUST-THICKNESS-013"))]
+    fn crust_thins_toward_the_ocean() {
+        // A continent west of 0°, ocean east: its crust thins toward the edge, keeping the
+        // edge's share there and all of it far inland.
+        assert!((margin_taper(0.0) - MARGIN_EDGE_SHARE).abs() < 1e-12 && (margin_taper(2000.0) - 1.0).abs() < 1e-4);
+        let mut w = world(|_, _| 0, &[]);
+        let ocean: Vec<bool> = w.grid.cells().map(|c| w.grid.center(c).to_lat_lon().lon_deg > 0.0).collect();
+        for (k, o) in w.crust.iter_mut().zip(&ocean) {
+            if *o {
+                *k = CrustType::Oceanic;
+            }
+        }
+        let t: Vec<f64> = w.crust(&[], &[], &BTreeMap::new()).thickness().into_iter().map(f64::from).collect();
+        let inland: Vec<f64> = [-1.0, -3.0, -5.0, -7.0, -21.0].iter().map(|&lon| w.at(&t, 0.0, lon)).collect();
+        assert!(inland.windows(2).all(|p| p[1] > p[0]), "{inland:?}");
+        assert!(inland[0] < 0.75 * YOUNG_KM && (inland[4] - YOUNG_KM).abs() < 0.01, "{inland:?}");
+        assert!((w.at(&t, 0.0, 1.0) - OCEAN_KM).abs() < 1e-6);
+    }
+
+    #[test]
     #[cfg_attr(any(), bloomery("SURFACE-CRUST-THICKNESS-002"))]
     fn thick_crust_flows_level() {
         // A step from 70 to 35 km across a continent on one plate: the thick side flows
@@ -405,7 +450,7 @@ mod tests {
         let w = world(|_, lon| u32::from(lon > 0.0), &[belt]);
         let none = BTreeMap::new();
         let crust = w.crust(&[], &[], &none);
-        let at = |lon: f64| crust.base(w.grid.locate(UnitVec3::from_lat_lon(0.0, lon)));
+        let at = |lon: f64| crust.base(w.grid.locate(UnitVec3::from_lat_lon(0.0, lon)), 1.0);
         let root = PALEO_ROOT_KM * (-150.0 / PALEO_ROOT_MYR).exp();
         assert!((at(10.0) - continental_km(150.0) - root).abs() < 1e-9 && (at(-10.0) - continental_km(0.0)).abs() < 1e-9, "{} | {}", at(10.0), at(-10.0));
     }
@@ -434,7 +479,7 @@ mod tests {
         let zero = vec![0.0; w.grid.len()];
         let none = BTreeMap::new();
         let crust = Crust { past: Some(Past { roots: &roots, beta: &beta, added_km: &zero }), ..w.crust(&[], &[], &none) };
-        let at = |lon: f64| crust.base(w.grid.locate(UnitVec3::from_lat_lon(0.0, lon)));
+        let at = |lon: f64| crust.base(w.grid.locate(UnitVec3::from_lat_lon(0.0, lon)), 1.0);
         let root = 0.5 * PALEO_ROOT_KM * (-60.0 / PALEO_ROOT_MYR).exp();
         assert!((at(10.0) - OLD_KM - root).abs() < 1e-9, "{}", at(10.0));
         assert!((at(-10.0) - YOUNG_KM - root).abs() < 1e-9 && (at(40.0) - OLD_KM).abs() < 1e-9);
@@ -449,7 +494,7 @@ mod tests {
         let zero = vec![0.0; w.grid.len()];
         let none = BTreeMap::new();
         let crust = Crust { past: Some(Past { roots: &roots, beta: &beta, added_km: &zero }), ..w.crust(&[], &[], &none) };
-        let at = |lon: f64| crust.base(w.grid.locate(UnitVec3::from_lat_lon(0.0, lon)));
+        let at = |lon: f64| crust.base(w.grid.locate(UnitVec3::from_lat_lon(0.0, lon)), 1.0);
         assert!((at(10.0) - YOUNG_KM / 1.5).abs() < 1e-9 && (at(-10.0) - YOUNG_KM).abs() < 1e-9);
     }
 
@@ -463,7 +508,7 @@ mod tests {
         let added: Vec<f32> = w.grid.cells().map(|c| if w.grid.center(c).to_lat_lon().lon_deg > 0.0 { 4.0 } else { 0.0 }).collect();
         let none = BTreeMap::new();
         let crust = Crust { past: Some(Past { roots: &roots, beta: &beta, added_km: &added }), ..w.crust(&[], &[], &none) };
-        let at = |lon: f64| crust.base(w.grid.locate(UnitVec3::from_lat_lon(0.0, lon)));
+        let at = |lon: f64| crust.base(w.grid.locate(UnitVec3::from_lat_lon(0.0, lon)), 1.0);
         assert!((at(10.0) - (YOUNG_KM / 1.25 + 4.0)).abs() < 1e-9 && (at(-10.0) - YOUNG_KM / 1.25).abs() < 1e-9);
     }
 

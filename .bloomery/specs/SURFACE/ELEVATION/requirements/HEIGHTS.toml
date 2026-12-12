@@ -109,7 +109,7 @@ design = "design/heights.md#isostasy"
 [requirements.ears]
 type = "ubiquitous"
 system = "geoforge-elevation"
-action = "lift a rift's flanks above its graben, sag ground behind an active margin smoothly away from active belts, and raise basins and swells on old stable crust as many down as up"
+action = "lift a rift's flanks above its graben and sag ground behind an active margin smoothly away from active belts, leaving the far interior of a stable continent unroughened"
 
 [[requirements]]
 id = "SURFACE-ELEVATION-HEIGHTS-011"
@@ -234,3 +234,15 @@ design = "design/heights.md#margins"
 type = "ubiquitous"
 system = "geoforge-elevation"
 action = "drop a passive margin's slope to 2 km below the sea at the crust's edge, rising all the way to the shelf break"
+
+[[requirements]]
+id = "SURFACE-ELEVATION-HEIGHTS-022"
+title = "Coastal plains fill to the sea"
+manual = false
+design = "design/heights.md#margins"
+
+[requirements.ears]
+type = "optional"
+feature = "a crust thickness is given"
+system = "geoforge-elevation"
+action = "stand continental ground past its margin and within ~540 km of the crust's edge no lower than 50 m below the sea, leaving lower ground farther inland as its crust holds it"

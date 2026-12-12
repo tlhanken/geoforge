@@ -52,7 +52,7 @@ pub struct Geology;
 impl Generator for Geology {
     type Params = GeologyParams;
     const NAME: &'static str = "geology";
-    const VERSION: u32 = 30;
+    const VERSION: u32 = 31;
     const LAYER: LayerId = LayerId::Geology;
 
     fn needs() -> &'static [ProductId] {
@@ -1971,7 +1971,8 @@ mod tests {
             mean(arc.iter().filter(|&&c| lat(c) < 3.0).map(|&c| f64::from(b.thickness[c as usize])).collect()),
             mean(arc.iter().filter(|&&c| lat(c) > 30.0).map(|&c| f64::from(b.thickness[c as usize])).collect()),
         );
-        assert!(over > 0.0 && beyond > over + geoforge_crust::arc_km(6.0, 40.0) * 0.8, "{over:.1} km over the flat slab, {beyond:.1} beyond ({} arc cells)", arc.len());
+        // (Beyond, at high latitude, the arc stands nearer the margin, whose taper thins its base.)
+        assert!(over > 0.0 && beyond > over + geoforge_crust::arc_km(6.0, 40.0) * 0.6, "{over:.1} km over the flat slab, {beyond:.1} beyond ({} arc cells)", arc.len());
     }
 
     #[test]

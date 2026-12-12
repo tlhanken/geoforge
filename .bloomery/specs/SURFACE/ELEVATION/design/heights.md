@@ -20,7 +20,10 @@ along the margin, from a few tens of km at capes to several hundred in broad bay
 are shallow shelf seas, never deep water on continental crust. Stretched crust has wider
 shelves; an active margin's is a few tens of km. A shelf is a landmass's drowned edge: slope
 included, it reaches at most halfway to the landmass's deepest ground, so a narrow
-microcontinent (Madagascar) keeps its core above the sea.
+microcontinent (Madagascar) keeps its core above the sea. Behind the shelf, sediment shed
+from the land fills the necked crust to about the sea's mean level over its glacial cycles:
+continental ground within ~540 km of the crust's edge stands no lower than 50 m below the
+sea (the plains the sea's last rise drowned are shelves).
 
 ## Isostasy
 
@@ -43,15 +46,15 @@ it, neighbouring swells merging but never higher (fitted to Earth's hotspots); e
 upwelling, a superswell 1000 m high and 20° wide over it (southern and eastern Africa's: the
 dynamic topography of its rising mantle, ~1 km, Lithgow-Bertelloni & Silver 1998); hot
 mantle under a rift, a swell ~600 m high and ~200 km wide round its axis, whose graben drops
-700 m below it; a sinking slab, dragging ground behind an active margin down by up to 150 m
-(tapering smoothly away from active belts, full from 300 to 1000 km and fading by 3500 km);
-and the flow under old, stable crust, basins and swells of ±500 m some 1200 km across, as
-many down as up. Before erosion the heights are roughened a little for rivers to find their
-way, and thickened crust more, as it is thickened (Tibet's ranges and lake basins).
-Lithosphere behind an active arc is heated now whatever its rocks' age: across the plate
-that carries the arc, fully within ~400 km and fading by ~700 km, off cratons (back-arcs end
-at craton edges), it stands three-quarters as warm as new lithosphere. A rift's heat is its
-own swell.
+700 m below it; and a sinking slab, dragging ground behind an active margin down by up to
+150 m (tapering smoothly away from active belts, full from 300 to 1000 km and fading by 3500
+km). A world's basins and swells come from its past (failed rifts' sags, plume heads) and
+its plumes, not from noise. Before erosion the heights are roughened a little for rivers to
+find their way, and thickened crust more, as it is thickened (Tibet's ranges and lake
+basins). Lithosphere behind an active arc is heated now whatever its rocks' age: across the
+plate that carries the arc, fully within ~400 km and fading by ~700 km, off cratons
+(back-arcs end at craton edges), it stands three-quarters as warm as new lithosphere. A
+rift's heat is its own swell.
 
 ## Plateaus
 

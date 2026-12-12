@@ -137,3 +137,14 @@ design = "design/thickness.md#flow"
 type = "ubiquitous"
 system = "geoforge-crust"
 action = "keep thick crust from flowing into a forearc or accretionary wedge"
+
+[[requirements]]
+id = "SURFACE-CRUST-THICKNESS-013"
+title = "Crust thins toward the ocean"
+manual = false
+design = "design/thickness.md#base"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-crust"
+action = "thin continental crust toward its edge with the ocean, to about a third of its base at the edge and all of it some hundreds of km inland"
