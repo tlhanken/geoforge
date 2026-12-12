@@ -413,6 +413,14 @@ fn dump(e: &Earth, kind_at: &BTreeMap<(Cell, String, String), BoundaryKind>) {
     crate::known::dump("tectonics_crust_thickness", crate::known::scalar(&e.products, Products::crust_thickness));
     crate::known::dump("tectonics_thermotectonic_age", crate::known::scalar(&e.products, Products::thermotectonic_age));
     crate::known::dump("tectonics_stretching", crate::known::scalar(&e.products, Products::stretching));
+    // The height the crust alone holds, cooled and unheated: what the heights stand on before
+    // the lithosphere's heat and the mantle's support (compare `diag/residual_test.py`).
+    let crust = e.products.crust_type().unwrap();
+    let thickness = crate::known::scalar(&e.products, Products::crust_thickness);
+    crate::known::dump(
+        "tectonics_crustal_isostasy",
+        e.grid.cells().map(|c| if crust.values[c as usize] == CrustType::Continental { geoforge_elevation::isostatic_height_m(thickness[c as usize], 500.0, 0.0) } else { f64::NAN }),
+    );
     if let Some(b) = e.products.blocks() {
         crate::known::dump("tectonics_blocks", b.owner.values.iter().map(|&k| f64::from(k)));
         crate::known::dump("tectonics_block_strength", e.grid.cells().map(|c| b.row_at(c).map_or(-1.0, |r| r.strength)));

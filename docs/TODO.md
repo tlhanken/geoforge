@@ -108,6 +108,11 @@ largest remaining gaps in the model's own circulation. In order:
    e. Hotspot tracks as past events in the hotspot frame, given for Earth with the Emperor
       bend; an ice-sheet layer; polar land scored against bedrock.
    f. Mexico's past; back-arc extension with arc heat (South China, Bering).
+   Proposal 0007 (draft) would replace the support terms under the crust (warmth, root
+   shift, back-arc and plume heat, superswells, swells, slab sag, random basins) with a
+   lithosphere and a mantle-support product checked against residual topography
+   (`scripts/earthlike/diag/residual_test.py`): the model's support beyond its crust matches
+   Stephenson et al. 2024 at r = 0.49–0.60, Earth's at 0.83.
    g. Where shortening goes (12 December, first stage done: 253 m, 73 of 83). The squeeze now
       weights ground by its excess^1.5 and a toe: a collision's front takes 30% of its share,
       rising to all of it 300 km behind; over a slab nothing within 50 km of the trench

@@ -14,3 +14,7 @@ these read `target/known-cases/` and the fixtures, 720x360.
 - `ttage_resid.py [elev.f32]` Earth minus model by thermotectonic age on flat-segment crust.
 - `pits.py LABEL=elev.f32 ...` land in closed depressions (priority flood from the sea).
 - `gen_prov.py WORLD` a generated world's heights by province in inland-distance bins.
+- `residual_test.py BINNED_1DEG.dat [elev.f32]` the heights beyond the crust's own isostasy,
+  Earth's and the model's, against continental residual topography (Stephenson et al. 2024,
+  MIT; `BINNED_RESIDUAL_ELEVATION/binned_res_topo_1_deg.dat` from
+  github.com/sstephenson2/global-residual-topography) at 1–10°.
