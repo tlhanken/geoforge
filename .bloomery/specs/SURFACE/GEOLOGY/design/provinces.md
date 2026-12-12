@@ -19,16 +19,17 @@ The geology hands the crust model (the Crust Thickness feature) its blocks, prov
 the push of each convergent edge, and uses a given thickness in place of the made one. Each
 edge has run as it runs today for an age (given, Earth's India 50 Myr and Arabia 25; or
 drawn, 20–60 Myr, one for each pair of plates), and shortens the crust behind it over that
-age, keeping 45% of a collision's convergence and 30% of how fast the plate over an ocean
-slab advances on its trench (South America's westward drift built the central Andes), as far
-as the slab anchors the trench: each stretch by the age of the slab going down there, barely
-under 20 Myr and fully past 60 (the central Andes shortened most over Nazca's oldest slab),
-and by how far it lies from the slab's ends: mantle flows round a slab's ends, so its trench
-rolls back there and stands still at the middle of a wide slab (Schellart et al. 2007),
-rising from none at an end to full 2000 km in. A slab is one plate's trench cells chained
-within 300 km, across the microplates over it (Nazca's runs under South America, the
-Altiplano and the North Andes); its ends the farthest-apart pair. Its squeezed ground takes
-its share. An arc over a slab running flat gets no magma.
+age, keeping 45% of a collision's convergence and 17% of how fast the plate over an ocean
+slab advances on its trench (South America's westward drift, ~4.8 cm/yr in the hotspot
+frame, built the central Andes' ~350 km over 45 Myr), as far as the slab anchors the trench:
+each stretch by the age of the slab going down there, barely under 20 Myr and fully past 60
+(the central Andes shortened most over Nazca's oldest slab), and by how far it lies from the
+slab's ends: mantle flows round a slab's ends, so its trench rolls back there and stands
+still at the middle of a wide slab (Schellart et al. 2007), rising from none at an end to
+full 2000 km in. A slab is one plate's trench cells chained within 300 km, across the
+microplates over it (Nazca's runs under South America, the Altiplano and the North Andes);
+its ends the farthest-apart pair. Its squeezed ground takes its share. An arc over a slab
+running flat gets no magma.
 
 ## Plumes
 

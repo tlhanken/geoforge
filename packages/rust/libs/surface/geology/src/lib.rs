@@ -52,7 +52,7 @@ pub struct Geology;
 impl Generator for Geology {
     type Params = GeologyParams;
     const NAME: &'static str = "geology";
-    const VERSION: u32 = 29;
+    const VERSION: u32 = 30;
     const LAYER: LayerId = LayerId::Geology;
 
     fn needs() -> &'static [ProductId] {
@@ -673,7 +673,7 @@ impl B<'_> {
             let strength = if seams.contains_key(&c) { row.strength.min(pc::SEAM_STRENGTH) } else { row.strength };
             let excess = at.push - strength;
             if excess > 0.0 {
-                self.squeeze.push(geoforge_crust::Squeeze { cell: c, segment: at.segment, excess, share: at.share });
+                self.squeeze.push(geoforge_crust::Squeeze { cell: c, segment: at.segment, excess, share: at.share, collision: at.collision });
             }
             if at.collision && excess >= pc::PLATEAU_EXCESS {
                 plateaus.entry((at.segment, rate_step(at.rate), pc::plateau_step(excess))).or_default().push(c);

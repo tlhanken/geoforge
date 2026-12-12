@@ -10,7 +10,7 @@ design = "design/provinces.md#crust-thickness"
 type = "state"
 state = "a convergent edge squeezes weak ground"
 system = "geoforge-geology"
-action = "thicken the upper plate's crust there, most near the front and never past 70 km, and leave the lower plate's and the far interior's as they were"
+action = "thicken the upper plate's crust there, most within a few hundred km of the front and never past 70 km, and leave the lower plate's and the far interior's as they were"
 
 [[requirements]]
 id = "SURFACE-GEOLOGY-THICKNESS-002"

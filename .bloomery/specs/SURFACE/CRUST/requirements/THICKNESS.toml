@@ -102,3 +102,38 @@ type = "optional"
 feature = "past events are given"
 system = "geoforge-crust"
 action = "add the crust plume heads added on top of the stretched base"
+
+[[requirements]]
+id = "SURFACE-CRUST-THICKNESS-010"
+title = "Collision fronts are thin toes"
+manual = false
+design = "design/thickness.md#squeezing"
+
+[requirements.ears]
+type = "state"
+state = "a collision squeezes ground"
+system = "geoforge-crust"
+action = "thicken its front less than the ground a few hundred km behind it"
+
+[[requirements]]
+id = "SURFACE-CRUST-THICKNESS-011"
+title = "Forearcs pass the push on"
+manual = false
+design = "design/thickness.md#squeezing"
+
+[requirements.ears]
+type = "state"
+state = "the plate over an ocean slab is squeezed"
+system = "geoforge-crust"
+action = "leave the crust within 50 km of the trench as it is and thicken the ground behind the arc"
+
+[[requirements]]
+id = "SURFACE-CRUST-THICKNESS-012"
+title = "Cold forearcs take no flow"
+manual = false
+design = "design/thickness.md#flow"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-crust"
+action = "keep thick crust from flowing into a forearc or accretionary wedge"

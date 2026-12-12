@@ -18,13 +18,20 @@ basalts and the magma ponded under the crust).
 ## Squeezing
 
 Each convergent edge's kept shortening thickens the continental ground its push deforms by
-the excess squared, over a belt at least 100 km wide (what a narrower belt cannot hold
-escapes). Ground squeezed to 70 km takes no more: the rest goes to the edge's other squeezed
-ground, so a plateau, once full, passes its edge's shortening outward (Tibet's to the
-Qaidam, the Qilian Shan and, across the rigid Tarim, the Tian Shan).
+the excess to the power 1.5, over a belt at least 100 km wide (what a narrower belt cannot
+hold escapes), but not most at the edge itself. A collision's front is its wedge's thin toe,
+taking 30% of its share there and all of it 300 km behind (Tibet's crust, ~50 km at the
+Himalayan front, is thickest 200–450 km behind it; Iran's 100–300 km behind the Zagros
+front). Over a slab the cold forearc passes the push on to the hot arc and the ground behind
+it (Hyndman et al. 2005): nothing within 50 km of the trench thickens, everything 450 km
+behind it fully (the central Andes' crust, ~35 km at the coast, is thickest under the
+Altiplano 300–450 km in). Ground squeezed to 70 km takes no more: the rest goes to the
+edge's other squeezed ground, so a plateau, once full, passes its edge's shortening outward
+(Tibet's to the Qaidam, the Qilian Shan and, across the rigid Tarim, the Tian Shan).
 
 ## Flow
 
 Thick crust flows toward thinner within its plate's continent, faster the thicker it is from
-45 to 65 km, levelling plateaus over a few hundred km and keeping its volume; it flows
-around cratons, not into them. Past 70 km its root founders.
+45 to 65 km, smoothing plateaus over ~150 km (the squeeze already spreads them as CRUST1.0
+has them) and keeping its volume; it flows around cratons, not into them, and not into
+forearcs or accretionary wedges, cold over their slabs. Past 70 km its root founders.

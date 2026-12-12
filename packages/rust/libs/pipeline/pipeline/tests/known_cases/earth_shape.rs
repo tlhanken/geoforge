@@ -139,7 +139,8 @@ pub fn tibet(s: &mut Scorecard, h: &Heights) {
             })
             .collect::<Vec<_>>()
     };
-    s.range("Tibet", format!("northern edge at 80–98°E, °N (ETOPO1 {:.1})", h.tibet_north_edge(r)), h.tibet_north_edge(z), 36.4..=38.4, "");
+    s.range("Tibet", format!("northern edge at 80–98°E, °N (ETOPO1 {:.1})", h.tibet_north_edge(r)), h.tibet_north_edge(z), 36.4..=38.4, "")
+        .gap("northern Tibet's crust is CRUST1.0's 55–60 km, which Airy holds ~1 km under Earth's 5 km (its mantle is hot, its lithosphere gone: Molnar et al. 1993), and the Kunlun's flank erodes to a Tarim the model keeps at sea level (Earth's 1100 m)");
     s.range("Tibet", format!("area above 4 km, 70–105°E, million km² (ETOPO1 {:.2})", h.area_mkm2(&high(r, 70.0, 105.0))), h.area_mkm2(&high(z, 70.0, 105.0)), 1.6..=2.7, "");
     let top = |v: &[f64]| {
         let cells = high(v, 70.0, 105.0);

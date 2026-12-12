@@ -169,9 +169,10 @@ pub const HOTSPOT_LARGE_PLATE_THRESHOLD_KM2: f64 = 10_000_000.0;
 pub const EDGE_AGE_MYR: (f64, f64) = (20.0, 60.0);
 /// The share of a collision's convergence kept in the crust (the rest subducts, erodes or
 /// escapes); the share of an overriding plate's advance on its trench kept (the central
-/// Andes took ~350 km of South America's ~3 cm/yr westward drift).
+/// Andes took ~350 km of South America's westward drift over 45 Myr, ~4.8 cm/yr in the
+/// hotspot frame plates move in here: Gripp & Gordon 2002).
 pub const KEPT_SHARE: f64 = 0.45;
-pub const SLAB_KEPT_SHARE: f64 = 0.3;
+pub const SLAB_KEPT_SHARE: f64 = 0.17;
 /// How well a slab anchors its trench against the plate advancing over it, by its age where
 /// it goes down, Ma: barely when young and buoyant, fully when old and thick (the central
 /// Andes shortened most over Nazca's oldest slab; Capitanio et al. 2011).

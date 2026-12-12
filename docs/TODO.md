@@ -108,16 +108,27 @@ largest remaining gaps in the model's own circulation. In order:
    e. Hotspot tracks as past events in the hotspot frame, given for Earth with the Emperor
       bend; an ice-sheet layer; polar land scored against bedrock.
    f. Mexico's past; back-arc extension with arc heat (South China, Bering).
-   g. Where shortening goes: cold, strong forearcs pass the push on to the hot arc and
-      back-arc (Hyndman et al. 2005) and thick belts flow into their plateaus, so belts and
-      forearcs stop overshooting CRUST1.0 while Tibet thickens. By source on Earth's plates
-      (base + squeeze + flow): collision orogens 34.7 + 18.1 − 0.6 (CRUST1.0 46.3), forearcs
-      34.5 + 10.7 − 2.3 (36.2), arcs 38.8 + 9.3 − 2.7 (41.5), plateaus 35.5 + 23.8 − 2.1
-      (55.6, Tibet 41.7 + 28.3 − 3.3 against 73). Not kept: forearcs left unsqueezed (crust
-      closer to CRUST1.0, but the central Andes' western flank, already 700–1300 m low, drops
-      another 300–600 m: 256 m); a 78 km ceiling (collision belts thicken further, Tibet
-      above 4 km stands at 5289 m against 4750: 263 m). Needs the squeeze's distribution
-      redesigned against CRUST1.0, not its constants.
+   g. Where shortening goes (12 December, first stage done: 253 m, 73 of 83). The squeeze now
+      weights ground by its excess^1.5 and a toe: a collision's front takes 30% of its share,
+      rising to all of it 300 km behind; over a slab nothing within 50 km of the trench
+      thickens, everything 450 km behind fully. Flow smooths over 150 km (was 500) and not
+      into cold forearcs or wedges; a slab edge keeps 17% of its plate's advance (was 30%,
+      calibrated on 3 cm/yr where Earth's hotspot frame gives South America 4.8). Against
+      CRUST1.0 by province: collision orogens +5.9 -> +3.3 km, accretionary wedges +11 -> +5.8,
+      forearcs +6.6 -> +5.2, plateaus +1.6 -> +2.3, arcs +4.0 -> +5.0; Tibet's profile behind
+      the front, Iran's and the Altiplano's follow CRUST1.0's shape. The Pampean ranges pass;
+      Tibet's northern edge is a gap (36.3°N). Next in this rework:
+      - Northern Tibet stands ~1 km above the Airy height of its 55–60 km crust (hot mantle,
+        lithosphere gone: Molnar et al. 1993), and the Himalaya above theirs (flexure on the
+        Indian plate): a plateau-mantle and a range-flexure term in the heights.
+      - Ground below the sea but cut off from it (the Tarim, the Ordos, the Amazon at −220 m)
+        is sea to erosion, so the Kunlun's flank erodes to sea level.
+      - Budgets: PB2002's microplate edges (Woodlark, Burma, Banda, Molucca) run the default
+        40 Myr at their full rates (1000+ km kept over 100–500 km edges; CRUST1.0 shows none);
+        the Andes at 32–40°S keep 2–3 times CRUST1.0's thickening, Ecuador and Colombia
+        almost none of their 14,000 km³ per km; Arabia's rate.
+      - The Altiplano's eastern half (600–800 km from the trench) is 15 km thin: a slab's push
+        fades over 500 km where the Andes' belts run 600–800 km in.
    h. Generated stable interiors stand 150–250 m above the Earth case's (platforms 565 m on
       38.9 km of 1.8 Ga crust in seed 1, against ~410 m on 36.9 km in Earth's), so the inland
       profile runs high 250–1000 km in and the Earth case low: generated block ages and

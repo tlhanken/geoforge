@@ -14,8 +14,22 @@ pub const OCEAN_PLATEAU_KM: f64 = 18.0;
 pub const YOUNG_KM: f64 = 34.0;
 pub const OLD_KM: f64 = 40.0;
 pub const OLD_AGES_MA: (f64, f64) = (500.0, 2500.0);
+/// Squeezed ground takes its edge's shortening by its excess to this power: more where the
+/// push is hardest, less far off, so a plateau fills from its front and Tibet's crust reaches
+/// 60–70 km 700–900 km behind the Himalayan front (CRUST1.0).
+pub const EXCESS_POWER: f64 = 1.5;
 /// The narrowest a squeezed belt is, km.
 pub const BELT_MIN_KM: f64 = 100.0;
+/// A collision's front is its wedge's thin toe: shortening thickens it at this share, rising
+/// to all of it this far behind the front, km (Tibet's crust, ~50 km at the Himalayan front,
+/// is thickest 200–450 km behind it; Iran's 100–300 km behind the Zagros front: CRUST1.0).
+pub const COLLISION_TOE_SHARE: f64 = 0.3;
+pub const COLLISION_TOE_KM: f64 = 300.0;
+/// The cold forearc over a slab passes the push on to the hot arc and the ground behind it
+/// (Hyndman et al. 2005): shortening thickens nothing this near the trench and all of it
+/// this far behind it, km (the central Andes' crust, ~35 km at the coast, is thickest under
+/// the Altiplano 300–450 km in: CRUST1.0).
+pub const SLAB_TOE_KM: (f64, f64) = (50.0, 450.0);
 /// In a rift, this share; an old belt's root, km, fading over Myr.
 pub const RIFT_SHARE: f64 = 0.9;
 pub const PALEO_ROOT_KM: f64 = 10.0;
@@ -32,9 +46,10 @@ pub const EDGE_AGE_UNKNOWN_MYR: f64 = 40.0;
 /// Crust thicker than this founders, its root turned to eclogite (Tibet's and the
 /// central Andes' are about 70 km).
 pub const MAX_KM: f64 = 70.0;
-/// Crust flows faster the thicker it is over these thicknesses, km, levelling over ~this far.
+/// Crust flows faster the thicker it is over these thicknesses, km, levelling over ~this far:
+/// the squeeze itself spreads a plateau as CRUST1.0 has it, so flow only smooths it.
 pub const FLOW_KM: (f64, f64) = (45.0, 65.0);
-pub const FLOW_REACH_KM: f64 = 500.0;
+pub const FLOW_REACH_KM: f64 = 150.0;
 
 /// Continental crust of a block this old, km.
 #[must_use]
@@ -51,6 +66,8 @@ pub struct Squeeze {
     /// The share of its edge's shortening the stretch pushing it keeps (0–1): a young slab
     /// anchors its trench less.
     pub share: f64,
+    /// Whether a colliding continent pushes it (else the plate over a slab does).
+    pub collision: bool,
 }
 
 /// What the thickness is made from; `shortening` is each convergent edge's shortening kept
@@ -125,13 +142,15 @@ impl Crust<'_> {
     }
 
     /// Each edge's kept shortening thickens the continental ground its push deforms by the
-    /// excess squared, over a belt at least [`BELT_MIN_KM`] wide; ground squeezed to
-    /// [`MAX_KM`] takes no more, and the rest goes to the edge's other squeezed ground.
+    /// excess to [`EXCESS_POWER`], less at its toe ([`toe`]), over a belt at least
+    /// [`BELT_MIN_KM`] wide; ground squeezed to [`MAX_KM`] takes no more, and the rest goes to
+    /// the edge's other squeezed ground.
     fn squeezed(&self, t: &mut [f64]) {
         let r2 = self.radius_km * self.radius_km;
+        let behind = self.behind_edges_km();
         let mut by_edge: BTreeMap<usize, Vec<(Cell, f64)>> = BTreeMap::new();
         for s in self.squeeze.iter().filter(|s| self.crust[s.cell as usize] == CrustType::Continental) {
-            by_edge.entry(s.segment).or_default().push((s.cell, s.excess * s.excess * s.share));
+            by_edge.entry(s.segment).or_default().push((s.cell, s.excess.powf(EXCESS_POWER) * s.share * toe(behind[s.cell as usize], s.collision)));
         }
         for (seg, cells) in by_edge {
             let area = |c: Cell| self.grid.area_sr(c) * r2;
@@ -147,7 +166,20 @@ impl Crust<'_> {
         }
     }
 
-    /// Thick crust flows toward thinner within its plate, conserving its volume.
+    /// How far each cell lies from the nearest edge that squeezes ground, km, out to where
+    /// no toe reaches; infinite beyond.
+    fn behind_edges_km(&self) -> Vec<f64> {
+        let edges: BTreeSet<usize> = self.squeeze.iter().map(|s| s.segment).collect();
+        let cells: BTreeSet<Cell> = edges.iter().filter_map(|&i| self.segments.get(i)).flat_map(|s| s.cells.iter().copied()).collect();
+        if cells.is_empty() {
+            return vec![f64::INFINITY; self.grid.len()];
+        }
+        let reach = COLLISION_TOE_KM.max(SLAB_TOE_KM.1);
+        geoforge_core::grid::distance_field(self.grid, cells, reach / self.radius_km, |_| true).into_iter().map(|d| d * self.radius_km).collect()
+    }
+
+    /// Thick crust flows toward thinner within its plate, conserving its volume; not into a
+    /// forearc or accretionary wedge, cold over its slab.
     fn flow(&self, t: &mut [f64]) {
         let (start, joined) = self.joined();
         let hot = |t: &[f64], c: Cell| self.crust[c as usize] == CrustType::Continental && t[c as usize] > FLOW_KM.0;
@@ -186,10 +218,11 @@ impl Crust<'_> {
         }
     }
 
-    /// Each continental cell's neighbours on its own plate's continental crust: cell `c`'s are
-    /// `joined[start[c]..start[c + 1]]`.
+    /// Each continental cell's neighbours on its own plate's warm continental crust (no
+    /// craton, forearc or accretionary wedge): cell `c`'s are `joined[start[c]..start[c + 1]]`.
     fn joined(&self) -> (Vec<usize>, Vec<Cell>) {
-        let cont = |c: Cell| self.crust[c as usize] == CrustType::Continental && self.blocks.row_at(c).is_none_or(|b| b.kind != BlockKind::Craton);
+        let cold = |c: Cell| self.provinces.row_at(c).is_some_and(|p| matches!(p.kind, G::ForearcBasin | G::AccretionaryWedge));
+        let cont = |c: Cell| self.crust[c as usize] == CrustType::Continental && self.blocks.row_at(c).is_none_or(|b| b.kind != BlockKind::Craton) && !cold(c);
         let mut start = vec![0usize; self.grid.len() + 1];
         let mut joined = Vec::new();
         for c in self.grid.cells() {
@@ -200,6 +233,13 @@ impl Crust<'_> {
         }
         (start, joined)
     }
+}
+
+/// The share of its squeeze ground `d_km` behind its edge takes: a collision's toe some,
+/// a slab's forearc none (see [`COLLISION_TOE_KM`], [`SLAB_TOE_KM`]).
+#[must_use]
+pub fn toe(d_km: f64, collision: bool) -> f64 {
+    if collision { COLLISION_TOE_SHARE + (1.0 - COLLISION_TOE_SHARE) * smoothstep(0.0, COLLISION_TOE_KM, d_km) } else { smoothstep(SLAB_TOE_KM.0, SLAB_TOE_KM.1, d_km) }
 }
 
 /// How much to add per unit of weight so `volume` fits: each `(weight, room, area)` takes
@@ -278,6 +318,17 @@ mod tests {
             t[self.grid.locate(UnitVec3::from_lat_lon(lat, lon)) as usize]
         }
 
+        fn province(&mut self, kind: G, cells: impl Fn(f64, f64) -> bool) {
+            let row = Province { kind, elevation_intensity: 0.0, roughness: 0.0, width_km: 0.0, intensity: 0.0, convergence_rate_cm_yr: 0.0, boundary: None, age_ma: 0.0, anchor: None };
+            self.provinces.table.insert(Key(2), row);
+            for c in self.grid.cells() {
+                let ll = self.grid.center(c).to_lat_lon();
+                if cells(ll.lat_deg, ll.lon_deg) {
+                    self.provinces.owner.values[c as usize] = 2;
+                }
+            }
+        }
+
         fn volume(&self, t: &[f64]) -> f64 {
             t.iter().enumerate().map(|(c, v)| v * self.grid.area_sr(c as Cell)).sum()
         }
@@ -326,7 +377,7 @@ mod tests {
             .cells()
             .filter_map(|c| {
                 let lat = w.grid.center(c).to_lat_lon().lat_deg;
-                (0.0..20.0).contains(&lat).then(|| Squeeze { cell: c, segment: 0, excess: 1.0 - lat / 20.0, share: 1.0 })
+                (0.0..20.0).contains(&lat).then(|| Squeeze { cell: c, segment: 0, excess: 1.0 - lat / 20.0, share: 1.0, collision: true })
             })
             .collect();
         let shortening = BTreeMap::from([(0, 1500.0)]);
@@ -335,11 +386,11 @@ mod tests {
         let before = w.volume(&t);
         crust.squeezed(&mut t);
         assert!((w.at(&t, 1.0, 0.0) - MAX_KM).abs() < 1e-9 && t.iter().all(|&v| v <= MAX_KM + 1e-9));
-        // Shared by the excess squared alone, ground at 15°N (a sixteenth of the edge's weight)
-        // would gain a sixteenth of what ground at the edge would.
+        // Shared by the excess alone, ground at 15°N (a quarter of the edge's excess) would
+        // gain an eighth of what ground at the edge would.
         let volume = 1500.0 * YOUNG_KM * edge.length_km;
-        let weight: f64 = squeeze.iter().map(|s| s.excess * s.excess * w.grid.area_sr(s.cell) * 6371.0 * 6371.0).sum();
-        let alone = volume / weight / 16.0;
+        let weight: f64 = squeeze.iter().map(|s| s.excess.powf(EXCESS_POWER) * w.grid.area_sr(s.cell) * 6371.0 * 6371.0).sum();
+        let alone = volume / weight * 0.25f64.powf(EXCESS_POWER);
         assert!(w.at(&t, 15.0, 0.0) - YOUNG_KM > 1.2 * alone, "{:.1} km at 15°N, {alone:.1} alone", w.at(&t, 15.0, 0.0) - YOUNG_KM);
         let added = (w.volume(&t) - before) * 6371.0 * 6371.0;
         assert!((added - volume).abs() < 1e-6 * volume, "{added:.3e} km³");
@@ -414,5 +465,58 @@ mod tests {
         let crust = Crust { past: Some(Past { roots: &roots, beta: &beta, added_km: &added }), ..w.crust(&[], &[], &none) };
         let at = |lon: f64| crust.base(w.grid.locate(UnitVec3::from_lat_lon(0.0, lon)));
         assert!((at(10.0) - (YOUNG_KM / 1.25 + 4.0)).abs() < 1e-9 && (at(-10.0) - YOUNG_KM / 1.25).abs() < 1e-9);
+    }
+
+    /// An edge along the equator squeezing 0–20°N, hardest at the edge, its cells on the
+    /// equator, with this much shortening.
+    fn squeezed_from_the_equator(w: &World, collision: bool, shortening_km: f64) -> Vec<f64> {
+        let cells: Vec<Cell> = w.grid.cells().filter(|&c| w.grid.center(c).to_lat_lon().lat_deg.abs() < 1.5).collect();
+        let edge = BoundarySegment { a: Key(1), b: Key(2), kind: BoundaryKind::Convergent, cells, rate_cm_yr: 5.0, length_km: 40_000.0, cell_rates_cm_yr: vec![] };
+        let squeeze: Vec<Squeeze> = w
+            .grid
+            .cells()
+            .filter_map(|c| {
+                let lat = w.grid.center(c).to_lat_lon().lat_deg;
+                (0.0..20.0).contains(&lat).then(|| Squeeze { cell: c, segment: 0, excess: 1.0 - lat / 20.0, share: 1.0, collision })
+            })
+            .collect();
+        let shortening = BTreeMap::from([(0, shortening_km)]);
+        let mut t = vec![YOUNG_KM; w.grid.len()];
+        w.crust(std::slice::from_ref(&edge), &squeeze, &shortening).squeezed(&mut t);
+        t
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-CRUST-THICKNESS-010"))]
+    fn collision_fronts_are_thin_toes() {
+        // A collision's front thickens, but less than the ground a few hundred km behind it,
+        // where the push is weaker.
+        let w = world(|_, _| 0, &[]);
+        let t = squeezed_from_the_equator(&w, true, 200.0);
+        let (front, behind, far) = (w.at(&t, 1.0, 0.0), w.at(&t, 3.0, 0.0), w.at(&t, 15.0, 0.0));
+        assert!(front > YOUNG_KM + 1.0 && behind > front && far < behind, "{front:.1} | {behind:.1} | {far:.1}");
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-CRUST-THICKNESS-011"))]
+    fn forearcs_pass_the_push_on() {
+        // Over a slab the ground by the trench keeps its crust; the ground behind the arc
+        // takes the shortening.
+        let w = world(|_, _| 0, &[]);
+        let t = squeezed_from_the_equator(&w, false, 200.0);
+        let (trench, behind) = (w.at(&t, 1.0, 0.0), w.at(&t, 4.0, 0.0));
+        assert!((trench - YOUNG_KM).abs() < 1e-9 && behind > YOUNG_KM + 2.0, "{trench:.1} | {behind:.1}");
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-CRUST-THICKNESS-012"))]
+    fn cold_forearcs_take_no_flow() {
+        // Thick crust beside a forearc flows into the warm ground beside it, not into the forearc.
+        let mut w = world(|_, _| 0, &[]);
+        w.province(G::ForearcBasin, |lat, lon| lat > 0.0 && (0.0..10.0).contains(&lon));
+        let mut t: Vec<f64> = w.grid.cells().map(|c| if w.grid.center(c).to_lat_lon().lon_deg < 0.0 { 70.0 } else { 35.0 }).collect();
+        w.crust(&[], &[], &BTreeMap::new()).flow(&mut t);
+        let (forearc, warm) = (w.at(&t, 21.0, 1.0), w.at(&t, -21.0, 1.0));
+        assert!((forearc - 35.0).abs() < 1e-9 && warm > 35.0, "{forearc} forearc | {warm} warm");
     }
 }
