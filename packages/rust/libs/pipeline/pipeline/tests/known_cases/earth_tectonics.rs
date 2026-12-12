@@ -343,7 +343,7 @@ fn elevation(s: &mut Scorecard, e: &Earth, steps: &[Step]) {
             60.0,
             800.0..=1800.0,
             Some(
-                "PB2002's Arabia converges at 3.4–3.7 cm/yr against Eurasia (~2.2 by GPS): over its 25 Myr the squeeze thickens Iran's weak terranes to ~53 km (CRUST1.0 ~44) and lifts a plateau, not ranges and basins",
+                "the squeeze still thickens Iran's weak terranes to ~49 km (CRUST1.0 ~43) and lifts a plateau, not ranges and basins: Arabia's edge runs 18 Myr at PB2002's 3.4–3.7 cm/yr (27 at GPS's ~2.2)",
             ),
         ),
         ("Mesopotamia, 30–34°N 43–47°E", 30.0..=34.0, 43.0, 47.0, -100.0..=400.0, None),

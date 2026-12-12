@@ -115,8 +115,7 @@ pub fn heights(s: &mut Scorecard, h: &Heights) {
     s.range("shape", "skill over flat continents at 400 m, Earth's land", h.skill(&land), 0.1..=1.0, "");
     s.range("shape", "skill over the age–depth curve, deep ocean", h.skill(&deep), 0.1..=1.0, "").gap("the sea stands ~100 m off where the continents' isostatic heights move the ocean's volume");
     s.range("shape", "overlap of land above 1 km with Earth's", h.overlap(1000.0, &all), 0.45..=1.0, "");
-    s.range("shape", "overlap of land above 3 km with Earth's", h.overlap(3000.0, &all), 0.6..=1.0, "")
-        .gap("Iran stands as a plateau on PB2002's fast Arabia, the Andean plateau runs on to 37°S, and Alaska stands as a plateau behind its arc");
+    s.range("shape", "overlap of land above 3 km with Earth's", h.overlap(3000.0, &all), 0.6..=1.0, "");
     let flanks = |v: &[f64]| h.median_relief(v, &h.cells(|c| (1000.0..2000.0).contains(&v[c as usize])));
     s.range("shape", format!("relief between neighbouring cells on land at 1–2 km (ETOPO1 {:.0})", flanks(r)), flanks(z), 350.0..=750.0, "m");
     let floor = |v: &[f64]| h.median_relief(v, &h.cells(|c| v[c as usize] < -3000.0));

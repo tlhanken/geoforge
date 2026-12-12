@@ -132,7 +132,9 @@ largest remaining gaps in the model's own circulation. In order:
    Then (235 m): Earth's past carries the Afar plume's spread under the Arabian shield (its
    harrats, ~12 Ma), whose heat lifts western Arabia as Ethiopia's head lifts Ethiopia
    (Africa's regional error 270 -> 256 m), and the Kenya dome's (the East African plume's
-   Miocene-Quaternary volcanism, ~15 Ma; 232 m, Africa 251 m). Tried and dropped: thicker young crust (37 km,
+   Miocene-Quaternary volcanism, ~15 Ma; 232 m, Africa 251 m). Arabia's edge runs 18 Myr:
+   ~27 Myr of contact at GPS's ~2.2 cm/yr at PB2002's 3.4–3.7 (227 m, Asia 390 -> 371 m; Iran's
+   crust 53 -> 49 km against CRUST1.0's 43; land above 3 km overlaps Earth's). Tried and dropped: thicker young crust (37 km,
    CRUST1.0's; regional -4 m but per cell +7: back-arc shelves such as the Okhotsk, Yellow
    and Sunda seas, thinned by back-arc extension the model lacks, rise above the sea); no slab
    sag (-3 m regional, +8 per cell); a lift far from active margins (worse at every scale);
