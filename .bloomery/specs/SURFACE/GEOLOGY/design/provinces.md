@@ -11,7 +11,10 @@ a plateau 4.5 km above the continental base. Each stretch of a front range is bu
 normal convergence where it meets the front, averaged over a few hundred km, so a front
 turning along the motion builds less. A boundary collides only where continent meets
 continent: along a stretch where the lower plate brings ocean floor (Arabia's Makran beside
-its Zagros) no range stands, and its push is a slab's.
+its Zagros) no range stands, and its push is a slab's. The upper plate is the one an arc has
+weakened, its edge mostly within ~1000 km of a trench it overrides (the Andes over the
+Brazilian shield at the Subandean front, 600–950 km from the trench), else the larger
+continent.
 
 ## Crust thickness
 

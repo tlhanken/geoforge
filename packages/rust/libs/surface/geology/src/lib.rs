@@ -52,7 +52,7 @@ pub struct Geology;
 impl Generator for Geology {
     type Params = GeologyParams;
     const NAME: &'static str = "geology";
-    const VERSION: u32 = 31;
+    const VERSION: u32 = 32;
     const LAYER: LayerId = LayerId::Geology;
 
     fn needs() -> &'static [ProductId] {
@@ -214,8 +214,9 @@ fn store_past(ctx: &RunContext<'_>, inputs: &Products, (crust, past, beta): (&[C
 }
 
 /// How far from an arc's trench the upper plate's crust counts as hot and weak (the
-/// central Andes are ~600 km across from the trench to the Subandean front).
-const ARC_WEAKENED_KM: f64 = 600.0;
+/// central Andes are 600–950 km across from the trench to the Subandean front, widest in
+/// Bolivia's orocline).
+const ARC_WEAKENED_KM: f64 = 1000.0;
 
 #[derive(Clone, Copy)]
 struct Side {

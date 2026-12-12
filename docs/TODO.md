@@ -123,6 +123,12 @@ largest remaining gaps in the model's own circulation. In order:
    the random basins and swells are gone where the crust is given (they cost Earth 8 m; a
    world's basins come from its past's sags and its plumes). Earth's land on the model's sea
    passes; the Tian Shan on CRUST1.0's crust falls to 1.49 km (a gap: hot mantle).
+   Then (239 m, 75 of 83): PB2002's microplate edges in SE Asia and Melanesia run their
+   Pliocene–late Miocene ages, not the default 40 Myr (Borneo's 60 km crust and the Arafura's
+   are gone), and an arc weakens its upper plate's continental edge out to 1000 km from the
+   trench, so the Andes, not the Brazilian shield, ride over the Subandean front (South
+   America's regional error 377 -> 334 m). On CRUST1.0's own crust the rough heights miss by
+   231 m, the model's by 238 m: the crust is no longer what holds the heights back.
    g. Where shortening goes (12 December, first stage done: 253 m, 73 of 83). The squeeze now
       weights ground by its excess^1.5 and a toe: a collision's front takes 30% of its share,
       rising to all of it 300 km behind; over a slab nothing within 50 km of the trench
