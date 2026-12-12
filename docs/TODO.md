@@ -129,6 +129,15 @@ largest remaining gaps in the model's own circulation. In order:
    trench, so the Andes, not the Brazilian shield, ride over the Subandean front (South
    America's regional error 377 -> 334 m). On CRUST1.0's own crust the rough heights miss by
    231 m, the model's by 238 m: the crust is no longer what holds the heights back.
+   Then (235 m): Earth's past carries the Afar plume's spread under the Arabian shield (its
+   harrats, ~12 Ma), whose heat lifts western Arabia as Ethiopia's head lifts Ethiopia
+   (Africa's regional error 270 -> 256 m). Tried and dropped: thicker young crust (37 km,
+   CRUST1.0's; regional -4 m but per cell +7: back-arc shelves such as the Okhotsk, Yellow
+   and Sunda seas, thinned by back-arc extension the model lacks, rise above the sea); no slab
+   sag (-3 m regional, +8 per cell); a lift far from active margins (worse at every scale);
+   the African upwelling moved north-east (worse); refitting the plume swells and superswells
+   on CRUST1.0's crust (228 -> 223 m at best, within noise); younger generated continents
+   (more lowland but less high ground and smaller relief).
    g. Where shortening goes (12 December, first stage done: 253 m, 73 of 83). The squeeze now
       weights ground by its excess^1.5 and a toe: a collision's front takes 30% of its share,
       rising to all of it 300 km behind; over a slab nothing within 50 km of the trench

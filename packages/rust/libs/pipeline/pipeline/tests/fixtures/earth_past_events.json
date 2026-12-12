@@ -884,6 +884,23 @@
         "age_ma": 250,
         "width_km": 200
       }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          40.0,
+          23.0
+        ]
+      },
+      "properties": {
+        "name": "Arabia's harrats (the Afar plume's spread under the Arabian shield, Camp & Roobol 1992)",
+        "kind": "plume_head",
+        "age_ma": 12.0,
+        "radius_km": 700.0,
+        "added_km": 0.0
+      }
     }
   ]
 }
