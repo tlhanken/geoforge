@@ -901,6 +901,23 @@
         "radius_km": 700.0,
         "added_km": 0.0
       }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          36.0,
+          0.0
+        ]
+      },
+      "properties": {
+        "name": "the Kenya dome (the East African plume's Miocene–Quaternary volcanism, Ebinger & Sleep 1998)",
+        "kind": "plume_head",
+        "age_ma": 15.0,
+        "radius_km": 600.0,
+        "added_km": 0.0
+      }
     }
   ]
 }
