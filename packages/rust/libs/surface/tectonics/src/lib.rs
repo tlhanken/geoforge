@@ -117,7 +117,7 @@ pub struct Tectonics;
 impl Generator for Tectonics {
     type Params = TectonicsParams;
     const NAME: &'static str = "tectonics";
-    const VERSION: u32 = 4;
+    const VERSION: u32 = 5;
     const LAYER: LayerId = LayerId::Tectonics;
 
     fn needs() -> &'static [ProductId] {

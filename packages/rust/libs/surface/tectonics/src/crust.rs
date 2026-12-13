@@ -31,7 +31,7 @@ pub enum CrustMode {
 
 impl Default for CrustMode {
     fn default() -> Self {
-        CrustMode::Embedded { target_fraction: 0.38, oceanic_area_share: 0.3 }
+        CrustMode::Embedded { target_fraction: 0.40, oceanic_area_share: 0.3 }
     }
 }
 
@@ -209,6 +209,11 @@ pub const MAX_OCEANIC_AGE_MA: f64 = 180.0;
 /// Half-spreading rate given to ocean floor whose plate has no ridge of its own, km/Myr.
 const RIDGELESS_HALF_RATE: f64 = 20.0;
 
+/// Continental crust's age, Ma, by the share of its plate's continent (by area) nearer the
+/// plate's edge, as Earth's continents divide: a quarter Phanerozoic at the edges, half
+/// Proterozoic terranes (~1 Ga), a quarter old cores (the shields' cratons).
+pub const CONTINENTAL_AGES_MA: [(f64, f64); 4] = [(0.0, 100.0), (0.25, 540.0), (0.75, 1700.0), (1.0, 3500.0)];
+
 /// Crust age in Ma.
 ///
 /// Oceanic crust ages away from divergent boundaries at the half-spreading rate (age =
@@ -216,7 +221,7 @@ const RIDGELESS_HALF_RATE: f64 = 20.0;
 /// ridge of its own carries on the age of the ocean floor beside it, growing older inward
 /// (its ridge has been subducted), so the ages run on across its edge rather than jumping.
 /// Only an ocean with no aged floor around it at all ages from its plate's edges.
-/// Continental crust ages from ~400 Ma at plate edges to ~3000 Ma in plate cores.
+/// Continental crust ages inward from its plate's edges, by area (see [`continental_age_ma`]).
 #[must_use]
 pub fn crust_age(grid: &dyn Grid, owner: &[u32], crust: &[CrustType], segments: &[BoundarySegment], radius_km: f64) -> (Vec<f32>, Vec<Option<usize>>) {
     let n = grid.len();
@@ -300,6 +305,7 @@ pub fn crust_age(grid: &dyn Grid, owner: &[u32], crust: &[CrustType], segments: 
         }
     }
 
+    let inward = continent_shares(grid, owner, crust, &edge_dist);
     let out = (0..n)
         .map(|i| {
             let o = owner[i];
@@ -313,11 +319,42 @@ pub fn crust_age(grid: &dyn Grid, owner: &[u32], crust: &[CrustType], segments: 
                         (30.0 + 90.0 * rel) as f32
                     }
                 }
-                CrustType::Continental => (400.0 + 2600.0 * rel.powf(0.7)) as f32,
+                CrustType::Continental => continental_age_ma(inward[i]) as f32,
             }
         })
         .collect();
     (out, src)
+}
+
+/// Continental crust's age, Ma, at `share` of its plate's continent (by area) nearer the
+/// plate's edge (see [`CONTINENTAL_AGES_MA`]).
+#[must_use]
+pub fn continental_age_ma(share: f64) -> f64 {
+    let q = share.clamp(0.0, 1.0);
+    let k = CONTINENTAL_AGES_MA.iter().rposition(|&(at, _)| at <= q).unwrap_or(0).min(CONTINENTAL_AGES_MA.len() - 2);
+    let ((q0, a0), (q1, a1)) = (CONTINENTAL_AGES_MA[k], CONTINENTAL_AGES_MA[k + 1]);
+    a0 + (a1 - a0) * (q - q0) / (q1 - q0)
+}
+
+/// Each continental cell's share of its plate's continental area lying nearer the plate's
+/// edge than it (0 at the edge, 1 in the core); zero on ocean floor.
+fn continent_shares(grid: &dyn Grid, owner: &[u32], crust: &[CrustType], edge_dist: &[f64]) -> Vec<f64> {
+    let mut by_plate: BTreeMap<u32, Vec<Cell>> = BTreeMap::new();
+    for c in grid.cells().filter(|&c| crust[c as usize] == CrustType::Continental) {
+        by_plate.entry(owner[c as usize]).or_default().push(c);
+    }
+    let mut share = vec![0.0; grid.len()];
+    for mut cells in by_plate.into_values() {
+        cells.sort_by(|&a, &b| edge_dist[a as usize].total_cmp(&edge_dist[b as usize]).then(a.cmp(&b)));
+        let total: f64 = cells.iter().map(|&c| grid.area_sr(c)).sum();
+        let mut before = 0.0;
+        for c in cells {
+            let a = grid.area_sr(c);
+            share[c as usize] = (before + 0.5 * a) / total.max(f64::MIN_POSITIVE);
+            before += a;
+        }
+    }
+    share
 }
 
 fn mid(grid: &dyn Grid, cells: &[Cell]) -> UnitVec3 {
@@ -409,11 +446,29 @@ mod tests {
             let oceanic: f64 = plate.values().filter(|(_, cont)| *cont == 0.0).map(|(a, _)| a).sum::<f64>() / total;
             let continental: f64 = plate.values().map(|(_, cont)| cont).sum::<f64>() / total;
             assert!((0.22..=0.38).contains(&oceanic), "seed {s}: purely oceanic plates cover {oceanic:.2}");
-            assert!((continental - 0.38).abs() < 0.02, "seed {s}: continental crust {continental:.2}");
+            assert!((continental - 0.40).abs() < 0.02, "seed {s}: continental crust {continental:.2}");
             // A continent fills only part of its plate: ocean floor lies between it and most edges.
             let carrying: Vec<f64> = plate.values().filter(|(_, cont)| *cont > 0.0).map(|(a, cont)| cont / a).collect();
             let mean = carrying.iter().sum::<f64>() / carrying.len() as f64;
             assert!(mean < 0.65, "seed {s}: continents fill {mean:.2} of their plates");
         }
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-TECTONICS-CRUST-002"))]
+    fn continental_crust_ages_inward() {
+        // Two plates meeting at the prime meridian, each all continent: the crust is youngest
+        // at their edges and oldest in their cores, a quarter of it by area Phanerozoic and a
+        // quarter older than 1700 Ma.
+        let g = EquirectGrid::new(180, 90).unwrap();
+        let owner: Vec<u32> = g.cells().map(|c| if g.center(c).to_lat_lon().lon_deg < 0.0 { 1 } else { 2 }).collect();
+        let crust = vec![CrustType::Continental; g.len()];
+        let (age, _) = crust_age(&g, &owner, &crust, &[], 6371.0);
+        let at = |lon: f64| f64::from(age[g.locate(UnitVec3::from_lat_lon(0.0, lon)) as usize]);
+        assert!(at(1.0) < 300.0 && at(-1.0) < 300.0 && at(90.0) > 2500.0 && at(-90.0) > 2500.0, "edge {:.0}, core {:.0}", at(1.0), at(90.0));
+        let area: Vec<f64> = g.cells().map(|c| g.area_sr(c)).collect();
+        let share = |keep: &dyn Fn(f64) -> bool| g.cells().filter(|&c| keep(f64::from(age[c as usize]))).map(|c| area[c as usize]).sum::<f64>() / area.iter().sum::<f64>();
+        let (young, old) = (share(&|a| a < 540.0), share(&|a| a > 1700.0));
+        assert!((young - 0.25).abs() < 0.02 && (old - 0.25).abs() < 0.02, "Phanerozoic {young:.2}, older than 1700 Ma {old:.2}");
     }
 }
