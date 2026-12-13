@@ -176,7 +176,19 @@ largest remaining gaps in the model's own circulation. In order:
       uplands and the relief shrink and the basins grow); younger generated crust (a third
       Phanerozoic, as Earth's: a little more lowland, less high ground). What they lack is
       Earth's spread, lowlands from sags and forelands and uplands from swells and plateaus,
-      not a shift.
+      not a shift. Found 13 December: much of the missing lowland is the sea's level. With
+      Earth's water (2.62 km), a generated world's sea stands 70–250 m lower against its
+      continents than Earth's (ocean floor 0.62 of the surface and deeper at a given age, so
+      its basins hold more), and its continents keep only 17% of their crust under the sea
+      (Earth 25%). Branch `generated-spread-wip`: Earth's 40% continental crust and ages by
+      area as Earth's divide (a quarter Phanerozoic, half ~1 Ga terranes, a quarter cratonic
+      cores) lift land under 200 m from 8.6% to 20.3% over five seeds and put 500–1000 m at
+      Earth's share, but cut 1–2 km to 9.8% and miss the any-resolution check (land and sea
+      agree on 89.5% of cells, needs 90%): coarse cells' margins hold twice the fine grid's
+      water (the margin is measured from the coast cell's middle, half a cell inland of the
+      crust's edge), and more coastal lowland moves more coast between grids. The uplands
+      want what generated continents rarely have: plate edges through them (rifts 0.6% of
+      their land, Earth 5.2%; extended crust 3–4%, Earth 9%; collisions 0–1%, Earth 2%).
 5. **Inland mountains** (item 10): proposal 0004 is in (old blocks, inland ranges where
    plate edges push weak ground; the Tian Shan now stands), and Tibet is the squeeze's, on
    Earth's real blocks. It left the Rockies under 500 m, so the next step is plate-edge
