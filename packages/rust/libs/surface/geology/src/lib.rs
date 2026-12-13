@@ -52,7 +52,7 @@ pub struct Geology;
 impl Generator for Geology {
     type Params = GeologyParams;
     const NAME: &'static str = "geology";
-    const VERSION: u32 = 32;
+    const VERSION: u32 = 33;
     const LAYER: LayerId = LayerId::Geology;
 
     fn needs() -> &'static [ProductId] {
@@ -167,6 +167,12 @@ struct PlateInfo {
 /// How far into a plate its side of a boundary is judged, km.
 const SIDE_KM: f64 = 200.0;
 
+/// How much more of its side's ground within [`SIDE_KM`] an island arc's plate has above
+/// −2 km than the ocean floor sinking under it (Vanuatu's 0.33–0.42 against Australia's 0.16
+/// and the Pacific's 0.04, Sumatra's 0.40 against 0.03); closer shares leave it to the floors'
+/// ages (the Lesser Antilles' 0.27 against the Atlantic's 0.13).
+const ARC_GROUND_MARGIN: f64 = 0.15;
+
 /// The subduction margins on continents a generated past grows them outward from: each
 /// convergent edge where one plate meets it with continental crust and the other with ocean
 /// floor, the continental plate above.
@@ -218,11 +224,39 @@ fn store_past(ctx: &RunContext<'_>, inputs: &Products, (crust, past, beta): (&[C
 /// Bolivia's orocline).
 const ARC_WEAKENED_KM: f64 = 1000.0;
 
+/// A convergent edge pushing into, or stretching, the plate behind it.
+struct Front<'s> {
+    /// The edge's index among the segments.
+    i: usize,
+    s: &'s BoundarySegment,
+    /// The plate behind the edge: a collision's upper plate, or the plate over a slab.
+    plate: u32,
+    /// The plate driving into it: the lower plate, or the slab's.
+    driver: u32,
+    /// The edge's cells where continent meets continent (empty over a slab).
+    colliding: HashSet<Cell>,
+    /// Whether the edge pushes: it has continent behind it.
+    pushes: bool,
+}
+
 #[derive(Clone, Copy)]
 struct Side {
     plate: u32,
     continental: bool,
-    mean_age: f64,
+    /// Share of its ground within [`SIDE_KM`] that is continental.
+    share: f64,
+    /// Mean age of its ocean floor within [`SIDE_KM`], Ma.
+    ocean_age: f64,
+}
+
+/// What the convergent edges do to their continents (see [`B::push_field`]): their push,
+/// each edge's shortening kept, km, and each retreating edge's back-arc stretching, km, with
+/// the places it stretches.
+struct Strain {
+    push: BTreeMap<Cell, Push>,
+    shortening: BTreeMap<usize, f64>,
+    extension: BTreeMap<usize, f64>,
+    stretch: Vec<geoforge_crust::Stretch>,
 }
 
 /// A push at a place (see [`B::push_field`]): how hard, the rate where it starts, whether a
@@ -285,6 +319,9 @@ struct B<'a> {
     squeeze: Vec<geoforge_crust::Squeeze>,
     /// Each convergent edge's shortening kept in the crust, km.
     shortening: BTreeMap<usize, f64>,
+    /// Where back-arcs stretch, and each retreating edge's stretching of its back-arc, km.
+    stretch: Vec<geoforge_crust::Stretch>,
+    extension: BTreeMap<usize, f64>,
     /// How long each edge has run as it runs today, Myr.
     edge_age_myr: Vec<f64>,
     /// Arc cells over a flat slab: no magma rises there.
@@ -362,8 +399,9 @@ impl B<'_> {
             let cells = Self::cells_of(&self.reach(&edge, SIDE_KM, |c| self.owner[c as usize] == plate), |_, _| true);
             let n = cells.len().max(1) as f64;
             let cont = cells.iter().filter(|&&c| self.crust[c as usize] == CrustType::Continental).count() as f64;
-            let mean_age = self.age.map_or(0.0, |a| cells.iter().map(|&c| f64::from(a[c as usize])).sum::<f64>() / n);
-            Side { plate, continental: cont / n >= 0.5, mean_age }
+            let floor: Vec<f64> = self.age.map_or(vec![], |a| cells.iter().filter(|&&c| self.crust[c as usize] == CrustType::Oceanic).map(|&c| f64::from(a[c as usize])).collect());
+            let ocean_age = floor.iter().sum::<f64>() / floor.len().max(1) as f64;
+            Side { plate, continental: cont / n >= 0.5, share: cont / n, ocean_age }
         };
         (mk(s.a.0 as u32), mk(s.b.0 as u32))
     }
@@ -662,8 +700,11 @@ impl B<'_> {
     /// [`pc::PLATEAU_EXCESS`], a plateau. Cratons never rise.
     fn inland_ranges(&mut self, segments: &[BoundarySegment], blocks: &Partition<Block>) {
         let o = &blocks.owner.values;
-        let (push, shortening) = self.push_field(segments, |c| blocks.table.get(Key(u64::from(o[c as usize]))).map_or(0.0, |r| r.strength));
-        self.shortening = shortening;
+        let strain = self.push_field(segments, |c| blocks.table.get(Key(u64::from(o[c as usize]))).map_or(0.0, |r| r.strength));
+        let push = strain.push;
+        self.shortening = strain.shortening;
+        self.extension = strain.extension;
+        self.stretch = strain.stretch;
         let weak = |k: u32| blocks.table.get(Key(u64::from(k))).filter(|r| r.kind != BlockKind::Craton);
         let seams = self.reach(&blocks::seams(self.grid, blocks), pc::SEAM_WIDTH_KM, |c| o[c as usize] != 0);
         let mut ranges: BTreeMap<u32, Vec<(Cell, f64, f64)>> = BTreeMap::new();
@@ -697,29 +738,33 @@ impl B<'_> {
     /// ocean slab's by [`pc::SLAB_PUSH_SHARE`]), fading with distance as weak ground soaks it
     /// up and strong ground passes it on ([`pc::push_loss`] of `strength`), and with the
     /// angle off the way the edge drives, so a front pushes ahead and not past its ends.
-    fn push_field(&self, segments: &[BoundarySegment], strength: impl Fn(Cell) -> f64) -> (BTreeMap<Cell, Push>, BTreeMap<usize, f64>) {
+    /// A plate pulling away from its trench over a slab instead stretches its back-arc.
+    fn push_field(&self, segments: &[BoundarySegment], strength: impl Fn(Cell) -> f64) -> Strain {
         let arc_fronts = self.arc_fronts(segments);
         let (owner, crust) = (self.owner, self.crust);
         let mut shortening = BTreeMap::new();
+        let mut extension = BTreeMap::new();
+        let mut backarc: HashMap<Cell, (f64, geoforge_crust::Stretch)> = HashMap::new();
         let mut field: BTreeMap<Cell, Push> = BTreeMap::new();
-        let fronts: Vec<(usize, &BoundarySegment, u32, u32, HashSet<Cell>)> = segments
+        let fronts: Vec<Front> = segments
             .iter()
             .enumerate()
             .filter(|(_, s)| s.kind == BoundaryKind::Convergent && s.rate_cm_yr > 0.0)
-            .filter_map(|(i, s)| {
+            .map(|(i, s)| {
                 let (a, b) = self.sides(s);
                 match self.subduction(s) {
                     None => {
                         let (lower, upper) = self.lower_and_upper(s, a, b, &arc_fronts);
-                        Some((i, s, upper.plate, lower.plate, self.colliding(s, lower.plate, upper.plate)))
+                        Front { i, s, plate: upper.plate, driver: lower.plate, colliding: self.colliding(s, lower.plate, upper.plate), pushes: true }
                     }
-                    Some((under, over)) if over.continental => Some((i, s, over.plate, under.plate, HashSet::new())),
-                    Some(_) => None,
+                    // Only a plate with continent at its edge pushes; any plate over a slab
+                    // stretches its back-arc.
+                    Some((under, over)) => Front { i, s, plate: over.plate, driver: under.plate, colliding: HashSet::new(), pushes: over.continental },
                 }
             })
             .collect();
         let ends = self.slab_ends(&fronts);
-        for (i, s, plate, driver, colliding) in fronts {
+        for Front { i, s, plate, driver, colliding, pushes } in fronts {
             let rates = self.front_rates(&edge_rates(s, |c| owner[c as usize] == plate));
             let p0 = |c: Cell| {
                 let share = if colliding.contains(&c) { 1.0 } else { pc::SLAB_PUSH_SHARE };
@@ -740,17 +785,35 @@ impl B<'_> {
             // or how fast the plate over a slab advances on its trench, as far as the slab
             // anchors it (km/Myr is 0.1 cm/yr).
             let kept = if colliding.is_empty() {
-                // Averaged along the edge, each cell by its width.
+                // Averaged along the edge, each cell by its width, cm/yr (km/Myr is 0.1 cm/yr).
                 let (mut sum, mut len) = (0.0, 0.0);
                 for &c in rates.keys() {
                     let (v, w) = (velocity(plate, c), self.grid.area_sr(c).sqrt());
                     sum += w * anchor[&c] * (velocity(driver, c) - v).normalized().map_or(0.0, |d| -v.dot(d.v()));
                     len += w;
                 }
-                (sum / len.max(f64::MIN_POSITIVE) / 10.0).clamp(0.0, s.rate_cm_yr) * pc::SLAB_KEPT_SHARE
+                let advance = sum / len.max(f64::MIN_POSITIVE) / 10.0;
+                if advance < 0.0 {
+                    // A slab rolls back freely but barely advances, so all of the plate's
+                    // retreat its slab anchors opens the back-arc.
+                    extension.insert(i, (-advance).min(s.rate_cm_yr) * 10.0 * self.edge_age_myr[i]);
+                    let edge: Vec<(Cell, f64)> = rates.keys().map(|&c| (c, 0.0)).collect();
+                    // Back-arc basins already opened take their share with the continent.
+                    let ground = |c: Cell| (owner[c as usize] == plate).then_some(1.0);
+                    for (c, (d, _)) in self.nearest_from(&edge, pc::BACKARC_KM.2, ground) {
+                        let weight = pc::backarc_share(d);
+                        if weight > 0.0 && backarc.get(&c).is_none_or(|&(e, _)| d < e) {
+                            backarc.insert(c, (d, geoforge_crust::Stretch { cell: c, segment: i, weight }));
+                        }
+                    }
+                }
+                advance.clamp(0.0, s.rate_cm_yr) * pc::SLAB_KEPT_SHARE
             } else {
                 s.rate_cm_yr * pc::KEPT_SHARE
             };
+            if !pushes {
+                continue;
+            }
             // cm/yr is 10 km/Myr.
             shortening.insert(i, kept * 10.0 * self.edge_age_myr[i]);
             let cost = |c: Cell| (owner[c as usize] == plate && crust[c as usize] == CrustType::Continental).then(|| pc::push_loss(strength(c)));
@@ -761,7 +824,9 @@ impl B<'_> {
                 }
             }
         }
-        (field, shortening)
+        let mut stretch: Vec<geoforge_crust::Stretch> = backarc.into_values().map(|(_, s)| s).collect();
+        stretch.sort_unstable_by_key(|s| s.cell);
+        Strain { push: field, shortening, extension, stretch }
     }
 
     /// One block's range from its cells' excess and push rate: an event, and provinces in
@@ -830,8 +895,9 @@ impl B<'_> {
             (true, true) => None,
             (false, true) => Some((a, b)),
             (true, false) => Some((b, a)),
-            // The older (denser) oceanic crust sinks.
-            (false, false) => Some(if a.mean_age > b.mean_age || (a.mean_age == b.mean_age && a.plate < b.plate) { (a, b) } else { (b, a) }),
+            // An island arc's ground stays up; else the older (denser) ocean floor sinks.
+            (false, false) if (a.share - b.share).abs() >= ARC_GROUND_MARGIN => Some(if a.share < b.share { (a, b) } else { (b, a) }),
+            (false, false) => Some(if a.ocean_age > b.ocean_age || (a.ocean_age == b.ocean_age && a.plate < b.plate) { (a, b) } else { (b, a) }),
         }
     }
 
@@ -874,18 +940,15 @@ impl B<'_> {
         }
     }
 
-    /// Each edge cell's normal convergence averaged within [`pc::FRONT_RATE_KM`], cm/yr.
-    /// How well the slab of `under` anchors its trench at edge cell `c` ([`pc::slab_anchor`]
-    /// of the oldest ocean floor of `under` within two cells); fully where no age is known.
     /// Each slab's two ends, for each of its edge cells keyed by the plate going down: a
     /// slab is one plate's trench cells under continents or arcs, chained where they lie
     /// within [`pc::SLAB_JOIN_KM`] (across the microplates over it: the Nazca slab runs
     /// under South America, the Altiplano and the North Andes), its ends the farthest-apart
     /// pair, found in two sweeps.
-    fn slab_ends(&self, fronts: &[(usize, &BoundarySegment, u32, u32, HashSet<Cell>)]) -> BTreeMap<(u32, Cell), (UnitVec3, UnitVec3)> {
+    fn slab_ends(&self, fronts: &[Front]) -> BTreeMap<(u32, Cell), (UnitVec3, UnitVec3)> {
         let mut by_plate: BTreeMap<u32, Vec<Cell>> = BTreeMap::new();
-        for (_, s, plate, driver, _) in fronts.iter().filter(|f| f.4.is_empty()) {
-            by_plate.entry(*driver).or_default().extend(s.cells.iter().copied().filter(|&c| self.owner[c as usize] == *plate));
+        for f in fronts.iter().filter(|f| f.colliding.is_empty()) {
+            by_plate.entry(f.driver).or_default().extend(f.s.cells.iter().copied().filter(|&c| self.owner[c as usize] == f.plate));
         }
         let join = pc::SLAB_JOIN_KM / self.r;
         let mut out = BTreeMap::new();
@@ -933,6 +996,8 @@ impl B<'_> {
         smoothstep(0.0, pc::SLAB_EDGE_KM / self.r, p.angle_to(a).min(p.angle_to(b)))
     }
 
+    /// How well the slab of `under` anchors its trench at edge cell `c` ([`pc::slab_anchor`]
+    /// of the oldest ocean floor of `under` within two cells); fully where no age is known.
     fn slab_anchor(&self, c: Cell, under: u32) -> f64 {
         let Some(age) = self.age else { return 1.0 };
         let mut near: Vec<Cell> = self.grid.neighbors(c).iter().collect();
@@ -943,6 +1008,7 @@ impl B<'_> {
         if slab.is_nan() { 1.0 } else { pc::slab_anchor(slab) }
     }
 
+    /// Each edge cell's normal convergence averaged within [`pc::FRONT_RATE_KM`], cm/yr.
     fn front_rates(&self, at: &BTreeMap<Cell, f64>) -> BTreeMap<Cell, f64> {
         let pts: Vec<(Cell, UnitVec3, f64)> = at.iter().map(|(&c, &r)| (c, self.grid.center(c), r)).collect();
         let reach = pc::FRONT_RATE_KM / self.r;
@@ -1315,6 +1381,8 @@ pub fn build(on: &Plates<'_>, seeds: &Seeds, blocks: Option<&Partition<Block>>, 
         shields: BTreeMap::new(),
         squeeze: Vec::new(),
         shortening: BTreeMap::new(),
+        stretch: Vec::new(),
+        extension: BTreeMap::new(),
         edge_age_myr: edge_age_myr.clone(),
         arc_gaps: BTreeSet::new(),
     };
@@ -1379,6 +1447,8 @@ pub fn build(on: &Plates<'_>, seeds: &Seeds, blocks: Option<&Partition<Block>>, 
         segments,
         squeeze: &b.squeeze,
         shortening: &b.shortening,
+        stretch: &b.stretch,
+        extension: &b.extension,
         edge_age_myr: &b.edge_age_myr,
         arc_gaps: &b.arc_gaps,
         past,
@@ -1476,7 +1546,9 @@ fn edge_ages(segments: &[BoundarySegment], given: Option<&[f32]>, seed: u64) -> 
         .map(|s| match given {
             Some(g) => {
                 let ages: Vec<f64> = s.cells.iter().map(|&c| f64::from(g[c as usize])).filter(|&t| t > 0.0).collect();
-                if ages.is_empty() { geoforge_crust::EDGE_AGE_UNKNOWN_MYR } else { ages.iter().sum::<f64>() / ages.len() as f64 }
+                // An age on less than half an edge's cells is a neighbouring edge's, met at a
+                // triple junction.
+                if 2 * ages.len() < s.cells.len() { geoforge_crust::EDGE_AGE_UNKNOWN_MYR } else { ages.iter().sum::<f64>() / ages.len() as f64 }
             }
             None => {
                 let (lo, hi) = pc::EDGE_AGE_MYR;
@@ -1789,6 +1861,30 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-GEOLOGY-PROVINCES-004"))]
+    fn island_arcs_ride_over_ocean_floor() {
+        // Two ocean plates converge at 5 cm/yr, the eastern floor 100 Myr old and the western
+        // 20: bare, the older eastern floor sinks; with islands on every third row near the
+        // edge, the eastern plate stays up over the younger floor.
+        let trench_on = |islands: bool| {
+            let w = world_with(5.0, 60.0, |lat, lon| islands && (0.0..4.0).contains(&lon) && (lat / 2.0).floor().rem_euclid(3.0) == 0.0);
+            let segments = boundaries::analyze(&w.grid, &w.plates, R, &BoundaryParams::default());
+            let floor: Vec<f32> = w.grid.cells().map(|c| if w.plates.owner.values[c as usize] == 1 { 100.0 } else { 20.0 }).collect();
+            let b = build(
+                &Plates { grid: &w.grid, plates: &w.plates, crust: &w.crust, age: Some(&floor), segments: &segments, plumes: None, upwellings: None, boundary_age: None, past: None, radius_km: R },
+                &Seeds { provinces: 1, blocks: 2 },
+                None,
+                &GeologyParams::default(),
+            );
+            let trench = |plate: u32| w.grid.cells().filter(|&c| w.plates.owner.values[c as usize] == plate && kind_at(&b, c) == Some(GeologicProvince::OceanTrench)).count();
+            (trench(1), trench(2))
+        };
+        let ((east_bare, west_bare), (east_isl, west_isl)) = (trench_on(false), trench_on(true));
+        assert!(east_bare > 10 && west_bare == 0, "bare: trench cells {east_bare} east, {west_bare} west");
+        assert!(west_isl > 10 && east_isl == 0, "islands east: trench cells {east_isl} east, {west_isl} west");
+    }
+
+    #[test]
     #[cfg_attr(any(), bloomery("SURFACE-GEOLOGY-PROVINCES-002"))]
     fn front_ranges_follow_the_local_convergence() {
         // The western plate turns about the pole: it converges at 5 cm/yr on the equator and
@@ -1833,6 +1929,26 @@ mod tests {
         };
         let base = geoforge_crust::continental_km(300.0);
         assert!(margin(0.0) < base + 1.0 && margin(3.0) > base + 3.0, "{} standing, {} advancing, {base} base", margin(0.0), margin(3.0));
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-GEOLOGY-THICKNESS-010"))]
+    fn retreating_plates_stretch_their_backarc() {
+        // Ocean floor sinks under a continent at 5 cm/yr: with the continent standing still its
+        // back-arc keeps its crust; pulling away from the trench at 3 cm/yr, the back-arc thins
+        // while the forearc and the far interior stay as they were.
+        let crust_at = |retreat: f64| {
+            let mut w = world_with(5.0 + retreat, 60.0, |lat, lon| lat.abs() < 55.0 && (0.0..90.0).contains(&lon));
+            let deg_per_myr = (retreat * 10.0 / R).to_degrees();
+            w.plates.table.insert(Key(1), Plate { name: "P1".into(), euler_pole: UnitVec3::NORTH, rate_deg_per_myr: deg_per_myr, seed_point: UnitVec3::from_lat_lon(0.0, 45.0) });
+            let weak = blocks_by(&w, |_, _| 1, &[blocks::terrane(300.0)]);
+            let b = geology_floored(&w, Some(&weak), Some(40.0), Some(70.0));
+            let at = |lon: f64| f64::from(b.thickness[w.grid.locate(UnitVec3::from_lat_lon(0.0, lon)) as usize]);
+            (at(1.0), at(6.0), at(30.0))
+        };
+        let ((fore0, back0, far0), (fore3, back3, far3)) = (crust_at(0.0), crust_at(3.0));
+        assert!(back3 < back0 - 2.0, "back-arc {back3:.1} km pulling away, {back0:.1} standing");
+        assert!((fore3 - fore0).abs() < 0.5 && (far3 - far0).abs() < 0.1, "forearc {fore3:.1} / {fore0:.1}, far {far3:.1} / {far0:.1}");
     }
 
     #[test]
@@ -1934,10 +2050,25 @@ mod tests {
         let (young, old) = (geology_aged(&w, Some(&weak), Some(20.0)), geology_aged(&w, Some(&weak), Some(60.0)));
         assert!(added(&old) > added(&young) * 1.01, "{} after 60 Myr, {} after 20", added(&old), added(&young));
         assert!(young.boundary_age.iter().all(|&t| t == 20.0));
+        // Given on a third of an edge's cells (a neighbouring pair's, met at a triple
+        // junction), an age is not the edge's; on two-thirds it is.
+        let segments = boundaries::analyze(&w.grid, &w.plates, R, &BoundaryParams::default());
+        let on_share = |k: usize| {
+            let mut given = vec![0.0f32; w.grid.len()];
+            for s in &segments {
+                for (j, &c) in s.cells.iter().enumerate() {
+                    if j % 3 < k {
+                        given[c as usize] = 10.0;
+                    }
+                }
+            }
+            edge_ages(&segments, Some(&given), 1)
+        };
+        assert!(on_share(1).iter().zip(&segments).filter(|(_, s)| s.cells.len() >= 6).all(|(&t, _)| t == geoforge_crust::EDGE_AGE_UNKNOWN_MYR));
+        assert!(on_share(2).iter().all(|&t| t == 10.0));
         // Drawn, every convergent edge between the same two plates has run as long, within
         // the range.
         let drawn = geology_aged(&w, Some(&weak), None);
-        let segments = boundaries::analyze(&w.grid, &w.plates, R, &BoundaryParams::default());
         let mut by_pair: BTreeMap<(u64, u64), Vec<f32>> = BTreeMap::new();
         for s in segments.iter().filter(|s| s.kind == BoundaryKind::Convergent) {
             by_pair.entry((s.a.0.min(s.b.0), s.a.0.max(s.b.0))).or_default().extend(s.cells.iter().map(|&c| drawn.boundary_age[c as usize]));

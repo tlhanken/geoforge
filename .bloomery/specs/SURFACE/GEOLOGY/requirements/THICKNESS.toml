@@ -56,7 +56,7 @@ design = "design/provinces.md#crust-thickness"
 type = "event"
 trigger = "a world's edge ages are given"
 system = "geoforge-geology"
-action = "run each edge for the mean of the given ages along it"
+action = "run each edge for the mean of the ages given on at least half its cells, and 40 Myr where they cover less"
 
 [[requirements]]
 id = "SURFACE-GEOLOGY-THICKNESS-006"
@@ -102,3 +102,15 @@ design = "design/blocks.md#inland-ranges"
 type = "ubiquitous"
 system = "geoforge-geology"
 action = "fade an ocean slab's push over a few hundred km, less far than a collision's"
+
+[[requirements]]
+id = "SURFACE-GEOLOGY-THICKNESS-010"
+title = "A retreating plate stretches its back-arc"
+manual = false
+design = "design/provinces.md#crust-thickness"
+
+[requirements.ears]
+type = "state"
+state = "an ocean slab sinks under a plate pulling away from its trench"
+system = "geoforge-geology"
+action = "thin the plate's crust behind its arc by its retreat, and leave its forearc, its arc and its far interior as they were"

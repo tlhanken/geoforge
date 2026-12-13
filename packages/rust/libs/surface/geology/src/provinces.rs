@@ -184,6 +184,20 @@ pub const SLAB_EDGE_KM: f64 = 2000.0;
 /// A plate's trench cells this close are one slab, km.
 pub const SLAB_JOIN_KM: f64 = 300.0;
 
+/// A plate pulling away from its trench stretches its back-arc by the same share of its
+/// retreat (Heuret & Lallemand 2005): over its continental ground from the first distance
+/// behind the trench to the second, km (the forearc stays cold and whole), fading out by the
+/// third (the Japan Sea, the Okhotsk Sea and the Sunda shelf lie 300–1500 km behind theirs).
+pub const BACKARC_KM: (f64, f64, f64) = (350.0, 900.0, 1500.0);
+
+/// The share of its back-arc's stretching a place `d_km` behind its trench takes (0–1).
+#[must_use]
+pub fn backarc_share(d_km: f64) -> f64 {
+    use geoforge_surface_common::easing::smoothstep;
+    let (from, full, to) = BACKARC_KM;
+    smoothstep(0.6 * from, from, d_km) * (1.0 - smoothstep(full, to, d_km))
+}
+
 /// The share of its advance a plate over a slab `age_ma` old keeps as shortening (0–1).
 #[must_use]
 pub fn slab_anchor(age_ma: f64) -> f64 {

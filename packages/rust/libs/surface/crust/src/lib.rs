@@ -82,8 +82,21 @@ pub struct Squeeze {
     pub collision: bool,
 }
 
+/// Where a back-arc stretches: its edge, and the share of the edge's extension the place
+/// takes (0–1, against the rest of the back-arc).
+#[derive(Debug, Clone, Copy)]
+pub struct Stretch {
+    pub cell: Cell,
+    pub segment: usize,
+    pub weight: f64,
+}
+
+/// A back-arc's stretching divides its crust by at most this.
+pub const BACKARC_BETA_MAX: f64 = 2.0;
+
 /// What the thickness is made from; `shortening` is each convergent edge's shortening kept
-/// in the crust over the edge's age, km.
+/// in the crust over the edge's age, km, and `extension` each retreating edge's stretching of
+/// its back-arc, km.
 pub struct Crust<'a> {
     pub grid: &'a dyn Grid,
     pub owner: &'a [u32],
@@ -93,6 +106,8 @@ pub struct Crust<'a> {
     pub segments: &'a [BoundarySegment],
     pub squeeze: &'a [Squeeze],
     pub shortening: &'a BTreeMap<usize, f64>,
+    pub stretch: &'a [Stretch],
+    pub extension: &'a BTreeMap<usize, f64>,
     /// How long each edge has run, Myr, and the arc cells over a flat slab, which get no magma.
     pub edge_age_myr: &'a [f64],
     pub arc_gaps: &'a BTreeSet<Cell>,
@@ -123,7 +138,9 @@ impl Crust<'_> {
     #[must_use]
     pub fn thickness(&self) -> Vec<f32> {
         let edge = self.edge_km();
-        let mut t: Vec<f64> = self.grid.cells().map(|c| self.base(c, margin_taper(edge[c as usize]))).collect();
+        let backarc = self.backarc_beta();
+        let mut t: Vec<f64> =
+            self.grid.cells().map(|c| self.base(c, margin_taper(edge[c as usize])) / if self.crust[c as usize] == CrustType::Continental { backarc[c as usize] } else { 1.0 }).collect();
         self.squeezed(&mut t);
         self.flow(&mut t);
         t.into_iter().map(|v| v.min(MAX_KM) as f32).collect()
@@ -179,6 +196,30 @@ impl Crust<'_> {
                 t[c as usize] = (t[c as usize] + k * w).min(MAX_KM.max(t[c as usize]));
             }
         }
+    }
+
+    /// How far each stretching back-arc divides its crust, per cell (1 where none does): one
+    /// plus its edge's extension over the back-arc's width (its shares' area over the edge's
+    /// length), times the place's share, up to [`BACKARC_BETA_MAX`].
+    fn backarc_beta(&self) -> Vec<f64> {
+        let mut beta = vec![1.0_f64; self.grid.len()];
+        let mut by_edge: BTreeMap<usize, Vec<Stretch>> = BTreeMap::new();
+        for s in self.stretch {
+            by_edge.entry(s.segment).or_default().push(*s);
+        }
+        let area = |c: Cell| self.grid.area_sr(c) * self.radius_km * self.radius_km;
+        for (seg, cells) in by_edge {
+            let extension = self.extension.get(&seg).copied().unwrap_or(0.0);
+            let width = cells.iter().map(|s| s.weight * area(s.cell)).sum::<f64>() / self.segments[seg].length_km.max(1.0);
+            if extension <= 0.0 || width <= 0.0 {
+                continue;
+            }
+            for s in cells {
+                let b = &mut beta[s.cell as usize];
+                *b = b.max((1.0 + extension * s.weight / width).min(BACKARC_BETA_MAX));
+            }
+        }
+        beta
     }
 
     /// How far each continental cell lies inside the crust's edge with the ocean, km (from the
@@ -332,6 +373,8 @@ mod tests {
                 segments,
                 squeeze,
                 shortening,
+                stretch: &[],
+                extension: &NO_EXTENSION,
                 edge_age_myr: &[],
                 arc_gaps: &self.gaps,
                 past: None,
@@ -514,6 +557,36 @@ mod tests {
 
     /// An edge along the equator squeezing 0–20°N, hardest at the edge, its cells on the
     /// equator, with this much shortening.
+    static NO_EXTENSION: BTreeMap<usize, f64> = BTreeMap::new();
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-CRUST-THICKNESS-014"))]
+    fn backarcs_thin_by_their_stretch() {
+        // A back-arc north of an edge along the equator, its whole share to 5°N and half of it
+        // to 10°N, about 830 km wide: 250 km of extension divides its crust by 1.3 and 1.15;
+        // 5000 km by no more than two.
+        let w = world(|_, _| 0, &[]);
+        let cells: Vec<Cell> = w.grid.cells().filter(|&c| w.grid.center(c).to_lat_lon().lat_deg.abs() < 1.5).collect();
+        let edge = BoundarySegment { a: Key(1), b: Key(2), kind: BoundaryKind::Convergent, cells, rate_cm_yr: 5.0, length_km: 40_030.0, cell_rates_cm_yr: vec![] };
+        let stretch: Vec<Stretch> = w
+            .grid
+            .cells()
+            .filter_map(|c| {
+                let lat = w.grid.center(c).to_lat_lon().lat_deg;
+                (0.0..10.0).contains(&lat).then_some(Stretch { cell: c, segment: 0, weight: if lat < 5.0 { 1.0 } else { 0.5 } })
+            })
+            .collect();
+        let thick = |extension_km: f64| {
+            let extension = BTreeMap::from([(0, extension_km)]);
+            let crust = Crust { stretch: &stretch, extension: &extension, ..w.crust(std::slice::from_ref(&edge), &[], &NO_EXTENSION) };
+            crust.thickness().into_iter().map(f64::from).collect::<Vec<f64>>()
+        };
+        let t = thick(250.0);
+        let (near, half, far) = (w.at(&t, 3.0, 0.0), w.at(&t, 7.0, 0.0), w.at(&t, 15.0, 0.0));
+        assert!((YOUNG_KM / near - 1.3).abs() < 0.03 && (YOUNG_KM / half - 1.15).abs() < 0.02 && (far - YOUNG_KM).abs() < 1e-3, "{near:.2} | {half:.2} | {far:.2}");
+        assert!((YOUNG_KM / w.at(&thick(5000.0), 3.0, 0.0) - BACKARC_BETA_MAX).abs() < 1e-3);
+    }
+
     fn squeezed_from_the_equator(w: &World, collision: bool, shortening_km: f64) -> Vec<f64> {
         let cells: Vec<Cell> = w.grid.cells().filter(|&c| w.grid.center(c).to_lat_lon().lat_deg.abs() < 1.5).collect();
         let edge = BoundarySegment { a: Key(1), b: Key(2), kind: BoundaryKind::Convergent, cells, rate_cm_yr: 5.0, length_km: 40_000.0, cell_rates_cm_yr: vec![] };

@@ -17,7 +17,11 @@ basalts and the magma ponded under the crust). Continental crust thins toward it
 the ocean, a rifted margin's necked crust or an active margin's forearc wedge: at the edge
 its block's base keeps 35%, regaining it over ~180 km (an e-folding; CRUST1.0 against
 distance from Earth's 2 km isobath: 31% over 176 km at passive margins, 45% over 191 km at
-active ones); what arcs, roots and plume heads add comes on top.
+active ones); what arcs, roots and plume heads add comes on top. A stretching back-arc (the
+geology hands its cells, each with its share, and its edge's extension) divides its crust by
+one plus the extension over the back-arc's width (its shares' area over the edge's length,
+ocean floor included), in proportion to each place's share and at most halving it; ocean
+crust keeps its thickness.
 
 ## Squeezing
 

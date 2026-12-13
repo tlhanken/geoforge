@@ -148,3 +148,14 @@ design = "design/thickness.md#base"
 type = "ubiquitous"
 system = "geoforge-crust"
 action = "thin continental crust toward its edge with the ocean, to about a third of its base at the edge and all of it some hundreds of km inland"
+
+[[requirements]]
+id = "SURFACE-CRUST-THICKNESS-014"
+title = "Back-arcs thin by their stretch"
+manual = false
+design = "design/thickness.md#base"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-crust"
+action = "divide a stretching back-arc's crust by one plus its edge's extension over the back-arc's width, in proportion to each place's share, never by more than two"

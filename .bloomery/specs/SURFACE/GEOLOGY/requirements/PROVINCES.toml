@@ -32,3 +32,15 @@ design = "design/provinces.md#collisions"
 type = "ubiquitous"
 system = "geoforge-geology"
 action = "raise collision ranges and plateaus with convergence rate"
+
+[[requirements]]
+id = "SURFACE-GEOLOGY-PROVINCES-004"
+title = "Island arcs ride over ocean floor"
+manual = false
+design = "design/provinces.md#subduction"
+
+[requirements.ears]
+type = "state"
+state = "ocean floor meets ocean floor at a convergent edge"
+system = "geoforge-geology"
+action = "sink the side with clearly less ground above −2 km near the edge, and where both have about as much, the older floor"

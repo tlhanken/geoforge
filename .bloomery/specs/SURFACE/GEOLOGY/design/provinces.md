@@ -16,6 +16,16 @@ weakened, its edge mostly within ~1000 km of a trench it overrides (the Andes ov
 Brazilian shield at the Subandean front, 600–950 km from the trench), else the larger
 continent.
 
+## Subduction
+
+Where continent meets ocean floor, the ocean floor goes down. Where ocean floor meets ocean
+floor, an island arc's plate stays up: the side with clearly more ground above −2 km within
+200 km of the edge (islands, forearc and arc crust; 0.15 more of it) rides over the other
+(the Pacific sinks under Tonga, the Kermadecs and Vanuatu, Australia under Sumatra and
+Java), and where the two have about as much, the older, denser floor sinks (the Pacific
+under the Marianas, the Atlantic under the Lesser Antilles), judged by the ocean floor
+alone.
+
 ## Crust thickness
 
 The geology hands the crust model (the Crust Thickness feature) its blocks, provinces and
@@ -32,7 +42,16 @@ still at the middle of a wide slab (Schellart et al. 2007), rising from none at 
 full 2000 km in. A slab is one plate's trench cells chained within 300 km, across the
 microplates over it (Nazca's runs under South America, the Altiplano and the North Andes);
 its ends the farthest-apart pair. Its squeezed ground takes its share. An arc over a slab
-running flat gets no magma.
+running flat gets no magma. A plate pulling away from its trench over an ocean slab
+stretches its back-arc instead (the Kurils' Okhotsk Sea, the Sunda shelf: back-arcs extend
+where the upper plate retreats, Heuret & Lallemand 2005). A slab rolls back freely but
+barely advances, so all of the retreat, as far as the slab anchors the trench, opens the
+back-arc over the edge's age (an anchored slab turns the upper plate's whole motion into
+back-arc deformation), spread over the plate's ground from ~350 km behind the trench, behind
+its arc, fading from 900 to 1500 km; ocean floor the back-arc has already opened takes its
+share, and the forearc and arc stay as they were. Given ages are by pair of plates: an edge
+takes the mean of those given on at least half its cells (fewer are a neighbouring pair's,
+met at a triple junction) and otherwise runs 40 Myr.
 
 ## Plumes
 
