@@ -31,6 +31,9 @@ pub const BLOCK_SCALE_RANGE: (f64, f64) = (0.3, 3.0);
 /// down to ~160 km) and this strength (moves of up to ~400 km).
 const WARP_FREQ: f64 = 10.0;
 const WARP: f64 = 0.2;
+/// How many points [`Ground::drawn_in`] draws before it gives up.
+const DRAW_TRIES: usize = 100_000;
+
 /// A new seed is drawn from the cells at least this share of the farthest cell's distance
 /// from the blocks already placed.
 const SEED_SPREAD: f64 = 0.75;
@@ -164,7 +167,6 @@ impl Ground<'_> {
     /// about `area_km2` (A₀) in size. Ocean floor is in no block (key 0).
     #[must_use]
     pub fn blocks(&self, area_km2: f64, seed: u64) -> Partition<Block> {
-        let mut rng = StdRng::seed_from_u64(seed);
         let warped = self.warped(seed);
         let mut plates: BTreeMap<u32, Vec<Cell>> = BTreeMap::new();
         for c in self.grid.cells().filter(|&c| self.crust[c as usize] == CrustType::Continental && self.owner[c as usize] != 0) {
@@ -173,7 +175,7 @@ impl Ground<'_> {
         let mut out = vec![0u32; self.grid.len()];
         let mut table = Table::new();
         for (&k, cont) in &plates {
-            for (row, cells) in self.plate_blocks(k, cont, area_km2, &mut rng, &warped) {
+            for (row, cells) in self.plate_blocks(k, cont, area_km2, seed, &warped) {
                 let key = table.rows.len() as u32 + 1;
                 for &c in &cells {
                     out[c as usize] = key;
@@ -186,7 +188,7 @@ impl Ground<'_> {
 
     /// One plate's blocks over its continental cells `cont`: cratons on their shields, then
     /// terranes grown from spread seeds over the rest, and any island no seed reaches.
-    fn plate_blocks(&self, k: u32, cont: &[Cell], area_km2: f64, rng: &mut StdRng, warped: &[UnitVec3]) -> Vec<(Block, Vec<Cell>)> {
+    fn plate_blocks(&self, k: u32, cont: &[Cell], area_km2: f64, seed: u64, warped: &[UnitVec3]) -> Vec<(Block, Vec<Cell>)> {
         let (owner, crust) = (self.owner, self.crust);
         let allowed = |c: Cell| owner[c as usize] == k && crust[c as usize] == CrustType::Continental;
         let (shields, craton_age) = self.cratons.get(&k).cloned().unwrap_or_default();
@@ -201,7 +203,10 @@ impl Ground<'_> {
         // At least one terrane holds the ground beyond the shields.
         let n = ((self.area_km2(cont) / area_km2).sqrt().round() as usize).max(rows.len() + usize::from(shield_cells < cont.len()));
         while rows.len() < n {
-            let Some(c) = self.terrane_seed(cont, &sources, &allowed, rng, warped) else { break };
+            // Each terrane's seed draws from its own stream (by plate and terrane), so one drawn
+            // elsewhere at another resolution moves no other.
+            let mut rng = StdRng::seed_from_u64(seed ^ u64::from(k).wrapping_mul(0x9E37_79B9_7F4A_7C15).rotate_left(23) ^ (rows.len() as u64 + 1).wrapping_mul(0xD1B5_4A32_D192_ED03));
+            let Some(c) = self.terrane_seed(cont, &sources, &allowed, &mut rng, warped) else { break };
             sources.push((c, rows.len() as u32));
             rows.push(terrane(0.0));
         }
@@ -234,12 +239,24 @@ impl Ground<'_> {
     /// cell when there is none); `None` when no ground is left far enough away.
     fn terrane_seed(&self, cont: &[Cell], sources: &[(Cell, u32)], allowed: &dyn Fn(Cell) -> bool, rng: &mut StdRng, warped: &[UnitVec3]) -> Option<Cell> {
         if sources.is_empty() {
-            return Some(cont[rng.gen_range(0..cont.len())]);
+            let on: std::collections::BTreeSet<Cell> = cont.iter().copied().collect();
+            return self.drawn_in(rng, &|c| on.contains(&c)).or_else(|| cont.first().copied());
         }
         let d = self.grow(sources, allowed, warped);
         let far = d.values().map(|&(_, v)| v).fold(0.0, f64::max);
-        let pool: Vec<Cell> = d.iter().filter(|(_, (_, v))| far > 0.0 && *v >= SEED_SPREAD * far).map(|(&c, _)| c).collect();
-        (!pool.is_empty()).then(|| pool[rng.gen_range(0..pool.len())])
+        let pool: std::collections::BTreeSet<Cell> = d.iter().filter(|(_, (_, v))| far > 0.0 && *v >= SEED_SPREAD * far).map(|(&c, _)| c).collect();
+        self.drawn_in(rng, &|c| pool.contains(&c)).or_else(|| pool.first().copied())
+    }
+
+    /// The cell under a point drawn evenly over the sphere until one falls where `keep` holds
+    /// (a few tries in ten thousand at most), so the same draw finds the same place at any
+    /// resolution; `None` when none does.
+    fn drawn_in(&self, rng: &mut StdRng, keep: &dyn Fn(Cell) -> bool) -> Option<Cell> {
+        (0..DRAW_TRIES).find_map(|_| {
+            let z: f64 = rng.gen_range(-1.0..1.0);
+            let c = self.grid.locate(UnitVec3::from_lat_lon(z.asin().to_degrees(), rng.gen_range(-180.0..180.0)));
+            keep(c).then_some(c)
+        })
     }
 
     /// A terrane's age: its crust's mean age where crust ages are known, else younger the
@@ -369,6 +386,25 @@ mod tests {
         let a = ground(&g, &w).blocks(EARTH_BLOCK_AREA_KM2, 11);
         assert_eq!(a, ground(&g, &w).blocks(EARTH_BLOCK_AREA_KM2, 11));
         assert_ne!(a.owner, ground(&g, &w).blocks(EARTH_BLOCK_AREA_KM2, 12).owner, "another seed, other blocks");
+        // A grid half as fine draws the same blocks: most ground lies in the same one.
+        let coarse: AnyGrid = GridSpec::Equirect { width: 90, height: 45 }.build().unwrap();
+        let wc = world(&coarse);
+        let b = ground(&coarse, &wc).blocks(EARTH_BLOCK_AREA_KM2, 11);
+        let cont: Vec<Cell> = g.cells().filter(|&c| a.owner.values[c as usize] != 0 && b.owner.values[coarse.locate(g.center(c)) as usize] != 0).collect();
+        // Each block's key on the coarse grid: the one most of its ground falls in.
+        let mut votes: BTreeMap<(u32, u32), usize> = BTreeMap::new();
+        for &c in &cont {
+            *votes.entry((a.owner.values[c as usize], b.owner.values[coarse.locate(g.center(c)) as usize])).or_default() += 1;
+        }
+        let mut key: BTreeMap<u32, (u32, usize)> = BTreeMap::new();
+        for (&(fine, coarse), &n) in &votes {
+            let e = key.entry(fine).or_insert((coarse, n));
+            if n > e.1 {
+                *e = (coarse, n);
+            }
+        }
+        let same = cont.iter().filter(|&&c| key[&a.owner.values[c as usize]].0 == b.owner.values[coarse.locate(g.center(c)) as usize]).count();
+        assert!(same as f64 > 0.8 * cont.len() as f64, "{same} of {} cells in the same block on a coarser grid", cont.len());
     }
 
     #[test]

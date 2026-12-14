@@ -55,5 +55,8 @@ Campbell & Griffiths 1990) and adding 2 to 6 km of crust there, and failed rifts
 Dniepr–Donets, Illinois, Amazonas, Congo), 250 to 550 Ma so their heat is gone and their
 thinned crust has sagged, stretched by 1.2 to 1.6 along a line 600 to 1800 km long and 250
 to 500 km wide. Plume heads swell an interior and sags floor its basins: the swells between
-basins split a continent's drainage as Africa's do. The drawn past is stored like a given
-one, to export, edit and import.
+basins split a continent's drainage as Africa's do. Each drawn event takes its own random
+stream from the world's seed and its place from points drawn evenly over the sphere until
+one falls on continental crust, so the same seed draws the same past at any resolution (a
+coast a cell over moves no other event). The drawn past is stored like a given one, to
+export, edit and import.

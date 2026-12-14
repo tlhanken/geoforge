@@ -85,10 +85,10 @@ pub const DRAWN_SPACING_KM: f64 = 150.0;
 /// plate; the same `seed` draws the same past.
 #[must_use]
 pub fn drawn(ground: &Ground<'_>, owner: &[u32], margins: &[Margin], seed: u64) -> PastEvents {
-    let mut rng = StdRng::seed_from_u64(seed);
     let grid = ground.grid;
     let mut features = Vec::new();
     for m in margins {
+        let mut rng = stream(seed, STREAM_MARGIN, u64::from(m.upper));
         let age_ma = rng.gen_range(ACCRETED_AGE_MA.0..ACCRETED_AGE_MA.1);
         let reach = rng.gen_range(ACCRETED_REACH_KM.0..ACCRETED_REACH_KM.1) / ground.radius_km;
         let on = |c: Cell| owner[c as usize] == m.upper && ground.crust[c as usize] == CrustType::Continental;
@@ -100,9 +100,22 @@ pub fn drawn(ground: &Ground<'_>, owner: &[u32], margins: &[Margin], seed: u64) 
             features.push(PastEvent { geometry: Geometry::MultiPoint { coordinates }, properties: EventProperties { name: format!("accreted margin of plate {}", m.upper), kind } });
         }
     }
-    features.extend(interior(ground, &mut rng));
+    features.extend(interior(ground, seed));
     PastEvents { features }
 }
+
+/// Each drawn event's own random stream, from the world's seed, the kind of event and which
+/// one it is: an event drawn differently at another resolution (a coast a cell over) moves
+/// none of the others, so the same seed draws the same past at any resolution.
+fn stream(seed: u64, kind: u64, which: u64) -> StdRng {
+    const MIX: u64 = 0x9E37_79B9_7F4A_7C15;
+    StdRng::seed_from_u64(seed ^ kind.wrapping_mul(MIX).rotate_left(17) ^ which.wrapping_add(1).wrapping_mul(MIX))
+}
+const STREAM_MARGIN: u64 = 1;
+const STREAM_PLUME_HEAD: u64 = 2;
+const STREAM_SAG: u64 = 3;
+/// The stream that settles how many of a kind there are.
+const COUNT: u64 = u64::MAX;
 
 /// How much continental crust one plume head reaches within [`PLUME_HEAD_AGE_MA`], km²: about
 /// ten large igneous provinces erupted on Earth's ~190 million km² of continental crust in
@@ -132,35 +145,34 @@ pub const SAG_LENGTH_KM: (f64, f64) = (600.0, 1800.0);
 
 /// The interior of a generated world's continents: plume heads that heated them (Africa's
 /// swells, the Deccan) and failed rifts whose thinned crust sagged into broad basins (the
-/// Congo, West Siberia), each placed at random on continental crust, as many as Earth's
-/// rates give for the continental area.
-fn interior(ground: &Ground<'_>, rng: &mut StdRng) -> Vec<PastEvent> {
+/// Congo, West Siberia), each placed at random on continental crust (a point drawn evenly
+/// over the sphere until one falls on it), as many as Earth's rates give for the continental
+/// area.
+fn interior(ground: &Ground<'_>, seed: u64) -> Vec<PastEvent> {
     let grid = ground.grid;
-    let cells: Vec<Cell> = (0..grid.len() as Cell).filter(|&c| ground.crust[c as usize] == CrustType::Continental).collect();
-    let mut cumulative = Vec::with_capacity(cells.len());
-    let mut total = 0.0;
-    for &c in &cells {
-        total += grid.area_sr(c);
-        cumulative.push(total);
-    }
-    let area_km2 = total * ground.radius_km * ground.radius_km;
-    let count = |every: f64, rng: &mut StdRng| {
-        let n = area_km2 / every;
-        n.floor() as usize + usize::from(rng.gen_range(0.0..1.0) < n.fract())
-    };
-    let place = |rng: &mut StdRng| {
-        let u = rng.gen_range(0.0..total);
-        grid.center(cells[cumulative.partition_point(|&a| a < u).min(cells.len() - 1)])
-    };
+    let continental = |c: Cell| ground.crust[c as usize] == CrustType::Continental;
+    let area_km2 = grid.cells().filter(|&c| continental(c)).map(|c| grid.area_sr(c)).sum::<f64>() * ground.radius_km * ground.radius_km;
     let mut out = Vec::new();
-    if cells.is_empty() {
+    if area_km2 <= 0.0 {
         return out;
     }
+    let count = |every: f64, kind: u64| {
+        let n = area_km2 / every;
+        n.floor() as usize + usize::from(stream(seed, kind, COUNT).gen_range(0.0..1.0) < n.fract())
+    };
+    let place = |rng: &mut StdRng| loop {
+        let z: f64 = rng.gen_range(-1.0..1.0);
+        let p = UnitVec3::from_lat_lon(z.asin().to_degrees(), rng.gen_range(-180.0..180.0));
+        if continental(grid.locate(p)) {
+            break p;
+        }
+    };
     let lon_lat = |p: UnitVec3| {
         let ll = p.to_lat_lon();
         [(ll.lon_deg * 1e3).round() / 1e3, (ll.lat_deg * 1e3).round() / 1e3]
     };
-    for i in 0..count(PLUME_HEAD_EVERY_KM2, rng) {
+    for i in 0..count(PLUME_HEAD_EVERY_KM2, STREAM_PLUME_HEAD) {
+        let rng = &mut stream(seed, STREAM_PLUME_HEAD, i as u64);
         let at = place(rng);
         let kind = EventKind::PlumeHead {
             age_ma: rng.gen_range(PLUME_HEAD_AGE_MA.0..PLUME_HEAD_AGE_MA.1),
@@ -169,7 +181,8 @@ fn interior(ground: &Ground<'_>, rng: &mut StdRng) -> Vec<PastEvent> {
         };
         out.push(PastEvent { geometry: Geometry::Point { coordinates: lon_lat(at) }, properties: EventProperties { name: format!("plume head {}", i + 1), kind } });
     }
-    for i in 0..count(SAG_EVERY_KM2, rng) {
+    for i in 0..count(SAG_EVERY_KM2, STREAM_SAG) {
+        let rng = &mut stream(seed, STREAM_SAG, i as u64);
         let mid = place(rng);
         let bearing = rng.gen_range(0.0..360.0);
         let half = rng.gen_range(SAG_LENGTH_KM.0..SAG_LENGTH_KM.1) / 2.0 / ground.radius_km;
@@ -677,6 +690,12 @@ mod tests {
         let owner = vec![0; w.grid.len()];
         let ground = Ground { grid: &w.grid, radius_km: R, crust: &w.crust, crust_age: None, blocks: Some(&w.blocks) };
         let past = drawn(&ground, &owner, &[], 11);
+        // A grid four times coarser draws the same events in the same places.
+        let coarse = GridSpec::Equirect { width: 90, height: 45 }.build().unwrap();
+        let crust: Vec<CrustType> = coarse.cells().map(|c| if coarse.center(c).to_lat_lon().lat_deg < -30.0 { CrustType::Oceanic } else { CrustType::Continental }).collect();
+        let again = drawn(&Ground { grid: &coarse, radius_km: R, crust: &crust, crust_age: None, blocks: None }, &vec![0; coarse.len()], &[], 11);
+        let same = past.features.iter().zip(&again.features).filter(|(a, b)| a == b).count();
+        assert!(same + 2 >= past.features.len().max(again.features.len()), "{same} of {} events the same on a coarser grid", past.features.len());
         let area_km2: f64 = w.grid.cells().filter(|&c| w.crust[c as usize] == CrustType::Continental).map(|c| w.grid.area_sr(c) * R * R).sum();
         let heads: Vec<&PastEvent> = past.features.iter().filter(|e| matches!(e.properties.kind, EventKind::PlumeHead { .. })).collect();
         let sags: Vec<&PastEvent> = past.features.iter().filter(|e| matches!(e.properties.kind, EventKind::Rift { failed: true, .. })).collect();

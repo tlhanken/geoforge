@@ -108,7 +108,7 @@ design = "design/events.md#drawn-pasts"
 [requirements.ears]
 type = "ubiquitous"
 system = "geoforge-history"
-action = "draw, for a world given no past, plume heads and failed rifts on its continental crust at Earth's rates for its area, the same for the same seed"
+action = "draw, for a world given no past, plume heads and failed rifts on its continental crust at Earth's rates for its area, the same for the same seed at any resolution"
 
 [[requirements]]
 id = "SURFACE-HISTORY-EVENTS-011"

@@ -31,7 +31,7 @@ design = "design/blocks.md#blocks"
 [requirements.ears]
 type = "ubiquitous"
 system = "geoforge-geology"
-action = "draw the same blocks from the same seed, from a seed stream of their own"
+action = "draw the same blocks from the same seed, from a seed stream of their own for each plate, their seeds placed by points drawn over the sphere so a coarse grid draws them where a fine one does"
 
 [[requirements]]
 id = "SURFACE-GEOLOGY-BLOCKS-004"

@@ -52,7 +52,7 @@ pub struct Geology;
 impl Generator for Geology {
     type Params = GeologyParams;
     const NAME: &'static str = "geology";
-    const VERSION: u32 = 33;
+    const VERSION: u32 = 34;
     const LAYER: LayerId = LayerId::Geology;
 
     fn needs() -> &'static [ProductId] {
@@ -2084,27 +2084,43 @@ mod tests {
     #[cfg_attr(any(), bloomery("SURFACE-GEOLOGY-THICKNESS-006"))]
     fn no_magma_over_a_flat_slab() {
         // Ocean floor sinks eastward under a continent at 6 cm/yr; a plume's track rides it to
-        // the trench at the equator, flattening the slab there: the arc above gets no magma.
+        // the trench at the equator, flattening the slab there: the arc above loses its magma,
+        // and the arc far from the track keeps it.
         let w = world_with(6.0, 60.0, |_, lon| (0.0..90.0).contains(&lon));
         let segments = boundaries::analyze(&w.grid, &w.plates, R, &BoundaryParams::default());
-        let mut plumes = vec![0.0f32; w.grid.len()];
-        plumes[w.grid.locate(UnitVec3::from_lat_lon(0.0, -6.0)) as usize] = 1.0;
         let ages = vec![40.0f32; w.grid.len()];
-        let b = build(
-            &Plates { grid: &w.grid, plates: &w.plates, crust: &w.crust, age: None, segments: &segments, plumes: Some(&plumes), upwellings: None, boundary_age: Some(&ages), past: None, radius_km: R },
-            &Seeds { provinces: 1, blocks: 2 },
-            None,
-            &GeologyParams::default(),
-        );
-        let arc: Vec<Cell> = w.grid.cells().filter(|&c| b.provinces.row_at(c).is_some_and(|p| p.kind == GeologicProvince::VolcanicArc)).collect();
+        let build_with = |plume: bool| {
+            let mut plumes = vec![0.0f32; w.grid.len()];
+            if plume {
+                plumes[w.grid.locate(UnitVec3::from_lat_lon(0.0, -6.0)) as usize] = 1.0;
+            }
+            build(
+                &Plates {
+                    grid: &w.grid,
+                    plates: &w.plates,
+                    crust: &w.crust,
+                    age: None,
+                    segments: &segments,
+                    plumes: Some(&plumes),
+                    upwellings: None,
+                    boundary_age: Some(&ages),
+                    past: None,
+                    radius_km: R,
+                },
+                &Seeds { provinces: 1, blocks: 2 },
+                None,
+                &GeologyParams::default(),
+            )
+        };
+        let (flat, steep) = (build_with(true), build_with(false));
+        let arc: Vec<Cell> = w.grid.cells().filter(|&c| steep.provinces.row_at(c).is_some_and(|p| p.kind == GeologicProvince::VolcanicArc)).collect();
         let lat = |c: Cell| w.grid.center(c).to_lat_lon().lat_deg.abs();
-        let mean = |cells: Vec<f64>| cells.iter().sum::<f64>() / cells.len().max(1) as f64;
-        let (over, beyond) = (
-            mean(arc.iter().filter(|&&c| lat(c) < 3.0).map(|&c| f64::from(b.thickness[c as usize])).collect()),
-            mean(arc.iter().filter(|&&c| lat(c) > 30.0).map(|&c| f64::from(b.thickness[c as usize])).collect()),
-        );
-        // (Beyond, at high latitude, the arc stands nearer the margin, whose taper thins its base.)
-        assert!(over > 0.0 && beyond > over + geoforge_crust::arc_km(6.0, 40.0) * 0.6, "{over:.1} km over the flat slab, {beyond:.1} beyond ({} arc cells)", arc.len());
+        let lost = |keep: &dyn Fn(f64) -> bool| {
+            let cells: Vec<Cell> = arc.iter().copied().filter(|&c| keep(lat(c))).collect();
+            cells.iter().map(|&c| f64::from(steep.thickness[c as usize] - flat.thickness[c as usize])).sum::<f64>() / cells.len().max(1) as f64
+        };
+        let (over, beyond) = (lost(&|l| l < 3.0), lost(&|l| l > 30.0));
+        assert!(over > geoforge_crust::arc_km(6.0, 40.0) * 0.6 && beyond.abs() < 0.5, "the flat slab takes {over:.1} km over it, {beyond:.1} far from it ({} arc cells)", arc.len());
     }
 
     #[test]
