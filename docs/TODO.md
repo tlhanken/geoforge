@@ -193,8 +193,8 @@ largest remaining gaps in the model's own circulation. In order:
       by cell index from one random stream (rifts and terranes fell elsewhere on a coarser
       grid; crust differed by 3.2 km between 128 and 512 wide). Fixed on this branch (1.9
       km); with it, branch `generated-spread-2` (the 40% crust and area-ordered ages on top)
-      passes the check (land and sea agree on 91.2%, eight seeds average 94.0%, this branch
-      94.3%). It stays a branch because its uplands fall (land at 1–2 km 9.0%, Earth 15.3%;
+      passes the check (land and sea agree on 91.2%; eight seeds average 94.0%, about what
+      38% crust gives). It stays a branch because its uplands fall (land at 1–2 km 9.0%, Earth 15.3%;
       the largest drainage basins grow to 14 million km², Earth's 6). Generated crust sits
       in the middle: 67–69% of land on 34–41 km (the Earth case 48%, CRUST1.0 44%), 7–9% on
       41–50 km (12%, 33%). Joining half of neighbouring continents across their plates' edge
