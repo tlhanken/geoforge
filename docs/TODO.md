@@ -189,6 +189,19 @@ largest remaining gaps in the model's own circulation. In order:
       crust's edge), and more coastal lowland moves more coast between grids. The uplands
       want what generated continents rarely have: plate edges through them (rifts 0.6% of
       their land, Earth 5.2%; extended crust 3–4%, Earth 9%; collisions 0–1%, Earth 2%).
+      14 December: the any-resolution miss was mostly the drawn past and blocks being drawn
+      by cell index from one random stream (rifts and terranes fell elsewhere on a coarser
+      grid; crust differed by 3.2 km between 128 and 512 wide). Fixed on this branch (1.9
+      km); with it, branch `generated-spread-2` (the 40% crust and area-ordered ages on top)
+      passes the check (land and sea agree on 91.2%, eight seeds average 94.0%, this branch
+      94.3%). It stays a branch because its uplands fall (land at 1–2 km 9.0%, Earth 15.3%;
+      the largest drainage basins grow to 14 million km², Earth's 6). Generated crust sits
+      in the middle: 67–69% of land on 34–41 km (the Earth case 48%, CRUST1.0 44%), 7–9% on
+      41–50 km (12%, 33%). Joining half of neighbouring continents across their plates' edge
+      (continent on both sides of 14% of edge length, from 9%; Earth 31%) gave more rifts
+      but no uplands: generated rifts stand ~450 m and extended crust ~300 m (Earth's 890
+      and 500), so what lifts Earth's rifts and stretched ground (the swells under East
+      Africa and the Basin and Range) is the missing part.
 5. **Inland mountains** (item 10): proposal 0004 is in (old blocks, inland ranges where
    plate edges push weak ground; the Tian Shan now stands), and Tibet is the squeeze's, on
    Earth's real blocks. It left the Rockies under 500 m, so the next step is plate-edge
