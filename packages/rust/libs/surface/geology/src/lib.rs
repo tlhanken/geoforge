@@ -52,7 +52,7 @@ pub struct Geology;
 impl Generator for Geology {
     type Params = GeologyParams;
     const NAME: &'static str = "geology";
-    const VERSION: u32 = 34;
+    const VERSION: u32 = 35;
     const LAYER: LayerId = LayerId::Geology;
 
     fn needs() -> &'static [ProductId] {
@@ -72,10 +72,18 @@ impl Generator for Geology {
         let given = inputs.provinces().is_some() && inputs.geology_events().is_some() && inputs.blocks().is_some();
         let segments = if given && inputs.past_events().is_some() { Vec::new() } else { boundaries::analyze(ctx.grid, plates, ctx.radius_km(), &p.boundaries) };
         let ground = past_ground(ctx, inputs, &crust.values);
+        // The mantle first: the drawn past's plume heads rise round its upwellings.
+        let (plumes, upwellings) = mantle_fields(
+            ctx.grid,
+            (inputs.plumes().map(|f| f.values.as_slice()), inputs.upwellings().map(|f| f.values.as_slice())),
+            (ctx.seed(ProductId::Provinces).value() ^ MANTLE_SEED, largest_continent(ctx.grid, &crust.values)),
+            ctx.radius_km(),
+        );
+        let centres: Vec<UnitVec3> = ctx.grid.cells().filter(|&c| upwellings[c as usize] > 0.0).map(|c| ctx.grid.center(c)).collect();
         let past = inputs
             .past_events()
             .cloned()
-            .unwrap_or_else(|| geoforge_history::drawn(&ground, &plates.owner.values, &margins(&segments, &plates.owner.values, &crust.values), ctx.seed(ProductId::PastEvents).value()));
+            .unwrap_or_else(|| geoforge_history::drawn(&ground, &plates.owner.values, &margins(&segments, &plates.owner.values, &crust.values), &centres, ctx.seed(ProductId::PastEvents).value()));
         let roots = geoforge_history::roots(&ground, &past);
         let beta = inputs.stretching().map_or_else(|| geoforge_history::stretching(&ground, &past), |f| f.values.clone());
         let added_km = geoforge_history::plume_crust(&ground, &past);
@@ -89,8 +97,8 @@ impl Generator for Geology {
                     crust: &crust.values,
                     age: inputs.crust_age().map(|f| f.values.as_slice()),
                     segments: &segments,
-                    plumes: inputs.plumes().map(|f| f.values.as_slice()),
-                    upwellings: inputs.upwellings().map(|f| f.values.as_slice()),
+                    plumes: Some(&plumes),
+                    upwellings: Some(&upwellings),
                     boundary_age: inputs.boundary_age().map(|f| f.values.as_slice()),
                     past: Some(geoforge_crust::Past { roots: &roots, beta: &beta, added_km: &added_km }),
                     radius_km: ctx.radius_km(),
@@ -1358,7 +1366,7 @@ pub fn build(on: &Plates<'_>, seeds: &Seeds, blocks: Option<&Partition<Block>>, 
     let seed = seeds.provinces;
     let Plates { grid, plates, crust, age, segments, plumes, upwellings, boundary_age, past, radius_km } = *on;
     let edge_age_myr = edge_ages(segments, boundary_age, seed ^ 0xED6E_A6E5);
-    let (plumes, upwellings) = mantle_fields(grid, (plumes, upwellings), (seed ^ 0x9_1D3E_5000, largest_continent(grid, crust)), radius_km);
+    let (plumes, upwellings) = mantle_fields(grid, (plumes, upwellings), (seed ^ MANTLE_SEED, largest_continent(grid, crust)), radius_km);
     let owner = &plates.owner.values;
     let info = plate_info(grid, owner, crust, radius_km);
     let edges: Vec<Cell> = grid.cells().filter(|&c| grid.neighbors(c).iter().any(|n| owner[n as usize] != owner[c as usize])).collect();
@@ -1477,6 +1485,9 @@ pub fn build(on: &Plates<'_>, seeds: &Seeds, blocks: Option<&Partition<Block>>, 
 
 /// The plume and upwelling fields: as given, or drawn from `seed` (each plume, and the
 /// upwelling and its antipode, marked 1 at its cell).
+/// Mixed into the provinces' seed to draw the mantle.
+const MANTLE_SEED: u64 = 0x9_1D3E_5000;
+
 fn mantle_fields(grid: &dyn Grid, (plumes, upwellings): (Option<&[f32]>, Option<&[f32]>), (seed, continent): (u64, Option<UnitVec3>), radius_km: f64) -> (Vec<f32>, Vec<f32>) {
     let mantle = plumes::draw(seed, radius_km, continent);
     let at = |points: &[UnitVec3]| {

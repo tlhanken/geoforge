@@ -82,9 +82,10 @@ pub const DRAWN_SPACING_KM: f64 = 150.0;
 /// continents grow outward at their subduction margins, so the upper plate's continental
 /// ground within a drawn reach of each trench is a terrane accreted within the present
 /// cycle (a drawn age), written as points [`DRAWN_SPACING_KM`] apart. `owner` is each cell's
-/// plate; the same `seed` draws the same past.
+/// plate; `upwellings` are the centres of the mantle's upwellings (none: plume heads fall
+/// anywhere); the same `seed` draws the same past.
 #[must_use]
-pub fn drawn(ground: &Ground<'_>, owner: &[u32], margins: &[Margin], seed: u64) -> PastEvents {
+pub fn drawn(ground: &Ground<'_>, owner: &[u32], margins: &[Margin], upwellings: &[UnitVec3], seed: u64) -> PastEvents {
     let grid = ground.grid;
     let mut features = Vec::new();
     for m in margins {
@@ -100,7 +101,7 @@ pub fn drawn(ground: &Ground<'_>, owner: &[u32], margins: &[Margin], seed: u64) 
             features.push(PastEvent { geometry: Geometry::MultiPoint { coordinates }, properties: EventProperties { name: format!("accreted margin of plate {}", m.upper), kind } });
         }
     }
-    features.extend(interior(ground, seed));
+    features.extend(interior(ground, upwellings, seed));
     PastEvents { features }
 }
 
@@ -114,8 +115,26 @@ fn stream(seed: u64, kind: u64, which: u64) -> StdRng {
 const STREAM_MARGIN: u64 = 1;
 const STREAM_PLUME_HEAD: u64 = 2;
 const STREAM_SAG: u64 = 3;
+const STREAM_COLLISION: u64 = 4;
 /// The stream that settles how many of a kind there are.
 const COUNT: u64 = u64::MAX;
+
+/// How far from the nearest upwelling's centre a plume head erupts, degrees (a Gaussian's
+/// width): plume heads rise where plumes do, round the upwellings (Earth's large igneous
+/// provinces erupted over the edges of the deep mantle's two hot piles: Burke & Torsvik 2004;
+/// its young domes all stand on the African one: Afar, Kenya, Arabia's harrats, Morocco).
+pub const PLUME_HEAD_SPREAD_DEG: f64 = 45.0;
+/// How fast plates carry a plume head away from where it rose, degrees per Myr (~2.5 cm/yr,
+/// a continent's pace): an older head's place says less about today's upwellings.
+pub const PLUME_HEAD_DRIFT_DEG_PER_MYR: f64 = 0.25;
+
+/// The chance a plume head of `age_ma` is kept at `p`: a Gaussian in the angle to the nearest
+/// upwelling, widening as the plates carry heads away; even where there are none.
+#[must_use]
+pub fn plume_head_weight(p: UnitVec3, upwellings: &[UnitVec3], age_ma: f64) -> f64 {
+    let width = PLUME_HEAD_SPREAD_DEG + PLUME_HEAD_DRIFT_DEG_PER_MYR * age_ma;
+    upwellings.iter().map(|u| (-(p.angle_to(*u).to_degrees() / width).powi(2)).exp()).fold(if upwellings.is_empty() { 1.0 } else { 0.0 }, f64::max)
+}
 
 /// How much continental crust one plume head reaches within [`PLUME_HEAD_AGE_MA`], km²: about
 /// ten large igneous provinces erupted on Earth's ~190 million km² of continental crust in
@@ -143,12 +162,24 @@ pub const SAG_BETA: (f64, f64) = (1.2, 1.6);
 pub const SAG_WIDTH_KM: (f64, f64) = (250.0, 500.0);
 pub const SAG_LENGTH_KM: (f64, f64) = (600.0, 1800.0);
 
+/// How much continental crust carries one belt of an ocean closed within [`COLLISION_AGE_MA`],
+/// km²: Earth's continents (~205 million km² of crust) hold eleven from 60 to 250 Ma (the
+/// Sevier and Laramide, Mongol–Okhotsk, Verkhoyansk–Kolyma, Qinling–Dabie, the Cimmerian, the
+/// Cape Fold Belt...).
+pub const COLLISION_EVERY_KM2: f64 = 19e6;
+/// When a drawn suture's collision ended, Ma.
+pub const COLLISION_AGE_MA: (f64, f64) = (60.0, 250.0);
+/// A drawn suture's belt across, km (Earth's 200–600).
+pub const COLLISION_WIDTH_KM: (f64, f64) = (200.0, 600.0);
+/// A drawn suture's length, km (Earth's 300–2700).
+pub const COLLISION_LENGTH_KM: (f64, f64) = (500.0, 2500.0);
+
 /// The interior of a generated world's continents: plume heads that heated them (Africa's
 /// swells, the Deccan) and failed rifts whose thinned crust sagged into broad basins (the
 /// Congo, West Siberia), each placed at random on continental crust (a point drawn evenly
 /// over the sphere until one falls on it), as many as Earth's rates give for the continental
 /// area.
-fn interior(ground: &Ground<'_>, seed: u64) -> Vec<PastEvent> {
+fn interior(ground: &Ground<'_>, upwellings: &[UnitVec3], seed: u64) -> Vec<PastEvent> {
     let grid = ground.grid;
     let continental = |c: Cell| ground.crust[c as usize] == CrustType::Continental;
     let area_km2 = grid.cells().filter(|&c| continental(c)).map(|c| grid.area_sr(c)).sum::<f64>() * ground.radius_km * ground.radius_km;
@@ -160,32 +191,31 @@ fn interior(ground: &Ground<'_>, seed: u64) -> Vec<PastEvent> {
         let n = area_km2 / every;
         n.floor() as usize + usize::from(stream(seed, kind, COUNT).gen_range(0.0..1.0) < n.fract())
     };
-    let place = |rng: &mut StdRng| loop {
+    // A point drawn evenly over the sphere, kept on continental crust with chance `weight`.
+    let place_by = |rng: &mut StdRng, weight: &dyn Fn(UnitVec3) -> f64| loop {
         let z: f64 = rng.gen_range(-1.0..1.0);
         let p = UnitVec3::from_lat_lon(z.asin().to_degrees(), rng.gen_range(-180.0..180.0));
-        if continental(grid.locate(p)) {
+        if continental(grid.locate(p)) && rng.gen_range(0.0..1.0) < weight(p) {
             break p;
         }
     };
+    let place = |rng: &mut StdRng| place_by(rng, &|_| 1.0);
     let lon_lat = |p: UnitVec3| {
         let ll = p.to_lat_lon();
         [(ll.lon_deg * 1e3).round() / 1e3, (ll.lat_deg * 1e3).round() / 1e3]
     };
     for i in 0..count(PLUME_HEAD_EVERY_KM2, STREAM_PLUME_HEAD) {
         let rng = &mut stream(seed, STREAM_PLUME_HEAD, i as u64);
-        let at = place(rng);
-        let kind = EventKind::PlumeHead {
-            age_ma: rng.gen_range(PLUME_HEAD_AGE_MA.0..PLUME_HEAD_AGE_MA.1),
-            radius_km: rng.gen_range(PLUME_HEAD_RADIUS_KM.0..PLUME_HEAD_RADIUS_KM.1),
-            added_km: rng.gen_range(PLUME_HEAD_ADDED_KM.0..PLUME_HEAD_ADDED_KM.1),
-        };
+        let age_ma = rng.gen_range(PLUME_HEAD_AGE_MA.0..PLUME_HEAD_AGE_MA.1);
+        let at = place_by(rng, &|p| plume_head_weight(p, upwellings, age_ma));
+        let kind = EventKind::PlumeHead { age_ma, radius_km: rng.gen_range(PLUME_HEAD_RADIUS_KM.0..PLUME_HEAD_RADIUS_KM.1), added_km: rng.gen_range(PLUME_HEAD_ADDED_KM.0..PLUME_HEAD_ADDED_KM.1) };
         out.push(PastEvent { geometry: Geometry::Point { coordinates: lon_lat(at) }, properties: EventProperties { name: format!("plume head {}", i + 1), kind } });
     }
-    for i in 0..count(SAG_EVERY_KM2, STREAM_SAG) {
-        let rng = &mut stream(seed, STREAM_SAG, i as u64);
+    // A straight line through a point drawn on the continent, `length` km long.
+    let line = |rng: &mut StdRng, (shortest, longest): (f64, f64)| {
         let mid = place(rng);
         let bearing = rng.gen_range(0.0..360.0);
-        let half = rng.gen_range(SAG_LENGTH_KM.0..SAG_LENGTH_KM.1) / 2.0 / ground.radius_km;
+        let half = rng.gen_range(shortest..longest) / 2.0 / ground.radius_km;
         let steps = (half.to_degrees().ceil() as usize).max(1);
         // Longitudes run on past ±180° rather than jump, so the line stays short.
         let mut coordinates: Vec<[f64; 2]> = (0..=2 * steps).map(|k| lon_lat(mid.travel(bearing, half * (k as f64 / steps as f64 - 1.0)))).collect();
@@ -193,9 +223,20 @@ fn interior(ground: &Ground<'_>, seed: u64) -> Vec<PastEvent> {
             let prev = coordinates[k - 1][0];
             coordinates[k][0] += 360.0 * ((prev - coordinates[k][0]) / 360.0).round();
         }
+        Geometry::LineString { coordinates }
+    };
+    for i in 0..count(SAG_EVERY_KM2, STREAM_SAG) {
+        let rng = &mut stream(seed, STREAM_SAG, i as u64);
+        let geometry = line(rng, SAG_LENGTH_KM);
         let kind =
             EventKind::Rift { age_ma: rng.gen_range(SAG_AGE_MA.0..SAG_AGE_MA.1), beta: rng.gen_range(SAG_BETA.0..SAG_BETA.1), failed: true, width_km: rng.gen_range(SAG_WIDTH_KM.0..SAG_WIDTH_KM.1) };
-        out.push(PastEvent { geometry: Geometry::LineString { coordinates }, properties: EventProperties { name: format!("failed rift {}", i + 1), kind } });
+        out.push(PastEvent { geometry, properties: EventProperties { name: format!("failed rift {}", i + 1), kind } });
+    }
+    for i in 0..count(COLLISION_EVERY_KM2, STREAM_COLLISION) {
+        let rng = &mut stream(seed, STREAM_COLLISION, i as u64);
+        let geometry = line(rng, COLLISION_LENGTH_KM);
+        let kind = EventKind::Collision { age_ma: rng.gen_range(COLLISION_AGE_MA.0..COLLISION_AGE_MA.1), width_km: rng.gen_range(COLLISION_WIDTH_KM.0..COLLISION_WIDTH_KM.1) };
+        out.push(PastEvent { geometry, properties: EventProperties { name: format!("suture {}", i + 1), kind } });
     }
     out
 }
@@ -665,8 +706,8 @@ mod tests {
             .collect();
         let ground = Ground { grid: &w.grid, radius_km: R, crust: &w.crust, crust_age: None, blocks: Some(&w.blocks) };
         let margins = [Margin { upper: 2, cells: trench }];
-        let past = drawn(&ground, &owner, &margins, 7);
-        assert_eq!(past, drawn(&ground, &owner, &margins, 7), "the same seed draws the same past");
+        let past = drawn(&ground, &owner, &margins, &[], 7);
+        assert_eq!(past, drawn(&ground, &owner, &margins, &[], 7), "the same seed draws the same past");
         let terranes: Vec<&PastEvent> = past.features.iter().filter(|e| matches!(e.properties.kind, EventKind::Terrane { .. })).collect();
         assert_eq!(terranes.len(), 1);
         let EventKind::Terrane { age_ma, .. } = terranes[0].properties.kind else { panic!() };
@@ -682,18 +723,51 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-HISTORY-EVENTS-013"))]
+    fn plume_heads_rise_round_the_upwellings() {
+        // A young head keeps to an upwelling; an old one, carried away since, may lie anywhere;
+        // with no upwelling, anywhere at all.
+        let up = [UnitVec3::from_lat_lon(0.0, 0.0), UnitVec3::from_lat_lon(0.0, 180.0)];
+        let (near, far) = (UnitVec3::from_lat_lon(10.0, 10.0), UnitVec3::from_lat_lon(0.0, 90.0));
+        assert!(plume_head_weight(near, &up, 0.0) > 0.9 && plume_head_weight(far, &up, 0.0) < 0.05);
+        assert!(plume_head_weight(far, &up, 300.0) > 0.5);
+        assert!((plume_head_weight(far, &[], 0.0) - 1.0).abs() < 1e-12);
+        // Drawn over a world all continent, young heads gather round the upwellings.
+        let g = GridSpec::Equirect { width: 180, height: 90 }.build().unwrap();
+        let crust = vec![CrustType::Continental; g.len()];
+        let ground = Ground { grid: &g, radius_km: R, crust: &crust, crust_age: None, blocks: None };
+        let angle = |e: &PastEvent| match &e.geometry {
+            Geometry::Point { coordinates } => up.iter().map(|u| u.angle_to(UnitVec3::from_lat_lon(coordinates[1], coordinates[0])).to_degrees()).fold(180.0, f64::min),
+            _ => unreachable!(),
+        };
+        let (mut young, mut anywhere) = (Vec::new(), Vec::new());
+        for seed in 0..12 {
+            for (out, mantle) in [(&mut young, &up[..]), (&mut anywhere, &[][..])] {
+                for e in drawn(&ground, &vec![0; g.len()], &[], mantle, seed).features {
+                    if matches!(e.properties.kind, EventKind::PlumeHead { age_ma, .. } if age_ma < 60.0) {
+                        out.push(angle(&e));
+                    }
+                }
+            }
+        }
+        let mean = |v: &[f64]| v.iter().sum::<f64>() / v.len().max(1) as f64;
+        assert!(young.len() > 20 && mean(&young) + 10.0 < mean(&anywhere), "young heads {:.0}° from an upwelling, drawn anywhere {:.0}°", mean(&young), mean(&anywhere));
+    }
+
+    #[test]
     #[cfg_attr(any(), bloomery("SURFACE-HISTORY-EVENTS-010"))]
     fn interiors_hold_plume_heads_and_sags() {
-        // The test continent covers ~380 million km²: Earth's rates give it ~20 plume heads
-        // and ~29 failed rifts, all on its crust, heating and thinning it where they fall.
+        // The test continent covers ~380 million km²: Earth's rates give it ~20 plume heads,
+        // ~29 failed rifts and ~20 sutures, all on its crust, heating, thinning and rooting it
+        // where they fall.
         let w = world();
         let owner = vec![0; w.grid.len()];
         let ground = Ground { grid: &w.grid, radius_km: R, crust: &w.crust, crust_age: None, blocks: Some(&w.blocks) };
-        let past = drawn(&ground, &owner, &[], 11);
+        let past = drawn(&ground, &owner, &[], &[], 11);
         // A grid four times coarser draws the same events in the same places.
         let coarse = GridSpec::Equirect { width: 90, height: 45 }.build().unwrap();
         let crust: Vec<CrustType> = coarse.cells().map(|c| if coarse.center(c).to_lat_lon().lat_deg < -30.0 { CrustType::Oceanic } else { CrustType::Continental }).collect();
-        let again = drawn(&Ground { grid: &coarse, radius_km: R, crust: &crust, crust_age: None, blocks: None }, &vec![0; coarse.len()], &[], 11);
+        let again = drawn(&Ground { grid: &coarse, radius_km: R, crust: &crust, crust_age: None, blocks: None }, &vec![0; coarse.len()], &[], &[], 11);
         let same = past.features.iter().zip(&again.features).filter(|(a, b)| a == b).count();
         assert!(same + 2 >= past.features.len().max(again.features.len()), "{same} of {} events the same on a coarser grid", past.features.len());
         let area_km2: f64 = w.grid.cells().filter(|&c| w.crust[c as usize] == CrustType::Continental).map(|c| w.grid.area_sr(c) * R * R).sum();
@@ -701,6 +775,19 @@ mod tests {
         let sags: Vec<&PastEvent> = past.features.iter().filter(|e| matches!(e.properties.kind, EventKind::Rift { failed: true, .. })).collect();
         assert!((heads.len() as f64 - area_km2 / PLUME_HEAD_EVERY_KM2).abs() <= 1.0, "{} plume heads", heads.len());
         assert!((sags.len() as f64 - area_km2 / SAG_EVERY_KM2).abs() <= 1.0, "{} sags", sags.len());
+        let sutures: Vec<&PastEvent> = past.features.iter().filter(|e| matches!(e.properties.kind, EventKind::Collision { .. })).collect();
+        assert!((sutures.len() as f64 - area_km2 / COLLISION_EVERY_KM2).abs() <= 1.0, "{} sutures", sutures.len());
+        for e in &sutures {
+            let (Geometry::LineString { coordinates }, EventKind::Collision { age_ma, width_km }) = (&e.geometry, &e.properties.kind) else { panic!() };
+            assert!(coordinates[coordinates.len() / 2][1] > -30.0, "centred on the continent");
+            assert!((COLLISION_AGE_MA.0..COLLISION_AGE_MA.1).contains(age_ma) && (COLLISION_WIDTH_KM.0..COLLISION_WIDTH_KM.1).contains(width_km));
+        }
+        // A suture's belt keeps a root.
+        let belt_roots = roots(&ground, &past);
+        assert!(sutures.iter().all(|e| match &e.geometry {
+            Geometry::LineString { coordinates } => belt_roots[w.grid.locate(UnitVec3::from_lat_lon(coordinates[coordinates.len() / 2][1], coordinates[coordinates.len() / 2][0])) as usize].is_some(),
+            _ => false,
+        }));
         for e in &heads {
             let (Geometry::Point { coordinates }, EventKind::PlumeHead { age_ma, radius_km, .. }) = (&e.geometry, &e.properties.kind) else { panic!() };
             assert!(coordinates[1] > -30.0, "on the continent");
