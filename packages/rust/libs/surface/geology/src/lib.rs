@@ -52,7 +52,7 @@ pub struct Geology;
 impl Generator for Geology {
     type Params = GeologyParams;
     const NAME: &'static str = "geology";
-    const VERSION: u32 = 35;
+    const VERSION: u32 = 36;
     const LAYER: LayerId = LayerId::Geology;
 
     fn needs() -> &'static [ProductId] {
@@ -72,18 +72,7 @@ impl Generator for Geology {
         let given = inputs.provinces().is_some() && inputs.geology_events().is_some() && inputs.blocks().is_some();
         let segments = if given && inputs.past_events().is_some() { Vec::new() } else { boundaries::analyze(ctx.grid, plates, ctx.radius_km(), &p.boundaries) };
         let ground = past_ground(ctx, inputs, &crust.values);
-        // The mantle first: the drawn past's plume heads rise round its upwellings.
-        let (plumes, upwellings) = mantle_fields(
-            ctx.grid,
-            (inputs.plumes().map(|f| f.values.as_slice()), inputs.upwellings().map(|f| f.values.as_slice())),
-            (ctx.seed(ProductId::Provinces).value() ^ MANTLE_SEED, largest_continent(ctx.grid, &crust.values)),
-            ctx.radius_km(),
-        );
-        let centres: Vec<UnitVec3> = ctx.grid.cells().filter(|&c| upwellings[c as usize] > 0.0).map(|c| ctx.grid.center(c)).collect();
-        let past = inputs
-            .past_events()
-            .cloned()
-            .unwrap_or_else(|| geoforge_history::drawn(&ground, &plates.owner.values, &margins(&segments, &plates.owner.values, &crust.values), &centres, ctx.seed(ProductId::PastEvents).value()));
+        let (plumes, upwellings, past) = mantle_and_past(ctx, inputs, &ground, (plates, &segments));
         let roots = geoforge_history::roots(&ground, &past);
         let beta = inputs.stretching().map_or_else(|| geoforge_history::stretching(&ground, &past), |f| f.values.clone());
         let added_km = geoforge_history::plume_crust(&ground, &past);
@@ -102,6 +91,7 @@ impl Generator for Geology {
                     boundary_age: inputs.boundary_age().map(|f| f.values.as_slice()),
                     past: Some(geoforge_crust::Past { roots: &roots, beta: &beta, added_km: &added_km }),
                     radius_km: ctx.radius_km(),
+                    relief: geoforge_surface_common::relief::relief_scale(ctx.body),
                 },
                 &Seeds { provinces: ctx.seed(ProductId::Provinces).value(), blocks: ctx.seed(ProductId::Blocks).value() },
                 inputs.blocks(),
@@ -207,6 +197,28 @@ fn margins(segments: &[BoundarySegment], owner: &[u32], crust: &[CrustType]) -> 
 }
 
 /// The ground a world's past is compiled onto (its blocks left for the caller to add).
+/// The world's mantle (its plumes and upwellings) and its past, each given or drawn: the
+/// mantle first, as the drawn past's plume heads rise round its upwellings.
+fn mantle_and_past(
+    ctx: &RunContext<'_>,
+    inputs: &Products,
+    ground: &geoforge_history::Ground<'_>,
+    (plates, segments): (&Partition<Plate>, &[BoundarySegment]),
+) -> (Vec<f32>, Vec<f32>, geoforge_products::history::PastEvents) {
+    let (plumes, upwellings) = mantle_fields(
+        ctx.grid,
+        (inputs.plumes().map(|f| f.values.as_slice()), inputs.upwellings().map(|f| f.values.as_slice())),
+        (ctx.seed(ProductId::Provinces).value() ^ MANTLE_SEED, largest_continent(ctx.grid, ground.crust)),
+        ctx.radius_km(),
+    );
+    let past = inputs.past_events().cloned().unwrap_or_else(|| {
+        let centres: Vec<UnitVec3> = ctx.grid.cells().filter(|&c| upwellings[c as usize] > 0.0).map(|c| ctx.grid.center(c)).collect();
+        let vigour = geoforge_surface_common::relief::tectonic_vigour(ctx.body);
+        geoforge_history::drawn(ground, &plates.owner.values, &margins(segments, &plates.owner.values, ground.crust), (&centres, vigour), ctx.seed(ProductId::PastEvents).value())
+    });
+    (plumes, upwellings, past)
+}
+
 fn past_ground<'a>(ctx: &RunContext<'a>, inputs: &'a Products, crust: &'a [CrustType]) -> geoforge_history::Ground<'a> {
     geoforge_history::Ground { grid: ctx.grid, radius_km: ctx.radius_km(), crust, crust_age: inputs.crust_age().map(|f| f.values.as_slice()), blocks: None }
 }
@@ -1335,6 +1347,10 @@ pub struct Plates<'a> {
     /// What the world's past did to its crust.
     pub past: Option<geoforge_crust::Past<'a>>,
     pub radius_km: f64,
+    /// The world's height scale against Earth's (its gravity's, see
+    /// [`geoforge_surface_common::relief::relief_scale`]): crust piles thicker before it
+    /// spreads where gravity is weaker.
+    pub relief: f64,
 }
 
 /// The seed streams a geology is drawn from.
@@ -1364,7 +1380,7 @@ pub struct Built {
 #[must_use]
 pub fn build(on: &Plates<'_>, seeds: &Seeds, blocks: Option<&Partition<Block>>, p: &GeologyParams) -> Built {
     let seed = seeds.provinces;
-    let Plates { grid, plates, crust, age, segments, plumes, upwellings, boundary_age, past, radius_km } = *on;
+    let Plates { grid, plates, crust, age, segments, plumes, upwellings, boundary_age, past, radius_km, relief } = *on;
     let edge_age_myr = edge_ages(segments, boundary_age, seed ^ 0xED6E_A6E5);
     let (plumes, upwellings) = mantle_fields(grid, (plumes, upwellings), (seed ^ MANTLE_SEED, largest_continent(grid, crust)), radius_km);
     let owner = &plates.owner.values;
@@ -1461,6 +1477,7 @@ pub fn build(on: &Plates<'_>, seeds: &Seeds, blocks: Option<&Partition<Block>>, 
         arc_gaps: &b.arc_gaps,
         past,
         radius_km,
+        max_km: geoforge_crust::MAX_KM * relief,
     }
     .thickness();
 
@@ -1648,6 +1665,7 @@ mod tests {
                 boundary_age: given.as_deref(),
                 past: None,
                 radius_km: R,
+                relief: 1.0,
             },
             &Seeds { provinces: 1, blocks: 2 },
             blocks,
@@ -1882,7 +1900,19 @@ mod tests {
             let segments = boundaries::analyze(&w.grid, &w.plates, R, &BoundaryParams::default());
             let floor: Vec<f32> = w.grid.cells().map(|c| if w.plates.owner.values[c as usize] == 1 { 100.0 } else { 20.0 }).collect();
             let b = build(
-                &Plates { grid: &w.grid, plates: &w.plates, crust: &w.crust, age: Some(&floor), segments: &segments, plumes: None, upwellings: None, boundary_age: None, past: None, radius_km: R },
+                &Plates {
+                    grid: &w.grid,
+                    plates: &w.plates,
+                    crust: &w.crust,
+                    age: Some(&floor),
+                    segments: &segments,
+                    plumes: None,
+                    upwellings: None,
+                    boundary_age: None,
+                    past: None,
+                    radius_km: R,
+                    relief: 1.0,
+                },
                 &Seeds { provinces: 1, blocks: 2 },
                 None,
                 &GeologyParams::default(),
@@ -2019,7 +2049,19 @@ mod tests {
             given[c as usize] = 1.0;
         }
         let b = build(
-            &Plates { grid: &w.grid, plates: &w.plates, crust: &w.crust, age: None, segments: &segments, plumes: Some(&given), upwellings: None, boundary_age: None, past: None, radius_km: R },
+            &Plates {
+                grid: &w.grid,
+                plates: &w.plates,
+                crust: &w.crust,
+                age: None,
+                segments: &segments,
+                plumes: Some(&given),
+                upwellings: None,
+                boundary_age: None,
+                past: None,
+                radius_km: R,
+                relief: 1.0,
+            },
             &Seeds { provinces: 1, blocks: 2 },
             None,
             &GeologyParams::default(),
@@ -2117,6 +2159,7 @@ mod tests {
                     boundary_age: Some(&ages),
                     past: None,
                     radius_km: R,
+                    relief: 1.0,
                 },
                 &Seeds { provinces: 1, blocks: 2 },
                 None,

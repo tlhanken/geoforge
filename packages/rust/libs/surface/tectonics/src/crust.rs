@@ -209,6 +209,8 @@ pub const MAX_OCEANIC_AGE_MA: f64 = 180.0;
 /// Half-spreading rate given to ocean floor whose plate has no ridge of its own, km/Myr.
 const RIDGELESS_HALF_RATE: f64 = 20.0;
 
+pub use geoforge_surface_common::relief::EARTH_SYSTEM_AGE_GYR;
+
 /// Continental crust's age, Ma, by the share of its plate's continent (by area) nearer the
 /// plate's edge, as Earth's continents divide: a quarter Phanerozoic at the edges, half
 /// Proterozoic terranes (~1 Ga), a quarter old cores (the shields' cratons).
@@ -221,9 +223,11 @@ pub const CONTINENTAL_AGES_MA: [(f64, f64); 4] = [(0.0, 100.0), (0.25, 540.0), (
 /// ridge of its own carries on the age of the ocean floor beside it, growing older inward
 /// (its ridge has been subducted), so the ages run on across its edge rather than jumping.
 /// Only an ocean with no aged floor around it at all ages from its plate's edges.
-/// Continental crust ages inward from its plate's edges, by area (see [`continental_age_ma`]).
+/// Continental crust ages inward from its plate's edges, by area (see [`continental_age_ma`]),
+/// its ages scaled by `system_age_gyr` against Earth's: a younger world's continents are
+/// younger, an older world's older.
 #[must_use]
-pub fn crust_age(grid: &dyn Grid, owner: &[u32], crust: &[CrustType], segments: &[BoundarySegment], radius_km: f64) -> (Vec<f32>, Vec<Option<usize>>) {
+pub fn crust_age(grid: &dyn Grid, owner: &[u32], crust: &[CrustType], segments: &[BoundarySegment], radius_km: f64, system_age_gyr: f64) -> (Vec<f32>, Vec<Option<usize>>) {
     let n = grid.len();
     let mut age = vec![f64::INFINITY; n];
     let mut src = vec![None; n];
@@ -319,7 +323,7 @@ pub fn crust_age(grid: &dyn Grid, owner: &[u32], crust: &[CrustType], segments: 
                         (30.0 + 90.0 * rel) as f32
                     }
                 }
-                CrustType::Continental => continental_age_ma(inward[i]) as f32,
+                CrustType::Continental => (continental_age_ma(inward[i]) * system_age_gyr / EARTH_SYSTEM_AGE_GYR) as f32,
             }
         })
         .collect();
@@ -463,12 +467,15 @@ mod tests {
         let g = EquirectGrid::new(180, 90).unwrap();
         let owner: Vec<u32> = g.cells().map(|c| if g.center(c).to_lat_lon().lon_deg < 0.0 { 1 } else { 2 }).collect();
         let crust = vec![CrustType::Continental; g.len()];
-        let (age, _) = crust_age(&g, &owner, &crust, &[], 6371.0);
+        let (age, _) = crust_age(&g, &owner, &crust, &[], 6371.0, EARTH_SYSTEM_AGE_GYR);
         let at = |lon: f64| f64::from(age[g.locate(UnitVec3::from_lat_lon(0.0, lon)) as usize]);
         assert!(at(1.0) < 300.0 && at(-1.0) < 300.0 && at(90.0) > 2500.0 && at(-90.0) > 2500.0, "edge {:.0}, core {:.0}", at(1.0), at(90.0));
         let area: Vec<f64> = g.cells().map(|c| g.area_sr(c)).collect();
         let share = |keep: &dyn Fn(f64) -> bool| g.cells().filter(|&c| keep(f64::from(age[c as usize]))).map(|c| area[c as usize]).sum::<f64>() / area.iter().sum::<f64>();
         let (young, old) = (share(&|a| a < 540.0), share(&|a| a > 1700.0));
         assert!((young - 0.25).abs() < 0.02 && (old - 0.25).abs() < 0.02, "Phanerozoic {young:.2}, older than 1700 Ma {old:.2}");
+        // A world half Earth's age has continents half as old.
+        let (half, _) = crust_age(&g, &owner, &crust, &[], 6371.0, EARTH_SYSTEM_AGE_GYR / 2.0);
+        assert!(g.cells().all(|c| (f64::from(half[c as usize]) - f64::from(age[c as usize]) / 2.0).abs() < 1.0));
     }
 }

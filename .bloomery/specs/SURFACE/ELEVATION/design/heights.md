@@ -54,7 +54,10 @@ find their way, and thickened crust more, as it is thickened (Tibet's ranges and
 basins). Lithosphere behind an active arc is heated now whatever its rocks' age: across the
 plate that carries the arc, fully within ~400 km and fading by ~700 km, off cratons
 (back-arcs end at craton edges), it stands three-quarters as warm as new lithosphere. A
-rift's heat is its own swell.
+rift's heat is its own swell. Isostasy holds whatever the gravity, so these heights are
+Earth's on any world: gravity enters through how thick crust piles before it spreads (70 km
+on Earth, scaled by 9.81/g) and how high the mantle lifts the surface (its swells and sags,
+scaled the same way).
 
 ## Plateaus
 

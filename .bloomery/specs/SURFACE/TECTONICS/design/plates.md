@@ -8,11 +8,13 @@ Each plate turns about an Euler pole chosen to reproduce its seed velocity at it
 speed and direction exactly. Convergence at a boundary is derived from relative plate
 velocity and never stored. Slabs drive plates (Forsyth & Uyeda 1975): a drawn plate keeps
 its drawn direction, but its speed is 1.4 cm/yr plus 27 cm/yr for the share of its edge (by
-length) where its ocean floor sinks under its neighbour, at most the drawn maximum, as
-Earth's plates over 5 million km² go in the hotspot frame (PB2002 and HS3-NUVEL1A, r = 0.74:
-the Pacific, 29% of its edge sinking, 10.5 cm/yr; Eurasia, Africa and Antarctica, almost
-none, 1.5 to 2). At a convergent edge the side with less continental ground there sinks;
-continent against continent, neither does.
+length) where its ocean floor sinks under its neighbour, times the square of the world's
+tectonic vigour, at most the drawn maximum: Earth's plates over 5 million km² go so in the
+hotspot frame (PB2002 and HS3-NUVEL1A, r = 0.74: the Pacific, 29% of its edge sinking, 10.5
+cm/yr; Eurasia, Africa and Antarctica, almost none, 1.5 to 2). At a convergent edge the side
+with less continental ground there sinks; continent against continent, each keeps half the
+edge's pull (the slab that led one of them in still hangs from it, as India's does under the
+Himalaya, and the edge does not say which).
 
 ## Boundaries
 
@@ -31,4 +33,5 @@ plate and ocean floor lies between it and most of the plate's edges: its passive
 Continental crust ages inward from its plate's edges, by area, as Earth's continents divide:
 the quarter nearest the edges Phanerozoic (100–540 Ma), the next half Proterozoic (540–1700
 Ma, as most of Earth's terranes are), the innermost quarter the old cores its cratons hold
-(to 3500 Ma).
+(to 3500 Ma); on a world of another age, those ages scaled by its system's age against
+Earth's 4.57 Gyr.

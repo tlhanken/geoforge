@@ -159,3 +159,14 @@ design = "design/thickness.md#base"
 type = "ubiquitous"
 system = "geoforge-crust"
 action = "divide a stretching back-arc's crust by one plus its edge's extension over the back-arc's width, in proportion to each place's share, never by more than two"
+
+[[requirements]]
+id = "SURFACE-CRUST-THICKNESS-015"
+title = "Crust piles thicker under weaker gravity"
+manual = false
+design = "design/thickness.md#squeezing"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-crust"
+action = "pile squeezed crust up to a limit that grows as gravity weakens, 70 km at Earth's"

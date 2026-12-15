@@ -114,6 +114,9 @@ pub struct Crust<'a> {
     /// What the world's past did to its crust, if it has one.
     pub past: Option<Past<'a>>,
     pub radius_km: f64,
+    /// The thickest crust can pile before it spreads, km: [`MAX_KM`] on Earth, more where
+    /// gravity is weaker (strength against the crust's weight).
+    pub max_km: f64,
 }
 
 /// What a world's past did to its crust (see `geoforge_history`): the roots its collisions
@@ -134,7 +137,8 @@ pub fn arc_km(rate_cm_yr: f64, myr: f64) -> f64 {
 }
 
 impl Crust<'_> {
-    /// The crust's thickness, km, per cell: its base, squeezed, then flowed, up to [`MAX_KM`].
+    /// The crust's thickness, km, per cell: its base, squeezed, then flowed, up to its
+    /// `max_km`.
     #[must_use]
     pub fn thickness(&self) -> Vec<f32> {
         let edge = self.edge_km();
@@ -143,7 +147,7 @@ impl Crust<'_> {
             self.grid.cells().map(|c| self.base(c, margin_taper(edge[c as usize])) / if self.crust[c as usize] == CrustType::Continental { backarc[c as usize] } else { 1.0 }).collect();
         self.squeezed(&mut t);
         self.flow(&mut t);
-        t.into_iter().map(|v| v.min(MAX_KM) as f32).collect()
+        t.into_iter().map(|v| v.min(self.max_km) as f32).collect()
     }
 
     /// Cell `c`'s crust before squeezing, its block's share `taper` of it kept at a margin
@@ -175,7 +179,7 @@ impl Crust<'_> {
 
     /// Each edge's kept shortening thickens the continental ground its push deforms by the
     /// excess to [`EXCESS_POWER`], less at its toe ([`toe`]), over a belt at least
-    /// [`BELT_MIN_KM`] wide; ground squeezed to [`MAX_KM`] takes no more, and the rest goes to
+    /// [`BELT_MIN_KM`] wide; ground squeezed to its `max_km` takes no more, and the rest goes to
     /// the edge's other squeezed ground.
     fn squeezed(&self, t: &mut [f64]) {
         let r2 = self.radius_km * self.radius_km;
@@ -191,9 +195,9 @@ impl Crust<'_> {
             // A belt is at least [`BELT_MIN_KM`] wide: shortening beyond what that holds escapes.
             let volume = self.shortening.get(&seg).copied().unwrap_or(0.0) * YOUNG_KM * self.segments[seg].length_km;
             let placed = volume * weight / weight.max(top * self.segments[seg].length_km * BELT_MIN_KM);
-            let k = fill(&cells.iter().map(|&(c, w)| (w, (MAX_KM - t[c as usize]).max(0.0), area(c))).collect::<Vec<_>>(), placed);
+            let k = fill(&cells.iter().map(|&(c, w)| (w, (self.max_km - t[c as usize]).max(0.0), area(c))).collect::<Vec<_>>(), placed);
             for (c, w) in cells {
-                t[c as usize] = (t[c as usize] + k * w).min(MAX_KM.max(t[c as usize]));
+                t[c as usize] = (t[c as usize] + k * w).min(self.max_km.max(t[c as usize]));
             }
         }
     }
@@ -379,6 +383,7 @@ mod tests {
                 arc_gaps: &self.gaps,
                 past: None,
                 radius_km: 6371.0,
+                max_km: MAX_KM,
             }
         }
 
@@ -482,6 +487,24 @@ mod tests {
         assert!(w.at(&t, 15.0, 0.0) - YOUNG_KM > 1.2 * alone, "{:.1} km at 15°N, {alone:.1} alone", w.at(&t, 15.0, 0.0) - YOUNG_KM);
         let added = (w.volume(&t) - before) * 6371.0 * 6371.0;
         assert!((added - volume).abs() < 1e-6 * volume, "{added:.3e} km³");
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-CRUST-THICKNESS-015"))]
+    fn crust_piles_thicker_under_weaker_gravity() {
+        // The same squeeze under half Earth's gravity piles crust past Earth's limit, to twice it.
+        let w = world(|_, _| 0, &[]);
+        let edge = BoundarySegment { a: Key(1), b: Key(2), kind: BoundaryKind::Convergent, cells: vec![], rate_cm_yr: 5.0, length_km: 40_000.0, cell_rates_cm_yr: vec![] };
+        let squeeze: Vec<Squeeze> =
+            w.grid.cells().filter_map(|c| (0.0..20.0).contains(&w.grid.center(c).to_lat_lon().lat_deg).then_some(Squeeze { cell: c, segment: 0, excess: 1.0, share: 1.0, collision: true })).collect();
+        let shortening = BTreeMap::from([(0, 6000.0)]);
+        let thickest = |max_km: f64| {
+            let crust = Crust { max_km, ..w.crust(std::slice::from_ref(&edge), &squeeze, &shortening) };
+            let mut t = vec![YOUNG_KM; w.grid.len()];
+            crust.squeezed(&mut t);
+            t.iter().copied().fold(0.0, f64::max)
+        };
+        assert!((thickest(MAX_KM) - MAX_KM).abs() < 1e-9 && thickest(2.0 * MAX_KM) > MAX_KM + 10.0, "{:.0} km at Earth's gravity, {:.0} at half", thickest(MAX_KM), thickest(2.0 * MAX_KM));
     }
 
     #[test]

@@ -25,7 +25,7 @@ fn main() {
         let len = |k| segs.iter().filter(|s| s.kind == k).map(|s| s.length_km).sum::<f64>();
         let (lc, ld, lt) = (len(BoundaryKind::Convergent), len(BoundaryKind::Divergent), len(BoundaryKind::Transform));
         let crust_v: Vec<CrustType> = owner.iter().map(|o| tk[o]).collect();
-        let (age, _) = crust::crust_age(&grid, owner, &crust_v, &segs, r);
+        let (age, _) = crust::crust_age(&grid, owner, &crust_v, &segs, r, crust::EARTH_SYSTEM_AGE_GYR);
         let mut oa = 0.0;
         let mut ow = 0.0;
         let mut max_o: f32 = 0.0;

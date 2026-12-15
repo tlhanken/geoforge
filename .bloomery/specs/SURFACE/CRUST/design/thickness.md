@@ -33,9 +33,10 @@ Himalayan front, is thickest 200–450 km behind it; Iran's 100–300 km behind 
 front). Over a slab the cold forearc passes the push on to the hot arc and the ground behind
 it (Hyndman et al. 2005): nothing within 50 km of the trench thickens, everything 450 km
 behind it fully (the central Andes' crust, ~35 km at the coast, is thickest under the
-Altiplano 300–450 km in). Ground squeezed to 70 km takes no more: the rest goes to the
-edge's other squeezed ground, so a plateau, once full, passes its edge's shortening outward
-(Tibet's to the Qaidam, the Qilian Shan and, across the rigid Tarim, the Tian Shan).
+Altiplano 300–450 km in). Ground squeezed to 70 km (on Earth; more where gravity is weaker,
+by 9.81/g, as the crust's strength holds more of its weight) takes no more: the rest goes to
+the edge's other squeezed ground, so a plateau, once full, passes its edge's shortening
+outward (Tibet's to the Qaidam, the Qilian Shan and, across the rigid Tarim, the Tian Shan).
 
 ## Flow
 

@@ -83,9 +83,10 @@ pub const DRAWN_SPACING_KM: f64 = 150.0;
 /// ground within a drawn reach of each trench is a terrane accreted within the present
 /// cycle (a drawn age), written as points [`DRAWN_SPACING_KM`] apart. `owner` is each cell's
 /// plate; `upwellings` are the centres of the mantle's upwellings (none: plume heads fall
-/// anywhere); the same `seed` draws the same past.
+/// anywhere); `vigour` is the world's tectonic vigour against Earth's (its interior's events
+/// come that much more often); the same `seed` draws the same past.
 #[must_use]
-pub fn drawn(ground: &Ground<'_>, owner: &[u32], margins: &[Margin], upwellings: &[UnitVec3], seed: u64) -> PastEvents {
+pub fn drawn(ground: &Ground<'_>, owner: &[u32], margins: &[Margin], (upwellings, vigour): (&[UnitVec3], f64), seed: u64) -> PastEvents {
     let grid = ground.grid;
     let mut features = Vec::new();
     for m in margins {
@@ -101,7 +102,7 @@ pub fn drawn(ground: &Ground<'_>, owner: &[u32], margins: &[Margin], upwellings:
             features.push(PastEvent { geometry: Geometry::MultiPoint { coordinates }, properties: EventProperties { name: format!("accreted margin of plate {}", m.upper), kind } });
         }
     }
-    features.extend(interior(ground, upwellings, seed));
+    features.extend(interior(ground, upwellings, vigour, seed));
     PastEvents { features }
 }
 
@@ -179,7 +180,7 @@ pub const COLLISION_LENGTH_KM: (f64, f64) = (500.0, 2500.0);
 /// Congo, West Siberia), each placed at random on continental crust (a point drawn evenly
 /// over the sphere until one falls on it), as many as Earth's rates give for the continental
 /// area.
-fn interior(ground: &Ground<'_>, upwellings: &[UnitVec3], seed: u64) -> Vec<PastEvent> {
+fn interior(ground: &Ground<'_>, upwellings: &[UnitVec3], vigour: f64, seed: u64) -> Vec<PastEvent> {
     let grid = ground.grid;
     let continental = |c: Cell| ground.crust[c as usize] == CrustType::Continental;
     let area_km2 = grid.cells().filter(|&c| continental(c)).map(|c| grid.area_sr(c)).sum::<f64>() * ground.radius_km * ground.radius_km;
@@ -188,7 +189,7 @@ fn interior(ground: &Ground<'_>, upwellings: &[UnitVec3], seed: u64) -> Vec<Past
         return out;
     }
     let count = |every: f64, kind: u64| {
-        let n = area_km2 / every;
+        let n = area_km2 * vigour / every;
         n.floor() as usize + usize::from(stream(seed, kind, COUNT).gen_range(0.0..1.0) < n.fract())
     };
     // A point drawn evenly over the sphere, kept on continental crust with chance `weight`.
@@ -706,8 +707,8 @@ mod tests {
             .collect();
         let ground = Ground { grid: &w.grid, radius_km: R, crust: &w.crust, crust_age: None, blocks: Some(&w.blocks) };
         let margins = [Margin { upper: 2, cells: trench }];
-        let past = drawn(&ground, &owner, &margins, &[], 7);
-        assert_eq!(past, drawn(&ground, &owner, &margins, &[], 7), "the same seed draws the same past");
+        let past = drawn(&ground, &owner, &margins, (&[], 1.0), 7);
+        assert_eq!(past, drawn(&ground, &owner, &margins, (&[], 1.0), 7), "the same seed draws the same past");
         let terranes: Vec<&PastEvent> = past.features.iter().filter(|e| matches!(e.properties.kind, EventKind::Terrane { .. })).collect();
         assert_eq!(terranes.len(), 1);
         let EventKind::Terrane { age_ma, .. } = terranes[0].properties.kind else { panic!() };
@@ -743,7 +744,7 @@ mod tests {
         let (mut young, mut anywhere) = (Vec::new(), Vec::new());
         for seed in 0..12 {
             for (out, mantle) in [(&mut young, &up[..]), (&mut anywhere, &[][..])] {
-                for e in drawn(&ground, &vec![0; g.len()], &[], mantle, seed).features {
+                for e in drawn(&ground, &vec![0; g.len()], &[], (mantle, 1.0), seed).features {
                     if matches!(e.properties.kind, EventKind::PlumeHead { age_ma, .. } if age_ma < 60.0) {
                         out.push(angle(&e));
                     }
@@ -763,11 +764,11 @@ mod tests {
         let w = world();
         let owner = vec![0; w.grid.len()];
         let ground = Ground { grid: &w.grid, radius_km: R, crust: &w.crust, crust_age: None, blocks: Some(&w.blocks) };
-        let past = drawn(&ground, &owner, &[], &[], 11);
+        let past = drawn(&ground, &owner, &[], (&[], 1.0), 11);
         // A grid four times coarser draws the same events in the same places.
         let coarse = GridSpec::Equirect { width: 90, height: 45 }.build().unwrap();
         let crust: Vec<CrustType> = coarse.cells().map(|c| if coarse.center(c).to_lat_lon().lat_deg < -30.0 { CrustType::Oceanic } else { CrustType::Continental }).collect();
-        let again = drawn(&Ground { grid: &coarse, radius_km: R, crust: &crust, crust_age: None, blocks: None }, &vec![0; coarse.len()], &[], &[], 11);
+        let again = drawn(&Ground { grid: &coarse, radius_km: R, crust: &crust, crust_age: None, blocks: None }, &vec![0; coarse.len()], &[], (&[], 1.0), 11);
         let same = past.features.iter().zip(&again.features).filter(|(a, b)| a == b).count();
         assert!(same + 2 >= past.features.len().max(again.features.len()), "{same} of {} events the same on a coarser grid", past.features.len());
         let area_km2: f64 = w.grid.cells().filter(|&c| w.crust[c as usize] == CrustType::Continental).map(|c| w.grid.area_sr(c) * R * R).sum();

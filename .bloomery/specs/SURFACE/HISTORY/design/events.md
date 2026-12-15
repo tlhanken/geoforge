@@ -46,20 +46,21 @@ overrides ocean floor, the upper plate's continental ground within a drawn reach
 trench (500 to 1500 km, from an arc's own width to a broad accretionary orogen's) is a
 terrane accreted within the present cycle (100 to 250 Ma, as the Cordillera's, the Andes'
 and Tibet's were), written as points ~150 km apart. Continental interiors hold what Earth's
-do, at Earth's rates for their area, each placed on continental crust: plume heads, one per
-~19 million km² (about ten large igneous provinces reached Earth's ~190 million km² of
-continent in 300 Myr: Siberia, Karoo, Paraná, the Deccan, Ethiopia), 0 to 300 Ma, heating
-500 to 1000 km round them (a head flattens to ~2000 km across under a plate: Campbell &
-Griffiths 1990) and adding 2 to 6 km of crust there, rising where plumes do, round the
-mantle's upwellings (Earth's large igneous provinces erupted over the edges of its two deep
-hot piles, Burke & Torsvik 2004; its young domes all stand on the African one): kept with a
-chance falling off as a Gaussian 45° wide in the angle to the nearest upwelling, widening by
-0.25° a Myr as the plates carry older heads away; and failed rifts, one per ~13 million km²
-(Earth's large intracratonic basins, most over failed rifts: West Siberia, Dniepr–Donets,
-Illinois, Amazonas, Congo), 250 to 550 Ma so their heat is gone and their thinned crust has
-sagged, stretched by 1.2 to 1.6 along a line 600 to 1800 km long and 250 to 500 km wide; and
-the sutures of oceans closed within the cycle, one per ~19 million km² (Earth's continents
-hold eleven from 60 to 250 Ma: the Sevier and Laramide, Mongol–Okhotsk, Verkhoyansk–Kolyma,
+do, at Earth's rates for their area (times the world's tectonic vigour: a hotter interior
+has more of each), each placed on continental crust: plume heads, one per ~19 million km²
+(about ten large igneous provinces reached Earth's ~190 million km² of continent in 300 Myr:
+Siberia, Karoo, Paraná, the Deccan, Ethiopia), 0 to 300 Ma, heating 500 to 1000 km round
+them (a head flattens to ~2000 km across under a plate: Campbell & Griffiths 1990) and
+adding 2 to 6 km of crust there, rising where plumes do, round the mantle's upwellings
+(Earth's large igneous provinces erupted over the edges of its two deep hot piles, Burke &
+Torsvik 2004; its young domes all stand on the African one): kept with a chance falling off
+as a Gaussian 45° wide in the angle to the nearest upwelling, widening by 0.25° a Myr as the
+plates carry older heads away; and failed rifts, one per ~13 million km² (Earth's large
+intracratonic basins, most over failed rifts: West Siberia, Dniepr–Donets, Illinois,
+Amazonas, Congo), 250 to 550 Ma so their heat is gone and their thinned crust has sagged,
+stretched by 1.2 to 1.6 along a line 600 to 1800 km long and 250 to 500 km wide; and the
+sutures of oceans closed within the cycle, one per ~19 million km² (Earth's continents hold
+eleven from 60 to 250 Ma: the Sevier and Laramide, Mongol–Okhotsk, Verkhoyansk–Kolyma,
 Qinling–Dabie, the Cimmerian, the Cape Fold Belt...), 60 to 250 Ma, belts 200 to 600 km
 across along a line 500 to 2500 km long, whose heat and roots lift them still. Plume heads
 swell an interior and sags floor its basins: the swells between basins split a continent's

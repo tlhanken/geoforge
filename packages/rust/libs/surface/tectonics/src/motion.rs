@@ -49,11 +49,12 @@ pub const SLAB_PULL_CM_YR: f64 = 27.0;
 
 /// `plates` with each plate's speed set by its slabs: [`SLAB_FREE_CM_YR`] plus
 /// [`SLAB_PULL_CM_YR`] for the share of its edge (by length) where its ocean floor sinks
-/// under its neighbour, at most `max_cm_yr`; each keeps its pole, so its direction. At a
+/// under its neighbour, times the square of the world's tectonic `vigour` (Earth 1), at most
+/// `max_cm_yr`; each keeps its pole, so its direction. At a
 /// convergent edge the side with less continental ground near it sinks; continent against
-/// continent, neither does.
+/// continent, each side keeps half the edge's pull.
 #[must_use]
-pub fn pulled_by_slabs(plates: &Partition<Plate>, segments: &[BoundarySegment], crust: &[CrustType], max_cm_yr: f64, radius_km: f64) -> Partition<Plate> {
+pub fn pulled_by_slabs(plates: &Partition<Plate>, segments: &[BoundarySegment], crust: &[CrustType], (vigour, max_cm_yr): (f64, f64), radius_km: f64) -> Partition<Plate> {
     let owner = &plates.owner.values;
     let mut edge: BTreeMap<u64, f64> = BTreeMap::new();
     let mut slab: BTreeMap<u64, f64> = BTreeMap::new();
@@ -70,12 +71,17 @@ pub fn pulled_by_slabs(plates: &Partition<Plate>, segments: &[BoundarySegment], 
         let (a, b) = (ocean(s.a), ocean(s.b));
         if a.max(b) >= 0.5 {
             *slab.entry(if a >= b { s.a.0 } else { s.b.0 }).or_default() += s.length_km;
+        } else {
+            // Continent against continent: the slab that led one in still hangs from it
+            // (India's, under the Himalaya); which one, the edge does not say.
+            *slab.entry(s.a.0).or_default() += 0.5 * s.length_km;
+            *slab.entry(s.b.0).or_default() += 0.5 * s.length_km;
         }
     }
     let mut out = plates.clone();
     for (key, plate) in &mut out.table.rows {
         let share = slab.get(&key.0).copied().unwrap_or(0.0) / edge.get(&key.0).copied().unwrap_or(0.0).max(f64::MIN_POSITIVE);
-        let speed = (SLAB_FREE_CM_YR + SLAB_PULL_CM_YR * share).min(max_cm_yr);
+        let speed = ((SLAB_FREE_CM_YR + SLAB_PULL_CM_YR * share) * vigour * vigour).min(max_cm_yr);
         let now = plate.velocity_km_per_myr(plate.seed_point, radius_km).norm() / 10.0;
         if now > 0.0 {
             plate.rate_deg_per_myr *= speed / now;
@@ -111,7 +117,7 @@ mod tests {
         table.insert(Key(2), plate(135.0, 180.0));
         let plates = Partition { owner: Field::from_values(g.spec(), owner), table };
         let segments = crate::boundaries::analyze(&g, &plates, 6371.0, &crate::boundaries::BoundaryParams::default());
-        let pulled = pulled_by_slabs(&plates, &segments, &crust, 10.0, 6371.0);
+        let pulled = pulled_by_slabs(&plates, &segments, &crust, (1.0, 10.0), 6371.0);
         let speed = |k: u64| {
             let p = &pulled.table.rows[&Key(k)];
             p.velocity_km_per_myr(p.seed_point, 6371.0).norm() / 10.0
@@ -120,6 +126,14 @@ mod tests {
         assert!(speed(1) > SLAB_FREE_CM_YR + 2.0, "the sinking plate is pulled: {:.2} cm/yr", speed(1));
         let dir = |p: &Plate| p.velocity_km_per_myr(p.seed_point, 6371.0).dot(p.seed_point.east());
         assert!(dir(&pulled.table.rows[&Key(1)]) > 0.0 && dir(&pulled.table.rows[&Key(2)]) < 0.0, "directions kept");
+        // Continent against continent, each keeps half the edge's pull.
+        let land = vec![CrustType::Continental; g.len()];
+        let collided = pulled_by_slabs(&plates, &segments, &land, (1.0, 10.0), 6371.0);
+        let at = |k: u64| {
+            let p = &collided.table.rows[&Key(k)];
+            p.velocity_km_per_myr(p.seed_point, 6371.0).norm() / 10.0
+        };
+        assert!(at(1) > SLAB_FREE_CM_YR + 1.0 && at(2) > SLAB_FREE_CM_YR + 1.0 && at(1) < speed(1), "colliding: {:.2} and {:.2} cm/yr", at(1), at(2));
     }
 
     #[test]

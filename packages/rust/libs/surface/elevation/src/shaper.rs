@@ -165,7 +165,9 @@ impl<'a> Shaper<'a> {
                 let (pt, t) = (self.grid.center(c), f64::from(thickness[c as usize]));
                 let faulted = SQUEEZED_RELIEF_M_PER_KM * (t - SQUEEZED_FROM_KM).max(0.0) * (self.noise.ridged(pt, DETAIL_FREQ * 3.0, 5) - 0.5);
                 let rough = self.p.roughness_scale * (SEED_ROUGHNESS_M * self.noise.fbm(pt, DETAIL_FREQ, 5) + faulted);
-                self.relief * (isostatic_height_m(f64::from(thickness[c as usize]), age, hot) + stretched) + self.mantle(c) + moat + rough
+                // Isostasy holds whatever the gravity; gravity sets how thick the crust piles
+                // (the crust's own limit) and how high the mantle lifts it.
+                isostatic_height_m(f64::from(thickness[c as usize]), age, hot) + stretched + self.mantle(c) + moat + rough
             })
             .collect()
     }

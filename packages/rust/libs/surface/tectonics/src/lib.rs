@@ -117,7 +117,7 @@ pub struct Tectonics;
 impl Generator for Tectonics {
     type Params = TectonicsParams;
     const NAME: &'static str = "tectonics";
-    const VERSION: u32 = 6;
+    const VERSION: u32 = 7;
     const LAYER: LayerId = LayerId::Tectonics;
 
     fn needs() -> &'static [ProductId] {
@@ -146,7 +146,8 @@ impl Generator for Tectonics {
         };
         // Drawn plates move as their slabs pull them.
         let plates = if drawn {
-            let pl = motion::pulled_by_slabs(&plates, &boundaries::analyze(grid, &plates, r, &p.boundaries), &crust, p.max_speed_cm_yr, r);
+            let vigour = geoforge_surface_common::relief::tectonic_vigour(ctx.body);
+            let pl = motion::pulled_by_slabs(&plates, &boundaries::analyze(grid, &plates, r, &p.boundaries), &crust, (vigour, p.max_speed_cm_yr), r);
             out.insert(ProductData::Plates(pl.clone()));
             pl
         } else {
@@ -155,7 +156,7 @@ impl Generator for Tectonics {
         let owner = &plates.owner.values;
 
         let segments = boundaries::analyze(grid, &plates, r, &p.boundaries);
-        let (age, age_src) = crust::crust_age(grid, owner, &crust, &segments, r);
+        let (age, age_src) = crust::crust_age(grid, owner, &crust, &segments, r, ctx.body.epoch.system_age_gyr);
         let age = match inputs.crust_age() {
             Some(f) => f.values.clone(),
             None => {

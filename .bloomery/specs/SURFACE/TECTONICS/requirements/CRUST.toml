@@ -20,4 +20,4 @@ design = "design/plates.md#crust"
 [requirements.ears]
 type = "ubiquitous"
 system = "geoforge-tectonics"
-action = "age each plate's continental crust inward from the plate's edges, a quarter of it by area Phanerozoic and a quarter older than 1700 Ma"
+action = "age each plate's continental crust inward from the plate's edges, a quarter of it by area Phanerozoic and a quarter older than 1700 Ma on a world Earth's age, and in proportion to its system's age on another"

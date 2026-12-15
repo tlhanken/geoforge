@@ -21,8 +21,10 @@ Owned by `packages/rust/libs/surface/common`.
 
 - [Preconditions](design/preconditions.md)
 - [Blurs](design/blur.md)
+- [Body scaling](design/scaling.md)
 
 ## Requirement groups
 
 - `PRECONDITIONS`
+- `SCALING`
 - `BLUR`
