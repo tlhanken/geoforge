@@ -218,9 +218,21 @@ largest remaining gaps in the model's own circulation. In order:
       squeeze (no change). Bodies now scale: continental crust ages with its system's age;
       gravity scales only heights that strength sets (crust's greatest thickness), not
       isostasy; tectonic vigour (gravity and heat flow) sets how often past events come and
-      how fast slabs pull. Next: the generated basins (too big), back-arc stretching that
-      overshoots (Okhotsk and Kamchatka 20/18 km of crust, CRUST1.0 28/32), and old ocean
-      floor 100–200 m too deep on generated worlds.
+      how fast slabs pull. Continents now sit on the side of their plates away from the
+      plates' ridges, as rifted from them (an Atlantic behind them, their leading edges on
+      the plates' other edges): over five seeds land under 200 m 21.9% → 28.1% (Earth 27.4%),
+      2–4 km 2.0% → 3.3% (3.9%), the largest basin 14.5 → 11.3 million km², the six-band L1
+      distance 25 → 20 points; but 1–2 km 10.3% → 7.6% and above 4 km 2.2% → 3.0% (2.1%).
+      Setting them further off (0.3–0.6 of the plate's radius, not 0.15–0.5) lifts 1–2 km to
+      9.1% but above 4 km to 4.2%; not taken. Generated sea stands ~250 m lower against its
+      ridges than Earth's: generated old floor lies ~2000 km from continental crust (the
+      Earth case's 500–700 km), so it lacks the continental rise's sediment, and the Earth
+      case's crust type (ground above −2 km) makes continents of its oceanic plateaus and
+      arcs, which the rise's sediment then rings. Swells and superswells lift only
+      continents; on Earth they lift the sea floor too (the Pacific superswell, Hawaii's).
+      Next: the uplands (1–2 km), the generated basins (still too big), back-arc stretching
+      that overshoots (Okhotsk and Kamchatka 20/18 km of crust, CRUST1.0 28/32), and swells
+      under the sea floor (they would raise the Earth case's sea too).
 5. **Inland mountains** (item 10): proposal 0004 is in (old blocks, inland ranges where
    plate edges push weak ground; the Tian Shan now stands), and Tibet is the squeeze's, on
    Earth's real blocks. It left the Rockies under 500 m, so the next step is plate-edge

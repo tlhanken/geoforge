@@ -35,20 +35,41 @@ impl Default for CrustMode {
     }
 }
 
-/// Crust type per cell for a plate partition.
+/// A continent whose plate's ridges lie at least this far (a share of the plate's radius)
+/// off its middle keeps to the far side; nearer, its ridges surround it (Africa's) and it
+/// sits anywhere.
+const RIDGE_OFF_MIN: f64 = 0.1;
+
+/// How far a continent's bearing strays from straight away from its ridges, degrees.
+const AWAY_SPREAD_DEG: f64 = 30.0;
+
+/// Where each plate's ridges lie: the middle of its cells along divergent boundaries.
 #[must_use]
-pub fn assign(grid: &dyn Grid, owner: &[u32], mode: CrustMode, seed: Seed, radius_km: f64) -> Vec<CrustType> {
+pub fn ridges(grid: &dyn Grid, owner: &[u32], segments: &[BoundarySegment]) -> BTreeMap<u32, UnitVec3> {
+    let mut at: BTreeMap<u32, Vec<UnitVec3>> = BTreeMap::new();
+    for s in segments.iter().filter(|s| s.kind == BoundaryKind::Divergent) {
+        for &c in &s.cells {
+            at.entry(owner[c as usize]).or_default().push(grid.center(c));
+        }
+    }
+    at.into_iter().filter_map(|(k, pts)| UnitVec3::centroid(pts).map(|p| (k, p))).collect()
+}
+
+/// Crust type per cell for a plate partition; `ridges` (see [`ridges`]) say which side of its
+/// plate each continent keeps away from.
+#[must_use]
+pub fn assign(grid: &dyn Grid, owner: &[u32], mode: CrustMode, seed: Seed, radius_km: f64, ridges: &BTreeMap<u32, UnitVec3>) -> Vec<CrustType> {
     match mode {
         CrustMode::PlateSize { .. } | CrustMode::TargetFraction { .. } => {
             let areas = super::partition::areas_km2(grid, owner, radius_km);
             let kinds = plate_kinds(&areas, mode, seed);
             owner.iter().map(|o| kinds.get(o).copied().unwrap_or(CrustType::Oceanic)).collect()
         }
-        CrustMode::Embedded { target_fraction, oceanic_area_share } => embedded(grid, owner, target_fraction, oceanic_area_share, seed),
+        CrustMode::Embedded { target_fraction, oceanic_area_share } => embedded(grid, owner, (target_fraction, oceanic_area_share), ridges, seed),
     }
 }
 
-fn embedded(grid: &dyn Grid, owner: &[u32], target: f64, oceanic_share: f64, seed: Seed) -> Vec<CrustType> {
+fn embedded(grid: &dyn Grid, owner: &[u32], (target, oceanic_share): (f64, f64), ridges: &BTreeMap<u32, UnitVec3>, seed: Seed) -> Vec<CrustType> {
     let n = grid.len();
     let area: Vec<f64> = (0..n as Cell).map(|c| grid.area_sr(c)).collect();
     let total: f64 = area.iter().sum();
@@ -78,7 +99,9 @@ fn embedded(grid: &dyn Grid, owner: &[u32], target: f64, oceanic_share: f64, see
         }
     }
     // Within each plate the continent is a noisy blob around a centre offset from the plate's
-    // middle, so ocean floor sits on some sides and the continent reaches the edge on others.
+    // middle, so ocean floor sits on some sides and the continent reaches the edge on others:
+    // away from its ridges, as a continent rifted from them, the ocean floor behind it opened
+    // since (the Atlantic behind the Americas).
     let noise = geoforge_surface_common::noise::TerrainNoise::new(seed.child(b"continent-shape").value());
     let mut out = vec![CrustType::Oceanic; n];
     for (&k, cs) in &cells {
@@ -90,7 +113,10 @@ fn embedded(grid: &dyn Grid, owner: &[u32], target: f64, oceanic_share: f64, see
         let Some(mid) = UnitVec3::centroid(pts.iter().copied()) else { continue };
         let radius = pts.iter().map(|p| p.angle_to(mid)).fold(0.0, f64::max).max(1e-6);
         let s = seed.child_u64(b"continent", u64::from(k));
-        let bearing = geoforge_core::seed::range(s.child(b"bearing"), 0.0, 360.0);
+        let bearing = match ridges.get(&k) {
+            Some(&r) if r.angle_to(mid) > RIDGE_OFF_MIN * radius => mid.bearing_to(r) + 180.0 + geoforge_core::seed::range(s.child(b"bearing"), -AWAY_SPREAD_DEG, AWAY_SPREAD_DEG),
+            _ => geoforge_core::seed::range(s.child(b"bearing"), 0.0, 360.0),
+        };
         let off = geoforge_core::seed::range(s.child(b"offset"), 0.15, 0.5) * radius;
         let centre = mid.travel(bearing, off);
         let mut scored: Vec<(f64, Cell)> = cs.iter().zip(&pts).map(|(&c, p)| (p.angle_to(centre) / radius + 0.45 * noise.fbm(*p, 2.5, 4), c)).collect();
@@ -438,7 +464,7 @@ mod tests {
         let area: Vec<f64> = g.cells().map(|c| g.area_sr(c)).collect();
         let total: f64 = area.iter().sum();
         for s in 1..6 {
-            let crust = assign(&g, &owner, CrustMode::default(), Seed::new(s), 6371.0);
+            let crust = assign(&g, &owner, CrustMode::default(), Seed::new(s), 6371.0, &BTreeMap::new());
             let mut plate: BTreeMap<u32, (f64, f64)> = BTreeMap::new();
             for (c, &o) in owner.iter().enumerate() {
                 let e = plate.entry(o).or_default();
@@ -456,6 +482,41 @@ mod tests {
             let mean = carrying.iter().sum::<f64>() / carrying.len() as f64;
             assert!(mean < 0.65, "seed {s}: continents fill {mean:.2} of their plates");
         }
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-TECTONICS-CRUST-003"))]
+    fn continents_keep_away_from_their_ridges() {
+        // Twelve plates, each with its ridge on the edge north of its middle: their continents
+        // lie south of their middles, and with no ridges they lie every way.
+        let g = EquirectGrid::new(360, 180).unwrap();
+        let golden = std::f64::consts::PI * (3.0 - 5f64.sqrt());
+        let seeds: Vec<UnitVec3> = (0..12)
+            .map(|i| {
+                let z = 0.8 - 1.6 * (f64::from(i) + 0.5) / 12.0;
+                UnitVec3::from_lat_lon(z.asin().to_degrees(), (golden * f64::from(i)).to_degrees() % 360.0 - 180.0)
+            })
+            .collect();
+        let owner = crate::partition::voronoi(&g, &seeds);
+        let mid = |k: u32, crust: Option<&[CrustType]>| {
+            UnitVec3::centroid(g.cells().filter(|&c| owner[c as usize] == k && crust.is_none_or(|v| v[c as usize] == CrustType::Continental)).map(|c| g.center(c)))
+        };
+        let north: BTreeMap<u32, UnitVec3> = (1..=12).map(|k| (k, mid(k, None).unwrap().travel(0.0, 0.3))).collect();
+        let southward = |ridges: &BTreeMap<u32, UnitVec3>| {
+            let mut n = (0, 0);
+            for s in 1..4 {
+                let crust = assign(&g, &owner, CrustMode::default(), Seed::new(s), 6371.0, ridges);
+                for k in 1..=12 {
+                    if let Some(c) = mid(k, Some(&crust)) {
+                        n.1 += 1;
+                        n.0 += usize::from(c.to_lat_lon().lat_deg < mid(k, None).unwrap().to_lat_lon().lat_deg);
+                    }
+                }
+            }
+            n.0 as f64 / f64::from(n.1)
+        };
+        let (away, anywhere) = (southward(&north), southward(&BTreeMap::new()));
+        assert!(away > 0.9 && anywhere < 0.7, "continents south of their plates' middles: {away:.2} with ridges north, {anywhere:.2} with none");
     }
 
     #[test]

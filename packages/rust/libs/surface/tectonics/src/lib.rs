@@ -117,7 +117,7 @@ pub struct Tectonics;
 impl Generator for Tectonics {
     type Params = TectonicsParams;
     const NAME: &'static str = "tectonics";
-    const VERSION: u32 = 7;
+    const VERSION: u32 = 8;
     const LAYER: LayerId = LayerId::Tectonics;
 
     fn needs() -> &'static [ProductId] {
@@ -139,7 +139,8 @@ impl Generator for Tectonics {
         let crust: Vec<CrustType> = match inputs.crust_type() {
             Some(f) => f.values.clone(),
             None => {
-                let v = crust::assign(grid, &plates.owner.values, p.crust, ctx.seed(ProductId::CrustType), r);
+                let ridges = crust::ridges(grid, &plates.owner.values, &boundaries::analyze(grid, &plates, r, &p.boundaries));
+                let v = crust::assign(grid, &plates.owner.values, p.crust, ctx.seed(ProductId::CrustType), r, &ridges);
                 out.insert(ProductData::CrustType(Field::from_values(grid.spec(), v.clone())));
                 v
             }
