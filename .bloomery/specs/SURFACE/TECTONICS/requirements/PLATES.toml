@@ -32,3 +32,14 @@ design = "design/plates.md#boundaries"
 type = "ubiquitous"
 system = "geoforge-tectonics"
 action = "give each boundary cell its own rate, the stretch's rate their mean"
+
+[[requirements]]
+id = "SURFACE-TECTONICS-PLATES-004"
+title = "Slabs set plate speeds"
+manual = false
+design = "design/plates.md#motion"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-tectonics"
+action = "set each drawn plate's speed by the share of its edge where its ocean floor sinks, keeping its direction"

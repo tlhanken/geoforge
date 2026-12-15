@@ -6,7 +6,13 @@ The plate model of a world with plate tectonics.
 
 Each plate turns about an Euler pole chosen to reproduce its seed velocity at its centre:
 speed and direction exactly. Convergence at a boundary is derived from relative plate
-velocity and never stored.
+velocity and never stored. Slabs drive plates (Forsyth & Uyeda 1975): a drawn plate keeps
+its drawn direction, but its speed is 1.4 cm/yr plus 27 cm/yr for the share of its edge (by
+length) where its ocean floor sinks under its neighbour, at most the drawn maximum, as
+Earth's plates over 5 million km² go in the hotspot frame (PB2002 and HS3-NUVEL1A, r = 0.74:
+the Pacific, 29% of its edge sinking, 10.5 cm/yr; Eurasia, Africa and Antarctica, almost
+none, 1.5 to 2). At a convergent edge the side with less continental ground there sinks;
+continent against continent, neither does.
 
 ## Boundaries
 

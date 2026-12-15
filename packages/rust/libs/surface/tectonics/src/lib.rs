@@ -117,7 +117,7 @@ pub struct Tectonics;
 impl Generator for Tectonics {
     type Params = TectonicsParams;
     const NAME: &'static str = "tectonics";
-    const VERSION: u32 = 5;
+    const VERSION: u32 = 6;
     const LAYER: LayerId = LayerId::Tectonics;
 
     fn needs() -> &'static [ProductId] {
@@ -133,25 +133,26 @@ impl Generator for Tectonics {
         let r = ctx.radius_km();
         let mut out = Products::new();
 
-        let plates = match inputs.plates() {
-            Some(pl) => pl.clone(),
-            None => {
-                let pl = generate_plates(grid, ctx.seed(ProductId::Plates).value(), r, p);
-                out.insert(ProductData::Plates(pl.clone()));
-                pl
-            }
-        };
+        let drawn = inputs.plates().is_none();
+        let plates = inputs.plates().cloned().unwrap_or_else(|| generate_plates(grid, ctx.seed(ProductId::Plates).value(), r, p));
         plates.validate()?;
-        let owner = &plates.owner.values;
-
         let crust: Vec<CrustType> = match inputs.crust_type() {
             Some(f) => f.values.clone(),
             None => {
-                let v = crust::assign(grid, owner, p.crust, ctx.seed(ProductId::CrustType), r);
+                let v = crust::assign(grid, &plates.owner.values, p.crust, ctx.seed(ProductId::CrustType), r);
                 out.insert(ProductData::CrustType(Field::from_values(grid.spec(), v.clone())));
                 v
             }
         };
+        // Drawn plates move as their slabs pull them.
+        let plates = if drawn {
+            let pl = motion::pulled_by_slabs(&plates, &boundaries::analyze(grid, &plates, r, &p.boundaries), &crust, p.max_speed_cm_yr, r);
+            out.insert(ProductData::Plates(pl.clone()));
+            pl
+        } else {
+            plates
+        };
+        let owner = &plates.owner.values;
 
         let segments = boundaries::analyze(grid, &plates, r, &p.boundaries);
         let (age, age_src) = crust::crust_age(grid, owner, &crust, &segments, r);
