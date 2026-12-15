@@ -202,6 +202,14 @@ largest remaining gaps in the model's own circulation. In order:
       but no uplands: generated rifts stand ~450 m and extended crust ~300 m (Earth's 890
       and 500), so what lifts Earth's rifts and stretched ground (the swells under East
       Africa and the Basin and Range) is the missing part.
+      15 December, branch `generated-spread-3` (on `generated-spread-2`): plume heads drawn
+      round the mantle's upwellings moved nothing; sutures of closed oceans at Earth's
+      Mesozoic rate (eleven belts in its ~205 million km² of continental crust) lift land at
+      1–2 km from 9.0% to 10.9% and the mean from 595 to 626 m. Plate speeds from slab pull
+      (fitted on PB2002, r = 0.74) are right in kind but slow the slab-free continents to
+      ~1.4 cm/yr, so they collide slowly: land above 2 km falls from 4.0% to 3.0% (Earth
+      6.0%). Still short: Earth's basement uplifts (the Rockies, the Tian Shan) stand on
+      warm, young lithosphere (88% reworked since 450 Ma); generated ones mostly on cold.
 5. **Inland mountains** (item 10): proposal 0004 is in (old blocks, inland ranges where
    plate edges push weak ground; the Tian Shan now stands), and Tibet is the squeeze's, on
    Earth's real blocks. It left the Rockies under 500 m, so the next step is plate-edge
