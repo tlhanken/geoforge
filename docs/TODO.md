@@ -194,7 +194,7 @@ largest remaining gaps in the model's own circulation. In order:
       grid; crust differed by 3.2 km between 128 and 512 wide). Fixed on this branch (1.9
       km); with it, branch `generated-spread-2` (the 40% crust and area-ordered ages on top)
       passes the check (land and sea agree on 91.2%; eight seeds average 94.0%, about what
-      38% crust gives). It stays a branch because its uplands fall (land at 1–2 km 9.0%, Earth 15.3%;
+      38% crust gives). Its uplands fall (land at 1–2 km 9.0%, Earth 15.3%;
       the largest drainage basins grow to 14 million km², Earth's 6). Generated crust sits
       in the middle: 67–69% of land on 34–41 km (the Earth case 48%, CRUST1.0 44%), 7–9% on
       41–50 km (12%, 33%). Joining half of neighbouring continents across their plates' edge
@@ -202,14 +202,25 @@ largest remaining gaps in the model's own circulation. In order:
       but no uplands: generated rifts stand ~450 m and extended crust ~300 m (Earth's 890
       and 500), so what lifts Earth's rifts and stretched ground (the swells under East
       Africa and the Basin and Range) is the missing part.
-      15 December, branch `generated-spread-3` (on `generated-spread-2`): plume heads drawn
-      round the mantle's upwellings moved nothing; sutures of closed oceans at Earth's
-      Mesozoic rate (eleven belts in its ~205 million km² of continental crust) lift land at
-      1–2 km from 9.0% to 10.9% and the mean from 595 to 626 m. Plate speeds from slab pull
-      (fitted on PB2002, r = 0.74) are right in kind but slow the slab-free continents to
-      ~1.4 cm/yr, so they collide slowly: land above 2 km falls from 4.0% to 3.0% (Earth
-      6.0%). Still short: Earth's basement uplifts (the Rockies, the Tian Shan) stand on
-      warm, young lithosphere (88% reworked since 450 Ma); generated ones mostly on cold.
+      15 December, merged here (they were branches `generated-spread-2` and `-3`): the 40%
+      crust and area-ordered ages; plume heads drawn round the mantle's upwellings (moved
+      nothing); sutures of closed oceans at Earth's Mesozoic rate (eleven belts in its ~205
+      million km² of continental crust; land at 1–2 km 9.0% → 10.9%, mean 595 → 626 m); plate
+      speeds from slab pull (fitted on PB2002, r = 0.74; colliding continents keep half their
+      pull, or they stall). Over five seeds the land's heights come nearer Earth's (six bands,
+      L1 distance 41 → 25 points; under 200 m 8.6% → 21.9%, Earth 27.4%; mean 769 → 627 m,
+      Earth 690), but the uplands are still short (1–2 km 10.3%, Earth 15.3%; above 1 km
+      15.5%, Earth 25.4%) and the largest drainage basins too big (14.5 million km², Earth
+      5.9). Earth's basement uplifts (the Rockies, the Tian Shan) stand on warm, young
+      lithosphere (88% reworked since 450 Ma); generated ones mostly on cold. Tried and
+      dropped: margins measured from the crust's edge, not the coast cell's middle (the Earth
+      case 220 → 224 m and its land above 3 km fails); old belts as weak seams for the inland
+      squeeze (no change). Bodies now scale: continental crust ages with its system's age;
+      gravity scales only heights that strength sets (crust's greatest thickness), not
+      isostasy; tectonic vigour (gravity and heat flow) sets how often past events come and
+      how fast slabs pull. Next: the generated basins (too big), back-arc stretching that
+      overshoots (Okhotsk and Kamchatka 20/18 km of crust, CRUST1.0 28/32), and old ocean
+      floor 100–200 m too deep on generated worlds.
 5. **Inland mountains** (item 10): proposal 0004 is in (old blocks, inland ranges where
    plate edges push weak ground; the Tian Shan now stands), and Tibet is the squeeze's, on
    Earth's real blocks. It left the Rockies under 500 m, so the next step is plate-edge
