@@ -101,14 +101,14 @@ action = "draw, for a world given no past, a young terrane over the upper plate'
 
 [[requirements]]
 id = "SURFACE-HISTORY-EVENTS-010"
-title = "Interiors hold plume heads and sags"
+title = "Interiors hold plume heads, sags and sutures"
 manual = false
 design = "design/events.md#drawn-pasts"
 
 [requirements.ears]
 type = "ubiquitous"
 system = "geoforge-history"
-action = "draw, for a world given no past, plume heads and failed rifts on its continental crust at Earth's rates for its area, the same for the same seed at any resolution"
+action = "draw, for a world given no past, plume heads, failed rifts and the sutures of closed oceans on its continental crust at Earth's rates for its area, the same for the same seed at any resolution"
 
 [[requirements]]
 id = "SURFACE-HISTORY-EVENTS-011"
@@ -131,3 +131,14 @@ design = "design/events.md#thermotectonic-age"
 type = "ubiquitous"
 system = "geoforge-history"
 action = "leave the thermotectonic age where only plume heads and failed rifts cover it, give each continental cell the share of full warmth plume heads still give it, fading with McKenzie's 62.8 Myr, and mark the sags of failed rifts older than 20 Myr as filled"
+
+[[requirements]]
+id = "SURFACE-HISTORY-EVENTS-013"
+title = "Plume heads rise round the upwellings"
+manual = false
+design = "design/events.md#drawn-pasts"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-history"
+action = "keep a drawn plume head where it falls with a chance falling off with its angle to the nearest of the mantle's upwellings, the more widely the older the head"
