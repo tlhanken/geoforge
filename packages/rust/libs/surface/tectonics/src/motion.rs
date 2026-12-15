@@ -4,7 +4,13 @@
 //! Euler pole that reproduces exactly that velocity at the seed point, so v1's motions carry
 //! over, but velocity now varies correctly across the plate as a rotation on a sphere.
 
+use std::collections::BTreeMap;
+
 use geoforge_core::geom::UnitVec3;
+use geoforge_core::grid::Cell;
+use geoforge_core::key::Key;
+use geoforge_core::shapes::Partition;
+use geoforge_products::surface::{BoundaryKind, BoundarySegment, CrustType, Plate};
 use rand::rngs::StdRng;
 use rand::{Rng, SeedableRng};
 
@@ -34,10 +40,87 @@ pub fn euler_pole_for(p: UnitVec3, dir_deg: f64, speed_cm_yr: f64, radius_km: f6
     (axis, rate_rad_per_myr.to_degrees())
 }
 
+/// A plate's speed with no slab, cm/yr, and what each share of its edge sinking as a slab
+/// adds: slabs drive plates (Forsyth & Uyeda 1975). Fitted on Earth's plates over 5 million
+/// km² (PB2002 in the hotspot frame HS3-NUVEL1A, r = 0.74): the Pacific, with 29% of its edge
+/// sinking, moves 10.5 cm/yr; Eurasia, Africa and Antarctica, with almost none, 1.5–2.
+pub const SLAB_FREE_CM_YR: f64 = 1.4;
+pub const SLAB_PULL_CM_YR: f64 = 27.0;
+
+/// `plates` with each plate's speed set by its slabs: [`SLAB_FREE_CM_YR`] plus
+/// [`SLAB_PULL_CM_YR`] for the share of its edge (by length) where its ocean floor sinks
+/// under its neighbour, at most `max_cm_yr`; each keeps its pole, so its direction. At a
+/// convergent edge the side with less continental ground near it sinks; continent against
+/// continent, neither does.
+#[must_use]
+pub fn pulled_by_slabs(plates: &Partition<Plate>, segments: &[BoundarySegment], crust: &[CrustType], max_cm_yr: f64, radius_km: f64) -> Partition<Plate> {
+    let owner = &plates.owner.values;
+    let mut edge: BTreeMap<u64, f64> = BTreeMap::new();
+    let mut slab: BTreeMap<u64, f64> = BTreeMap::new();
+    for s in segments {
+        *edge.entry(s.a.0).or_default() += s.length_km;
+        *edge.entry(s.b.0).or_default() += s.length_km;
+        if s.kind != BoundaryKind::Convergent {
+            continue;
+        }
+        let ocean = |k: Key| {
+            let side: Vec<Cell> = s.cells.iter().copied().filter(|&c| u64::from(owner[c as usize]) == k.0).collect();
+            side.iter().filter(|&&c| crust[c as usize] == CrustType::Oceanic).count() as f64 / side.len().max(1) as f64
+        };
+        let (a, b) = (ocean(s.a), ocean(s.b));
+        if a.max(b) >= 0.5 {
+            *slab.entry(if a >= b { s.a.0 } else { s.b.0 }).or_default() += s.length_km;
+        }
+    }
+    let mut out = plates.clone();
+    for (key, plate) in &mut out.table.rows {
+        let share = slab.get(&key.0).copied().unwrap_or(0.0) / edge.get(&key.0).copied().unwrap_or(0.0).max(f64::MIN_POSITIVE);
+        let speed = (SLAB_FREE_CM_YR + SLAB_PULL_CM_YR * share).min(max_cm_yr);
+        let now = plate.velocity_km_per_myr(plate.seed_point, radius_km).norm() / 10.0;
+        if now > 0.0 {
+            plate.rate_deg_per_myr *= speed / now;
+        }
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use geoforge_products::surface::Plate;
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-TECTONICS-PLATES-004"))]
+    fn slabs_set_plate_speeds() {
+        // Ocean floor west of the meridian moves east at 5 cm/yr into a continent east of it,
+        // moving west at 5: the western plate sinks along their whole edge, the eastern drags
+        // none down.
+        use geoforge_core::grid::{EquirectGrid, Grid};
+        use geoforge_core::shapes::{Field, Table};
+        let g = EquirectGrid::new(180, 90).unwrap();
+        let west = |c: Cell| g.center(c).to_lat_lon().lon_deg < 0.0 && g.center(c).to_lat_lon().lon_deg > -90.0;
+        let owner: Vec<u32> = g.cells().map(|c| if west(c) { 1 } else { 2 }).collect();
+        let crust: Vec<CrustType> = owner.iter().map(|&o| if o == 1 { CrustType::Oceanic } else { CrustType::Continental }).collect();
+        let plate = |lon: f64, dir: f64| {
+            let p = UnitVec3::from_lat_lon(0.0, lon);
+            let (axis, rate) = euler_pole_for(p, dir, 5.0, 6371.0);
+            Plate { name: String::new(), euler_pole: axis, rate_deg_per_myr: rate, seed_point: p }
+        };
+        let mut table = Table::new();
+        table.insert(Key(1), plate(-45.0, 0.0));
+        table.insert(Key(2), plate(135.0, 180.0));
+        let plates = Partition { owner: Field::from_values(g.spec(), owner), table };
+        let segments = crate::boundaries::analyze(&g, &plates, 6371.0, &crate::boundaries::BoundaryParams::default());
+        let pulled = pulled_by_slabs(&plates, &segments, &crust, 10.0, 6371.0);
+        let speed = |k: u64| {
+            let p = &pulled.table.rows[&Key(k)];
+            p.velocity_km_per_myr(p.seed_point, 6371.0).norm() / 10.0
+        };
+        assert!((speed(2) - SLAB_FREE_CM_YR).abs() < 1e-6, "the continent drags no slab: {:.2} cm/yr", speed(2));
+        assert!(speed(1) > SLAB_FREE_CM_YR + 2.0, "the sinking plate is pulled: {:.2} cm/yr", speed(1));
+        let dir = |p: &Plate| p.velocity_km_per_myr(p.seed_point, 6371.0).dot(p.seed_point.east());
+        assert!(dir(&pulled.table.rows[&Key(1)]) > 0.0 && dir(&pulled.table.rows[&Key(2)]) < 0.0, "directions kept");
+    }
 
     #[test]
     #[cfg_attr(any(), bloomery("SURFACE-TECTONICS-PLATES-001"))]
