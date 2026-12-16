@@ -17,13 +17,16 @@ Owned by `packages/rust/libs/surface/history`.
 
 ## Responsibilities
 
+- Divide continents into old blocks.
 - Keep the past as editable events.
 - Compile the thermotectonic age.
 
 ## Design documents
 
+- [Blocks](design/blocks.md)
 - [Past events](design/events.md)
 
 ## Requirement groups
 
 - `EVENTS`
+- `BLOCKS`

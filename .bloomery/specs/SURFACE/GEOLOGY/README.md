@@ -22,7 +22,7 @@ Owned by `packages/rust/libs/surface/geology`.
 ## Design documents
 
 - [Provinces and rocks](design/provinces.md)
-- [Blocks and inland ranges](design/blocks.md)
+- [Sutures, the past and inland ranges](design/blocks.md)
 
 ## Requirement groups
 

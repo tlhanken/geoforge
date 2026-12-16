@@ -311,7 +311,7 @@ mod tests {
     }
 
     #[test]
-    #[cfg_attr(any(), bloomery("SURFACE-GEOLOGY-BLOCKS-001"))]
+    #[cfg_attr(any(), bloomery("SURFACE-HISTORY-BLOCKS-001"))]
     fn continents_are_mosaics_of_blocks() {
         let g = grid();
         let w = world(&g);
@@ -360,7 +360,7 @@ mod tests {
     }
 
     #[test]
-    #[cfg_attr(any(), bloomery("SURFACE-GEOLOGY-BLOCKS-002"))]
+    #[cfg_attr(any(), bloomery("SURFACE-HISTORY-BLOCKS-002"))]
     fn blocks_ride_their_plates() {
         let g = grid();
         let w = world(&g);
@@ -379,7 +379,7 @@ mod tests {
     }
 
     #[test]
-    #[cfg_attr(any(), bloomery("SURFACE-GEOLOGY-BLOCKS-003"))]
+    #[cfg_attr(any(), bloomery("SURFACE-HISTORY-BLOCKS-003"))]
     fn blocks_are_deterministic() {
         let g = grid();
         let w = world(&g);
@@ -408,7 +408,7 @@ mod tests {
     }
 
     #[test]
-    #[cfg_attr(any(), bloomery("SURFACE-GEOLOGY-BLOCKS-004"))]
+    #[cfg_attr(any(), bloomery("SURFACE-HISTORY-BLOCKS-004"))]
     fn block_edges_wander() {
         // Two terranes grown from seeds 24° apart north and south on one continent meet along
         // the equator; the edge between them bends at a few hundred km, so it strays from a
@@ -443,7 +443,7 @@ mod tests {
     }
 
     #[test]
-    #[cfg_attr(any(), bloomery("SURFACE-GEOLOGY-BLOCKS-005"))]
+    #[cfg_attr(any(), bloomery("SURFACE-HISTORY-BLOCKS-005"))]
     fn block_sizes_follow_history() {
         // Earth's history gives Earth's size; busier plate edges and older continents give
         // smaller blocks, quieter and younger larger; never past the clamp.

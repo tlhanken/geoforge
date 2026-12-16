@@ -3,7 +3,9 @@
 //! Events stay where their ground is now. [`thermotectonic_age`] compiles them into when each
 //! cell's lithosphere was last heated or reworked, [`roots`] into the roots past collisions
 //! left and [`stretching`] into how far rifts thinned the crust; nothing downstream reads the
-//! events.
+//! events. [`blocks`] divides the continents into the old blocks the past is drawn on.
+
+pub mod blocks;
 
 use geoforge_core::geom::UnitVec3;
 use geoforge_core::grid::{Cell, Grid, distance_field};

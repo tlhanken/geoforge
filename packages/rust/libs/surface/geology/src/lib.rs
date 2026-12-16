@@ -5,8 +5,9 @@
 //! inland ranges where convergent edges squeeze weak blocks; the crust's thickness, which
 //! the elevation stands continents on, is in [`geoforge_crust`].
 
-pub mod blocks;
 pub mod plumes;
+/// Old blocks of continental crust, drawn with the past (`geoforge_history::blocks`).
+pub use geoforge_history::blocks;
 pub mod provinces;
 
 use geoforge_body::BodyContext;

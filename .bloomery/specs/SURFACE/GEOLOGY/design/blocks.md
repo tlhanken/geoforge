@@ -1,26 +1,7 @@
-# Blocks and inland ranges
+# Sutures, the past and inland ranges
 
-Continents as mosaics of old blocks; ranges where distant plate edges squeeze them.
-
-## Blocks
-
-Each continent's crust is divided into old blocks: its cratons (the shields) and the
-terranes accreted around them, grown outward over the continent's crust from seeds spread
-across it, with edges that wander every few hundred km rather than run straight. Each block
-records its kind (craton, terrane or belt), its age and a strength from 0 to 1: cratons are
-oldest and strongest, terranes younger and weaker the farther out they lie, the seams
-between blocks weakest of all. The blocks are stored as the `blocks` partition and drawn
-from their own seed stream. They ride their plates: they never become plates, and the
-plates, their boundaries and their motion are unchanged by them. Ocean floor belongs to no
-block.
-
-## Block sizes
-
-Block count and size follow the world's tectonic history, not its gravity. A continent of
-area A holds about √(A / A₀) blocks (Earth-like settings give 5–8 for North America or
-Eurasia and 2–4 for Australia); A₀, about 1 million km² on Earth, shrinks with tectonic
-vigour (boundary length times rate per unit surface: more and faster plates) and with older
-continental crust, so those worlds have more, smaller blocks.
+The belts along old blocks' edges ([blocks](../../HISTORY/design/blocks.md)), the past compiled
+on them, and ranges where distant plate edges squeeze them.
 
 ## Sutures
 
@@ -30,6 +11,12 @@ the two blocks it joins (300–1900 Ma). An edited block map is used in place of
 one, so sutures and ranges follow the edits. A painted map may hold belts, old mountain
 belts where they really lie (the Rockies, the Appalachians, the Urals): each is an old belt
 over its continental ground, as old as the belt, with no sutures along its edges.
+
+## The past
+
+The world's past events ([past events](../../HISTORY/design/events.md)), drawn from its present
+where none are given, are compiled into its thermotectonic age and its stretching, unless
+those are given.
 
 ## Inland ranges
 

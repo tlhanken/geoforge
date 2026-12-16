@@ -1,0 +1,37 @@
+schema_version = 1
+group = "BLOCKS"
+
+[[requirements]]
+id = "SURFACE-HISTORY-BLOCKS-001"
+title = "Continents are mosaics of old blocks"
+manual = false
+design = "design/blocks.md#blocks"
+ears = {type = "ubiquitous", system = "geoforge-history", action = "divide each continent's crust into blocks, each with a kind, an age and a strength, and leave ocean floor in none"}
+
+[[requirements]]
+id = "SURFACE-HISTORY-BLOCKS-002"
+title = "Blocks ride their plates"
+manual = false
+design = "design/blocks.md#blocks"
+ears = {type = "ubiquitous", system = "geoforge-history", action = "keep each block within one plate and leave the plates, their boundaries and their motion unchanged"}
+
+[[requirements]]
+id = "SURFACE-HISTORY-BLOCKS-003"
+title = "Blocks are deterministic"
+manual = false
+design = "design/blocks.md#blocks"
+ears = {type = "ubiquitous", system = "geoforge-history", action = "draw the same blocks from the same seed, from a seed stream of their own for each plate, their seeds placed by points drawn over the sphere so a coarse grid draws them where a fine one does"}
+
+[[requirements]]
+id = "SURFACE-HISTORY-BLOCKS-004"
+title = "Block edges wander"
+manual = false
+design = "design/blocks.md#blocks"
+ears = {type = "ubiquitous", system = "geoforge-history", action = "bend the edges between blocks every few hundred kilometres, so none runs straight"}
+
+[[requirements]]
+id = "SURFACE-HISTORY-BLOCKS-005"
+title = "Block sizes follow the world's history"
+manual = false
+design = "design/blocks.md#block-sizes"
+ears = {type = "ubiquitous", system = "geoforge-history", action = "make more and smaller blocks for worlds with more and faster plates and for older crust"}
