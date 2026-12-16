@@ -7,6 +7,8 @@ sys.path.insert(0, __import__('os').path.dirname(__import__('os').path.abspath(_
 from world import load
 
 BINS = [0, 250, 500, 1000, 1500, 2000, 5000]
+# Hypsometry of land between 60°S and 60°N, in these bands (m).
+HYPS = [0, 200, 500, 1000, 2000, 4000, 1e9]
 
 def metrics(wd):
     d, f = load(wd)
@@ -23,6 +25,8 @@ def metrics(wd):
     m = land & (ws > 0)
     ks, inv = np.unique(ws[m], return_inverse=True); ba = np.bincount(inv, weights=area[m]); bo = np.argsort(-ba)
     tot = area[land].sum()
+    mid = land & (np.abs(lat)[:, None] < np.radians(60))
+    bands = [100 * area[mid & (el >= a) & (el < b)].sum() / area[mid].sum() for a, b in zip(HYPS, HYPS[1:])]
     shares = []
     for i in bo[:3]:
         big = ws == ks[i]
@@ -57,6 +61,8 @@ def metrics(wd):
         'top3_of_continent': shares,
         'continents_Mkm2': [round(x / 1e6, 1) for x in sorted(sizes[1:], reverse=True)[:3]],
         'inland_profile': prof,
+        'bands': bands,
+        'mean_land_60': float(np.average(el[mid], weights=area[mid])),
     }
 
 if __name__ == '__main__':
