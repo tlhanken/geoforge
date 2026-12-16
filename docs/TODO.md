@@ -230,6 +230,21 @@ largest remaining gaps in the model's own circulation. In order:
       case's crust type (ground above −2 km) makes continents of its oceanic plateaus and
       arcs, which the rise's sediment then rings. Swells and superswells lift only
       continents; on Earth they lift the sea floor too (the Pacific superswell, Hawaii's).
+      Where the uplands go missing (15 December): not the isostasy. On CRUST1.0's thickness
+      the model puts 18.6% of Earth's land at 1–2 km (ETOPO1 15.3%), and on its own thickness
+      over Earth's plates 14.5% before erosion (12.2% after); generated worlds 8–9%. Generated
+      old land has Earth's thickness (38 km, 10th–90th 33–44) and as much of it lifted by
+      plumes and superswells; it lacks young land (last reworked under 900 Ma: 20–26% of
+      land, Earth 35%) and its plateaus' flanks stand low: 150–600 km from ground over 2.5
+      km, crust as thick as Earth's (~40 km) stands 400–670 m, Earth's 760–920, because
+      generated plateaus end against cratons (41% of seed 2's flanks) and old cold ground
+      where Earth's are ringed by young terranes. Drawn sutures now close oceans since the
+      Cambrian (land last reworked 250–540 Ma 2% → 6–11%, the Earth case 14%; L1 19.7 → 17.1).
+      Tried and dropped: young continental crust as thick as old (34 → 40 km: everything
+      rises, lowlands 28 → 19%, L1 25); terranes accreted on collisions' upper plates as on
+      subduction margins (no change). Not yet tried: a subduction that ended recently
+      (Earth's one, the Farallon slab, makes the Western US's 1–2 km), endorheic basins
+      filling high between ranges (the Tarim, the Great Basin).
       Next: the uplands (1–2 km), the generated basins (still too big), back-arc stretching
       that overshoots (Okhotsk and Kamchatka 20/18 km of crust, CRUST1.0 28/32), and swells
       under the sea floor (they would raise the Earth case's sea too).
