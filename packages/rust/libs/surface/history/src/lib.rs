@@ -168,10 +168,11 @@ pub const SAG_LENGTH_KM: (f64, f64) = (600.0, 1800.0);
 /// How much continental crust carries one belt of an ocean closed within [`COLLISION_AGE_MA`],
 /// km²: Earth's continents (~205 million km² of crust) hold eleven from 60 to 250 Ma (the
 /// Sevier and Laramide, Mongol–Okhotsk, Verkhoyansk–Kolyma, Qinling–Dabie, the Cimmerian, the
-/// Cape Fold Belt...).
-pub const COLLISION_EVERY_KM2: f64 = 19e6;
-/// When a drawn suture's collision ended, Ma.
-pub const COLLISION_AGE_MA: (f64, f64) = (60.0, 250.0);
+/// Cape Fold Belt...) and about as many again per Myr from 250 to 540 Ma (the Variscan,
+/// Alleghenian, Uralian, Caledonian, Tien Shan and Lachlan belts...), ~27 in all.
+pub const COLLISION_EVERY_KM2: f64 = 7.5e6;
+/// When a drawn suture's collision ended, Ma: since the Cambrian.
+pub const COLLISION_AGE_MA: (f64, f64) = (60.0, 540.0);
 /// A drawn suture's belt across, km (Earth's 200–600).
 pub const COLLISION_WIDTH_KM: (f64, f64) = (200.0, 600.0);
 /// A drawn suture's length, km (Earth's 300–2700).

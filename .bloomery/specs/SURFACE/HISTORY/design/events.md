@@ -59,10 +59,12 @@ plates carry older heads away; and failed rifts, one per ~13 million km² (Earth
 intracratonic basins, most over failed rifts: West Siberia, Dniepr–Donets, Illinois,
 Amazonas, Congo), 250 to 550 Ma so their heat is gone and their thinned crust has sagged,
 stretched by 1.2 to 1.6 along a line 600 to 1800 km long and 250 to 500 km wide; and the
-sutures of oceans closed within the cycle, one per ~19 million km² (Earth's continents hold
-eleven from 60 to 250 Ma: the Sevier and Laramide, Mongol–Okhotsk, Verkhoyansk–Kolyma,
-Qinling–Dabie, the Cimmerian, the Cape Fold Belt...), 60 to 250 Ma, belts 200 to 600 km
-across along a line 500 to 2500 km long, whose heat and roots lift them still. Plume heads
+sutures of oceans closed since the Cambrian, one per ~7.5 million km² (Earth's continents
+hold eleven from 60 to 250 Ma: the Sevier and Laramide, Mongol–Okhotsk, Verkhoyansk–Kolyma,
+Qinling–Dabie, the Cimmerian, the Cape Fold Belt...; and about as many again per Myr from 250
+to 540 Ma: the Variscan, Alleghenian, Uralian, Caledonian, Tien Shan and Lachlan belts...),
+60 to 540 Ma, belts 200 to 600 km across along a line 500 to 2500 km long, whose heat and
+roots lift the younger ones still. Plume heads
 swell an interior and sags floor its basins: the swells between basins split a continent's
 drainage as Africa's do. Each drawn event takes its own random stream from the world's seed
 and its place from points drawn evenly over the sphere until one falls on continental crust,
