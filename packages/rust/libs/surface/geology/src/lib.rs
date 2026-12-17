@@ -53,7 +53,7 @@ pub struct Geology;
 impl Generator for Geology {
     type Params = GeologyParams;
     const NAME: &'static str = "geology";
-    const VERSION: u32 = 37;
+    const VERSION: u32 = 38;
     const LAYER: LayerId = LayerId::Geology;
 
     fn needs() -> &'static [ProductId] {
@@ -816,8 +816,8 @@ impl B<'_> {
                 let advance = sum / len.max(f64::MIN_POSITIVE) / 10.0;
                 if advance < 0.0 {
                     // A slab rolls back freely but barely advances, so all of the plate's
-                    // retreat its slab anchors opens the back-arc.
-                    extension.insert(i, (-advance).min(s.rate_cm_yr) * 10.0 * self.edge_age_myr[i]);
+                    // retreat its slab anchors opens the back-arc, over its latest episode.
+                    extension.insert(i, (-advance).min(s.rate_cm_yr) * 10.0 * self.edge_age_myr[i].min(pc::BACKARC_EPISODE_MYR));
                     let edge: Vec<(Cell, f64)> = rates.keys().map(|&c| (c, 0.0)).collect();
                     // Back-arc basins already opened take their share with the continent.
                     let ground = |c: Cell| (owner[c as usize] == plate).then_some(1.0);
@@ -1991,6 +1991,24 @@ mod tests {
         let ((fore0, back0, far0), (fore3, back3, far3)) = (crust_at(0.0), crust_at(3.0));
         assert!(back3 < back0 - 2.0, "back-arc {back3:.1} km pulling away, {back0:.1} standing");
         assert!((fore3 - fore0).abs() < 0.5 && (far3 - far0).abs() < 0.1, "forearc {fore3:.1} / {fore0:.1}, far {far3:.1} / {far0:.1}");
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-GEOLOGY-THICKNESS-011"))]
+    fn backarcs_open_over_one_episode() {
+        // A continent pulling away from its trench at 3 cm/yr: a trench younger than an episode
+        // stretches its back-arc less the younger it is; older ones all stretch it as one does.
+        let back = |edge_ma: f32| {
+            let mut w = world_with(8.0, 60.0, |lat, lon| lat.abs() < 55.0 && (0.0..90.0).contains(&lon));
+            let deg_per_myr = (3.0 * 10.0 / R).to_degrees();
+            w.plates.table.insert(Key(1), Plate { name: "P1".into(), euler_pole: UnitVec3::NORTH, rate_deg_per_myr: deg_per_myr, seed_point: UnitVec3::from_lat_lon(0.0, 45.0) });
+            let weak = blocks_by(&w, |_, _| 1, &[blocks::terrane(300.0)]);
+            let b = geology_floored(&w, Some(&weak), Some(edge_ma), Some(70.0));
+            f64::from(b.thickness[w.grid.locate(UnitVec3::from_lat_lon(0.0, 6.0)) as usize])
+        };
+        let (young, episode, old) = (back(5.0), back(pc::BACKARC_EPISODE_MYR as f32), back(200.0));
+        assert!(young > episode + 1.0, "{young:.1} km behind a 5 Myr trench, {episode:.1} behind one an episode old");
+        assert!((old - episode).abs() < 0.1, "{old:.1} km behind a 200 Myr trench, {episode:.1} behind one an episode old");
     }
 
     #[test]

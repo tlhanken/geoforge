@@ -114,3 +114,10 @@ type = "state"
 state = "an ocean slab sinks under a plate pulling away from its trench"
 system = "geoforge-geology"
 action = "thin the plate's crust behind its arc by its retreat, and leave its forearc, its arc and its far interior as they were"
+
+[[requirements]]
+id = "SURFACE-GEOLOGY-THICKNESS-011"
+title = "A back-arc opens over one episode"
+manual = false
+design = "design/provinces.md#crust-thickness"
+ears = {type = "state", state = "a plate pulls away from a trench older than a back-arc episode", system = "geoforge-geology", action = "thin its back-arc by its retreat over one episode, not over the trench's whole age"}

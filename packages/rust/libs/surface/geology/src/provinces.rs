@@ -190,6 +190,12 @@ pub const SLAB_JOIN_KM: f64 = 300.0;
 /// third (the Japan Sea, the Okhotsk Sea and the Sunda shelf lie 300–1500 km behind theirs).
 pub const BACKARC_KM: (f64, f64, f64) = (350.0, 900.0, 1500.0);
 
+/// A back-arc opens over one episode, not its trench's whole life, Myr: back-arc spreading
+/// comes and goes (Sdrolias & Müller 2006); Earth's last episodes ran 6–25 Myr (the Lau and
+/// Mariana troughs ~6, the Okinawa trough, the Japan Sea and the Tyrrhenian ~10, the Kuril
+/// Basin ~15, the Aegean ~25).
+pub const BACKARC_EPISODE_MYR: f64 = 15.0;
+
 /// The share of its back-arc's stretching a place `d_km` behind its trench takes (0–1).
 #[must_use]
 pub fn backarc_share(d_km: f64) -> f64 {

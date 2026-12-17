@@ -268,6 +268,15 @@ largest remaining gaps in the model's own circulation. In order:
       393 → 377 m, with the sediment terms 362; but they raise the sea (all swells at the
       water-loaded 1.45: Earth's land 0.29 → 0.21 of the surface), so the land's heights would
       need refitting with them.
+      Back-arcs open over one episode (15 Myr, Earth's last ran 6–25), not their trench's
+      whole age: the Earth case's back-arc crust nears CRUST1.0's (the Sea of Okhotsk 20.8 →
+      26.6 km, CRUST1.0 28.7; Kamchatka 18.8 → 23.4, 33.4), no longer held at β = 2. Its
+      regional error stays 220 m: the Sea of Okhotsk and the Sunda shelf now stand ~+100 m
+      where Earth's are −434 and −125. On CRUST1.0's own crust the heights put Earth's
+      stretching back-arcs too high as well (Okhotsk +245, the Aegean +66, the East China Sea
+      +41, against −434, −327, −325): the heat behind an arc (0.75 of new lithosphere's) and
+      the thin crust's 65 m/km (Airy's would be ~150) suit the Andes' back-arc more than a
+      stretching one, whose heat is McKenzie's and whose thinning sinks it.
       Next: the uplands (1–2 km), the generated basins (still too big), back-arc stretching
       that overshoots (Okhotsk and Kamchatka 20/18 km of crust, CRUST1.0 28/32), and swells
       under the sea floor (they would raise the Earth case's sea too).

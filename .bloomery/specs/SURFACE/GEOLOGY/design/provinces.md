@@ -46,8 +46,10 @@ running flat gets no magma. A plate pulling away from its trench over an ocean s
 stretches its back-arc instead (the Kurils' Okhotsk Sea, the Sunda shelf: back-arcs extend
 where the upper plate retreats, Heuret & Lallemand 2005). A slab rolls back freely but
 barely advances, so all of the retreat, as far as the slab anchors the trench, opens the
-back-arc over the edge's age (an anchored slab turns the upper plate's whole motion into
-back-arc deformation), spread over the plate's ground from ~350 km behind the trench, behind
+back-arc over its latest episode, the edge's age up to 15 Myr (an anchored slab turns the upper
+plate's whole motion into back-arc deformation; back-arc spreading comes and goes, Earth's last
+episodes running 6–25 Myr: Sdrolias & Müller 2006), spread over the plate's ground from ~350
+km behind the trench, behind
 its arc, fading from 900 to 1500 km; ocean floor the back-arc has already opened takes its
 share, and the forearc and arc stay as they were. Given ages are by pair of plates: an edge
 takes the mean of those given on at least half its cells (fewer are a neighbouring pair's,
