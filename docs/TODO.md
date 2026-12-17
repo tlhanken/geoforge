@@ -245,6 +245,29 @@ largest remaining gaps in the model's own circulation. In order:
       subduction margins (no change). Not yet tried: a subduction that ended recently
       (Earth's one, the Farallon slab, makes the Western US's 1–2 km), endorheic basins
       filling high between ranges (the Tarim, the Great Basin).
+      17 December: on Earth's plates the land's error is mostly the crust's thickness. Inland
+      of passive margins (> 700 km from the edge, > 1200 km from convergent edges, a third of
+      the land) CRUST1.0 has 39–43 km at every age; the model 34–37 where the land was last
+      reworked under 1300 Ma (old ground matches). Most regions it leaves low are thin by 4–9
+      km (Central Asia 42.7/47.5, Mexico 30.4/36.2, Colombia 31.4/40.1, Anatolia 33.5/38.5).
+      But young continental crust at 40 km (as old) takes the Earth case's regional error
+      220 → 292 m: the squeeze's volume grows with it (the Tian Shan 3240 m, Tibet above 4 km
+      3.1 million km²), and its lowlands fall 26 → 17% (on CRUST1.0 itself the model has 16%:
+      Earth's platforms and old rifts stand ~400 m below what their crust holds up, the West
+      Siberian gap). Thickness and the lowlands' subsidence go together. Also dropped:
+      squeezed crust shared out by excess, not excess^1.5 (generated L1 17.1 → 15.7, but Tibet
+      above 4 km 2.15 → 1.33 million km²); subduction ended under every continental transform
+      (9–15 a world, Earth's one is the Farallon slab: land last reworked under 60 Ma 8–12%,
+      the Earth case 6%; lowlands 27 → 25%, L1 19.4).
+      Sea floor (`scripts/earthlike/sea_errmask.py`): per cell 579 m, regional 365 m, bias
+      +11. Too deep: swells and plateaus the model lacks (Iceland's, Cape Verde's, Polynesia's,
+      Walvis, the Madagascar Ridge, Ontong Java, Lord Howe), the Bengal Fan; too shallow: the
+      old basins (the north-west Pacific +660 m over 11 million km², the Nares abyssal plain,
+      the Central Indian basin) and the Australian–Antarctic Discordance. Fitting the regional
+      residual: plume swells 0.73 of the continents' and superswells 0.27 under the sea take it
+      393 → 377 m, with the sediment terms 362; but they raise the sea (all swells at the
+      water-loaded 1.45: Earth's land 0.29 → 0.21 of the surface), so the land's heights would
+      need refitting with them.
       Next: the uplands (1–2 km), the generated basins (still too big), back-arc stretching
       that overshoots (Okhotsk and Kamchatka 20/18 km of crust, CRUST1.0 28/32), and swells
       under the sea floor (they would raise the Earth case's sea too).
