@@ -17,5 +17,7 @@ plates. Nothing here is fitted to; it is how changes are judged.
 - `errmask.py OUT.png` — the model on Earth's plates (`KNOWN_CASES_DUMP=1` known cases'
   `tectonics_elevation.f32`) against ETOPO1: the regional (~200 km) error and its largest
   regions.
+- `sea_errmask.py OUT.png` — the same under the sea: the error by depth, by ocean-floor age
+  and by region, regional and per cell.
 - `heightmaps.py OUT_DIR` — real and model heightmaps, their difference, hypsometry and
   summary numbers.
