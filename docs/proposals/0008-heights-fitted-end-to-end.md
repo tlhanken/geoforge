@@ -1,0 +1,113 @@
+# Heights fitted end to end: crust, subsidence, erosion and the sea floor together
+
+- Proposal #: 0008
+- Start Date: 2026-12-17
+- Status: draft
+- Origin: emerged in discussion, from the experiments of 15–17 December (`docs/TODO.md` h)
+
+## Summary
+
+The land's heights are fitted to ETOPO1 before erosion, on crust thinner than Earth's, with
+lowlands held low by that thin crust rather than by subsidence; erosion then lowers the
+fitted surface again; and the sea floor lacks the swells that would raise the sea and so the
+coasts. Each part was fitted alone, so each hides another's error. This proposal fits them
+together on the finished heights: continental crust at CRUST1.0's crystalline thickness,
+basins sunk by their own subsidence, erosion that carves without moving a region's
+heights, and swells under the sea, with the land's constants refitted once with all of them.
+
+## Motivation
+
+Earth's regional land error (~200 km, 60°S–60°N) has stood at 220 m through a dozen
+experiments since 12 December; generated worlds' land between 60°S and 60°N has half Earth's
+share at 1–2 km (8%, Earth 15.3%). What the experiments found:
+
+- **The crust is thin, and the lowlands rely on it.** Inland of passive margins CRUST1.0's
+  crystalline crust is 41.5 km where the land was last reworked under 450 Ma and 37.9 km at
+  900–1300 Ma; the model's is 36.9 and 33.9 (old ground matches). Sediment is not the
+  difference: it averages 1.3 km on land. Most regions the Earth case leaves low are thin by
+  4–9 km. But young crust at 40 km takes the regional error to 292 m: its lowlands fall from
+  26% to 17%, because the model's lowlands are its thin young crust. On CRUST1.0's own crust
+  the model has 16% (Earth 27.4%): platforms and old rifts (West Siberia, the North German
+  basin, the Pampas, Chad) stand 360–490 m too high. Earth's stable land stands at ~430–490 m
+  whatever its crust between 32 and 44 km, and at ~400 m under more than a kilometre of
+  sediment against ~830 m without: its basins are sunk, not thin.
+- **Erosion lowers the fitted heights again.** The rough heights, fitted to ETOPO1, put
+  Earth's land in its height bands within 3.2 points (L1 over six bands); after erosion 11.6:
+  land at 1–2 km loses 200 m on average (145 m still over ~150 km), mountains 390 m, the
+  lowlands gain 29 m, and 3% of the land is cut to sea level (cells whose rough height has a
+  median of 142 m and a 90th percentile of 1370 m: a cell's height becomes its river's).
+  Erosion lowers the land's mean by 57 m and moves the regional error by 2 m. Shorter
+  erosion (1.5 Myr) improves every height measure (per cell 332 → 328 m, L1 11.6 → 9.4) but
+  takes the relief between neighbouring cells at 1–2 km from 492 to 431 m (Earth 579); a
+  narrower rebound (75 km) gives L1 9.0 at 476 m and per cell 333. And the rebound, meant to
+  give back all the rock rivers remove, gives back ~87% each step (the blur and the coasts
+  lose 13% of what is spread, the active belts 12%, cells cut to sea level the rest): that
+  leak is what keeps the lowlands low. Made whole, the land keeps its mean (−57 → −7 m) and
+  land at 1–2 km keeps most of its height over ~150 km (−145 → −53 m), the relief between
+  neighbours rises to 517 m, but the lowlands rise into the 200–500 m band (26.2 → 22.2%;
+  L1 15.0, per cell 342 m, regional 223 m). The lowlands' sediment needs room to sink into.
+- **The sea floor lacks swells, and adding them moves the coasts.** The sea floor's
+  regional error is 365 m: too deep over swells and plateaus (Iceland, Cape Verde,
+  Polynesia, Walvis, Ontong Java), too shallow over the old basins (the north-west Pacific by
+  660 m over 11 million km²). Fitting its residual wants plume swells at 0.73 of the land's
+  and superswells at 0.27 (393 → 377 m; with the sediment terms 362). But any swell under the
+  sea raises the sea: at the water-loaded 1.45 the land falls from 0.29 to 0.21 of the
+  surface. The land's constants were fitted with the sea where the swell-less floor puts it.
+- **Back-arcs show the same knot.** Stretched over one episode, the Earth case's back-arc
+  crust nears CRUST1.0's (the Sea of Okhotsk 26.6 km, 28.7), and its shelves stand ~+100 m
+  where Earth's are below the sea; on CRUST1.0's crust the heights put the stretched
+  back-arcs 370–680 m too high (Okhotsk, the Aegean, the East China Sea), the thin crust's
+  65 m/km (fitted; Airy's would be ~150) and the heat behind arcs compensating each other.
+
+Proposal 0007 found the under-crust predictors spent for the regional error. These are not
+under-crust predictors: they are how the fitted parts meet.
+
+## Design
+
+One forward model, fitted once on its finished output; each stage below is kept only if the
+gate holds.
+
+1. **Erosion keeps a region's heights.** The rebound gives back all it is meant to, and a
+   lowland's deposits sink it as they load it (with stage 2's subsidence, the room the
+   sediment fills). A cell's height is its mean, not its channel: a
+   river lowers its cell by its incision times its valley's share of the cell (the valley's
+   width growing with drainage area, Hack's law), so coarse cells keep their fitted means
+   and fine ones carve fully; base level holds the channel, not the cell. Gate: on Earth's
+   plates the final heights' L1 within 2 points of the rough heights', the per-cell error no
+   worse than 332 m, relief between neighbouring cells at 1–2 km within 350–750 m.
+2. **Basins sink.** The past's rifts and sags subside thermally once their heat has gone
+   (McKenzie's subsidence, the complement of the lift the heights already have), and their
+   fill loads them; a basin's floor stands where its fill reaches. Gate: on CRUST1.0's crust,
+   the platforms and old rifts within 150 m of Earth (West Siberia, the North German basin,
+   the Pampas, Chad) and the lowlands within 3 points of Earth's share.
+3. **Continental crust at its measured thickness.** Continental crust ~40 km at every age
+   inland, as CRUST1.0's crystalline crust is, with the squeeze's volume counted on the
+   crust it shortens and refitted on the ranges (Tibet's ~70 km, the Andes' 55–70, the Tian
+   Shan's ~50). Gate: inland passive crust within 2 km of CRUST1.0's crystalline at every
+   age; the Earth case's regional error no worse than 220 m with stages 1–2 in.
+4. **Swells under the sea, and one refit.** Plume swells and superswells lift the sea floor
+   as the residual fit gives them; the land's isostasy constants, back-arc heat and thin
+   crust's slope are refitted once on CRUST1.0's crust against ETOPO1 with the sea where the
+   whole forward model puts it. Gate: the sea floor's regional error under 350 m, the land's
+   under 215 m, the land's share of the surface within 0.01 of Earth's.
+
+Generated worlds take every stage unchanged; their suite (land 60°S–60°N by height band,
+basins, inland profile) is the check that the fit generalises, not a target.
+
+## Alternatives Considered
+
+- **Tune each knob where its error shows.** The last dozen experiments: each moved a
+  compensation elsewhere (thicker crust sank the lowlands, swells raised the sea, shorter
+  erosion flattened the valleys).
+- **Fit the land's constants on eroded heights as erosion stands.** It would hide stage 1's
+  error in the isostasy, and generated worlds at other resolutions would inherit it.
+- **Use CRUST1.0's sediment and residual topography for Earth.** They stay checks; generated
+  worlds have neither.
+
+## Open Questions
+
+- CRUST1.0's sediment layer for the checks (read from its distribution; licence for a binned
+  fixture).
+- Whether stage 1's valley share should follow the climate's runoff as erosion does.
+- Whether thermal subsidence needs the basins' fill as a product of its own (a sediment
+  thickness), which lithology and soils would read.

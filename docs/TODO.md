@@ -277,9 +277,12 @@ largest remaining gaps in the model's own circulation. In order:
       +41, against −434, −327, −325): the heat behind an arc (0.75 of new lithosphere's) and
       the thin crust's 65 m/km (Airy's would be ~150) suit the Andes' back-arc more than a
       stretching one, whose heat is McKenzie's and whose thinning sinks it.
-      Next: the uplands (1–2 km), the generated basins (still too big), back-arc stretching
-      that overshoots (Okhotsk and Kamchatka 20/18 km of crust, CRUST1.0 28/32), and swells
-      under the sea floor (they would raise the Earth case's sea too).
+      Proposal 0008 (draft) gathers these into one fit on the finished heights: the crust at
+      CRUST1.0's crystalline thickness, basins sunk by their subsidence, erosion that keeps a
+      region's heights (its rebound gives back ~87% of what rivers remove, a leak that keeps
+      the lowlands low), swells under the sea, and one refit of the land's constants.
+      Next: the uplands (1–2 km), the generated basins (still too big), and the stages of
+      proposal 0008.
 5. **Inland mountains** (item 10): proposal 0004 is in (old blocks, inland ranges where
    plate edges push weak ground; the Tian Shan now stands), and Tibet is the squeeze's, on
    Earth's real blocks. It left the Rockies under 500 m, so the next step is plate-edge
