@@ -134,7 +134,7 @@ pub fn erode(grid: &dyn Grid, h: &mut [f32], t: &Terrain<'_>, radius_km: f64, p:
     let dt = p.duration_myr * 1e6 / p.steps as f64;
     let mut receiver = vec![NONE; n];
     let mut dist = vec![1.0f64; n];
-    let blur = (p.rebound > 0.0).then(|| Blur::new(grid, p.rebound_km, radius_km));
+    let blurs = (p.rebound > 0.0).then(|| (Blur::new(grid, p.rebound_km, radius_km), Blur::new(grid, SOURCE_KM, radius_km)));
     for _ in 0..p.steps {
         // Route on the depression-filled surface so water crosses basins.
         let d = drainage_with(grid, h, Some(jitter));
@@ -188,8 +188,8 @@ pub fn erode(grid: &dyn Grid, h: &mut [f32], t: &Terrain<'_>, radius_km: f64, p:
         if p.deposition > 0.0 {
             deposit(h, &before, &d, (&receiver, &dist), (&acc, &area_m2, &cell_m2), p.deposition);
         }
-        if let Some(blur) = &blur {
-            rebound(grid, h, &before, active, blur, p.rebound);
+        if let Some((reach, source)) = &blurs {
+            rebound(grid, h, &before, active, (reach, source), p.rebound);
         }
         // Hillslope diffusion (land only), so valley sides are slopes rather than steps.
         if p.hillslope > 0.0 {
@@ -247,45 +247,63 @@ fn deposit(h: &mut [f32], before: &[f32], d: &crate::Drainage, down: (&[u32], &[
 /// it all down slopes steeper than the second.
 const DEPOSIT_SLOPES: (f64, f64) = (0.002, 0.01);
 
-/// Lift land by `share` of the rock removed since `before`, spread by `blur` (over
-/// [`ErosionParams::rebound_km`]) over the land round it; active belts rise by all they lose,
-/// on average over their active neighbours, and so unload nothing.
-fn rebound(grid: &dyn Grid, h: &mut [f32], before: &[f32], active: &[f64], blur: &Blur<'_>, share: f64) {
-    // What each land cell lost (deposits count against it, and load the plate).
+/// Sediment sinks under its own weight by this share of what is laid down: Airy's
+/// ρ_sediment / ρ_mantle (2.3 / 3.3); the plate under a plain gives way as it fills.
+const SEDIMENT_SINK: f64 = 2.3 / 3.3;
+
+/// How near rock must have been lost (or laid down) to a cell for the plate under it to
+/// answer, km: the plate rises under the range that wore down, not under the plain beside it.
+const SOURCE_KM: f64 = 50.0;
+
+/// Lift land by `share` of the rock removed since `before` and sink it by [`SEDIMENT_SINK`]
+/// of what was laid down, each spread over [`ErosionParams::rebound_km`] (`blurs.0`) among the
+/// land cells round about by how much was lost or laid within [`SOURCE_KM`] of each
+/// (`blurs.1`), all of it whatever the coasts and the sea's level take; active belts rise by
+/// all they lose, on average over their active neighbours, and so unload nothing.
+fn rebound(grid: &dyn Grid, h: &mut [f32], before: &[f32], active: &[f64], blurs: (&Blur<'_>, &Blur<'_>), share: f64) {
+    let (reach, source) = blurs;
+    // What each land cell lost (deposits negative).
     let local: Vec<f64> = before.iter().zip(h.iter()).map(|(&b, &a)| if b >= 0.0 { f64::from(b - a) } else { 0.0 }).collect();
-    // What active belts lose their tectonics put back, so only the rest unloads the plate.
-    let unload: Vec<f64> = local.iter().zip(active).map(|(l, a)| l * (1.0 - a)).collect();
-    let load = blur.apply(&unload);
-    // The plate rises under its land, not its sea: what the blur spreads over the sea comes
-    // back on the land around.
-    let takes: Vec<f64> = h.iter().map(|&z| if z > 0.0 { 1.0 } else { 0.0 }).collect();
-    let land = blur.apply(&takes);
+    // The plate answers wherever it is not being rebuilt by its own tectonics, under the sea
+    // beside a coastal range too (lifting a shelf this layer leaves as it is).
+    let takes: Vec<f64> = active.iter().map(|a| 1.0 - a).collect();
+    // Each cell's `x` shared among the cells round it in proportion to how much of `x` lies
+    // near each.
+    let spread = |x: &[f64]| -> Vec<f64> {
+        let near: Vec<f64> = source.apply(x).iter().zip(&takes).map(|(v, t)| v * t).collect();
+        let room = reach.apply(&near);
+        let per: Vec<f64> = x.iter().zip(&room).map(|(x, r)| if *r > 0.0 { x / r } else { 0.0 }).collect();
+        reach.apply(&per).iter().zip(&near).map(|(p, n)| p * n).collect()
+    };
+    let unload: Vec<f64> = local.iter().zip(active).map(|(l, a)| l.max(0.0) * (1.0 - a)).collect();
+    let laid: Vec<f64> = local.iter().zip(active).map(|(l, a)| (-l).max(0.0) * (1.0 - a)).collect();
+    let (up, down) = (spread(&unload), spread(&laid));
+    // Active belts rise as fast as they wear down on average over their own neighbours.
+    let near = |c: usize| {
+        let (sum, weight) = grid.neighbors(c as Cell).iter().fold((local[c], 1.0), |(s, w), nb| (s + active[nb as usize] * local[nb as usize], w + active[nb as usize]));
+        sum / weight
+    };
+    let rebuild: Vec<f64> = (0..h.len()).map(|c| if h[c] >= 0.0 && active[c] > 0.0 { active[c] * near(c) } else { 0.0 }).collect();
+    // The spreading loses a little on the way: the plate gives back all of it.
+    let volume = |f: &[f64]| f.iter().enumerate().map(|(c, v)| v * grid.area_sr(c as Cell)).sum::<f64>();
+    let whole = |want: f64, got: f64| if got > 0.0 && want > 0.0 { want / got } else { 1.0 };
+    let lift = whole(share * volume(&unload), volume(&up));
+    let sink = whole(SEDIMENT_SINK * volume(&laid), volume(&down));
+    let active_loss: Vec<f64> = local.iter().zip(active).map(|(l, a)| l * a).collect();
+    let rebuilt = whole(volume(&active_loss), volume(&rebuild));
     for (c, z) in h.iter_mut().enumerate() {
-        if *z <= 0.0 {
-            continue;
+        if *z >= 0.0 && before[c] >= 0.0 {
+            *z = (f64::from(*z) + up[c] * lift - down[c] * sink + rebuild[c] * rebuilt).max(0.0) as f32;
         }
-        let a = active[c];
-        // Active belts rise as fast as they wear down on average over their own neighbours.
-        let near = if a > 0.0 {
-            let (sum, weight) = grid.neighbors(c as Cell).iter().fold((local[c], 1.0), |(s, w), nb| (s + active[nb as usize] * local[nb as usize], w + active[nb as usize]));
-            sum / weight
-        } else {
-            0.0
-        };
-        *z += ((1.0 - a) * share * load[c] / land[c].max(LAND_SHARE_FLOOR) + a * near) as f32;
     }
 }
-
-/// The least share of land round a cell its rebound is spread over (a small island takes no
-/// more than this many times its own share).
-const LAND_SHARE_FLOOR: f64 = 0.25;
 
 pub struct Erosion;
 
 impl Generator for Erosion {
     type Params = ErosionParams;
     const NAME: &'static str = "erosion";
-    const VERSION: u32 = 9;
+    const VERSION: u32 = 10;
     const LAYER: LayerId = LayerId::Erosion;
 
     fn needs() -> &'static [ProductId] {
@@ -519,6 +537,38 @@ mod tests {
         // An active belt rises by all it loses.
         let (active, _) = eroded(0.8, 1.0);
         assert!(active > mean1 && (active - start_mean).abs() < 0.05 * start_mean, "active {active:.0} of {start_mean:.0}");
+    }
+
+    /// One rebound after a step on a small world (cells ~49 km) of land at 1000 m, sea in the
+    /// west, whose cells in `xs` changed by `by` m: the mean change over `at` after it.
+    fn rebound_after(xs: std::ops::Range<u32>, by: f32, at: std::ops::Range<u32>) -> f64 {
+        let g = EquirectGrid::new(128, 64).unwrap();
+        let n = g.len();
+        let before: Vec<f32> = (0..n as u32).map(|c| if g.xy(c).0 < 8 { -500.0 } else { 1000.0 }).collect();
+        let mut h: Vec<f32> = (0..n as u32).map(|c| before[c as usize] + if xs.contains(&g.xy(c).0) { by } else { 0.0 }).collect();
+        let (reach, source) = (Blur::new(&g, ErosionParams::default().rebound_km, 1000.0), Blur::new(&g, SOURCE_KM, 1000.0));
+        rebound(&g, &mut h, &before, &vec![0.0; n], (&reach, &source), 1.0);
+        let v: Vec<f64> = (0..n as u32).filter(|&c| at.contains(&g.xy(c).0)).map(|c| f64::from(h[c as usize] - before[c as usize])).collect();
+        v.iter().sum::<f64>() / v.len() as f64
+    }
+
+    /// A range 800 km wide worn down by 100 m rises by about all of it, and the plain
+    /// 150–300 km from its foot by almost none.
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-HYDROLOGY-WATER-008"))]
+    fn plain_beside_a_range_stays() {
+        let range = rebound_after(64..80, -100.0, 64..80);
+        let plain = rebound_after(64..80, -100.0, 58..61);
+        assert!(range > -10.0 && plain < 5.0, "range {range:.1} m, plain beside it {plain:+.1} m");
+    }
+
+    /// A plain 1000 km wide that gained 10 m of sediment keeps a third of it as the plate
+    /// sinks under the load (ρ_sediment / ρ_mantle).
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-HYDROLOGY-WATER-009"))]
+    fn deposits_sink_as_they_load() {
+        let kept = rebound_after(30..50, 10.0, 30..50);
+        assert!((kept / 10.0 - (1.0 - SEDIMENT_SINK)).abs() < 0.05, "kept {kept:.2} m of 10");
     }
 
     #[test]

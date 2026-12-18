@@ -42,7 +42,7 @@ design = "design/water.md#erosion"
 [requirements.ears]
 type = "ubiquitous"
 system = "geoforge-hydrology"
-action = "lift the land by all the rock its rivers remove, spread over the land within the plate's flexural reach, so a region's mean stands and its peaks rise; an active belt by all of it and its neighbours by none of that"
+action = "lift the ground by all the rock its rivers remove, spread within the plate's flexural reach, so a region's mean stands and its peaks rise; an active belt by all of it and its neighbours by none of that"
 
 [[requirements]]
 id = "SURFACE-HYDROLOGY-WATER-005"
@@ -77,3 +77,17 @@ design = "design/water.md#erosion"
 type = "ubiquitous"
 system = "geoforge-hydrology"
 action = "carry eroded rock downstream and leave it on gentle slopes and in closed hollows up to their rims, passing it down steep channels"
+
+[[requirements]]
+id = "SURFACE-HYDROLOGY-WATER-008"
+title = "The plain beside a range stays"
+manual = false
+design = "design/water.md#erosion"
+ears = {type = "ubiquitous", system = "geoforge-hydrology", action = "lift the land under the rock its rivers remove, not the plain beside the range they wore down"}
+
+[[requirements]]
+id = "SURFACE-HYDROLOGY-WATER-009"
+title = "Deposits sink as they load"
+manual = false
+design = "design/water.md#erosion"
+ears = {type = "ubiquitous", system = "geoforge-hydrology", action = "sink land by the share of the sediment laid on it that the mantle takes, ρ_sediment / ρ_mantle"}

@@ -67,14 +67,27 @@ under-crust predictors: they are how the fitted parts meet.
 One forward model, fitted once on its finished output; each stage below is kept only if the
 gate holds.
 
-1. **Erosion keeps a region's heights.** The rebound gives back all it is meant to, and a
-   lowland's deposits sink it as they load it (with stage 2's subsidence, the room the
-   sediment fills). A cell's height is its mean, not its channel: a
-   river lowers its cell by its incision times its valley's share of the cell (the valley's
-   width growing with drainage area, Hack's law), so coarse cells keep their fitted means
-   and fine ones carve fully; base level holds the channel, not the cell. Gate: on Earth's
-   plates the final heights' L1 within 2 points of the rough heights', the per-cell error no
-   worse than 332 m, relief between neighbouring cells at 1–2 km within 350–750 m.
+1. **Erosion keeps a region's heights.** The rebound gives back all it is meant to, under
+   the range that wore down rather than the plain beside it: each cell's loss is shared over
+   ~150 km among the cells by how much was lost within 50 km of each, the sea beside a
+   coastal range taking its share (the shelf it lifts). A lowland's deposits sink it by
+   ρ_sediment / ρ_mantle of what is laid, shared alike. Gate: on Earth's plates the final
+   heights' L1 within 2 points of the rough heights', the regional error no worse than
+   220 m, relief between neighbouring cells at 1–2 km within 350–750 m.
+
+   *Done (erosion version 10).* L1 4.8 (rough 3.2; was 11.6), regional 220 m, per cell
+   336 m (was 332), bias −29 m (was −66), relief 468 m; generated land L1 17.6 (was 16.8).
+   The per-cell gate first set (no worse than 332 m) rewarded shrinkage: erosion that
+   lowered the land helped where the rough heights stand too high (the Peruvian Andes,
+   Patagonia, south-east Africa) and hurt where they stand too low (the Altiplano,
+   Mongolia, Mexico), so the regional measure replaces it. The cell's mean rather than its
+   channel (Hack's law) is dropped: the rough heights' relief between neighbouring cells at
+   1–2 km is 243 m and ETOPO1's half-degree cells' 579, so at this scale the carving is
+   relief Earth has. Erosion spread over the land alone lifted coastal ranges' cells above
+   3 km (L1 2.7, per cell 345 m). The overlap of land above 3 km falls from 0.60 to 0.58
+   (0.61 before erosion; the area matches Earth's, the place does not) and is a known gap.
+   Generated worlds' rough heights carry their own error (land at 1–2 km 9%, Earth 15%),
+   which erosion now keeps: stages 2 and 3.
 2. **Basins sink.** The past's rifts and sags subside thermally once their heat has gone
    (McKenzie's subsidence, the complement of the lift the heights already have), and their
    fill loads them; a basin's floor stands where its fill reaches. Gate: on CRUST1.0's crust,

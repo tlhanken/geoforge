@@ -281,8 +281,13 @@ largest remaining gaps in the model's own circulation. In order:
       CRUST1.0's crystalline thickness, basins sunk by their subsidence, erosion that keeps a
       region's heights (its rebound gives back ~87% of what rivers remove, a leak that keeps
       the lowlands low), swells under the sea, and one refit of the land's constants.
-      Next: the uplands (1–2 km), the generated basins (still too big), and the stages of
-      proposal 0008.
+      Stage 1 is in: erosion keeps a region's heights (rebound under the range that wore
+      down, the sea beside a coast taking its share, deposits sinking by 2.3/3.3). On Earth's
+      plates the land's height bands move from the rough heights' L1 3.2 to 4.8, not 11.6;
+      regional error 220 m, per cell 336 (332), relief at 1–2 km 468 m. The overlap of land
+      above 3 km (0.58) is a gap: misplaced Andes, not erosion's area.
+      Next: stage 2 (basins sink) and 3 (crust at its measured thickness), for the generated
+      worlds' uplands (1–2 km at 9%, Earth 15%) and basins (still too big).
 5. **Inland mountains** (item 10): proposal 0004 is in (old blocks, inland ranges where
    plate edges push weak ground; the Tian Shan now stands), and Tibet is the squeeze's, on
    Earth's real blocks. It left the Rockies under 500 m, so the next step is plate-edge

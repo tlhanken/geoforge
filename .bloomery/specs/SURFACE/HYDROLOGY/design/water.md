@@ -11,16 +11,18 @@ and wet land most of its rain.
 
 Stream-power incision cuts valleys in an implicit scheme: incision never cuts land below sea
 level, never raises land, and leaves the sea alone. Eroded rock rebounds isostatically: all
-of it comes back as uplift spread over ~150 km, as the crust the heights stand on is
-today's, already thinned by the erosion that cut today's valleys, so valleys deepen, peaks
-rise and a region's mean stands; active belts, a plateau's rim and arcs among them, rise by
-all they lose, on average over their active neighbours, and so unload nothing. The plate
-rises under its land, not its sea: what the spread puts over the sea comes back on the land
-round it. A plateau's interior drains into its own basins, so its water never gathers to cut
-the rim through. The rock carried off settles downstream: a cell on a gentle slope (under 2
-m per km, none past 10) keeps its share of the drainage area of what passes, a closed hollow
-all it holds to its rim, and what reaches the sea leaves the land; deposits load the plate
-as erosion unloads it. Rivers cut for 3 Myr.
+of it comes back as uplift, as the crust the heights stand on is today's, already thinned by
+the erosion that cut today's valleys, so valleys deepen, peaks rise and a region's mean
+stands. The plate rises under the range that wore down, not the plain beside it: each cell's
+loss is shared over ~150 km among the cells by how much was lost within 50 km of each, the
+sea beside a coastal range among them (lifting a shelf this layer leaves as it is). Active
+belts, a plateau's rim and arcs among them, rise by all they lose, on average over their
+active neighbours, and so unload nothing. A plateau's interior drains into its own basins,
+so its water never gathers to cut the rim through. The rock carried off settles downstream:
+a cell on a gentle slope (under 2 m per km, none past 10) keeps its share of the drainage
+area of what passes, a closed hollow all it holds to its rim, and what reaches the sea
+leaves the land. Sediment sinks as it loads the plate, by ρ_sediment / ρ_mantle (2.3 / 3.3)
+of what is laid, shared alike among the cells it was laid round. Rivers cut for 3 Myr.
 
 ## Peak limit
 
