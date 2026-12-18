@@ -104,6 +104,24 @@ gate holds.
    Their collisions closed at 8–10 cm/yr until colliding continents stopped dragging
    slabs (tectonics version 9): now 3–6, as Earth's.
 
+   *Stage 3 tried.* Crust fitted to CRUST1.0 (young 37.5 km, old 41, the squeeze's crust
+   26 km: every province's bias within 2 km, |error| 5.0 → 4.3 km) with the isostasy refitted
+   on CRUST1.0 (plain 160 m, 85 m/km thinner, 140 m/km above 42 km, a 5 km root): on
+   CRUST1.0 itself land error 281 → 266 m and its bands' L1 24 → 12, but on Earth's plates
+   regional error 220 → 237 m, bias −77 m, bands L1 3.2 → 12.4, Tibet and the Tian Shan
+   fail. The heights fitted end to end on the model's own crust stand nearer Earth's than
+   heights fitted on CRUST1.0 and a crust fitted to it: per cell the model's crust still
+   misses CRUST1.0's by 4.3 km, and those misses cost more than the consistency gains.
+   Not taken.
+
+   *What sets a generated world's bands.* Per world, land's bands L1 runs 13–47 (Earth's
+   plates' model: 5). Two things decide it. The share of land in active settings (collision
+   belts, plateaus, arcs, basement uplifts, forelands, rifts): Earth 30%, the worlds 12–27%,
+   and the worlds below 20% are those far from Earth's bands; continental rifts (Earth 5%)
+   are all but absent, since each drawn plate carries its continent inside it and a
+   divergent edge seldom crosses one. And the sea's level: older ocean floor holds more
+   water, so a world whose floor averages 90 Ma (Earth ~62) stands its land 150 m higher.
+
 2. **Basins sink.** The past's rifts and sags subside thermally once their heat has gone
    (McKenzie's subsidence, the complement of the lift the heights already have), and their
    fill loads them; a basin's floor stands where its fill reaches. Gate: on CRUST1.0's crust,
