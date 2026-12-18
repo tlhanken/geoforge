@@ -88,6 +88,22 @@ gate holds.
    (0.61 before erosion; the area matches Earth's, the place does not) and is a known gap.
    Generated worlds' rough heights carry their own error (land at 1–2 km 9%, Earth 15%),
    which erosion now keeps: stages 2 and 3.
+   *Findings before stage 2.* On the model's own crust, basins already stand low where
+   the past holds their rift (West Siberia 67 m against Earth's 90, the Amazon 78 against
+   86) and too high where it does not (Chad, the Pampas, Turan, Eyre): sinking them by
+   McKenzie on today's thinned crust would sink the first twice. Stages 2 and 3 go
+   together or not at all. The crust is 2–4 km thinner than CRUST1.0's on young and
+   unassigned ground (34.6 against 38.6 km for stable land 400 km inland with no block),
+   but at 37 km Earth's land stands 59 m too high (regional 238 m): the isostasy fitted on
+   CRUST1.0 puts stable land 69 m too low and thick belts too high, and only a refit of
+   both moves together. A sharper margin taper (90 km) lifted coasts but drowned no shelf
+   (shelf share 0.02, Earth 0.037). Generated worlds differ from Earth less in how a
+   setting stands than in which settings they have: their stable land varies less over
+   1000 km (SD 233–294 m against Earth's 360), cratons hold 24% of land (Earth's plates
+   14%), and rifts and rifted margins are scarce (1% and 3% of land against 5% and 9%).
+   Their collisions closed at 8–10 cm/yr until colliding continents stopped dragging
+   slabs (tectonics version 9): now 3–6, as Earth's.
+
 2. **Basins sink.** The past's rifts and sags subside thermally once their heat has gone
    (McKenzie's subsidence, the complement of the lift the heights already have), and their
    fill loads them; a basin's floor stands where its fill reaches. Gate: on CRUST1.0's crust,

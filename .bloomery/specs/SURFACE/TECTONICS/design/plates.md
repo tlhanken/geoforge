@@ -12,9 +12,10 @@ length) where its ocean floor sinks under its neighbour, times the square of the
 tectonic vigour, at most the drawn maximum: Earth's plates over 5 million km² go so in the
 hotspot frame (PB2002 and HS3-NUVEL1A, r = 0.74: the Pacific, 29% of its edge sinking, 10.5
 cm/yr; Eurasia, Africa and Antarctica, almost none, 1.5 to 2). At a convergent edge the side
-with less continental ground there sinks; continent against continent, each keeps half the
-edge's pull (the slab that led one of them in still hangs from it, as India's does under the
-Himalaya, and the edge does not say which).
+with less continental ground there sinks; continent against continent, neither: the buoyant
+crust resists as much as any slab still hanging there pulls, so collisions close at a few
+cm/yr (India–Asia ~4, Arabia–Eurasia ~2), and Earth's plates fit better so (r 0.72 on
+PB2002's classes, 0.70 with half the edge's pull to each side).
 
 ## Boundaries
 

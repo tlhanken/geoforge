@@ -50,9 +50,11 @@ pub const SLAB_PULL_CM_YR: f64 = 27.0;
 /// `plates` with each plate's speed set by its slabs: [`SLAB_FREE_CM_YR`] plus
 /// [`SLAB_PULL_CM_YR`] for the share of its edge (by length) where its ocean floor sinks
 /// under its neighbour, times the square of the world's tectonic `vigour` (Earth 1), at most
-/// `max_cm_yr`; each keeps its pole, so its direction. At a
-/// convergent edge the side with less continental ground near it sinks; continent against
-/// continent, each side keeps half the edge's pull.
+/// `max_cm_yr`; each keeps its pole, so its direction. At a convergent edge the side with
+/// less continental ground near it sinks; continent against continent, neither: the buoyant
+/// crust resists as much as any slab still hanging there pulls (Earth's plates over 5
+/// million km², on PB2002's own classes, fit r = 0.72 so and 0.70 with half the edge's pull
+/// to each side; India–Asia closes at ~4 cm/yr, Arabia–Eurasia at ~2).
 #[must_use]
 pub fn pulled_by_slabs(plates: &Partition<Plate>, segments: &[BoundarySegment], crust: &[CrustType], (vigour, max_cm_yr): (f64, f64), radius_km: f64) -> Partition<Plate> {
     let owner = &plates.owner.values;
@@ -71,11 +73,6 @@ pub fn pulled_by_slabs(plates: &Partition<Plate>, segments: &[BoundarySegment], 
         let (a, b) = (ocean(s.a), ocean(s.b));
         if a.max(b) >= 0.5 {
             *slab.entry(if a >= b { s.a.0 } else { s.b.0 }).or_default() += s.length_km;
-        } else {
-            // Continent against continent: the slab that led one in still hangs from it
-            // (India's, under the Himalaya); which one, the edge does not say.
-            *slab.entry(s.a.0).or_default() += 0.5 * s.length_km;
-            *slab.entry(s.b.0).or_default() += 0.5 * s.length_km;
         }
     }
     let mut out = plates.clone();
@@ -126,14 +123,32 @@ mod tests {
         assert!(speed(1) > SLAB_FREE_CM_YR + 2.0, "the sinking plate is pulled: {:.2} cm/yr", speed(1));
         let dir = |p: &Plate| p.velocity_km_per_myr(p.seed_point, 6371.0).dot(p.seed_point.east());
         assert!(dir(&pulled.table.rows[&Key(1)]) > 0.0 && dir(&pulled.table.rows[&Key(2)]) < 0.0, "directions kept");
-        // Continent against continent, each keeps half the edge's pull.
-        let land = vec![CrustType::Continental; g.len()];
-        let collided = pulled_by_slabs(&plates, &segments, &land, (1.0, 10.0), 6371.0);
-        let at = |k: u64| {
-            let p = &collided.table.rows[&Key(k)];
-            p.velocity_km_per_myr(p.seed_point, 6371.0).norm() / 10.0
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-TECTONICS-PLATES-005"))]
+    fn colliding_continents_drag_no_slab() {
+        // Two continents meeting along the meridian, each moving into the other at 5 cm/yr.
+        use geoforge_core::grid::{EquirectGrid, Grid};
+        use geoforge_core::shapes::{Field, Table};
+        let g = EquirectGrid::new(180, 90).unwrap();
+        let owner: Vec<u32> = g.cells().map(|c| if (-90.0..0.0).contains(&g.center(c).to_lat_lon().lon_deg) { 1 } else { 2 }).collect();
+        let plate = |lon: f64, dir: f64| {
+            let p = UnitVec3::from_lat_lon(0.0, lon);
+            let (axis, rate) = euler_pole_for(p, dir, 5.0, 6371.0);
+            Plate { name: String::new(), euler_pole: axis, rate_deg_per_myr: rate, seed_point: p }
         };
-        assert!(at(1) > SLAB_FREE_CM_YR + 1.0 && at(2) > SLAB_FREE_CM_YR + 1.0 && at(1) < speed(1), "colliding: {:.2} and {:.2} cm/yr", at(1), at(2));
+        let mut table = Table::new();
+        table.insert(Key(1), plate(-45.0, 0.0));
+        table.insert(Key(2), plate(135.0, 180.0));
+        let plates = Partition { owner: Field::from_values(g.spec(), owner), table };
+        let segments = crate::boundaries::analyze(&g, &plates, 6371.0, &crate::boundaries::BoundaryParams::default());
+        let collided = pulled_by_slabs(&plates, &segments, &vec![CrustType::Continental; g.len()], (1.0, 10.0), 6371.0);
+        for k in [1, 2] {
+            let p = &collided.table.rows[&Key(k)];
+            let speed = p.velocity_km_per_myr(p.seed_point, 6371.0).norm() / 10.0;
+            assert!((speed - SLAB_FREE_CM_YR).abs() < 1e-6, "plate {k} at {speed:.2} cm/yr");
+        }
     }
 
     #[test]

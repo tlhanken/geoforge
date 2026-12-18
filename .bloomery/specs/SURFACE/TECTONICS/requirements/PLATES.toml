@@ -43,3 +43,10 @@ design = "design/plates.md#motion"
 type = "ubiquitous"
 system = "geoforge-tectonics"
 action = "set each drawn plate's speed by the share of its edge where its ocean floor sinks, keeping its direction"
+
+[[requirements]]
+id = "SURFACE-TECTONICS-PLATES-005"
+title = "Colliding continents drag no slab"
+manual = false
+design = "design/plates.md#motion"
+ears = {type = "ubiquitous", system = "geoforge-tectonics", action = "add no slab pull to either plate along a convergent edge between two continents"}

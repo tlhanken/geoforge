@@ -286,8 +286,11 @@ largest remaining gaps in the model's own circulation. In order:
       plates the land's height bands move from the rough heights' L1 3.2 to 4.8, not 11.6;
       regional error 220 m, per cell 336 (332), relief at 1–2 km 468 m. The overlap of land
       above 3 km (0.58) is a gap: misplaced Andes, not erosion's area.
-      Next: stage 2 (basins sink) and 3 (crust at its measured thickness), for the generated
-      worlds' uplands (1–2 km at 9%, Earth 15%) and basins (still too big).
+      Colliding continents drag no slab now (tectonics 9): generated collisions close at
+      3–6 cm/yr, not 8–10, and their belts stand as Earth's (plateaus 1.9–3.3 km). Generated
+      land L1 18.7 (17.6): their stable land sits at 200–500 m (40% of land, Earth 31%), too
+      even over 1000 km. Next: the variety of stable continents (basins and swells), then
+      stages 2–3 of proposal 0008 together with an isostasy refit.
 5. **Inland mountains** (item 10): proposal 0004 is in (old blocks, inland ranges where
    plate edges push weak ground; the Tian Shan now stands), and Tibet is the squeeze's, on
    Earth's real blocks. It left the Rockies under 500 m, so the next step is plate-edge
