@@ -8,6 +8,10 @@ plates. Nothing here is fitted to; it is how changes are judged.
   scale), and deletes each world. `TOMLSED` applies a sed expression to `world.toml` first.
 - `suite_cmp.py SEEDS LABEL...` — means over seeds (comma-separated), beside Earth's
   (`earth_reference.json`, the same metrics on ETOPO1 through the model's hydrology).
+- `many.sh BIN LABEL WIDTH SEED...` and `many_eval.py SEEDS LABEL...` — many cheaper worlds
+  (16 at 512 take ~4 min) for a change that reshapes them: worlds differ by their plates
+  (one's bands sit 14 from Earth's, another's 49), so a mean over five says little. Per
+  world: the bands' L1, the share of land in active settings, the sea's level.
 - `suite_metrics.py WORLD...` — land share, land above 1 km, mean land height, largest
   drainage basins and their share of land and of their continent, mean height by distance
   inland, share of coast near active belts.
