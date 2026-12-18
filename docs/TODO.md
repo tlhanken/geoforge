@@ -289,8 +289,15 @@ largest remaining gaps in the model's own circulation. In order:
       Colliding continents drag no slab now (tectonics 9): generated collisions close at
       3–6 cm/yr, not 8–10, and their belts stand as Earth's (plateaus 1.9–3.3 km). Generated
       land L1 18.7 (17.6): their stable land sits at 200–500 m (40% of land, Earth 31%), too
-      even over 1000 km. Next: the variety of stable continents (basins and swells), then
-      stages 2–3 of proposal 0008 together with an isostasy refit.
+      even over 1000 km. Continents' edges are now as ragged as Earth's (34% of
+      continental crust within 300 km of its edge; the blobs held 30%): over sixteen worlds
+      at 512 the bands' L1 per world 29.6 → 27.4 (se ~2.5), the mean bands' 15.2 → 11.7.
+      Worlds differ by their plates (L1 10 to 47) and their sea's level, which their ocean
+      floor's age sets (−240 to +130 m); a world's active settings (Earth 30% of land,
+      worlds 12–27%) decide most of the rest. Tried and not kept: continents torn across
+      divergent edges (their rifts stand ~400 m, not East Africa's 1–2 km; L1 29.6 → 31.6)
+      and stage 3 of proposal 0008. Next: drainage basins (the largest twice Earth's share
+      of land) and the stable interiors (cratons 24% of land, Earth's plates 14%).
 5. **Inland mountains** (item 10): proposal 0004 is in (old blocks, inland ranges where
    plate edges push weak ground; the Tian Shan now stands), and Tibet is the squeeze's, on
    Earth's real blocks. It left the Rockies under 500 m, so the next step is plate-edge

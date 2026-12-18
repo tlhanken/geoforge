@@ -43,6 +43,14 @@ const RIDGE_OFF_MIN: f64 = 0.1;
 /// How far a continent's bearing strays from straight away from its ridges, degrees.
 const AWAY_SPREAD_DEG: f64 = 30.0;
 
+/// A continent's edge wanders by this share of its plate's radius, in noise from this many
+/// cycles per radian (~1600 km) through so many octaves (to ~50 km): as ragged as Earth's,
+/// whose ground above −2 km lies 34% within 300 km of its edge (peninsulas, gulfs and
+/// inland seas; a rounder blob holds 30%).
+const EDGE_WANDER: f64 = 0.5;
+const EDGE_CYCLES_PER_RAD: f64 = 4.0;
+const EDGE_OCTAVES: u32 = 6;
+
 /// Where each plate's ridges lie: the middle of its cells along divergent boundaries.
 #[must_use]
 pub fn ridges(grid: &dyn Grid, owner: &[u32], segments: &[BoundarySegment]) -> BTreeMap<u32, UnitVec3> {
@@ -119,7 +127,7 @@ fn embedded(grid: &dyn Grid, owner: &[u32], (target, oceanic_share): (f64, f64),
         };
         let off = geoforge_core::seed::range(s.child(b"offset"), 0.15, 0.5) * radius;
         let centre = mid.travel(bearing, off);
-        let mut scored: Vec<(f64, Cell)> = cs.iter().zip(&pts).map(|(&c, p)| (p.angle_to(centre) / radius + 0.45 * noise.fbm(*p, 2.5, 4), c)).collect();
+        let mut scored: Vec<(f64, Cell)> = cs.iter().zip(&pts).map(|(&c, p)| (p.angle_to(centre) / radius + EDGE_WANDER * noise.fbm(*p, EDGE_CYCLES_PER_RAD, EDGE_OCTAVES), c)).collect();
         scored.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
         let goal = sh * plate_area[&k];
         let mut acc = 0.0;
@@ -482,6 +490,38 @@ mod tests {
             let mean = carrying.iter().sum::<f64>() / carrying.len() as f64;
             assert!(mean < 0.65, "seed {s}: continents fill {mean:.2} of their plates");
         }
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-TECTONICS-CRUST-004"))]
+    fn continents_are_as_ragged_as_earths() {
+        // Twenty plates round a Fibonacci spiral on a half-degree grid: over five seeds, the
+        // share of continental crust within 300 km of its edge is Earth's 34% (its ground above
+        // −2 km on ETOPO1 at half a degree).
+        let g = EquirectGrid::new(720, 360).unwrap();
+        let golden = std::f64::consts::PI * (3.0 - 5f64.sqrt());
+        let seeds: Vec<UnitVec3> = (0..20)
+            .map(|i| {
+                let z = 1.0 - 2.0 * (f64::from(i) + 0.5) / 20.0;
+                UnitVec3::from_lat_lon(z.asin().to_degrees(), (golden * f64::from(i)).to_degrees() % 360.0 - 180.0)
+            })
+            .collect();
+        let owner = crate::partition::voronoi(&g, &seeds);
+        let (mut near, mut all) = (0.0, 0.0);
+        for s in 1..6 {
+            let crust = assign(&g, &owner, CrustMode::default(), Seed::new(s), 6371.0, &BTreeMap::new());
+            let edge: Vec<Cell> = g.cells().filter(|&c| crust[c as usize] == CrustType::Continental && g.neighbors(c).iter().any(|n| crust[n as usize] == CrustType::Oceanic)).collect();
+            let d = geoforge_core::grid::distance_field(&g, edge, std::f64::consts::PI, |_| true);
+            for c in g.cells().filter(|&c| crust[c as usize] == CrustType::Continental) {
+                let a = g.area_sr(c);
+                all += a;
+                if d[c as usize] * 6371.0 < 300.0 {
+                    near += a;
+                }
+            }
+        }
+        let share = near / all;
+        assert!((0.31..=0.37).contains(&share), "{share:.3} of continental crust within 300 km of its edge");
     }
 
     #[test]

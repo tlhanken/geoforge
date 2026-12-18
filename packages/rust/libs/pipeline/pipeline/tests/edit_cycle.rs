@@ -39,14 +39,22 @@ fn generate_edit_regenerate() {
     let differ: Vec<ProductId> = ProductId::ALL.into_iter().filter(|&p| loaded.get(p) != p1.get(p)).collect();
     assert!(differ.is_empty(), "differ after reload: {differ:?}");
 
-    // Export the rough heightmap, raise a block by ~2 km, import as a patch.
+    // Export the rough heightmap, raise by ~2 km the warmest block of land away from the poles,
+    // import as a patch.
+    let (first, warm) = (p1.rough_elevation().unwrap(), p1.temperature().unwrap());
+    let centre = |(x, y): (u32, u32)| ((y + 4) * 256 + x + 4) as usize;
+    let (x0, y0) = (20..100u32)
+        .flat_map(|y| (0..248u32).map(move |x| (x, y)))
+        .filter(|&(x, y)| (y..y + 8).all(|yy| (x..x + 8).all(|xx| first.values[(yy * 256 + xx) as usize] > 100.0)))
+        .max_by(|&a, &b| warm.values[centre(a)].total_cmp(&warm.values[centre(b)]))
+        .expect("a block of land");
     let edit = pipe::edit_folder(&w);
     pipe::export(&w, &[ProductId::RoughElevation], &edit, &Default::default()).unwrap();
     let png = edit.join("rough_elevation.png");
     let mut img = image::open(&png).unwrap().into_luma16();
     let step = 24000.0 / 65535.0;
-    for y in 60..68 {
-        for x in 100..108 {
+    for y in y0..y0 + 8 {
+        for x in x0..x0 + 8 {
             let px = img.get_pixel_mut(x, y);
             px.0[0] = (f64::from(px.0[0]) + 2000.0 / step).round().min(65535.0) as u16;
         }
@@ -63,7 +71,7 @@ fn generate_edit_regenerate() {
     let (p3, r3) = pipe::generate(&mut w, &GenerateOptions::default(), |_| {}).unwrap();
     assert_eq!(ran(&r3), stale);
     let (Some(e1), Some(e3)) = (p1.rough_elevation(), p3.rough_elevation()) else { panic!() };
-    let c = 64 * 256 + 104;
+    let c = centre((x0, y0));
     assert!((e3.values[c] - e1.values[c] - 2000.0).abs() < 1.0, "{} {}", e1.values[c], e3.values[c]);
     assert_eq!(e3.values[0], e1.values[0]);
     // Erosion carries the raised block into the final heightmap.

@@ -28,7 +28,8 @@ where the boundary turns along the motion); their lengths are geodesic.
 Continents ride inside plates: the largest plate, the smallest, and others until they cover
 about 30% of the surface are purely oceanic (Earth's Pacific, Nazca, Cocos, Philippine Sea
 and Caribbean plates cover about a quarter), and each other plate carries one continent, a
-noisy blob set off its middle, over part of its area: off the side away from the plate's
+blob set off its middle, over part of its area, its edge as ragged as Earth's (its ground
+above −2 km lies 34% within 300 km of its edge: peninsulas, gulfs, inland seas): off the side away from the plate's
 ridges where it has them, as a continent rifted from them would be, so the ocean floor
 behind it ages from the ridge to its passive margin (the Atlantic's) and its leading edge
 meets the plate's other edges (the Americas' Pacific coasts). Continental crust covers about
