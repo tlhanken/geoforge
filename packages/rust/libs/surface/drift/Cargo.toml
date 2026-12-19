@@ -1,0 +1,14 @@
+[dependencies]
+geoforge-core = { workspace = true }
+geoforge-products = { workspace = true }
+geoforge-surface-common = { workspace = true }
+rayon = { workspace = true }
+serde = { workspace = true }
+
+[package]
+description = "Geoforge drift: plates run forward from a supercontinent to a world's present"
+edition.workspace = true
+license.workspace = true
+name = "geoforge-drift"
+rust-version.workspace = true
+version.workspace = true

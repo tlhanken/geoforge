@@ -39,6 +39,22 @@ pub struct TectonicsParams {
     pub max_speed_cm_yr: f64,
     pub boundaries: BoundaryParams,
     pub crust: CrustMode,
+    /// How plates are made when none are painted.
+    pub method: PlateMethod,
+    /// The forward run, when [`PlateMethod::Drift`] makes the plates.
+    pub drift: geoforge_drift::DriftParams,
+}
+
+/// How a world's plates are made when none are painted.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PlateMethod {
+    /// Today's plates drawn as a partition of the sphere, continents set on them.
+    #[default]
+    Partition,
+    /// Plates run forward from a supercontinent (proposal 0009): its end gives the plates,
+    /// their motions, the continental crust and the ocean floor's age.
+    Drift,
 }
 
 impl Default for TectonicsParams {
@@ -51,6 +67,8 @@ impl Default for TectonicsParams {
             max_speed_cm_yr: 10.0,
             boundaries: BoundaryParams::default(),
             crust: CrustMode::default(),
+            method: PlateMethod::default(),
+            drift: geoforge_drift::DriftParams::default(),
         }
     }
 }
@@ -133,6 +151,33 @@ impl Generator for Tectonics {
         let r = ctx.radius_km();
         let mut out = Products::new();
 
+        let vigour = geoforge_surface_common::relief::tectonic_vigour(ctx.body);
+        // A forward run makes the plates and their crust only where neither is painted.
+        let drift = (p.method == PlateMethod::Drift && inputs.plates().is_none() && inputs.crust_type().is_none()).then(|| {
+            let d = geoforge_drift::run(ctx.seed(ProductId::Plates), r, vigour, &p.drift);
+            let present = d.read(grid);
+            (d.plates(grid, &present), present)
+        });
+        if let Some((plates, present)) = drift {
+            plates.validate()?;
+            out.insert(ProductData::Plates(plates.clone()));
+            out.insert(ProductData::CrustType(Field::from_values(grid.spec(), present.crust.clone())));
+            let segments = boundaries::analyze(grid, &plates, r, &p.boundaries);
+            let (mut age, age_src) = crust::crust_age(grid, &plates.owner.values, &present.crust, &segments, r, ctx.body.epoch.system_age_gyr);
+            for (a, (&c, &ocean)) in age.iter_mut().zip(present.crust.iter().zip(&present.ocean_age_ma)) {
+                if c == CrustType::Oceanic {
+                    *a = ocean;
+                }
+            }
+            if inputs.crust_age().is_none() {
+                out.insert(ProductData::CrustAge(Field::from_values(grid.spec(), age.clone())));
+            }
+            let age = inputs.crust_age().map_or(age, |f| f.values.clone());
+            if inputs.tectonic_events().is_none() {
+                out.insert(ProductData::TectonicEvents(crust::infer_events(grid, &plates.owner.values, &present.crust, &age, &age_src, &segments)));
+            }
+            return Ok(out);
+        }
         let drawn = inputs.plates().is_none();
         let plates = inputs.plates().cloned().unwrap_or_else(|| generate_plates(grid, ctx.seed(ProductId::Plates).value(), r, p));
         plates.validate()?;
@@ -147,7 +192,6 @@ impl Generator for Tectonics {
         };
         // Drawn plates move as their slabs pull them.
         let plates = if drawn {
-            let vigour = geoforge_surface_common::relief::tectonic_vigour(ctx.body);
             let pl = motion::pulled_by_slabs(&plates, &boundaries::analyze(grid, &plates, r, &p.boundaries), &crust, (vigour, p.max_speed_cm_yr), r);
             out.insert(ProductData::Plates(pl.clone()));
             pl
@@ -170,5 +214,48 @@ impl Generator for Tectonics {
             out.insert(ProductData::TectonicEvents(tl));
         }
         Ok(out)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use geoforge_core::grid::GridSpec;
+
+    fn run_with(method: PlateMethod, inputs: &Products) -> Products {
+        let grid = GridSpec::Equirect { width: 180, height: 90 }.build().unwrap();
+        let body = geoforge_body::Archetype::Earth.context(Key(1), "Test");
+        let ctx = RunContext { root_seed: geoforge_core::seed::Seed(7), body: &body, grid: &grid };
+        let p = TectonicsParams { method, drift: geoforge_drift::DriftParams { resolution_deg: 2.0, ..Default::default() }, ..Default::default() };
+        Tectonics::run(&ctx, inputs, &p).unwrap()
+    }
+
+    /// The forward run gives the plates, the continental crust (the run's share of the
+    /// surface) and young ocean floor, made as the plates parted.
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-TECTONICS-PLATES-006"))]
+    fn plates_can_run_forward() {
+        let out = run_with(PlateMethod::Drift, &Products::new());
+        let plates = out.plates().expect("plates");
+        assert!(plates.table.rows.len() >= 5, "{} plates", plates.table.rows.len());
+        let crust = &out.crust_type().expect("crust").values;
+        let share = crust.iter().filter(|&&c| c == CrustType::Continental).count() as f64 / crust.len() as f64;
+        assert!((0.3..0.5).contains(&share), "continental on {share:.2} of cells");
+        let age = &out.crust_age().expect("ages").values;
+        let young = crust.iter().zip(age).filter(|(c, a)| **c == CrustType::Oceanic && **a < 20.0).count();
+        assert!(young > 0, "new floor at the ridges");
+        assert_ne!(out.plates(), run_with(PlateMethod::Partition, &Products::new()).plates(), "another method");
+    }
+
+    /// Painted plates are used as given, with either method.
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-TECTONICS-PLATES-007"))]
+    fn painted_plates_skip_the_run() {
+        let painted = run_with(PlateMethod::Partition, &Products::new());
+        let mut inputs = Products::new();
+        inputs.insert(ProductData::Plates(painted.plates().unwrap().clone()));
+        let (partition, drift) = (run_with(PlateMethod::Partition, &inputs), run_with(PlateMethod::Drift, &inputs));
+        assert!(partition.plates().is_none() && drift.plates().is_none(), "the painted plates stand");
+        assert!(partition == drift, "the method does not matter once plates are painted");
     }
 }

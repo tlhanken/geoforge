@@ -50,3 +50,17 @@ title = "Colliding continents drag no slab"
 manual = false
 design = "design/plates.md#motion"
 ears = {type = "ubiquitous", system = "geoforge-tectonics", action = "add no slab pull to either plate along a convergent edge between two continents"}
+
+[[requirements]]
+id = "SURFACE-TECTONICS-PLATES-006"
+title = "Plates can run forward"
+manual = false
+design = "design/plates.md#methods"
+ears = {type = "optional", feature = "the drift method is chosen", system = "geoforge-tectonics", action = "take the plates, their motions, the continental crust and the ocean floor age from a run from a supercontinent"}
+
+[[requirements]]
+id = "SURFACE-TECTONICS-PLATES-007"
+title = "Painted plates skip the run"
+manual = false
+design = "design/plates.md#methods"
+ears = {type = "ubiquitous", system = "geoforge-tectonics", action = "use painted plates and their motions as given, whichever method is chosen"}

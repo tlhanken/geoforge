@@ -40,3 +40,11 @@ continents divide: the quarter nearest the edges Phanerozoic (100–540 Ma), the
 Proterozoic (540–1700 Ma, as most of Earth's terranes are), the innermost quarter the old
 cores its cratons hold (to 3500 Ma); on a world of another age, those ages scaled by its
 system's age against Earth's 4.57 Gyr.
+
+## Methods
+
+A world's plates come one of two ways, chosen by the layer's parameters: drawn as today's
+partition (the default), or run forward from a supercontinent (`drift`, proposal 0009),
+whose end gives the plates, their motions, which crust is continental and the ocean floor's
+age. Painted plates are used as given whichever is chosen, and painted crust keeps the
+partition's way: a run fills only what is left blank.

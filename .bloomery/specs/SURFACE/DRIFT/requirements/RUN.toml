@@ -1,0 +1,58 @@
+schema_version = 1
+group = "RUN"
+
+[[requirements]]
+id = "SURFACE-DRIFT-RUN-001"
+title = "A supercontinent to start"
+manual = false
+design = "design/drift.md#start"
+ears = {type = "ubiquitous", system = "geoforge-drift", action = "start the run with the world's share of continental crust gathered in one mass on one plate, among ocean plates"}
+
+[[requirements]]
+id = "SURFACE-DRIFT-RUN-002"
+title = "Continents never sink"
+manual = false
+design = "design/drift.md#steps"
+ears = {type = "ubiquitous", system = "geoforge-drift", action = "keep the continental crust of the start to within a tenth through the run, where ocean floor sinks"}
+
+[[requirements]]
+id = "SURFACE-DRIFT-RUN-003"
+title = "The supercontinent breaks up"
+manual = false
+design = "design/drift.md#steps"
+ears = {type = "ubiquitous", system = "geoforge-drift", action = "leave the start's supercontinent in three or more continents at the end"}
+
+[[requirements]]
+id = "SURFACE-DRIFT-RUN-004"
+title = "Young ocean floor"
+manual = false
+design = "design/drift.md#steps"
+ears = {type = "ubiquitous", system = "geoforge-drift", action = "leave most of the ocean floor younger than the run and half of it younger than a third of the run, as ridges make floor and trenches take the oldest"}
+
+[[requirements]]
+id = "SURFACE-DRIFT-RUN-005"
+title = "Slabs drive plates"
+manual = false
+design = "design/drift.md#steps"
+ears = {type = "ubiquitous", system = "geoforge-drift", action = "move plates with more of their edge sinking faster than plates with less, toward their trenches"}
+
+[[requirements]]
+id = "SURFACE-DRIFT-RUN-006"
+title = "Colliding continents join"
+manual = false
+design = "design/drift.md#steps"
+ears = {type = "ubiquitous", system = "geoforge-drift", action = "join two plates whose continents meet into one and keep the collision with its date"}
+
+[[requirements]]
+id = "SURFACE-DRIFT-RUN-007"
+title = "Deterministic"
+manual = false
+design = "design/drift.md#the-end"
+ears = {type = "ubiquitous", system = "geoforge-drift", action = "give the same plates, crust and ages for the same seed and body"}
+
+[[requirements]]
+id = "SURFACE-DRIFT-RUN-008"
+title = "Any width"
+manual = false
+design = "design/drift.md#the-end"
+ears = {type = "ubiquitous", system = "geoforge-drift", action = "give a world the same plates and crust whatever its width, on nineteen cells in twenty of a coarse grid against the fine grid's cells within them"}

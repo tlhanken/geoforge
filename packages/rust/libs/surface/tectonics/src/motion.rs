@@ -40,12 +40,8 @@ pub fn euler_pole_for(p: UnitVec3, dir_deg: f64, speed_cm_yr: f64, radius_km: f6
     (axis, rate_rad_per_myr.to_degrees())
 }
 
-/// A plate's speed with no slab, cm/yr, and what each share of its edge sinking as a slab
-/// adds: slabs drive plates (Forsyth & Uyeda 1975). Fitted on Earth's plates over 5 million
-/// km² (PB2002 in the hotspot frame HS3-NUVEL1A, r = 0.74): the Pacific, with 29% of its edge
-/// sinking, moves 10.5 cm/yr; Eurasia, Africa and Antarctica, with almost none, 1.5–2.
-pub const SLAB_FREE_CM_YR: f64 = 1.4;
-pub const SLAB_PULL_CM_YR: f64 = 27.0;
+/// The slab-pull fit on Earth's plates, shared with the forward run.
+pub use geoforge_drift::{SLAB_FREE_CM_YR, SLAB_PULL_CM_YR};
 
 /// `plates` with each plate's speed set by its slabs: [`SLAB_FREE_CM_YR`] plus
 /// [`SLAB_PULL_CM_YR`] for the share of its edge (by length) where its ocean floor sinks

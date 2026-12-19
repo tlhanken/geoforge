@@ -409,6 +409,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "geoforge-drift"
+version = "0.2.0"
+dependencies = [
+ "geoforge-core",
+ "geoforge-products",
+ "geoforge-surface-common",
+ "rayon",
+ "serde",
+]
+
+[[package]]
 name = "geoforge-elevation"
 version = "0.2.0"
 dependencies = [
@@ -673,6 +684,7 @@ version = "0.2.0"
 dependencies = [
  "geoforge-body",
  "geoforge-core",
+ "geoforge-drift",
  "geoforge-products",
  "geoforge-surface-common",
  "rand",
