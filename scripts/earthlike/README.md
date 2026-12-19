@@ -3,6 +3,16 @@
 Measures how Earth-like generated worlds are, and where the model misses Earth on its real
 plates. Nothing here is fitted to; it is how changes are judged.
 
+- `scorecard.sh BIN LABEL [N]` — the scorecard: N worlds at 512 (default 32, ~8 min), each
+  measured by `scorecard.py measure` (heights, ruggedness, plateaus, islands, active
+  settings, drainage, big rivers, rain, deserts), then `scorecard.py compare` against Earth
+  (`earth_scorecard.json`: ETOPO1 with the observed climate through the model's hydrology,
+  at 512, and the model on Earth's plates for active settings): the worlds' mean and its
+  standard error, their 10th–90th percentile, and Earth's percentile among them. Earth is
+  one draw, not the target mean: a measure where Earth falls outside the worlds' 10th–90th
+  is a bias. `scorecard.py diff earth_scorecard.json DIR A B` pairs two versions seed by
+  seed (worlds differ by their plates far more than versions do), and `scorecard.py sheet`
+  draws shaded relief and biomes of Earth and the worlds for a look.
 - `suite.sh BIN LABEL SEED...` — makes Earth-archetype worlds (1024 wide) with the `geoforge`
   binary BIN, writes `$SUITE_DIR/LABEL-SEED.json` (metrics) and `.relief` (interior relief by
   scale), and deletes each world. `TOMLSED` applies a sed expression to `world.toml` first.
