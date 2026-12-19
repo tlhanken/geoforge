@@ -40,6 +40,11 @@ const SUBSIDENCE_DRYING_S: f64 = 7.0e-7;
 /// How much more a windward slope wrings out at most: lifting rains out the vapour within a
 /// scale height or so, so a 4 km rise rains little more than a 1.5 km one.
 const OROGRAPHIC_GAIN: f64 = 1.0;
+/// How far inland storms coming off the sea reach, km (an e-folding distance along the wind):
+/// a cyclone draws on the sea's heat and moisture, and the storm tracks thin out over a
+/// continent downstream of their ocean (the dry interiors of Asia and North America lie past
+/// their ends).
+const STORM_REACH_KM: f64 = 1000.0;
 
 /// Seconds of one moisture step: a wind of [`WIND_REF_M_S`] crosses one grid cell.
 #[must_use]
@@ -61,7 +66,8 @@ pub fn steps_per_year(res_deg: f64, radius_km: f64) -> f64 {
 ///   side wets the east coasts;
 /// - the northerlies on the poleward side of a summer heat low sink (the monsoon inflow on its
 ///   equatorward side is shallow and adds nothing);
-/// - the stable air over cold water or fresh from it.
+/// - the stable air over cold water or fresh from it;
+/// - the storm tracks, which fade over land beyond the reach of the storms coming off the sea.
 fn ascent(a: &Atmo, wind: &[(f64, f64)], flat_wind: &[(f64, f64)], season: &Season, monsoon: f64, sst_air: &[f64], radius_km: f64) -> Vec<f64> {
     let g = &a.g;
     let m = monsoon_flow(a, season, monsoon);
@@ -75,11 +81,13 @@ fn ascent(a: &Atmo, wind: &[(f64, f64)], flat_wind: &[(f64, f64)], season: &Seas
         heat_low[i] = (k * m[i].1).min(0.0);
     }
     let highs = carry(a, wind, 800.0, radius_km, &highs);
+    let ashore = carry(a, wind, STORM_REACH_KM, radius_km, &vec![1.0; g.len()]);
     (0..g.len())
         .map(|i| {
             let stationary = (highs[i] + heat_low[i]).clamp(-1.5, 0.7).exp();
             let stable = (sst_air[i].min(0.0) / 2.0).exp();
-            season.convergence(i % g.w, g.lat(i / g.w), a.land[i]) * stationary * stable
+            let inland = a.land[i] * (1.0 - ashore[i]).max(0.0);
+            season.convergence(i % g.w, g.lat(i / g.w), a.land[i], inland) * stationary * stable
         })
         .collect()
 }
@@ -211,6 +219,57 @@ pub fn soil_evaporation(annual_rain_mm: &[f64], pet_mm: &[[f64; 2]], steps_per_y
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::circulation::{CirculationParams, season_winds, season_winds_flat};
+    use geoforge_atmosphere::AtmoGrid;
+
+    /// July's rain-out multiplier over a continent spanning 60°W–60°E and 20–72°N, sea
+    /// elsewhere, read at (lat, lon).
+    fn july_ascent() -> impl Fn(f64, f64) -> f64 {
+        let g = AtmoGrid::new(1.0);
+        let land: Vec<f64> = (0..g.len())
+            .map(|i| {
+                let (lat, lon) = (g.lat(i / g.w), g.lon(i % g.w));
+                if (20.0..72.0).contains(&lat) && (-60.0..60.0).contains(&lon) { 1.0 } else { 0.0 }
+            })
+            .collect();
+        let a = Atmo { g, wet: true, land, elev: vec![0.0; g.len()] };
+        let p = CirculationParams::default();
+        let season = Season::new(&a, 24.0, 6371.0, 23.0, 1.0, p.monsoon);
+        let (wind, flat) = (season_winds(&a, &season, &p), season_winds_flat(&a, &season, &p));
+        let conv = ascent(&a, &wind, &flat, &season, p.monsoon, &vec![0.0; g.len()], 6371.0);
+        move |lat, lon| conv[g.index(lat, lon)]
+    }
+
+    /// July's storm track runs near 51°N: deep in the continent it rains out much less than
+    /// on the west coast, where the westerlies bring it ashore.
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-CLIMATE-CLIMATE-005"))]
+    fn storms_fade_inland() {
+        let conv = july_ascent();
+        let (coast, interior) = (conv(51.5, -59.5), conv(51.5, 30.5));
+        assert!(interior < coast - 0.4, "coast {coast:.2}, interior {interior:.2}");
+    }
+
+    /// Poleward of the storm track the fronts keep coming over the interior: it loses little
+    /// of the coast's rain-out there.
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-CLIMATE-CLIMATE-006"))]
+    fn fronts_stay_over_land() {
+        let conv = july_ascent();
+        let loss = |lat: f64| conv(lat, -59.5) - conv(lat, 30.5);
+        let (track, front) = (loss(51.5), loss(69.5));
+        assert!(front < 0.2 * track, "lost at the track {track:.2}, poleward of it {front:.2}");
+        assert!(conv(69.5, 30.5) > 1.3, "{:.2}", conv(69.5, 30.5));
+    }
+
+    /// The sea just east of the continent, downwind of it, has the open ocean's storm track.
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-CLIMATE-CLIMATE-007"))]
+    fn lee_seas_keep_their_storms() {
+        let conv = july_ascent();
+        let (lee, open) = (conv(51.5, 64.5), conv(51.5, -120.5));
+        assert!((lee - open).abs() < 0.02, "lee {lee:.3}, open sea {open:.3}");
+    }
 
     /// Dry land gives back nearly all its rain, wet land nearly its demand, and neither more.
     #[test]

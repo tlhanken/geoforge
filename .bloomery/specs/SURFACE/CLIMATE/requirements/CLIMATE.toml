@@ -44,3 +44,24 @@ design = "design/climate.md#evaporation"
 type = "ubiquitous"
 system = "geoforge-climate"
 action = "evaporate from land the Budyko share of rain and demand, spread over the seasons by their demand"
+
+[[requirements]]
+id = "SURFACE-CLIMATE-CLIMATE-005"
+title = "Storms fade inland"
+manual = false
+design = "design/climate.md#storm-tracks"
+ears = {type = "ubiquitous", system = "geoforge-climate", action = "rain out less from a storm track deep inland than on the coast its wind blows ashore at the same latitude"}
+
+[[requirements]]
+id = "SURFACE-CLIMATE-CLIMATE-006"
+title = "Fronts stay over land"
+manual = false
+design = "design/climate.md#storm-tracks"
+ears = {type = "ubiquitous", system = "geoforge-climate", action = "keep the frontal weather poleward of the storm tracks over continental interiors"}
+
+[[requirements]]
+id = "SURFACE-CLIMATE-CLIMATE-007"
+title = "Lee seas keep their storms"
+manual = false
+design = "design/climate.md#storm-tracks"
+ears = {type = "ubiquitous", system = "geoforge-climate", action = "give a sea downwind of a continent the storm track of the open sea at its latitude"}

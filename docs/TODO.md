@@ -301,11 +301,20 @@ largest remaining gaps in the model's own circulation. In order:
       Drainage basins run twice Earth's (five largest 14, 8.5, 6.9, 5.3, 4.4 Mkm² at 512,
       Earth 5.9, 5.7, 3.4, 2.8, 2.3) and only 10% of land is endorheic (the model on Earth's
       ground: 23%): the climate, not the ground. Long-wavelength swells (±300 m) change
-      neither. On Earth's ground the model rains 650 mm a year on land at 35–55° and 1134
-      on the sea there, drying inland to 300; on drawn worlds 1230–1390 on that land, as
-      much as on the sea and 1000+ mm still 1500 km inland, so deserts stay thin coastal
-      strips (23–66% of desert endorheic against Earth's 79%) and rivers gather whole
-      continents. Next: why drawn continents' mid-latitude interiors stay wet.
+      neither. Land at 35–55° gets 651 mm a year observed (GPCP), drying inland to 300; the
+      model on Earth's own ground gave 1132, 740 still 2000 km inland, and drawn worlds
+      1250, so deserts stay thin coastal strips (23–66% of desert endorheic against Earth's
+      79%) and rivers gather whole continents. Storms now fade inland (climate 15): 879 on
+      Earth's ground, 984 on drawn worlds, endorheic 9.8% -> 10.8%. What is left, from
+      controlled runs on Earth's ground: the model's land winds blow as fast as the sea's
+      (observed 850 hPa: 0.5–0.8 of it; the tropical monsoon inflow twice the observed), its
+      Ferrel drift is twice the observed and there are no stationary continental highs and
+      lows (observed winds alone take 35–55° land to 776 mm); interiors recycle their own
+      summer evaporation (Budyko E/P ~0.9, rained back within ~1000 km), amplifying whatever
+      arrives three- to fourfold; the subpolar seas get a third of their rain (the polar
+      front at 60°N in January, no Icelandic low), so the global budget lands elsewhere.
+      Slowing land winds dries the tropical continents, whose rain is tuned to today's
+      winds: the winds and the tropical rain have to be retuned together.
 5. **Inland mountains** (item 10): proposal 0004 is in (old blocks, inland ranges where
    plate edges push weak ground; the Tian Shan now stands), and Tibet is the squeeze's, on
    Earth's real blocks. It left the Rockies under 500 m, so the next step is plate-edge

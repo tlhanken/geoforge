@@ -197,14 +197,16 @@ impl Cells {
     /// Rain-out multiplier from large-scale vertical motion over open sea, zonal pattern.
     #[must_use]
     pub fn convergence(&self, lat: f64) -> f64 {
-        self.convergence_at(lat, self.itcz, 0.0)
+        self.convergence_at(lat, self.itcz, 0.0, 0.0)
     }
 
     /// Rain-out multiplier from large-scale vertical motion where the column's ITCZ lies at
     /// `itcz`, over ground with land fraction `land` (heated land spreads the tropical rain
-    /// belt wider than over the sea).
+    /// belt wider than over the sea), `inland` (0–1) of it beyond the reach of the storms
+    /// coming off the sea: their tracks fade there, the frontal weather poleward of them does
+    /// not.
     #[must_use]
-    pub fn convergence_at(&self, lat: f64, itcz: f64, land: f64) -> f64 {
+    pub fn convergence_at(&self, lat: f64, itcz: f64, land: f64, inland: f64) -> f64 {
         let rain_belt = itcz - RAIN_LAG * (itcz - self.itcz);
         let rel = (lat - rain_belt).abs();
         let ascent = 0.9 * (-(rel / (7.0 + 3.0 * land)).powi(2)).exp();
@@ -223,7 +225,7 @@ impl Cells {
                 sink = sink.max(0.4 * (-((lat.abs() - high) / (0.3 * w)).powi(2)).exp());
             }
         }
-        (1.0 + ascent - sink + self.storminess(lat)).max(0.2)
+        (1.0 + ascent - sink + self.storminess(lat) - inland.clamp(0.0, 1.0) * self.storm_track(lat)).max(0.2)
     }
 
     /// Mid-latitude storm tracks, and frequent frontal weather poleward of them (0–1.3). The
@@ -232,21 +234,37 @@ impl Cells {
     #[must_use]
     pub fn storminess(&self, lat: f64) -> f64 {
         if self.jets == 0 {
-            // No baroclinic eddies to speak of on a slow rotator.
+            return 0.0;
+        }
+        // Fronts come often poleward of the first track, fading in over ~12° (a step here drew
+        // rain lines along the latitude circles).
+        let (first, width) = if self.jets > 1 {
+            let (tracks, w) = self.storm_tracks(lat);
+            (tracks[0], 12.0 * w / 34.0)
+        } else {
+            (self.storm_lat(lat), 12.0)
+        };
+        self.storm_track(lat) + 0.5 * plateau(lat.abs(), first, 200.0, width)
+    }
+
+    /// The storm tracks themselves (0–0.8), the belts the cyclones run along, without the
+    /// frontal weather poleward of them. No baroclinic eddies to speak of on a slow rotator.
+    #[must_use]
+    pub fn storm_track(&self, lat: f64) -> f64 {
+        if self.jets == 0 {
             return 0.0;
         }
         if self.jets > 1 {
             let (tracks, w) = self.storm_tracks(lat);
             let scale = w / 34.0;
-            let storm = tracks.iter().map(|c| 0.8 * (-((lat.abs() - c) / (12.0 * scale)).powi(2)).exp()).fold(0.0, f64::max);
-            return storm + 0.5 * plateau(lat.abs(), tracks[0], 200.0, 12.0 * scale);
+            return tracks.iter().map(|c| 0.8 * (-((lat.abs() - c) / (12.0 * scale)).powi(2)).exp()).fold(0.0, f64::max);
         }
-        let storm_lat = ((self.hadley + 18.0).min(self.ferrel) + 0.5 * self.itcz * lat.signum()).max(self.hadley);
-        let storm = 0.8 * (-((lat.abs() - storm_lat) / 12.0).powi(2)).exp();
-        // Fronts come often poleward of the track, fading in over ~12° (a step here drew
-        // rain lines along the latitude circles).
-        let subpolar = 0.5 * plateau(lat.abs(), storm_lat, 200.0, 12.0);
-        storm + subpolar
+        0.8 * (-((lat.abs() - self.storm_lat(lat)) / 12.0).powi(2)).exp()
+    }
+
+    /// Latitude of the one storm track on the side of `lat`.
+    fn storm_lat(&self, lat: f64) -> f64 {
+        ((self.hadley + 18.0).min(self.ferrel) + 0.5 * self.itcz * lat.signum()).max(self.hadley)
     }
 }
 
@@ -376,11 +394,12 @@ impl Season {
         }
     }
 
+    /// Rain-out multiplier in column `x` (see [`Cells::convergence_at`]).
     #[must_use]
-    pub fn convergence(&self, x: usize, lat: f64, land: f64) -> f64 {
+    pub fn convergence(&self, x: usize, lat: f64, land: f64, inland: f64) -> f64 {
         match &self.locked {
             Some(s) => s.convergence(lat, self.lon[x]),
-            None => self.cells.convergence_at(lat, self.itcz[x], land),
+            None => self.cells.convergence_at(lat, self.itcz[x], land, inland),
         }
     }
 }

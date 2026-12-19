@@ -385,7 +385,7 @@ impl Thermal<'_> {
             // Summer land under sinking air bakes: clear skies, dry ground, adiabatic warming.
             for (k, season) in self.seasons.iter().enumerate() {
                 if lat * season.sign > 0.0 {
-                    let sink = ((1.0 - season.convergence(i % g.w, lat, atmo.land[i])) / 0.6).clamp(0.0, 1.0);
+                    let sink = ((1.0 - season.convergence(i % g.w, lat, atmo.land[i], 0.0)) / 0.6).clamp(0.0, 1.0);
                     t.season[k][i] += DESERT_SUMMER_C * atmo.land[i] * sink;
                 }
             }
@@ -414,7 +414,7 @@ fn rain(air: &[moisture::SeasonAir<'_>], t_season: &[Vec<f64>; 2], g: &AtmoGrid,
 impl Generator for Climate {
     type Params = ClimateParams;
     const NAME: &'static str = "climate";
-    const VERSION: u32 = 14;
+    const VERSION: u32 = 15;
     const LAYER: LayerId = LayerId::Climate;
 
     fn needs() -> &'static [ProductId] {
