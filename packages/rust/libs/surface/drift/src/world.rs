@@ -375,24 +375,7 @@ impl World {
     /// turning skipped, or plates closing) they take the crust beside them.
     fn fill_gaps(&mut self, ctx: &Ctx, dt: f64) {
         let n = ctx.len();
-        // Nearest plate, depth and the crust at that edge, spreading from the cells held.
-        let mut near: Vec<Option<(u32, u32, Crust)>> = vec![None; n];
-        let mut q = VecDeque::new();
-        for (i, slot) in near.iter_mut().enumerate() {
-            if self.now.owner[i] == 0 && ctx.neighbors(i).any(|j| self.now.owner[j] != 0) {
-                *slot = Some(self.held_beside(ctx, i));
-                q.push_back(i);
-            }
-        }
-        while let Some(i) = q.pop_front() {
-            let (k, d, c) = near[i].expect("queued");
-            for j in ctx.neighbors(i) {
-                if self.now.owner[j] == 0 && near[j].is_none() {
-                    near[j] = Some((k, d + 1, c));
-                    q.push_back(j);
-                }
-            }
-        }
+        let near = self.gap_edges(ctx);
         if near.iter().all(Option::is_none) {
             return;
         }
@@ -402,6 +385,7 @@ impl World {
         let mut seen = vec![false; n];
         let mut fills: Vec<(usize, u32, Crust)> = Vec::new();
         let mut stretch: Vec<(usize, u32, usize)> = Vec::new();
+        let mut shown: Vec<(usize, u32, Crust)> = Vec::new();
         for s in 0..n {
             if seen[s] || near[s].is_none() {
                 continue;
@@ -442,19 +426,25 @@ impl World {
                         continue;
                     }
                 }
-                let (a, crust) = if opens {
+                if opens {
                     let deep = f64::from(deepest.get(&a).copied().unwrap_or(1));
                     let formed = (f64::from(d) - 0.5) / deep;
-                    (a, Crust::floor((self.t - dt + dt * formed) as f32))
+                    fills.push((i, a, Crust::floor((self.t - dt + dt * formed) as f32)));
                 } else {
-                    self.nearest_beside(ctx, i, &near).unwrap_or((a, edge))
-                };
-                fills.push((i, a, crust));
+                    // A skipped cell shows the crust beside it, but is not made: its plate's
+                    // frame keeps only what it holds, so no crust is copied into being.
+                    let (a, crust) = self.nearest_beside(ctx, i, &near).unwrap_or((a, edge));
+                    shown.push((i, a, crust));
+                }
             }
         }
         for (i, a, j) in stretch {
             let crust = self.stretch(ctx, a, j).unwrap_or(Crust::floor((self.t - dt / 2.0) as f32));
             fills.push((i, a, crust));
+        }
+        for (i, a, c) in shown {
+            self.now.owner[i] = a;
+            self.now.crust[i] = c;
         }
         let index = self.index();
         for (i, a, c) in fills {
@@ -469,6 +459,29 @@ impl World {
                 }
             }
         }
+    }
+
+    /// For each cell no plate holds: the nearest plate, how many cells away, and the crust at
+    /// its edge there, spreading from the cells held.
+    fn gap_edges(&self, ctx: &Ctx) -> Vec<Option<(u32, u32, Crust)>> {
+        let mut near: Vec<Option<(u32, u32, Crust)>> = vec![None; ctx.len()];
+        let mut q = VecDeque::new();
+        for (i, slot) in near.iter_mut().enumerate() {
+            if self.now.owner[i] == 0 && ctx.neighbors(i).any(|j| self.now.owner[j] != 0) {
+                *slot = Some(self.held_beside(ctx, i));
+                q.push_back(i);
+            }
+        }
+        while let Some(i) = q.pop_front() {
+            let (k, d, c) = near[i].expect("queued");
+            for j in ctx.neighbors(i) {
+                if self.now.owner[j] == 0 && near[j].is_none() {
+                    near[j] = Some((k, d + 1, c));
+                    q.push_back(j);
+                }
+            }
+        }
+        near
     }
 
     /// Plate `a`'s continent at cell `j`, of its usual thickness or more, stretches into the
@@ -544,26 +557,35 @@ impl World {
         let (ak, ag) = (areas.get(&kept).copied().unwrap_or(0.0), areas.get(&gone).copied().unwrap_or(0.0));
         let (wk, wg) = (self.plates[ki].spin(self.t), self.plates[gi].spin(self.t));
         let total = (ak + ag).max(f64::MIN_POSITIVE);
-        let rot = self.plates[ki].rot;
-        for i in 0..ctx.len() {
-            if self.now.owner[i] != gone {
-                continue;
-            }
-            self.now.owner[i] = kept;
+        let cells: Vec<usize> = (0..ctx.len()).filter(|&i| self.now.owner[i] == gone).collect();
+        self.give(ctx, &cells, gone, kept);
+        let p = &mut self.plates[ki];
+        p.omega = wk * (ak / total) + wg * (ag / total);
+        p.parting = (Vec3::default(), 0.0);
+        self.plates.remove(gi);
+    }
+
+    /// Cells of plate `from` go to plate `to`: their crust, as it shows now, is written into
+    /// `to`'s frame and taken out of `from`'s.
+    pub fn give(&mut self, ctx: &Ctx, cells: &[usize], from: u32, to: u32) {
+        let index = self.index();
+        let (Some(&fi), Some(&ti)) = (index.get(&from), index.get(&to)) else { return };
+        let (rf, rt) = (self.plates[fi].rot, self.plates[ti].rot);
+        for &i in cells {
+            self.now.owner[i] = to;
             let c = self.now.crust[i];
-            for (n, r) in ctx.covered(rot, i).into_iter().enumerate() {
+            for r in ctx.covered(rf, i) {
+                self.plates[fi].crust[r] = None;
+            }
+            for (n, r) in ctx.covered(rt, i).into_iter().enumerate() {
                 // Continent displaces what lies where the cell lands (as it shows now), not
                 // over its footprint.
-                let slot = &mut self.plates[ki].crust[r];
+                let slot = &mut self.plates[ti].crust[r];
                 if slot.is_none() || (n == 0 && c.continental) {
                     *slot = Some(c);
                 }
             }
         }
-        let p = &mut self.plates[ki];
-        p.omega = wk * (ak / total) + wg * (ag / total);
-        p.parting = (Vec3::default(), 0.0);
-        self.plates.remove(gi);
     }
 
     /// Split plate `id` in two by `side` (true: the new plate's), each side kept whole (a

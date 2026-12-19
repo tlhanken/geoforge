@@ -5,7 +5,7 @@
 The run starts a few hundred million years ago on a grid of about 1° fixed by the body,
 never by the world's width. Continental crust of the world's share stands as one
 supercontinent, gathered from a few continents round its middle, with a wandering edge, on
-one plate (its old sutures long closed); the ocean around is cut into plates, each a seed's
+one plate (its old sutures long closed, wandering round the continents' promontories); the ocean around is cut into plates, each a seed's
 Voronoi cell bent by noise, that close on it, sinking under its margins as Panthalassa's
 floor sank under Pangaea's. The ocean floor's age grows with distance from the ocean plates'
 edges, as from ridges.
@@ -23,8 +23,10 @@ outward through the continent, as a plateau grows behind a collision. A gap betw
 plates fills with new floor of the nearer plate, aged by how far it lies from the plate's old
 edge, except that a continent rifting stretches before it breaks: the first cell it opens
 beside a continent of its usual thickness takes half of that continent's crust, both thinned
-to a stretched edge (a rifted margin, or a failed rift's basin), and floor forms beyond. A gap of a few cells is a cell the turning skipped, and takes the crust that
-the plates beside it hold nearest its place in their own frames. Floor under another plate's
+to a stretched edge (a rifted margin, or a failed rift's basin), and floor forms beyond. A
+gap of a few cells is a cell the turning skipped: it shows the crust the plates beside it
+hold nearest its place in their own frames, but none is made for it, so turning never adds
+crust. Floor under another plate's
 crust is gone; continent shortens only where the plates close.
 
 ## Motions
@@ -42,19 +44,25 @@ Two plates whose continents have pressed together until ~3 million km² of crust
 shortened (about what India has against Asia) join: the smaller is written into the larger's frame, and the two turn as one,
 weighed by area; the meeting is kept with its date. A continent of 20 million km² or more
 rifts now and then, the larger the sooner (Pangaea's ~200 million km² within ~30 Myr), at
-most one a step, along a bent great circle through its middle that leaves each side at least
-three tenths of it; the halves open for 50 Myr about a pole on the rift's line 25° past the
+most one a step, along a great circle through its middle bent at every scale (from bends a
+few thousand km long, as Africa's bulge, to promontories a few hundred across) that leaves
+each side at least three tenths of it; the halves open for 50 Myr about a pole on the rift's line 25° past the
 continent's end, so the whole rift opens, wider at the far end. While plates are fewer than
-wanted, the largest ocean plate splits along the line, of a dozen, that passes furthest from
-any continent it carries. A plate under ~1 million km² joins its longest neighbour.
+wanted, the largest ocean plate splits along the line, of a dozen bent as a rift's, that
+passes furthest from any continent it carries. A plate is one body: a piece of it apart from its largest, under
+~1 million km² (a sliver its turning left behind), goes to the plate it borders most; a plate
+under ~1 million km² joins its longest neighbour.
 
 ## The end
 
 The last step is today: its plates, their Euler poles, which crust is continental and how
-thick, and the ocean floor's age. A world's grid reads them between the run's cells, through a gentle warp
-of the sphere: continental where the run's continental crust, smoothed over a cell, passes a
-threshold that wanders finely, so a coast follows the run's shapes without its cells' steps
-and wanders at the world's own resolution; a seed gives the same world at any width.
+thick, and the ocean floor's age. A world's grid reads them between the run's cells, through
+a smooth warp of the sphere of about a cell that never folds: continental where the run's
+continental crust, smoothed over a cell, passes a threshold that wanders finely, so a coast
+follows the run's shapes without its cells' steps and wanders at the world's own resolution;
+of the plate most of the sixteen cells round it hold, weighed by a cubic spline, so a plate's
+edge shows neither a cell's step nor a stray cell; a seed gives the same world at any width.
+The past's events lie where the world reads the crust they mark.
 
 ## The past it leaves
 

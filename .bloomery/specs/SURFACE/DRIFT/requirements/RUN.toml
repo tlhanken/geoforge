@@ -13,7 +13,7 @@ id = "SURFACE-DRIFT-RUN-002"
 title = "Continents never sink"
 manual = false
 design = "design/drift.md#steps"
-ears = {type = "ubiquitous", system = "geoforge-drift", action = "keep the volume of the start's continental crust to within a twentieth through the run, rifts stretching it thinner and collisions piling it thicker, where ocean floor sinks"}
+ears = {type = "ubiquitous", system = "geoforge-drift", action = "keep the volume of the start's continental crust to within a fiftieth through the run, rifts stretching it thinner and collisions piling it thicker, where ocean floor sinks"}
 
 [[requirements]]
 id = "SURFACE-DRIFT-RUN-003"
@@ -84,3 +84,17 @@ title = "Ocean plates split to keep the count"
 manual = false
 design = "design/drift.md#between-steps"
 ears = {type = "ubiquitous", system = "geoforge-drift", action = "leave the run with the plates wanted, within three fewer and four more, splitting ocean plates while plates are few"}
+
+[[requirements]]
+id = "SURFACE-DRIFT-RUN-013"
+title = "No stray plate cells"
+manual = false
+design = "design/drift.md#the-end"
+ears = {type = "ubiquitous", system = "geoforge-drift", action = "give no cell of a world's grid a plate none of its neighbours has"}
+
+[[requirements]]
+id = "SURFACE-DRIFT-RUN-014"
+title = "A plate is one body"
+manual = false
+design = "design/drift.md#between-steps"
+ears = {type = "ubiquitous", system = "geoforge-drift", action = "give each piece of a plate apart from its largest, under ~1 million km², to the plate it borders most, between steps"}

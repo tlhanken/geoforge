@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, VecDeque};
 use geoforge_core::seed::{self, Seed};
 use geoforge_products::history::{EventKind, EventProperties, Geometry, PastEvent, PastEvents};
 
+use crate::read::bend;
 use crate::world::{Crust, Ctx, NEVER, World};
 
 /// A collision whose piling went on this close to the end, Myr, is still pressing: today's
@@ -35,7 +36,8 @@ enum Kind {
 
 /// The run's past on today's map: its rifts, its ended collisions and the sutures its
 /// supercontinent was gathered along (see the drift design, "The past it leaves").
-pub(crate) fn past(ctx: &Ctx, w: &World, seed: Seed) -> PastEvents {
+/// `warp` is the read's: each event's points lie where the world reads its crust.
+pub(crate) fn past(ctx: &Ctx, w: &World, seed: Seed, warp: (u64, u64)) -> PastEvents {
     let near_floor = floor_within(ctx, w, MARGIN_CELLS);
     let crust = &w.now.crust;
     let end = w.t as f32;
@@ -76,7 +78,13 @@ pub(crate) fn past(ctx: &Ctx, w: &World, seed: Seed) -> PastEvents {
         let coordinates = cells
             .iter()
             .map(|&i| {
-                let ll = ctx.centers[i].to_lat_lon();
+                // The place that reads cell i: where the world, bent, reaches its centre.
+                let c = ctx.centers[i];
+                let mut at = c;
+                for _ in 0..12 {
+                    at = (c.v() - bend(warp, at)).normalized().unwrap_or(c);
+                }
+                let ll = at.to_lat_lon();
                 [(ll.lon_deg * 1e3).round() / 1e3, (ll.lat_deg * 1e3).round() / 1e3]
             })
             .collect();

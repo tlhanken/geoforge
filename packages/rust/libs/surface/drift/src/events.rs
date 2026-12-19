@@ -36,10 +36,18 @@ const RIFT_EVERY_MYR: f64 = 60.0;
 const RIFT_REF_SHARE: f64 = 0.196;
 /// A rift cuts a continent into pieces of at least this share of it each.
 const RIFT_BALANCE: f64 = 0.3;
-/// How far a rift wanders from its great circle (in the circle's sine), and how finely: rifted
-/// margins bend (Africa's bulge against the Americas' embayment).
-const RIFT_WANDER: f64 = 0.25;
-const RIFT_WANDER_CYCLES_PER_RAD: f64 = 2.5;
+/// How far a rift wanders from its great circle (in the circle's sine), from how coarsely,
+/// through how many octaves: rifted margins bend at every scale, from Africa's bulge against
+/// the Americas' embayment to promontories and embayments a few hundred km across (Guinea,
+/// the Niger delta, the Grand Banks, Biscay).
+const RIFT_WANDER: f64 = 0.55;
+const RIFT_WANDER_CYCLES_PER_RAD: f64 = 2.0;
+const RIFT_WANDER_OCTAVES: u32 = 6;
+/// How far the seams between the supercontinent's continents wander, in the distance (for its
+/// size) that sets which continent a place belongs to, and how finely: sutures meander round
+/// their blocks' promontories.
+const SEAM_WANDER: f64 = 0.15;
+const SEAM_WANDER_CYCLES_PER_RAD: f64 = 3.0;
 /// A fresh rift opens at this rate at its middle (cm/yr, the two sides together) for this
 /// long (Myr), about a pole on its line this far (degrees) past the continent's end.
 const RIFT_OPENING_CM_YR: f64 = 4.0;
@@ -116,8 +124,11 @@ pub(crate) fn start(ctx: &Ctx, seed: Seed, p: &DriftParams) -> World {
         .collect();
     let ridges: Vec<usize> = (0..n).filter(|&i| owner[i] != 1 && ctx.neighbors(i).any(|j| owner[j] != owner[i] && owner[j] != 1)).collect();
     let dist = crate::read::distance_km(ctx, &ridges, |i| owner[i] != 1);
-    // Each continental cell belongs to the continent nearest it for that continent's size.
-    let block = |p: UnitVec3| (0..blocks.len()).min_by(|&a, &b| (p.angle_to(blocks[a].0) / blocks[a].1).total_cmp(&(p.angle_to(blocks[b].0) / blocks[b].1))).map_or(1, |k| k as u8 + 1);
+    // Each continental cell belongs to the continent nearest it for that continent's size, the
+    // seams between them wandering.
+    let seams: Vec<TerrainNoise> = (0..SUPER_BLOCKS).map(|k| TerrainNoise::new(seed.child_u64(b"block-seam", k).value())).collect();
+    let from = |p: UnitVec3, k: usize| p.angle_to(blocks[k].0) / blocks[k].1 + SEAM_WANDER * seams[k].fbm(p, SEAM_WANDER_CYCLES_PER_RAD, 5);
+    let block = |p: UnitVec3| (0..blocks.len()).min_by(|&a, &b| from(p, a).total_cmp(&from(p, b))).map_or(1, |k| k as u8 + 1);
     let crust: Vec<Crust> =
         (0..n).map(|i| if continental[i] { Crust::continent(-1000.0, block(ctx.centers[i])) } else { Crust::floor(-(dist[i] / START_HALF_RATE).min(START_MAX_AGE) as f32) }).collect();
     let now = Snapshot { owner, crust };
@@ -186,7 +197,7 @@ pub(crate) fn maybe_rift(ctx: &Ctx, w: &mut World, seed: Seed, dt: f64, ma: f64,
             let b = bearing.to_radians();
             let along = mid.east() * b.sin() + mid.north() * b.cos();
             let across = mid.v().cross(along);
-            move |x: UnitVec3| x.v().dot(across) + RIFT_WANDER * bend.fbm(x, RIFT_WANDER_CYCLES_PER_RAD, 5) > 0.0
+            move |x: UnitVec3| bent(x, across, &bend) > 0.0
         };
         let share = |bearing: f64| {
             let side = cut(bearing);
@@ -210,6 +221,12 @@ pub(crate) fn maybe_rift(ctx: &Ctx, w: &mut World, seed: Seed, dt: f64, ma: f64,
             return;
         }
     }
+}
+
+/// Which side of a bent great circle (the one `across` is square to) `x` lies on, and how far
+/// from it, in the circle's sine.
+fn bent(x: UnitVec3, across: Vec3, bend: &TerrainNoise) -> f64 {
+    x.v().dot(across) + RIFT_WANDER * bend.fbm(x, RIFT_WANDER_CYCLES_PER_RAD, RIFT_WANDER_OCTAVES)
 }
 
 /// The turning (rad/Myr per cm/yr of opening at `mid`, for the side `across` points to) that
@@ -254,14 +271,45 @@ pub(crate) fn split_ocean(ctx: &Ctx, w: &mut World, seed: Seed, wanted: usize, m
     let base = seed::range(seed.child(b"bearing"), 0.0, 180.0);
     let crossing = |bearing: f64| {
         let (_, across) = line(bearing);
-        land.iter().filter(|x| (x.v().dot(across) + RIFT_WANDER * bend.fbm(**x, RIFT_WANDER_CYCLES_PER_RAD, 5)).abs() < 2.0 * ctx.cell_rad).count()
+        land.iter().filter(|x| bent(**x, across, &bend).abs() < 2.0 * ctx.cell_rad).count()
     };
     let bearing = (0..12).map(|k| base + 15.0 * f64::from(k)).min_by_key(|&b| crossing(b)).unwrap_or(base);
     let (along, across) = line(bearing);
-    let side = move |x: UnitVec3| x.v().dot(across) + RIFT_WANDER * bend.fbm(x, RIFT_WANDER_CYCLES_PER_RAD, 5) > 0.0;
+    let side = move |x: UnitVec3| bent(x, across, &bend) > 0.0;
     let opening = opening(mid, along, across, std::f64::consts::FRAC_PI_2, ctx.radius_km) * SPLIT_OPENING_CM_YR;
     if let Some(new) = w.split(ctx, plate, side, opening, RIFT_OPENING_MYR) {
         out.push(Rift { ma, plate, new, at: mid, continental: false });
+    }
+}
+
+/// The neighbour plate a set of cells shares most edge with.
+fn longest_neighbour(ctx: &Ctx, w: &World, cells: &[usize], k: u32) -> Option<u32> {
+    let mut border: BTreeMap<u32, usize> = BTreeMap::new();
+    for &i in cells {
+        for j in ctx.neighbors(i) {
+            let b = w.now.owner[j];
+            if b != k && b != 0 {
+                *border.entry(b).or_default() += 1;
+            }
+        }
+    }
+    border.iter().max_by(|a, b| a.1.cmp(b.1).then(b.0.cmp(a.0))).map(|(&b, _)| b)
+}
+
+/// A plate is one body: a piece of it apart from its largest, under [`SMALLEST_SHARE`] (a
+/// sliver its turning left behind), goes to the plate it borders most.
+pub(crate) fn heal_pieces(ctx: &Ctx, w: &mut World) {
+    let ids: Vec<u32> = w.plates.iter().map(|p| p.id).collect();
+    for k in ids {
+        let mut parts = pieces(ctx, |i| w.now.owner[i] == k);
+        parts.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.first().cmp(&b.0.first())));
+        for (cells, area) in parts.into_iter().skip(1) {
+            if area < ctx.share(SMALLEST_SHARE)
+                && let Some(to) = longest_neighbour(ctx, w, &cells, k)
+            {
+                w.give(ctx, &cells, k, to);
+            }
+        }
     }
 }
 
@@ -278,18 +326,8 @@ pub(crate) fn absorb_small(ctx: &Ctx, w: &mut World) {
         if w.plates.len() <= 2 {
             return;
         }
-        let mut border: BTreeMap<u32, usize> = BTreeMap::new();
-        for i in 0..ctx.len() {
-            if w.now.owner[i] == k {
-                for j in ctx.neighbors(i) {
-                    let b = w.now.owner[j];
-                    if b != k && b != 0 {
-                        *border.entry(b).or_default() += 1;
-                    }
-                }
-            }
-        }
-        if let Some((&into, _)) = border.iter().max_by(|a, b| a.1.cmp(b.1).then(b.0.cmp(a.0))) {
+        let cells: Vec<usize> = (0..ctx.len()).filter(|&i| w.now.owner[i] == k).collect();
+        if let Some(into) = longest_neighbour(ctx, w, &cells, k) {
             w.join(ctx, into, k);
         }
     }

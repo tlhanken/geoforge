@@ -61,7 +61,7 @@ fn a_supercontinent_to_start() {
 fn continents_never_sink() {
     for d in runs() {
         let change = d.continental_volume() / d.start_continental_sr - 1.0;
-        assert!(change.abs() <= 0.05, "continental crust changed by {change:+.3}");
+        assert!(change.abs() <= 0.02, "continental crust changed by {change:+.3}");
     }
 }
 
@@ -156,6 +156,33 @@ fn any_width() {
     assert!(crust * 20 >= n * 19, "crust agrees on {crust} of {n}");
 }
 
+/// A plate ends as one body: any piece of it apart from its largest is over a million km².
+#[test]
+#[cfg_attr(any(), bloomery("SURFACE-DRIFT-RUN-014"))]
+fn a_plate_is_one_body() {
+    for d in runs() {
+        for p in &d.world.plates {
+            let mut parts = pieces(&d.ctx, |i| d.world.now.owner[i] == p.id);
+            parts.sort_by(|a, b| b.1.total_cmp(&a.1));
+            for (_, area) in parts.iter().skip(1) {
+                assert!(*area >= d.ctx.share(0.002), "a sliver of plate {} left apart", p.id);
+            }
+        }
+    }
+}
+
+/// A world's plates have no stray cells: every cell shares its plate with a neighbour.
+#[test]
+#[cfg_attr(any(), bloomery("SURFACE-DRIFT-RUN-013"))]
+fn no_stray_plate_cells() {
+    let grid = EquirectGrid::new(512, 256).unwrap();
+    for d in runs() {
+        let owner = d.read(&grid).owner;
+        let stray = grid.cells().filter(|&c| grid.neighbors(c).iter().all(|n| owner[n as usize] != owner[c as usize])).count();
+        assert_eq!(stray, 0, "stray plate cells");
+    }
+}
+
 /// A plate turning far, with nothing at its edges, carries its continent unchanged.
 #[test]
 #[cfg_attr(any(), bloomery("SURFACE-DRIFT-RUN-009"))]
@@ -226,9 +253,10 @@ fn ocean_plates_split_to_keep_the_count() {
     assert!((0..ctx.len()).all(|i| !w.now.crust[i].continental || w.now.owner[i] == before[i]), "no continent cut");
 }
 
-/// The cell of the run under an event's point.
+/// The cell of the run the world reads at an event's point.
 fn under(d: &Drift, at: [f64; 2]) -> usize {
-    d.ctx.locate(UnitVec3::from_lat_lon(at[1], at[0]))
+    let p = UnitVec3::from_lat_lon(at[1], at[0]);
+    d.ctx.locate((p.v() + crate::read::bend((d.warp.0, d.warp.1), p)).normalized().unwrap_or(p))
 }
 
 /// Each event of `kind` the run's past holds, with its points.

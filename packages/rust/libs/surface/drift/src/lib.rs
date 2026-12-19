@@ -144,6 +144,7 @@ pub fn run_observed(seed: Seed, radius_km: f64, vigour: f64, p: &DriftParams, ob
         events::join_pressed(ctx, w, &contacts, &mut pressing, ma, &mut d.collisions);
         events::maybe_rift(ctx, w, seed.child_u64(b"rift", s), p.step_myr, ma, &mut d.rifts);
         events::split_ocean(ctx, w, seed.child_u64(b"split", s), p.plates, ma, &mut d.rifts);
+        events::heal_pieces(ctx, w);
         events::absorb_small(ctx, w);
         forces::follow(ctx, w, vigour, p.step_myr);
         observe(ma, &d);
@@ -198,7 +199,7 @@ impl Drift {
     /// its supercontinent was gathered along.
     #[must_use]
     pub fn past(&self) -> geoforge_products::history::PastEvents {
-        past::past(&self.ctx, &self.world, self.past_seed)
+        past::past(&self.ctx, &self.world, self.past_seed, (self.warp.0, self.warp.1))
     }
 
     /// Each plate's centre now.
