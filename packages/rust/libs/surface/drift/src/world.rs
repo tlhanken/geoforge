@@ -1,0 +1,581 @@
+//! The run's state: plates carrying their crust in their own frames, and what lies where.
+
+use std::collections::{BTreeMap, VecDeque};
+
+use geoforge_core::geom::{UnitVec3, Vec3};
+use geoforge_core::grid::{Cell, EquirectGrid, Grid};
+use rayon::prelude::*;
+
+use crate::rot::Rot;
+
+/// Crust: continental or ocean floor, when it formed (run time, Myr since the start; before
+/// the start is negative), and whether it is a continent's stretched edge, thinned where a rift
+/// opened (a rifted margin, or a failed rift's basin).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct Crust {
+    pub continental: bool,
+    pub born: f32,
+    pub stretched: bool,
+}
+
+impl Crust {
+    pub const fn floor(born: f32) -> Self {
+        Self { continental: false, born, stretched: false }
+    }
+
+    pub const fn continent(born: f32) -> Self {
+        Self { continental: true, born, stretched: false }
+    }
+}
+
+/// A plate: its crust where it lay when the plate's frame was set, and the turning since.
+#[derive(Debug, Clone)]
+pub(crate) struct Plate {
+    pub id: u32,
+    /// From the plate's frame to now.
+    pub rot: Rot,
+    /// Angular velocity from the plate's edges, rad/Myr.
+    pub omega: Vec3,
+    /// Extra turning while a fresh rift opens, rad/Myr, and the run time it ends.
+    pub parting: (Vec3, f64),
+    /// Crust by cell of the run's grid, in the plate's frame.
+    pub crust: Vec<Option<Crust>>,
+}
+
+impl Plate {
+    /// How the plate turns at run time `t`, rad/Myr: its edges' pull, and a fresh rift's
+    /// opening fading out by its end.
+    pub fn spin(&self, t: f64) -> Vec3 {
+        let (extra, until) = self.parting;
+        if t < until { self.omega + extra } else { self.omega }
+    }
+}
+
+/// The run's grid and what is fixed about it.
+pub(crate) struct Ctx {
+    pub g: EquirectGrid,
+    pub centers: Vec<UnitVec3>,
+    pub area: Vec<f64>,
+    pub radius_km: f64,
+    /// A cell's width, radians (along a meridian).
+    pub cell_rad: f64,
+    /// How far a cell reaches from its centre, radians (half its diagonal).
+    pub reach: Vec<f64>,
+}
+
+impl Ctx {
+    pub fn new(resolution_deg: f64, radius_km: f64) -> Self {
+        let w = (((360.0 / resolution_deg).round() as u32) / 2 * 2).max(8);
+        let g = EquirectGrid::new(w, w / 2).expect("a drift grid");
+        let centers: Vec<UnitVec3> = g.cells().map(|c| g.center(c)).collect();
+        let area = g.cells().map(|c| g.area_sr(c)).collect();
+        let cell_rad = (180.0 / f64::from(w / 2)).to_radians();
+        let reach = centers.iter().map(|c: &UnitVec3| 0.5 * cell_rad.hypot(cell_rad * c.z.abs().mul_add(-c.z.abs(), 1.0).sqrt())).collect();
+        Self { g, centers, area, radius_km, cell_rad, reach }
+    }
+
+    /// The cells of a frame turned by `rot` that lie in cell `i`: the one `i`'s centre lands
+    /// in, then every other whose centre, turned, falls in `i` (near the frame's poles one cell
+    /// holds several of the frame's).
+    pub fn covered(&self, rot: Rot, i: usize) -> Vec<usize> {
+        let at = rot.unturn(self.centers[i]);
+        let start = self.locate(at);
+        let reach = self.reach[i] * 1.05;
+        let (mut seen, mut k) = (vec![start], 0);
+        while k < seen.len() && seen.len() < 64 {
+            let c = seen[k];
+            k += 1;
+            for j in self.neighbors(c) {
+                if !seen.contains(&j) && self.centers[j].angle_to(at) <= reach {
+                    seen.push(j);
+                }
+            }
+        }
+        let mut out = vec![start];
+        out.extend(seen.into_iter().skip(1).filter(|&r| self.locate(rot.turn(self.centers[r])) == i));
+        out
+    }
+
+    pub fn len(&self) -> usize {
+        self.centers.len()
+    }
+
+    pub fn neighbors(&self, i: usize) -> impl Iterator<Item = usize> + '_ {
+        self.g.neighbors(i as Cell).iter().map(|c| c as usize).collect::<Vec<_>>().into_iter()
+    }
+
+    pub fn locate(&self, p: UnitVec3) -> usize {
+        self.g.locate(p) as usize
+    }
+
+    /// A share of the sphere in steradians.
+    pub fn share(&self, s: f64) -> f64 {
+        s * 4.0 * std::f64::consts::PI
+    }
+}
+
+/// What lies where now: each cell's plate (0: none) and crust.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct Snapshot {
+    pub owner: Vec<u32>,
+    pub crust: Vec<Crust>,
+}
+
+/// A gap of at most this many cells is a cell the turning skipped (sampling one grid onto a
+/// turned one), filled with the crust beside it whatever the plates do.
+const HOLE_CELLS: usize = 3;
+
+/// Everything a step changes.
+#[derive(Debug, Clone)]
+pub(crate) struct World {
+    pub plates: Vec<Plate>,
+    pub now: Snapshot,
+    /// Run time, Myr since the start.
+    pub t: f64,
+    pub next_id: u32,
+}
+
+/// Two plates' claims on one cell: which crust stays. Ocean floor against ocean floor follows
+/// the pair's trench (`sinks`: which of the two plates goes down along it).
+fn wins(a: (u32, Crust), b: (u32, Crust), incumbent: u32, sinks: &BTreeMap<(u32, u32), u32>) -> bool {
+    match (a.1.continental, b.1.continental) {
+        (true, false) => true,
+        (false, true) => false,
+        // Continents shorten against each other: the one already there holds.
+        (true, true) => a.0 == incumbent || (b.0 != incumbent && a.0 < b.0),
+        (false, false) => sinks.get(&(a.0.min(b.0), a.0.max(b.0))).is_some_and(|&k| k == b.0),
+    }
+}
+
+/// Where two plates' ocean floors overlap, the plate whose floor there is older on average
+/// sinks along the whole of their trench: older floor is denser, and a trench keeps its
+/// polarity along its length.
+fn trenches(claims: &[Vec<(usize, usize, Crust)>], plates: &[Plate]) -> BTreeMap<(u32, u32), u32> {
+    let mut older: BTreeMap<(u32, u32), f64> = BTreeMap::new();
+    for cl in claims {
+        for (x, a) in cl.iter().enumerate() {
+            for b in &cl[x + 1..] {
+                if a.2.continental || b.2.continental {
+                    continue;
+                }
+                let (ia, ib) = (plates[a.0].id, plates[b.0].id);
+                let (lo, hi, d) = if ia < ib { (ia, ib, b.2.born - a.2.born) } else { (ib, ia, a.2.born - b.2.born) };
+                *older.entry((lo, hi)).or_default() += f64::from(d);
+            }
+        }
+    }
+    // A positive sum: the lower id's floor is the older.
+    older.into_iter().map(|((lo, hi), d)| ((lo, hi), if d >= 0.0 { lo } else { hi })).collect()
+}
+
+/// What a step met on the way: continents pressing together, by pair of plates (area,
+/// steradians, and the cells).
+pub(crate) type Contacts = BTreeMap<(u32, u32), (f64, Vec<usize>)>;
+
+impl World {
+    pub fn plate(&self, id: u32) -> Option<&Plate> {
+        self.plates.iter().find(|p| p.id == id)
+    }
+
+    pub fn index(&self) -> BTreeMap<u32, usize> {
+        self.plates.iter().enumerate().map(|(k, p)| (p.id, k)).collect()
+    }
+
+    /// Each plate's area now, steradians.
+    pub fn areas(&self, ctx: &Ctx) -> BTreeMap<u32, f64> {
+        let mut a: BTreeMap<u32, f64> = self.plates.iter().map(|p| (p.id, 0.0)).collect();
+        for (i, &k) in self.now.owner.iter().enumerate() {
+            if let Some(v) = a.get_mut(&k) {
+                *v += ctx.area[i];
+            }
+        }
+        a
+    }
+
+    /// Each plate's reach now: its centre and the angle that holds all its cells (a plate
+    /// with no centre to speak of, as one round the whole sphere, reaches everywhere).
+    fn caps(&self, ctx: &Ctx) -> BTreeMap<u32, (UnitVec3, f64)> {
+        let mut sum: BTreeMap<u32, (Vec3, f64)> = BTreeMap::new();
+        for (i, &k) in self.now.owner.iter().enumerate() {
+            let e = sum.entry(k).or_default();
+            e.0 = e.0 + ctx.centers[i].v() * ctx.area[i];
+            e.1 += ctx.area[i];
+        }
+        let mut everywhere = Vec::new();
+        let centre: BTreeMap<u32, UnitVec3> = sum
+            .into_iter()
+            .filter_map(|(k, (v, a))| match v.normalized() {
+                Some(c) if v.norm() > 0.05 * a => Some((k, c)),
+                _ => {
+                    everywhere.push(k);
+                    None
+                }
+            })
+            .collect();
+        let mut reach: BTreeMap<u32, f64> = BTreeMap::new();
+        for (i, &k) in self.now.owner.iter().enumerate() {
+            if let Some(c) = centre.get(&k) {
+                let r = reach.entry(k).or_default();
+                *r = r.max(c.angle_to(ctx.centers[i]));
+            }
+        }
+        let mut caps: BTreeMap<u32, (UnitVec3, f64)> = centre.into_iter().map(|(k, c)| (k, (c, reach.get(&k).copied().unwrap_or(0.0)))).collect();
+        caps.extend(everywhere.into_iter().map(|k| (k, (UnitVec3::NORTH, std::f64::consts::PI))));
+        caps
+    }
+
+    /// One step of `dt` Myr: every plate turns, each cell takes the crust that turns onto it,
+    /// crust overlapping crust that stays sinks or shortens, and gaps fill.
+    pub fn step(&mut self, ctx: &Ctx, dt: f64) -> Contacts {
+        let caps = self.caps(ctx);
+        let t0 = self.t;
+        let reach: Vec<(usize, UnitVec3, f64)> = self
+            .plates
+            .iter()
+            .enumerate()
+            .filter_map(|(k, p)| {
+                let (c, r) = caps.get(&p.id)?;
+                let moved = p.spin(t0).norm() * dt;
+                let rot = Rot::spin(p.spin(t0), dt);
+                Some((k, rot.turn(*c), (r + moved + 3.0 * ctx.cell_rad).min(std::f64::consts::PI)))
+            })
+            .collect();
+        for p in &mut self.plates {
+            p.rot = p.rot.then(Rot::spin(p.spin(t0), dt));
+        }
+        self.t += dt;
+        let plates = &self.plates;
+        let claims: Vec<Vec<(usize, usize, Crust)>> = (0..ctx.len())
+            .into_par_iter()
+            .map(|i| {
+                let x = ctx.centers[i];
+                reach
+                    .iter()
+                    .filter(|(_, c, r)| x.angle_to(*c) <= *r)
+                    .filter_map(|&(k, _, _)| {
+                        let r = ctx.locate(plates[k].rot.unturn(x));
+                        plates[k].crust[r].map(|c| (k, r, c))
+                    })
+                    .collect()
+            })
+            .collect();
+        let sinks = trenches(&claims, plates);
+        let prev = std::mem::replace(&mut self.now.owner, vec![0; ctx.len()]);
+        let spins: Vec<Vec3> = plates.iter().map(|p| p.spin(t0)).collect();
+        let mut sunk: Vec<(usize, usize)> = Vec::new();
+        let mut contacts = Contacts::new();
+        for (i, cl) in claims.iter().enumerate() {
+            let Some(&first) = cl.first() else { continue };
+            let best = cl.iter().copied().fold(first, |b, c| if wins((plates[c.0].id, c.2), (plates[b.0].id, b.2), prev[i], &sinks) { c } else { b });
+            self.now.owner[i] = plates[best.0].id;
+            self.now.crust[i] = best.2;
+            for &c in cl.iter().filter(|c| c.0 != best.0) {
+                // Floor under another plate's crust is gone. Continent shortens only where the
+                // plates close; where they slide past or part, a cell both continents reach is
+                // the sampling's, and the crust beneath stays.
+                if c.2.continental && !closing(ctx, &prev, i, (plates[c.0].id, spins[c.0]), (plates[best.0].id, spins[best.0])) {
+                    continue;
+                }
+                sunk.push((c.0, c.1));
+                if c.2.continental && best.2.continental {
+                    let (a, b) = (plates[c.0].id.min(plates[best.0].id), plates[c.0].id.max(plates[best.0].id));
+                    let e = contacts.entry((a, b)).or_default();
+                    e.0 += ctx.area[i];
+                    e.1.push(i);
+                }
+            }
+        }
+        for (k, r) in sunk {
+            self.plates[k].crust[r] = None;
+        }
+        self.fill_gaps(ctx, dt);
+        contacts
+    }
+
+    /// Cells no plate's crust reached. Between parting plates they fill with new floor of the
+    /// nearer plate, aged by how far from the old edge they lie; elsewhere (a cell the
+    /// turning skipped, or plates closing) they take the crust beside them.
+    fn fill_gaps(&mut self, ctx: &Ctx, dt: f64) {
+        let n = ctx.len();
+        // Nearest plate, depth and the crust at that edge, spreading from the cells held.
+        let mut near: Vec<Option<(u32, u32, Crust)>> = vec![None; n];
+        let mut q = VecDeque::new();
+        for (i, slot) in near.iter_mut().enumerate() {
+            if self.now.owner[i] == 0 && ctx.neighbors(i).any(|j| self.now.owner[j] != 0) {
+                *slot = Some(self.held_beside(ctx, i));
+                q.push_back(i);
+            }
+        }
+        while let Some(i) = q.pop_front() {
+            let (k, d, c) = near[i].expect("queued");
+            for j in ctx.neighbors(i) {
+                if self.now.owner[j] == 0 && near[j].is_none() {
+                    near[j] = Some((k, d + 1, c));
+                    q.push_back(j);
+                }
+            }
+        }
+        if near.iter().all(Option::is_none) {
+            return;
+        }
+        let spins: BTreeMap<u32, Vec3> = self.plates.iter().map(|p| (p.id, p.spin(self.t - dt))).collect();
+        let label = |i: usize| if self.now.owner[i] != 0 { Some(self.now.owner[i]) } else { near[i].map(|x| x.0) };
+        // Each gap: does it open (plates parting across it) or not, and how deep it runs.
+        let mut seen = vec![false; n];
+        let mut fills: Vec<(usize, u32, Crust)> = Vec::new();
+        for s in 0..n {
+            if seen[s] || near[s].is_none() {
+                continue;
+            }
+            let mut cells = vec![s];
+            seen[s] = true;
+            let mut k = 0;
+            while k < cells.len() {
+                let i = cells[k];
+                k += 1;
+                for j in ctx.neighbors(i) {
+                    if !seen[j] && near[j].is_some() {
+                        seen[j] = true;
+                        cells.push(j);
+                    }
+                }
+            }
+            let mut opening = 0.0;
+            let mut deepest: BTreeMap<u32, u32> = BTreeMap::new();
+            for &i in &cells {
+                let (a, d, _) = near[i].expect("a gap");
+                let e = deepest.entry(a).or_default();
+                *e = (*e).max(d);
+                let x = ctx.centers[i];
+                for j in ctx.neighbors(i) {
+                    match label(j) {
+                        Some(b) if b != a => {
+                            let toward = x.tangent(ctx.centers[j].v() - x.v());
+                            let rel = spins.get(&a).copied().unwrap_or_default() - spins.get(&b).copied().unwrap_or_default();
+                            opening -= rel.cross(x.v()).dot(toward);
+                        }
+                        _ => {}
+                    }
+                }
+            }
+            // A gap of a few cells is a cell the turning skipped, not a rift opening: it takes the
+            // crust that the plates beside it hold nearest its place.
+            let opens = opening > 0.0 && cells.len() > HOLE_CELLS;
+            for &i in &cells {
+                let (a, d, edge) = near[i].expect("a gap");
+                let (a, crust) = if opens && d == 1 && edge.continental && !edge.stretched {
+                    // A continent rifting stretches before it breaks: its first cell of opening
+                    // is thinned continent, and floor forms beyond it.
+                    (a, Crust { stretched: true, ..edge })
+                } else if opens {
+                    let deep = f64::from(deepest.get(&a).copied().unwrap_or(1));
+                    let formed = (f64::from(d) - 0.5) / deep;
+                    (a, Crust::floor((self.t - dt + dt * formed) as f32))
+                } else {
+                    self.nearest_beside(ctx, i, &near).unwrap_or((a, edge))
+                };
+                fills.push((i, a, crust));
+            }
+        }
+        let index = self.index();
+        for (i, a, c) in fills {
+            self.now.owner[i] = a;
+            self.now.crust[i] = c;
+            if let Some(&k) = index.get(&a) {
+                let p = &mut self.plates[k];
+                for r in ctx.covered(p.rot, i) {
+                    if p.crust[r].is_none() {
+                        p.crust[r] = Some(c);
+                    }
+                }
+            }
+        }
+    }
+
+    /// The plate most of a gap cell's held neighbours belong to, at depth 1, with the crust most
+    /// of that plate's neighbours there have: the youngest such floor, or a continental
+    /// neighbour's crust (a stretched one if any, so a rift beyond a stretched edge opens into
+    /// floor).
+    fn held_beside(&self, ctx: &Ctx, i: usize) -> (u32, u32, Crust) {
+        // Per plate: neighbours, the continental crust among them (stretched first), the youngest floor.
+        let mut count: BTreeMap<u32, (usize, usize, Option<Crust>, Option<Crust>)> = BTreeMap::new();
+        for j in ctx.neighbors(i) {
+            let k = self.now.owner[j];
+            if k == 0 {
+                continue;
+            }
+            let e = count.entry(k).or_insert((0, 0, None, None));
+            e.0 += 1;
+            let c = self.now.crust[j];
+            if c.continental {
+                e.1 += 1;
+                if e.2.is_none_or(|old| c.stretched && !old.stretched) {
+                    e.2 = Some(c);
+                }
+            } else if e.3.is_none_or(|old| c.born > old.born) {
+                e.3 = Some(c);
+            }
+        }
+        let (k, (n, land, continent, floor)) = count.into_iter().max_by(|a, b| a.1.0.cmp(&b.1.0).then(b.0.cmp(&a.0))).expect("a neighbour held");
+        let crust = match (continent, floor) {
+            (Some(c), _) if 2 * land > n => c,
+            (_, Some(f)) => f,
+            (Some(c), None) => c,
+            (None, None) => unreachable!("a neighbour held has crust"),
+        };
+        (k, 1, crust)
+    }
+
+    /// Of the plates beside gap cell `i` (held, or reaching the gap first), the one whose crust
+    /// lies nearest `i`'s place in its own frame, with that crust: the plate whose crust the
+    /// turning skipped there.
+    fn nearest_beside(&self, ctx: &Ctx, i: usize, near: &[Option<(u32, u32, Crust)>]) -> Option<(u32, Crust)> {
+        let mut beside: Vec<u32> = ctx.neighbors(i).filter_map(|j| if self.now.owner[j] != 0 { Some(self.now.owner[j]) } else { near[j].map(|x| x.0) }).collect();
+        beside.extend(near[i].map(|x| x.0));
+        beside.sort_unstable();
+        beside.dedup();
+        beside.into_iter().filter_map(|k| self.plate(k).and_then(|p| nearest_held(ctx, p, i)).map(|(d, c)| (d, k, c))).min_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1))).map(|(_, k, c)| (k, c))
+    }
+
+    /// Plate `gone` joins `kept`: its crust now is written into `kept`'s frame, and `kept`
+    /// turns as the two did together, weighed by area.
+    pub fn join(&mut self, ctx: &Ctx, kept: u32, gone: u32) {
+        let areas = self.areas(ctx);
+        let index = self.index();
+        let (Some(&ki), Some(&gi)) = (index.get(&kept), index.get(&gone)) else { return };
+        let (ak, ag) = (areas.get(&kept).copied().unwrap_or(0.0), areas.get(&gone).copied().unwrap_or(0.0));
+        let (wk, wg) = (self.plates[ki].spin(self.t), self.plates[gi].spin(self.t));
+        let total = (ak + ag).max(f64::MIN_POSITIVE);
+        let rot = self.plates[ki].rot;
+        for i in 0..ctx.len() {
+            if self.now.owner[i] != gone {
+                continue;
+            }
+            self.now.owner[i] = kept;
+            let c = self.now.crust[i];
+            for (n, r) in ctx.covered(rot, i).into_iter().enumerate() {
+                // Continent displaces floor only where the cell lands, not over its footprint.
+                let slot = &mut self.plates[ki].crust[r];
+                if slot.is_none() || (n == 0 && c.continental && slot.is_some_and(|old| !old.continental)) {
+                    *slot = Some(c);
+                }
+            }
+        }
+        let p = &mut self.plates[ki];
+        p.omega = wk * (ak / total) + wg * (ag / total);
+        p.parting = (Vec3::default(), 0.0);
+        self.plates.remove(gi);
+    }
+
+    /// Split plate `id` in two by `side` (true: the new plate's), each side kept whole (a
+    /// side's stray pieces go to the other), the halves turning apart by `parting` (rad/Myr,
+    /// for the new plate; the old turns the other way) for `for_myr`. Returns the new id.
+    pub fn split(&mut self, ctx: &Ctx, id: u32, side: impl Fn(UnitVec3) -> bool, parting: Vec3, for_myr: f64) -> Option<u32> {
+        let k = self.index().get(&id).copied()?;
+        let mut on: Vec<Option<bool>> = (0..ctx.len()).map(|i| (self.now.owner[i] == id).then(|| side(ctx.centers[i]))).collect();
+        for s in [true, false] {
+            let mut parts = pieces(ctx, |i| on[i] == Some(s));
+            parts.sort_by(|a, b| b.1.total_cmp(&a.1));
+            for (cells, _) in parts.iter().skip(1) {
+                for &i in cells {
+                    on[i] = Some(!s);
+                }
+            }
+        }
+        let new = self.next_id;
+        let rot = self.plates[k].rot;
+        let mut crust = vec![None; ctx.len()];
+        for (r, slot) in self.plates[k].crust.iter_mut().enumerate() {
+            if slot.is_none() {
+                continue;
+            }
+            let x = rot.turn(ctx.centers[r]);
+            let i = ctx.locate(x);
+            if on[i].unwrap_or_else(|| side(x)) {
+                crust[r] = slot.take();
+            }
+        }
+        if crust.iter().all(Option::is_none) {
+            return None;
+        }
+        self.next_id += 1;
+        for (owner, &side) in self.now.owner.iter_mut().zip(&on) {
+            if side == Some(true) {
+                *owner = new;
+            }
+        }
+        let until = self.t + for_myr;
+        let old = &mut self.plates[k];
+        old.parting = (-parting, until);
+        let omega = old.omega;
+        self.plates.push(Plate { id: new, rot, omega, parting: (parting, until), crust });
+        Some(new)
+    }
+}
+
+/// Whether plate `a` closes on plate `b` at cell `i`: their relative motion there points from
+/// `a`'s side toward `b`'s, the sides as the cells around held them before the step (with no
+/// side to go by, they close).
+fn closing(ctx: &Ctx, prev: &[u32], i: usize, (a, wa): (u32, Vec3), (b, wb): (u32, Vec3)) -> bool {
+    let x = ctx.centers[i];
+    let mut toward_b = Vec3::default();
+    for j in ctx.neighbors(i) {
+        let d = x.tangent(ctx.centers[j].v() - x.v());
+        if prev[j] == b {
+            toward_b = toward_b + d;
+        } else if prev[j] == a {
+            toward_b = toward_b - d;
+        }
+    }
+    if toward_b.norm() == 0.0 {
+        return true;
+    }
+    (wa - wb).cross(x.v()).dot(toward_b) > 0.0
+}
+
+/// The crust plate `p` holds nearest cell `i`'s place in its frame, and how far from it, within
+/// a ring of the frame's cells.
+fn nearest_held(ctx: &Ctx, p: &Plate, i: usize) -> Option<(f64, Crust)> {
+    let at = p.rot.unturn(ctx.centers[i]);
+    let start = ctx.locate(at);
+    std::iter::once(start).chain(ctx.neighbors(start)).filter_map(|r| p.crust[r].map(|c| (ctx.centers[r].angle_to(at), c))).min_by(|a, b| a.0.total_cmp(&b.0))
+}
+
+/// Connected pieces of the cells `member` picks, with their areas.
+pub(crate) fn pieces(ctx: &Ctx, member: impl Fn(usize) -> bool) -> Vec<(Vec<usize>, f64)> {
+    let n = ctx.len();
+    let mut seen = vec![false; n];
+    let mut out = Vec::new();
+    for s in 0..n {
+        if seen[s] || !member(s) {
+            continue;
+        }
+        seen[s] = true;
+        let (mut cells, mut area, mut k) = (vec![s], 0.0, 0);
+        while k < cells.len() {
+            let i = cells[k];
+            k += 1;
+            area += ctx.area[i];
+            for j in ctx.neighbors(i) {
+                if !seen[j] && member(j) {
+                    seen[j] = true;
+                    cells.push(j);
+                }
+            }
+        }
+        out.push((cells, area));
+    }
+    out
+}
+
+/// A world whose plates hold the crust `now` shows, each in a frame set now.
+pub(crate) fn world_from(ctx: &Ctx, now: Snapshot, omega: &BTreeMap<u32, Vec3>) -> World {
+    let mut plates: BTreeMap<u32, Plate> = BTreeMap::new();
+    for (i, &k) in now.owner.iter().enumerate() {
+        let p =
+            plates.entry(k).or_insert_with(|| Plate { id: k, rot: Rot::IDENTITY, omega: omega.get(&k).copied().unwrap_or_default(), parting: (Vec3::default(), 0.0), crust: vec![None; ctx.len()] });
+        p.crust[i] = Some(now.crust[i]);
+    }
+    let next_id = plates.keys().max().copied().unwrap_or(0) + 1;
+    World { plates: plates.into_values().collect(), now, t: 0.0, next_id }
+}

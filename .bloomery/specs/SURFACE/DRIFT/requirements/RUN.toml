@@ -13,14 +13,14 @@ id = "SURFACE-DRIFT-RUN-002"
 title = "Continents never sink"
 manual = false
 design = "design/drift.md#steps"
-ears = {type = "ubiquitous", system = "geoforge-drift", action = "keep the continental crust of the start to within a tenth through the run, where ocean floor sinks"}
+ears = {type = "ubiquitous", system = "geoforge-drift", action = "keep the start's continental crust, beside the edges rifts stretch, to within a twentieth through the run, where ocean floor sinks"}
 
 [[requirements]]
 id = "SURFACE-DRIFT-RUN-003"
 title = "The supercontinent breaks up"
 manual = false
-design = "design/drift.md#steps"
-ears = {type = "ubiquitous", system = "geoforge-drift", action = "leave the start's supercontinent in three or more continents at the end"}
+design = "design/drift.md#between-steps"
+ears = {type = "ubiquitous", system = "geoforge-drift", action = "leave the start's supercontinent in two or more continents of unstretched crust over a million km² at the end"}
 
 [[requirements]]
 id = "SURFACE-DRIFT-RUN-004"
@@ -33,14 +33,14 @@ ears = {type = "ubiquitous", system = "geoforge-drift", action = "leave most of 
 id = "SURFACE-DRIFT-RUN-005"
 title = "Slabs drive plates"
 manual = false
-design = "design/drift.md#steps"
-ears = {type = "ubiquitous", system = "geoforge-drift", action = "move plates with more of their edge sinking faster than plates with less, toward their trenches"}
+design = "design/drift.md#motions"
+ears = {type = "ubiquitous", system = "geoforge-drift", action = "move plates with more of their edge sinking faster than plates with less"}
 
 [[requirements]]
 id = "SURFACE-DRIFT-RUN-006"
 title = "Colliding continents join"
 manual = false
-design = "design/drift.md#steps"
+design = "design/drift.md#between-steps"
 ears = {type = "ubiquitous", system = "geoforge-drift", action = "join two plates whose continents meet into one and keep the collision with its date"}
 
 [[requirements]]
@@ -56,3 +56,31 @@ title = "Any width"
 manual = false
 design = "design/drift.md#the-end"
 ears = {type = "ubiquitous", system = "geoforge-drift", action = "give a world the same plates and crust whatever its width, on nineteen cells in twenty of a coarse grid against the fine grid's cells within them"}
+
+[[requirements]]
+id = "SURFACE-DRIFT-RUN-009"
+title = "Plates carry their crust whole"
+manual = false
+design = "design/drift.md#steps"
+ears = {type = "ubiquitous", system = "geoforge-drift", action = "carry each plate's crust unchanged in shape as the plate turns, however far"}
+
+[[requirements]]
+id = "SURFACE-DRIFT-RUN-010"
+title = "Continents stay whole"
+manual = false
+design = "design/drift.md#between-steps"
+ears = {type = "ubiquitous", system = "geoforge-drift", action = "leave the continental crust in at most ten unstretched masses over a million km², with at most half of it within 500 km of ocean floor"}
+
+[[requirements]]
+id = "SURFACE-DRIFT-RUN-011"
+title = "Continents rift rarely"
+manual = false
+design = "design/drift.md#between-steps"
+ears = {type = "ubiquitous", system = "geoforge-drift", action = "rift continents between two and twelve times in a run of 250 Myr"}
+
+[[requirements]]
+id = "SURFACE-DRIFT-RUN-012"
+title = "Ocean plates split to keep the count"
+manual = false
+design = "design/drift.md#between-steps"
+ears = {type = "ubiquitous", system = "geoforge-drift", action = "leave the run with the plates wanted, within three fewer and four more, splitting ocean plates while plates are few"}

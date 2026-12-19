@@ -4,39 +4,52 @@
 
 The run starts a few hundred million years ago on a grid of about 1° fixed by the body,
 never by the world's width. Continental crust of the world's share stands as one
-supercontinent with a wandering edge, on one plate (its old sutures long closed); the ocean
-around is cut into plates, each a seed's Voronoi cell bent by noise, that move toward it,
-sinking under its margins as Panthalassa's floor sank under Pangaea's. The ocean floor's age grows
-with distance from the start's plate edges, as from ridges.
+supercontinent, gathered from a few continents round its middle, with a wandering edge, on
+one plate (its old sutures long closed); the ocean around is cut into plates, each a seed's
+Voronoi cell bent by noise, that close on it, sinking under its margins as Panthalassa's
+floor sank under Pangaea's. The ocean floor's age grows with distance from the ocean plates'
+edges, as from ridges.
 
 ## Steps
 
-Each step every plate turns about its Euler pole. A cell takes the material that turns onto
-it: continental crust before ocean floor, so continents never sink, and younger floor before
-older, so the older floor sinks at a trench. A cell that no plate's material reaches lies
-between parting plates and fills with new floor of the nearer plate. All crust ages a step.
+Each plate carries its crust in a frame of its own and turns about its Euler pole, so a
+continent keeps its shape however far it travels; crust changes only at plate edges. Each
+step, every cell takes the crust that turns onto it: continental crust before ocean floor,
+so continents never sink; where two plates' floors overlap, the plate whose floor there is
+older on average sinks along the whole of their trench; where continents overlap, the one
+already there holds and the other shortens. A gap between parting plates fills with new
+floor of the nearer plate, aged by how far it lies from the plate's old edge, except that a
+continent rifting stretches before it breaks: the first cell it opens beside unstretched
+continent is that continent stretched (a rifted margin, or a failed rift's basin), and floor
+forms beyond it. A gap of a few cells is a cell the turning skipped, and takes the crust that
+the plates beside it hold nearest its place in their own frames. Floor under another plate's
+crust is gone; continent shortens only where the plates close.
 
-Every few steps the plates' motions follow their edges: a slab pulls its plate toward its
-trench and draws the plate above it there too, more weakly (trench suction, which disperses
-a supercontinent toward the subduction ringing it); a ridge pushes the plates on either side
-apart; continent meeting continent pushes the two plates apart, as buoyant crust resists the
-closing. Each plate's speed is the slab-pull fit on Earth's plates for the share of its edge
-that sinks, plus a smaller share for its edge above slabs. Motions change by half toward the
-new ones each time, as plates reorganise over tens of millions of years.
+## Motions
 
-Where two plates' continents press together, the overlap is crust shortened; once it adds up
-to about half a million km², the plates join: the smaller takes the larger's motion, and the
-meeting is kept as a collision with its date. A pocket of ocean floor enclosed by one plate's
-continent, under about a million km², fills and becomes continental. A plate grown too small
-joins its longest neighbour. While there are fewer plates than at the start, the largest,
-if over a tenth of the surface, splits along a bent great circle through its middle; its
-halves turn apart about a pole just past the rift's far end, and keep parting for 40 Myr,
-so the rift opens into an ocean. Plates are made as well as consumed, and a supercontinent
-rifts apart.
+Each plate turns toward the motion its edges call for, over about 15 Myr: a slab pulls its
+plate toward its trench and draws the plate above it there too, more weakly (trench suction);
+a ridge pushes the plates either side apart; continents pressing together push their plates
+apart. The pole follows the net torque, and the speed the slab-pull fit on Earth's plates for
+the share of edge sinking, plus a little for the share above slabs, scaled by how much of the
+pull is one way: a supercontinent ringed by trenches barely moves until it rifts.
+
+## Between steps
+
+Two plates whose continents have pressed together until ~0.4 million km² of crust has
+shortened join: the smaller is written into the larger's frame, and the two turn as one,
+weighed by area; the meeting is kept with its date. A continent of 20 million km² or more
+rifts now and then, the larger the sooner (Pangaea's ~200 million km² within ~30 Myr), at
+most one a step, along a bent great circle through its middle that leaves each side at least
+three tenths of it; the halves open for 50 Myr about a pole on the rift's line 25° past the
+continent's end, so the whole rift opens, wider at the far end. While plates are fewer than
+wanted, the largest ocean plate splits along the line, of a dozen, that passes furthest from
+any continent it carries. A plate under ~1 million km² joins its longest neighbour.
 
 ## The end
 
 The last step is today: its plates, their Euler poles, which crust is continental, and the
-ocean floor's age. A world's grid reads them through a gentle warp of the sphere, so a coast
-and a plate edge wander at the world's own resolution, and a seed gives the same world at
-any width.
+ocean floor's age. A world's grid reads them between the run's cells, through a gentle warp
+of the sphere: continental where the run's continental crust, smoothed over a cell, passes a
+threshold that wanders finely, so a coast follows the run's shapes without its cells' steps
+and wanders at the world's own resolution; a seed gives the same world at any width.

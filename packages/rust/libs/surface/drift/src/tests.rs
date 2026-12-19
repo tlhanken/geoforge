@@ -1,0 +1,220 @@
+use std::sync::OnceLock;
+
+use geoforge_core::grid::{EquirectGrid, Grid};
+
+use super::*;
+use crate::read::distance_km;
+use crate::rot::Rot;
+use crate::world::{Crust, Snapshot, pieces, world_from};
+
+const SEEDS: [u64; 4] = [1, 2, 3, 4];
+
+fn params() -> DriftParams {
+    DriftParams::default()
+}
+
+/// Runs on a few seeds, shared by the tests.
+fn runs() -> &'static [Drift] {
+    static RUNS: OnceLock<Vec<Drift>> = OnceLock::new();
+    RUNS.get_or_init(|| SEEDS.iter().map(|&s| run(Seed(s), 6371.0, 1.0, &params())).collect())
+}
+
+/// Continental masses at a run's end (their unstretched crust, as Earth's are counted by crust
+/// thicker than 20–25 km), km², largest first.
+fn masses(d: &Drift) -> Vec<f64> {
+    let km2 = d.ctx.radius_km * d.ctx.radius_km;
+    let mut m: Vec<f64> = pieces(&d.ctx, |i| d.world.now.crust[i].continental && !d.world.now.crust[i].stretched).into_iter().map(|(_, a)| a * km2).collect();
+    m.sort_by(|a, b| b.total_cmp(a));
+    m
+}
+
+/// The run starts with one supercontinent of the world's share on one plate, among ocean
+/// plates.
+#[test]
+#[cfg_attr(any(), bloomery("SURFACE-DRIFT-RUN-001"))]
+fn a_supercontinent_to_start() {
+    let p = params();
+    let mut first = None;
+    let _ = run_observed(Seed(1), 6371.0, 1.0, &DriftParams { duration_myr: 5.0, ..p.clone() }, &mut |ma, d| {
+        if ma >= 5.0 {
+            first = Some((
+                masses(d),
+                d.continental_sr(),
+                d.plate_count(),
+                (0..d.ctx.len()).filter(|&i| d.world.now.crust[i].continental).map(|i| d.world.now.owner[i]).collect::<std::collections::BTreeSet<u32>>(),
+            ));
+        }
+    });
+    let (m, sr, plates, on) = first.expect("the start");
+    let share = sr / (4.0 * std::f64::consts::PI);
+    assert!((share - p.continental_share).abs() < 0.02, "continental on {share:.3}");
+    assert!(m[0] > 0.95 * m.iter().sum::<f64>(), "one mass: {:?}", &m[..m.len().min(4)]);
+    assert_eq!(on.len(), 1, "on one plate");
+    assert_eq!(plates, p.plates, "the plates wanted");
+}
+
+/// Continental crust is neither lost nor made as continents ride, rift and collide: the
+/// unstretched crust stays (rifted edges stretch new area beside it).
+#[test]
+#[cfg_attr(any(), bloomery("SURFACE-DRIFT-RUN-002"))]
+fn continents_never_sink() {
+    for d in runs() {
+        let whole: f64 = (0..d.ctx.len()).filter(|&i| d.world.now.crust[i].continental && !d.world.now.crust[i].stretched).map(|i| d.ctx.area[i]).sum();
+        let change = whole / d.start_continental_sr - 1.0;
+        assert!(change.abs() <= 0.05, "continental crust changed by {change:+.3}");
+    }
+}
+
+/// The supercontinent is in two or more continents at the end.
+#[test]
+#[cfg_attr(any(), bloomery("SURFACE-DRIFT-RUN-003"))]
+fn the_supercontinent_breaks_up() {
+    for d in runs() {
+        let big = masses(d).iter().filter(|&&a| a > 1e6).count();
+        assert!(big >= 2, "{big} continents");
+    }
+}
+
+/// Ridges make floor and trenches take the oldest: most floor is younger than the run, half
+/// of it younger than a third of the run.
+#[test]
+#[cfg_attr(any(), bloomery("SURFACE-DRIFT-RUN-004"))]
+fn young_ocean_floor() {
+    let dur = params().duration_myr;
+    for d in runs() {
+        let Coarse { continental: cont, age_ma: age, .. } = d.coarse();
+        let mut ages: Vec<(f32, f64)> = (0..cont.len()).filter(|&i| !cont[i]).map(|i| (age[i], d.ctx.area[i])).collect();
+        ages.sort_by(|a, b| a.0.total_cmp(&b.0));
+        let total: f64 = ages.iter().map(|a| a.1).sum();
+        let older: f64 = ages.iter().filter(|a| f64::from(a.0) > dur).map(|a| a.1).sum();
+        let mut acc = 0.0;
+        let median = ages.iter().find(|a| {
+            acc += a.1;
+            acc >= total / 2.0
+        });
+        assert!(older < 0.2 * total, "{:.2} older than the run", older / total);
+        assert!(median.is_some_and(|m| f64::from(m.0) < dur / 3.0), "median {:?}", median.map(|m| m.0));
+    }
+}
+
+/// The more of a plate's edge sinks, the faster it moves: speed follows slab share across the
+/// plates of a few runs (on Earth's plates, r = 0.74).
+#[test]
+#[cfg_attr(any(), bloomery("SURFACE-DRIFT-RUN-005"))]
+fn slabs_drive_plates() {
+    let all: Vec<(f64, f64)> = runs().iter().flat_map(|d| d.plate_slabs().into_values()).collect();
+    let n = all.len() as f64;
+    let (ms, mv) = (all.iter().map(|a| a.0).sum::<f64>() / n, all.iter().map(|a| a.1).sum::<f64>() / n);
+    let cov: f64 = all.iter().map(|(s, v)| (s - ms) * (v - mv)).sum();
+    let (vs, vv): (f64, f64) = (all.iter().map(|(s, _)| (s - ms).powi(2)).sum(), all.iter().map(|(_, v)| (v - mv).powi(2)).sum());
+    let r = cov / (vs * vv).sqrt();
+    assert!(r > 0.4, "speed against slab share: r = {r:.2} over {n} plates");
+}
+
+/// Plates whose continents meet join, and the meeting is kept with its date.
+#[test]
+#[cfg_attr(any(), bloomery("SURFACE-DRIFT-RUN-006"))]
+fn colliding_continents_join() {
+    let dur = params().duration_myr;
+    let joined: usize = runs().iter().map(|d| d.collisions.len()).sum();
+    assert!(joined > 0, "no collision on {} runs", runs().len());
+    for d in runs() {
+        for c in &d.collisions {
+            assert!((0.0..dur).contains(&c.ma), "dated {}", c.ma);
+            assert!(d.world.plate(c.joined).is_none(), "plate {} still stands", c.joined);
+        }
+    }
+}
+
+/// The same seed and body give the same run.
+#[test]
+#[cfg_attr(any(), bloomery("SURFACE-DRIFT-RUN-007"))]
+fn deterministic() {
+    let again = run(Seed(SEEDS[0]), 6371.0, 1.0, &params());
+    assert_eq!(again.coarse(), runs()[0].coarse());
+}
+
+/// A world reads the same plates and crust at any width: each cell of a coarse grid agrees
+/// with most of the fine grid's cells within it, nineteen in twenty.
+#[test]
+#[cfg_attr(any(), bloomery("SURFACE-DRIFT-RUN-008"))]
+fn any_width() {
+    let d = &runs()[1];
+    let (coarse, fine) = (EquirectGrid::new(90, 45).unwrap(), EquirectGrid::new(360, 180).unwrap());
+    let (a, b) = (d.read(&coarse), d.read(&fine));
+    let (mut owner, mut crust) = (0, 0);
+    for c in coarse.cells() {
+        let (x, y) = coarse.xy(c);
+        let fine = &fine;
+        let within: Vec<usize> = (0..4).flat_map(|dy| (0..4).map(move |dx| fine.cell(x * 4 + dx, y * 4 + dy) as usize)).collect();
+        let most = |f: &dyn Fn(usize) -> bool| within.iter().filter(|&&i| f(i)).count() * 2 > within.len();
+        let i = c as usize;
+        owner += usize::from(most(&|j| b.owner[j] == a.owner[i]));
+        crust += usize::from(most(&|j| b.crust[j] == a.crust[i]));
+    }
+    let n = coarse.len();
+    assert!(owner * 20 >= n * 19, "plates agree on {owner} of {n}");
+    assert!(crust * 20 >= n * 19, "crust agrees on {crust} of {n}");
+}
+
+/// A plate turning far, with nothing at its edges, carries its continent unchanged.
+#[test]
+#[cfg_attr(any(), bloomery("SURFACE-DRIFT-RUN-009"))]
+fn plates_carry_their_crust_whole() {
+    let ctx = Ctx::new(2.0, 6371.0);
+    let mid = UnitVec3::from_lat_lon(20.0, 30.0);
+    let land: Vec<bool> = ctx.centers.iter().map(|c| c.angle_to(mid) < 0.5).collect();
+    let now = Snapshot { owner: vec![1; ctx.len()], crust: land.iter().map(|&l| if l { Crust::continent(0.0) } else { Crust::floor(0.0) }).collect() };
+    let spin = UnitVec3::from_lat_lon(60.0, -40.0).v() * 0.02;
+    let mut w = world_from(&ctx, now, &BTreeMap::from([(1, spin)]));
+    for _ in 0..20 {
+        w.step(&ctx, 5.0);
+    }
+    let turn = Rot::spin(spin, 100.0);
+    let want: Vec<bool> = ctx.centers.iter().map(|&c| land[ctx.locate(turn.unturn(c))]).collect();
+    let (mut both, mut either) = (0.0, 0.0);
+    for (i, (&a, c)) in want.iter().zip(&w.now.crust).enumerate() {
+        let b = c.continental;
+        both += if a && b { ctx.area[i] } else { 0.0 };
+        either += if a || b { ctx.area[i] } else { 0.0 };
+    }
+    assert!(both / either > 0.97, "the continent kept {:.3} of its shape", both / either);
+}
+
+/// The continental crust stays in a few compact masses, as Earth's (4 over a million km², 40–44%
+/// of it within 500 km of the ocean, on 1° and 2° grids): its unstretched crust in at most ten,
+/// and at most half of it, stretched edges and all, within 500 km of ocean floor.
+#[test]
+#[cfg_attr(any(), bloomery("SURFACE-DRIFT-RUN-010"))]
+fn continents_stay_whole() {
+    for d in runs() {
+        let big = masses(d).iter().filter(|&&a| a > 1e6).count();
+        assert!(big <= 10, "{big} continents");
+        let cont = |i: usize| d.world.now.crust[i].continental;
+        let ocean: Vec<usize> = (0..d.ctx.len()).filter(|&i| !cont(i)).collect();
+        let dist = distance_km(&d.ctx, &ocean, |_| true);
+        let (near, all) = (0..d.ctx.len()).filter(|&i| cont(i)).fold((0.0, 0.0), |(n, a), i| (n + if dist[i] < 500.0 { d.ctx.area[i] } else { 0.0 }, a + d.ctx.area[i]));
+        assert!(near / all <= 0.5, "{:.2} of the continental crust near the ocean", near / all);
+    }
+}
+
+/// Continents rift a few times a run (Earth since Pangaea's break-up: about seven).
+#[test]
+#[cfg_attr(any(), bloomery("SURFACE-DRIFT-RUN-011"))]
+fn continents_rift_rarely() {
+    for d in runs() {
+        let n = d.rifts.iter().filter(|r| r.continental).count();
+        assert!((2..=12).contains(&n), "{n} continental rifts");
+    }
+}
+
+/// Ocean plates split while plates are few, so a run ends near the plates wanted.
+#[test]
+#[cfg_attr(any(), bloomery("SURFACE-DRIFT-RUN-012"))]
+fn ocean_plates_split_to_keep_the_count() {
+    let wanted = params().plates;
+    for d in runs() {
+        assert!((wanted - 3..=wanted + 4).contains(&d.plate_count()), "{} plates", d.plate_count());
+        assert!(d.rifts.iter().any(|r| !r.continental), "no ocean plate split");
+    }
+}
