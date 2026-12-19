@@ -9,22 +9,34 @@ use rayon::prelude::*;
 use crate::rot::Rot;
 
 /// Crust: continental or ocean floor, when it formed (run time, Myr since the start; before
-/// the start is negative), and whether it is a continent's stretched edge, thinned where a rift
-/// opened (a rifted margin, or a failed rift's basin).
+/// the start is negative), and a continent's thickness, in its usual thickness: less at a
+/// stretched edge, thinned where a rift opened (a rifted margin, or a failed rift's basin), more
+/// where continents met and shortened.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) struct Crust {
     pub continental: bool,
     pub born: f32,
-    pub stretched: bool,
+    pub thick: f32,
 }
+
+/// Continental crust thickens to at most this, in its usual thickness (Tibet's ~70 km to the
+/// usual ~35).
+pub(crate) const MOST_THICK: f32 = 2.0;
+/// Continental crust thinner than this is a stretched edge: a rift halves what it stretches.
+const STRETCHED: f32 = 0.75;
 
 impl Crust {
     pub const fn floor(born: f32) -> Self {
-        Self { continental: false, born, stretched: false }
+        Self { continental: false, born, thick: 0.0 }
     }
 
     pub const fn continent(born: f32) -> Self {
-        Self { continental: true, born, stretched: false }
+        Self { continental: true, born, thick: 1.0 }
+    }
+
+    /// A continent's stretched edge.
+    pub fn stretched(self) -> bool {
+        self.continental && self.thick < STRETCHED
     }
 }
 
@@ -133,6 +145,24 @@ pub(crate) struct World {
     /// Run time, Myr since the start.
     pub t: f64,
     pub next_id: u32,
+}
+
+/// The gap cells joined to gap cell `s`, marked `seen`.
+fn gap(ctx: &Ctx, s: usize, near: &[Option<(u32, u32, Crust)>], seen: &mut [bool]) -> Vec<usize> {
+    let mut cells = vec![s];
+    seen[s] = true;
+    let mut k = 0;
+    while k < cells.len() {
+        let i = cells[k];
+        k += 1;
+        for j in ctx.neighbors(i) {
+            if !seen[j] && near[j].is_some() {
+                seen[j] = true;
+                cells.push(j);
+            }
+        }
+    }
+    cells
 }
 
 /// Two plates' claims on one cell: which crust stays. Ocean floor against ocean floor follows
@@ -263,6 +293,7 @@ impl World {
         let prev = std::mem::replace(&mut self.now.owner, vec![0; ctx.len()]);
         let spins: Vec<Vec3> = plates.iter().map(|p| p.spin(t0)).collect();
         let mut sunk: Vec<(usize, usize)> = Vec::new();
+        let mut piled: Vec<(usize, usize, f32)> = Vec::new();
         let mut contacts = Contacts::new();
         for (i, cl) in claims.iter().enumerate() {
             let Some(&first) = cl.first() else { continue };
@@ -278,6 +309,7 @@ impl World {
                 }
                 sunk.push((c.0, c.1));
                 if c.2.continental && best.2.continental {
+                    piled.push((best.0, best.1, c.2.thick));
                     let (a, b) = (plates[c.0].id.min(plates[best.0].id), plates[c.0].id.max(plates[best.0].id));
                     let e = contacts.entry((a, b)).or_default();
                     e.0 += ctx.area[i];
@@ -288,8 +320,41 @@ impl World {
         for (k, r) in sunk {
             self.plates[k].crust[r] = None;
         }
+        for (k, r, add) in piled {
+            self.thicken(ctx, k, r, add);
+        }
         self.fill_gaps(ctx, dt);
         contacts
+    }
+
+    /// Shortened continental crust `add` piles onto plate `k`'s continent at its frame cell
+    /// `r`: crust thickens to at most [`MOST_THICK`], and what more comes spreads outward
+    /// through the plate's continent, as a plateau grows behind a collision.
+    fn thicken(&mut self, ctx: &Ctx, k: usize, r: usize, add: f32) {
+        let p = &mut self.plates[k];
+        let mut left = add;
+        let mut seen = vec![r];
+        let mut q = VecDeque::from([r]);
+        while let Some(x) = q.pop_front() {
+            let Some(c) = p.crust[x].as_mut().filter(|c| c.continental) else { continue };
+            let take = (MOST_THICK - c.thick).clamp(0.0, left);
+            c.thick += take;
+            left -= take;
+            // The cell of the world now that shows this one.
+            let i = ctx.locate(p.rot.turn(ctx.centers[x]));
+            if self.now.owner[i] == p.id && ctx.locate(p.rot.unturn(ctx.centers[i])) == x {
+                self.now.crust[i] = *c;
+            }
+            if left <= 0.0 {
+                return;
+            }
+            for y in ctx.neighbors(x) {
+                if !seen.contains(&y) && p.crust[y].is_some_and(|c| c.continental) {
+                    seen.push(y);
+                    q.push_back(y);
+                }
+            }
+        }
     }
 
     /// Cells no plate's crust reached. Between parting plates they fill with new floor of the
@@ -323,23 +388,12 @@ impl World {
         // Each gap: does it open (plates parting across it) or not, and how deep it runs.
         let mut seen = vec![false; n];
         let mut fills: Vec<(usize, u32, Crust)> = Vec::new();
+        let mut stretch: Vec<(usize, u32, usize)> = Vec::new();
         for s in 0..n {
             if seen[s] || near[s].is_none() {
                 continue;
             }
-            let mut cells = vec![s];
-            seen[s] = true;
-            let mut k = 0;
-            while k < cells.len() {
-                let i = cells[k];
-                k += 1;
-                for j in ctx.neighbors(i) {
-                    if !seen[j] && near[j].is_some() {
-                        seen[j] = true;
-                        cells.push(j);
-                    }
-                }
-            }
+            let cells = gap(ctx, s, &near, &mut seen);
             let mut opening = 0.0;
             let mut deepest: BTreeMap<u32, u32> = BTreeMap::new();
             for &i in &cells {
@@ -363,11 +417,19 @@ impl World {
             let opens = opening > 0.0 && cells.len() > HOLE_CELLS;
             for &i in &cells {
                 let (a, d, edge) = near[i].expect("a gap");
-                let (a, crust) = if opens && d == 1 && edge.continental && !edge.stretched {
-                    // A continent rifting stretches before it breaks: its first cell of opening
-                    // is thinned continent, and floor forms beyond it.
-                    (a, Crust { stretched: true, ..edge })
-                } else if opens {
+                if opens && d == 1 {
+                    // A continent rifting stretches before it breaks: its edge beside the first
+                    // cell of opening thins to fill both, and floor forms beyond.
+                    if let Some(j) = ctx
+                        .neighbors(i)
+                        .filter(|&j| self.now.owner[j] == a && self.now.crust[j].continental)
+                        .max_by(|&x, &y| self.now.crust[x].thick.total_cmp(&self.now.crust[y].thick).then(y.cmp(&x)))
+                    {
+                        stretch.push((i, a, j));
+                        continue;
+                    }
+                }
+                let (a, crust) = if opens {
                     let deep = f64::from(deepest.get(&a).copied().unwrap_or(1));
                     let formed = (f64::from(d) - 0.5) / deep;
                     (a, Crust::floor((self.t - dt + dt * formed) as f32))
@@ -376,6 +438,10 @@ impl World {
                 };
                 fills.push((i, a, crust));
             }
+        }
+        for (i, a, j) in stretch {
+            let crust = self.stretch(ctx, a, j).unwrap_or(Crust::floor((self.t - dt / 2.0) as f32));
+            fills.push((i, a, crust));
         }
         let index = self.index();
         for (i, a, c) in fills {
@@ -390,6 +456,25 @@ impl World {
                 }
             }
         }
+    }
+
+    /// Plate `a`'s continent at cell `j`, of its usual thickness or more, stretches into the
+    /// rift opening beside it: it gives the opening cell half its crust. None if it is already
+    /// stretched.
+    fn stretch(&mut self, ctx: &Ctx, a: u32, j: usize) -> Option<Crust> {
+        let edge = self.now.crust[j];
+        if edge.thick < STRETCHED {
+            return None;
+        }
+        let half = Crust { thick: edge.thick / 2.0, ..edge };
+        self.now.crust[j] = half;
+        if let Some(p) = self.plates.iter_mut().find(|p| p.id == a) {
+            let r = ctx.locate(p.rot.unturn(ctx.centers[j]));
+            if p.crust[r].is_some_and(|c| c.continental) {
+                p.crust[r] = Some(half);
+            }
+        }
+        Some(half)
     }
 
     /// The plate most of a gap cell's held neighbours belong to, at depth 1, with the crust most
@@ -409,7 +494,7 @@ impl World {
             let c = self.now.crust[j];
             if c.continental {
                 e.1 += 1;
-                if e.2.is_none_or(|old| c.stretched && !old.stretched) {
+                if e.2.is_none_or(|old: Crust| c.stretched() && !old.stretched()) {
                     e.2 = Some(c);
                 }
             } else if e.3.is_none_or(|old| c.born > old.born) {
@@ -454,9 +539,10 @@ impl World {
             self.now.owner[i] = kept;
             let c = self.now.crust[i];
             for (n, r) in ctx.covered(rot, i).into_iter().enumerate() {
-                // Continent displaces floor only where the cell lands, not over its footprint.
+                // Continent displaces what lies where the cell lands (as it shows now), not
+                // over its footprint.
                 let slot = &mut self.plates[ki].crust[r];
-                if slot.is_none() || (n == 0 && c.continental && slot.is_some_and(|old| !old.continental)) {
+                if slot.is_none() || (n == 0 && c.continental) {
                     *slot = Some(c);
                 }
             }

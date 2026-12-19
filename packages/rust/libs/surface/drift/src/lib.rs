@@ -153,6 +153,11 @@ fn continental_sr(ctx: &Ctx, w: &World) -> f64 {
     (0..ctx.len()).filter(|&i| w.now.crust[i].continental).map(|i| ctx.area[i]).sum()
 }
 
+/// Continental crust's volume, steradians of crust of a continent's usual thickness.
+fn continental_volume(ctx: &Ctx, w: &World) -> f64 {
+    (0..ctx.len()).filter(|&i| w.now.crust[i].continental).map(|i| ctx.area[i] * f64::from(w.now.crust[i].thick)).sum()
+}
+
 impl Drift {
     /// Plates at the end of the run.
     #[must_use]
@@ -166,6 +171,13 @@ impl Drift {
         continental_sr(&self.ctx, &self.world)
     }
 
+    /// Continental crust's volume at the end, in steradians of a continent's usual thickness:
+    /// stretched edges count for less, collision belts for more.
+    #[must_use]
+    pub fn continental_volume(&self) -> f64 {
+        continental_volume(&self.ctx, &self.world)
+    }
+
     /// The run's own grid at its end: its width, each cell's plate, whether it is continental
     /// (and stretched), and the ocean floor's age, Myr.
     #[must_use]
@@ -175,7 +187,7 @@ impl Drift {
             width: self.ctx.g.width(),
             owner: w.now.owner.clone(),
             continental: w.now.crust.iter().map(|c| c.continental).collect(),
-            stretched: w.now.crust.iter().map(|c| c.stretched).collect(),
+            stretched: w.now.crust.iter().map(|c| c.stretched()).collect(),
             age_ma: w.now.crust.iter().map(|c| if c.continental { 0.0 } else { (w.t - f64::from(c.born)).max(0.0) as f32 }).collect(),
         }
     }

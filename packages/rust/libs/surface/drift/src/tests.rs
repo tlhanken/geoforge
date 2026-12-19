@@ -23,7 +23,7 @@ fn runs() -> &'static [Drift] {
 /// thicker than 20–25 km), km², largest first.
 fn masses(d: &Drift) -> Vec<f64> {
     let km2 = d.ctx.radius_km * d.ctx.radius_km;
-    let mut m: Vec<f64> = pieces(&d.ctx, |i| d.world.now.crust[i].continental && !d.world.now.crust[i].stretched).into_iter().map(|(_, a)| a * km2).collect();
+    let mut m: Vec<f64> = pieces(&d.ctx, |i| d.world.now.crust[i].continental && !d.world.now.crust[i].stretched()).into_iter().map(|(_, a)| a * km2).collect();
     m.sort_by(|a, b| b.total_cmp(a));
     m
 }
@@ -53,26 +53,24 @@ fn a_supercontinent_to_start() {
     assert_eq!(plates, p.plates, "the plates wanted");
 }
 
-/// Continental crust is neither lost nor made as continents ride, rift and collide: the
-/// unstretched crust stays (rifted edges stretch new area beside it).
+/// Continental crust is neither lost nor made as continents ride, rift and collide: rifts
+/// stretch it thinner over more ground, collisions pile it thicker on less.
 #[test]
 #[cfg_attr(any(), bloomery("SURFACE-DRIFT-RUN-002"))]
 fn continents_never_sink() {
     for d in runs() {
-        let whole: f64 = (0..d.ctx.len()).filter(|&i| d.world.now.crust[i].continental && !d.world.now.crust[i].stretched).map(|i| d.ctx.area[i]).sum();
-        let change = whole / d.start_continental_sr - 1.0;
+        let change = d.continental_volume() / d.start_continental_sr - 1.0;
         assert!(change.abs() <= 0.05, "continental crust changed by {change:+.3}");
     }
 }
 
-/// The supercontinent is in two or more continents at the end.
+/// The supercontinent breaks up. Continents that meet again weld, so a supercontinent can
+/// gather anew (Pangaea from Gondwana and Laurussia): most runs, not all, end with it broken.
 #[test]
 #[cfg_attr(any(), bloomery("SURFACE-DRIFT-RUN-003"))]
 fn the_supercontinent_breaks_up() {
-    for d in runs() {
-        let big = masses(d).iter().filter(|&&a| a > 1e6).count();
-        assert!(big >= 2, "{big} continents");
-    }
+    let big: Vec<usize> = runs().iter().map(|d| masses(d).iter().filter(|&&a| a > 1e6).count()).collect();
+    assert!(4 * big.iter().filter(|&&n| n >= 2).count() >= 3 * big.len(), "continents over a million km² by run: {big:?}");
 }
 
 /// Ridges make floor and trenches take the oldest: most floor is younger than the run, half
@@ -208,13 +206,21 @@ fn continents_rift_rarely() {
     }
 }
 
-/// Ocean plates split while plates are few, so a run ends near the plates wanted.
+/// Ocean plates split while plates are few, along a line clear of continents, so a run ends
+/// near the plates wanted.
 #[test]
 #[cfg_attr(any(), bloomery("SURFACE-DRIFT-RUN-012"))]
 fn ocean_plates_split_to_keep_the_count() {
-    let wanted = params().plates;
+    let p = params();
     for d in runs() {
-        assert!((wanted - 3..=wanted + 4).contains(&d.plate_count()), "{} plates", d.plate_count());
-        assert!(d.rifts.iter().any(|r| !r.continental), "no ocean plate split");
+        assert!((p.plates - 3..=p.plates + 4).contains(&d.plate_count()), "{} plates", d.plate_count());
     }
+    let ctx = Ctx::new(p.resolution_deg, 6371.0);
+    let mut w = events::start(&ctx, Seed(1), &p);
+    let before = w.now.owner.clone();
+    let mut rifts = Vec::new();
+    events::split_ocean(&ctx, &mut w, Seed(9), p.plates + 1, 0.0, &mut rifts);
+    assert_eq!(w.plates.len(), p.plates + 1, "a plate more");
+    assert!(rifts.len() == 1 && !rifts[0].continental, "an ocean plate split");
+    assert!((0..ctx.len()).all(|i| !w.now.crust[i].continental || w.now.owner[i] == before[i]), "no continent cut");
 }

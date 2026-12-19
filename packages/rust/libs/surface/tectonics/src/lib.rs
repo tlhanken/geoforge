@@ -239,8 +239,9 @@ mod tests {
         let plates = out.plates().expect("plates");
         assert!(plates.table.rows.len() >= 5, "{} plates", plates.table.rows.len());
         let crust = &out.crust_type().expect("crust").values;
-        let share = crust.iter().filter(|&&c| c == CrustType::Continental).count() as f64 / crust.len() as f64;
-        assert!((0.3..0.5).contains(&share), "continental on {share:.2} of cells");
+        let grid = GridSpec::Equirect { width: 180, height: 90 }.build().unwrap();
+        let share = grid.cells().filter(|&c| crust[c as usize] == CrustType::Continental).map(|c| grid.area_sr(c)).sum::<f64>() / (4.0 * std::f64::consts::PI);
+        assert!((0.3..0.5).contains(&share), "continental on {share:.2} of the surface");
         let age = &out.crust_age().expect("ages").values;
         let young = crust.iter().zip(age).filter(|(c, a)| **c == CrustType::Oceanic && **a < 20.0).count();
         assert!(young > 0, "new floor at the ridges");

@@ -17,11 +17,13 @@ continent keeps its shape however far it travels; crust changes only at plate ed
 step, every cell takes the crust that turns onto it: continental crust before ocean floor,
 so continents never sink; where two plates' floors overlap, the plate whose floor there is
 older on average sinks along the whole of their trench; where continents overlap, the one
-already there holds and the other shortens. A gap between parting plates fills with new
-floor of the nearer plate, aged by how far it lies from the plate's old edge, except that a
-continent rifting stretches before it breaks: the first cell it opens beside unstretched
-continent is that continent stretched (a rifted margin, or a failed rift's basin), and floor
-forms beyond it. A gap of a few cells is a cell the turning skipped, and takes the crust that
+already there holds and the other shortens, its crust piled onto the holder's: continental
+crust thickens to at most twice its usual (Tibet's ~70 km), and what more comes spreads
+outward through the continent, as a plateau grows behind a collision. A gap between parting
+plates fills with new floor of the nearer plate, aged by how far it lies from the plate's old
+edge, except that a continent rifting stretches before it breaks: the first cell it opens
+beside a continent of its usual thickness takes half of that continent's crust, both thinned
+to a stretched edge (a rifted margin, or a failed rift's basin), and floor forms beyond. A gap of a few cells is a cell the turning skipped, and takes the crust that
 the plates beside it hold nearest its place in their own frames. Floor under another plate's
 crust is gone; continent shortens only where the plates close.
 
@@ -36,8 +38,8 @@ pull is one way: a supercontinent ringed by trenches barely moves until it rifts
 
 ## Between steps
 
-Two plates whose continents have pressed together until ~0.4 million km² of crust has
-shortened join: the smaller is written into the larger's frame, and the two turn as one,
+Two plates whose continents have pressed together until ~3 million km² of crust has
+shortened (about what India has against Asia) join: the smaller is written into the larger's frame, and the two turn as one,
 weighed by area; the meeting is kept with its date. A continent of 20 million km² or more
 rifts now and then, the larger the sooner (Pangaea's ~200 million km² within ~30 Myr), at
 most one a step, along a bent great circle through its middle that leaves each side at least
@@ -48,8 +50,8 @@ any continent it carries. A plate under ~1 million km² joins its longest neighb
 
 ## The end
 
-The last step is today: its plates, their Euler poles, which crust is continental, and the
-ocean floor's age. A world's grid reads them between the run's cells, through a gentle warp
+The last step is today: its plates, their Euler poles, which crust is continental and how
+thick, and the ocean floor's age. A world's grid reads them between the run's cells, through a gentle warp
 of the sphere: continental where the run's continental crust, smoothed over a cell, passes a
 threshold that wanders finely, so a coast follows the run's shapes without its cells' steps
 and wanders at the world's own resolution; a seed gives the same world at any width.

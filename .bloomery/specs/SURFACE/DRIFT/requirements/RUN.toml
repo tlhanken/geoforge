@@ -13,14 +13,14 @@ id = "SURFACE-DRIFT-RUN-002"
 title = "Continents never sink"
 manual = false
 design = "design/drift.md#steps"
-ears = {type = "ubiquitous", system = "geoforge-drift", action = "keep the start's continental crust, beside the edges rifts stretch, to within a twentieth through the run, where ocean floor sinks"}
+ears = {type = "ubiquitous", system = "geoforge-drift", action = "keep the volume of the start's continental crust to within a twentieth through the run, rifts stretching it thinner and collisions piling it thicker, where ocean floor sinks"}
 
 [[requirements]]
 id = "SURFACE-DRIFT-RUN-003"
 title = "The supercontinent breaks up"
 manual = false
 design = "design/drift.md#between-steps"
-ears = {type = "ubiquitous", system = "geoforge-drift", action = "leave the start's supercontinent in two or more continents of unstretched crust over a million km² at the end"}
+ears = {type = "ubiquitous", system = "geoforge-drift", action = "leave the start's supercontinent in two or more continents of unstretched crust over a million km² at the end of at least three runs in four (continents that meet again weld, so a supercontinent can gather anew)"}
 
 [[requirements]]
 id = "SURFACE-DRIFT-RUN-004"

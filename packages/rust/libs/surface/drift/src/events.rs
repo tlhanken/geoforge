@@ -25,8 +25,9 @@ const START_MAX_AGE: f64 = 180.0;
 /// The ocean's plates close on the supercontinent at the start, cm/yr.
 const START_CLOSING_CM_YR: f64 = 4.0;
 /// Two plates' continents join once the crust shortened between them adds up to this share of
-/// the surface (~0.4 million km²): a collision presses on until its plates move as one.
-const JOIN_SHARE: f64 = 0.0008;
+/// the surface (~3 million km², about what India has shortened against Asia since they met):
+/// a collision presses on, its plates apart and its crust piling up, until they move as one.
+const JOIN_SHARE: f64 = 0.006;
 /// A continent of at least this share of the surface (~20 million km²) can rift; a larger one
 /// rifts sooner: on average after [`RIFT_EVERY_MYR`] × 100 million km² ÷ its area (Pangaea's
 /// ~200 million km² within ~30 Myr; a continent of 50, ~120 Myr).
