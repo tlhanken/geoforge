@@ -142,3 +142,10 @@ design = "design/events.md#drawn-pasts"
 type = "ubiquitous"
 system = "geoforge-history"
 action = "keep a drawn plume head where it falls with a chance falling off with its angle to the nearest of the mantle's upwellings, the more widely the older the head"
+
+[[requirements]]
+id = "SURFACE-HISTORY-EVENTS-014"
+title = "Drawn interiors hold young domes"
+manual = false
+design = "design/events.md#drawn-pasts"
+ears = {type = "ubiquitous", system = "geoforge-history", action = "draw young domes on a world given no past at Earth's rate for its continental crust (one per ~47.5 million km²), 5 to 20 Ma, heating 500 to 700 km round them and adding no crust"}

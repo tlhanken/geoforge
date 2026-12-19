@@ -119,6 +119,7 @@ const STREAM_MARGIN: u64 = 1;
 const STREAM_PLUME_HEAD: u64 = 2;
 const STREAM_SAG: u64 = 3;
 const STREAM_COLLISION: u64 = 4;
+const STREAM_DOME: u64 = 5;
 /// The stream that settles how many of a kind there are.
 const COUNT: u64 = u64::MAX;
 
@@ -152,6 +153,15 @@ pub const PLUME_HEAD_ADDED_KM: (f64, f64) = (2.0, 6.0);
 /// How far round its centre a plume head heats the lithosphere, km (drawn between): a head
 /// some 1000 km across flattens to twice that under a plate (Campbell & Griffiths 1990).
 pub const PLUME_HEAD_RADIUS_KM: (f64, f64) = (500.0, 1000.0);
+/// How much continental crust one young dome reaches within [`DOME_AGE_MA`], km²: four
+/// heated Earth's ~190 million km² of continental crust in the last 20 Myr, plume heads that
+/// spread under lithosphere thinned to 60–80 km and erupted little (Mongolia's Hangay,
+/// Arabia's harrats, the Kenya dome, the Moroccan hot line).
+pub const DOME_EVERY_KM2: f64 = 47.5e6;
+/// When drawn young domes rose, Ma (drawn between).
+pub const DOME_AGE_MA: (f64, f64) = (5.0, 20.0);
+/// How far round its centre a young dome heats the lithosphere, km (drawn between).
+pub const DOME_RADIUS_KM: (f64, f64) = (500.0, 700.0);
 /// How much continental crust one interior sag reaches, km²: Earth's large intracratonic
 /// basins, most over failed Palaeozoic or early Mesozoic rifts (West Siberia, Dniepr–Donets,
 /// Michigan, Illinois, Amazonas, Paraná, Congo, Taoudeni, Canning, Tarim).
@@ -214,6 +224,13 @@ fn interior(ground: &Ground<'_>, upwellings: &[UnitVec3], vigour: f64, seed: u64
         let at = place_by(rng, &|p| plume_head_weight(p, upwellings, age_ma));
         let kind = EventKind::PlumeHead { age_ma, radius_km: rng.gen_range(PLUME_HEAD_RADIUS_KM.0..PLUME_HEAD_RADIUS_KM.1), added_km: rng.gen_range(PLUME_HEAD_ADDED_KM.0..PLUME_HEAD_ADDED_KM.1) };
         out.push(PastEvent { geometry: Geometry::Point { coordinates: lon_lat(at) }, properties: EventProperties { name: format!("plume head {}", i + 1), kind } });
+    }
+    for i in 0..count(DOME_EVERY_KM2, STREAM_DOME) {
+        let rng = &mut stream(seed, STREAM_DOME, i as u64);
+        let age_ma = rng.gen_range(DOME_AGE_MA.0..DOME_AGE_MA.1);
+        let at = place_by(rng, &|p| plume_head_weight(p, upwellings, age_ma));
+        let kind = EventKind::PlumeHead { age_ma, radius_km: rng.gen_range(DOME_RADIUS_KM.0..DOME_RADIUS_KM.1), added_km: 0.0 };
+        out.push(PastEvent { geometry: Geometry::Point { coordinates: lon_lat(at) }, properties: EventProperties { name: format!("young dome {}", i + 1), kind } });
     }
     // A straight line through a point drawn on the continent, `length` km long.
     let line = |rng: &mut StdRng, (shortest, longest): (f64, f64)| {
@@ -775,7 +792,7 @@ mod tests {
         let same = past.features.iter().zip(&again.features).filter(|(a, b)| a == b).count();
         assert!(same + 2 >= past.features.len().max(again.features.len()), "{same} of {} events the same on a coarser grid", past.features.len());
         let area_km2: f64 = w.grid.cells().filter(|&c| w.crust[c as usize] == CrustType::Continental).map(|c| w.grid.area_sr(c) * R * R).sum();
-        let heads: Vec<&PastEvent> = past.features.iter().filter(|e| matches!(e.properties.kind, EventKind::PlumeHead { .. })).collect();
+        let heads: Vec<&PastEvent> = past.features.iter().filter(|e| matches!(e.properties.kind, EventKind::PlumeHead { added_km, .. } if added_km > 0.0)).collect();
         let sags: Vec<&PastEvent> = past.features.iter().filter(|e| matches!(e.properties.kind, EventKind::Rift { failed: true, .. })).collect();
         assert!((heads.len() as f64 - area_km2 / PLUME_HEAD_EVERY_KM2).abs() <= 1.0, "{} plume heads", heads.len());
         assert!((sags.len() as f64 - area_km2 / SAG_EVERY_KM2).abs() <= 1.0, "{} sags", sags.len());
@@ -817,6 +834,26 @@ mod tests {
             Geometry::LineString { coordinates } => beta[cell(coordinates[coordinates.len() / 2])] > 1.1 && filled[cell(coordinates[coordinates.len() / 2])],
             _ => false,
         }));
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-HISTORY-EVENTS-014"))]
+    fn interiors_hold_young_domes() {
+        // The test continent's ~380 million km² holds ~8 young domes at Earth's rate, each on
+        // its crust, young, adding no crust and warming the ground under it.
+        let w = world();
+        let ground = Ground { grid: &w.grid, radius_km: R, crust: &w.crust, crust_age: None, blocks: Some(&w.blocks) };
+        let past = drawn(&ground, &vec![0; w.grid.len()], &[], (&[], 1.0), 11);
+        let area_km2: f64 = w.grid.cells().filter(|&c| w.crust[c as usize] == CrustType::Continental).map(|c| w.grid.area_sr(c) * R * R).sum();
+        let domes: Vec<&PastEvent> = past.features.iter().filter(|e| matches!(e.properties.kind, EventKind::PlumeHead { added_km, .. } if added_km == 0.0)).collect();
+        assert!((domes.len() as f64 - area_km2 / DOME_EVERY_KM2).abs() <= 1.0, "{} young domes", domes.len());
+        let heat = plume_heat(&ground, &past);
+        for e in &domes {
+            let (Geometry::Point { coordinates }, EventKind::PlumeHead { age_ma, radius_km, .. }) = (&e.geometry, &e.properties.kind) else { panic!() };
+            assert!(coordinates[1] > -30.0, "on the continent");
+            assert!((DOME_AGE_MA.0..DOME_AGE_MA.1).contains(age_ma) && (DOME_RADIUS_KM.0..DOME_RADIUS_KM.1).contains(radius_km));
+            assert!(heat[w.grid.locate(UnitVec3::from_lat_lon(coordinates[1], coordinates[0])) as usize] > 0.7, "a young dome's ground is warm");
+        }
     }
 
     #[test]

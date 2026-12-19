@@ -55,7 +55,11 @@ adding 2 to 6 km of crust there, rising where plumes do, round the mantle's upwe
 (Earth's large igneous provinces erupted over the edges of its two deep hot piles, Burke &
 Torsvik 2004; its young domes all stand on the African one): kept with a chance falling off
 as a Gaussian 45° wide in the angle to the nearest upwelling, widening by 0.25° a Myr as the
-plates carry older heads away; and failed rifts, one per ~13 million km² (Earth's large
+plates carry older heads away; young domes, one per ~47.5 million km² (four heated Earth's
+continents in the last 20 Myr, heads spreading under lithosphere thinned to 60–80 km that
+erupted little: Mongolia's Hangay, Arabia's harrats, the Kenya dome, the Moroccan hot line),
+5 to 20 Ma, heating 500 to 700 km round them, adding no crust, placed as plume heads are;
+and failed rifts, one per ~13 million km² (Earth's large
 intracratonic basins, most over failed rifts: West Siberia, Dniepr–Donets, Illinois,
 Amazonas, Congo), 250 to 550 Ma so their heat is gone and their thinned crust has sagged,
 stretched by 1.2 to 1.6 along a line 600 to 1800 km long and 250 to 500 km wide; and the
