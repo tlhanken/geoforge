@@ -74,3 +74,10 @@ drainage as Africa's do. Each drawn event takes its own random stream from the w
 and its place from points drawn evenly over the sphere until one falls on continental crust,
 so the same seed draws the same past at any resolution (a coast a cell over moves no other
 event). The drawn past is stored like a given one, to export, edit and import.
+
+## Drifted pasts
+
+A world whose plates ran forward (the tectonics layer's `drift` method) takes the run's own
+past and draws only what the run does not give: the run's rifts, its collisions and the
+sutures its supercontinent was gathered along stand in for the drawn sutures; accreted
+margins, plume heads, young domes and sags are drawn as for any world given no past.

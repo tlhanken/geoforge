@@ -322,7 +322,7 @@ impl Canvas<'_> {
                 deposit_markers(&mut img, t);
                 img
             }
-            ProductData::TectonicEvents(_) | ProductData::GeologyEvents(_) | ProductData::PastEvents(_) => return Ok(None),
+            ProductData::TectonicEvents(_) | ProductData::GeologyEvents(_) | ProductData::PastEvents(_) | ProductData::DriftPast(_) => return Ok(None),
         };
         Ok(Some(img))
     }

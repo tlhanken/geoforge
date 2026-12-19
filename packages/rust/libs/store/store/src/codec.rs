@@ -72,7 +72,7 @@ pub(crate) fn encode(data: &ProductData) -> Result<(Option<Vec<u8>>, Option<serd
         ProductData::TectonicEvents(t) | ProductData::GeologyEvents(t) => (None, Some(serde_json::to_value(t)?)),
         ProductData::Rivers(n) => (None, Some(serde_json::to_value(n)?)),
         ProductData::Deposits(t) => (None, Some(serde_json::to_value(t)?)),
-        ProductData::PastEvents(t) => (None, Some(serde_json::to_value(t)?)),
+        ProductData::PastEvents(t) | ProductData::DriftPast(t) => (None, Some(serde_json::to_value(t)?)),
         _ => unreachable!("fields handled above"),
     })
 }
@@ -152,6 +152,21 @@ fn table<E: DeserializeOwned>(v: Option<serde_json::Value>) -> Result<Table<E>> 
     Ok(serde_json::from_value(v.unwrap_or(serde_json::json!({})))?)
 }
 
+/// A product held in its document body alone, built from it; `None` for one with cell data.
+fn documented(p: ProductId, doc: Option<serde_json::Value>) -> Result<Option<ProductData>> {
+    let events = || doc.clone().unwrap_or(serde_json::json!({"type": "FeatureCollection", "features": []}));
+    let body = || doc.clone().unwrap_or_default();
+    Ok(Some(match p {
+        ProductId::TectonicEvents => ProductData::TectonicEvents(serde_json::from_value(body())?),
+        ProductId::GeologyEvents => ProductData::GeologyEvents(serde_json::from_value(body())?),
+        ProductId::Rivers => ProductData::Rivers(serde_json::from_value(body())?),
+        ProductId::Deposits => ProductData::Deposits(serde_json::from_value(body())?),
+        ProductId::PastEvents => ProductData::PastEvents(serde_json::from_value(events())?),
+        ProductId::DriftPast => ProductData::DriftPast(serde_json::from_value(events())?),
+        _ => return Ok(None),
+    }))
+}
+
 /// Build a product from its cell bytes and document body (canonical or authored).
 ///
 /// # Errors
@@ -175,11 +190,7 @@ pub fn decode(p: ProductId, grid: GridSpec, bin: Option<&[u8]>, doc: Option<serd
         ProductId::Provinces => ProductData::Provinces(Partition { owner: part(need_bin(4)?), table: table(doc)? }),
         ProductId::Lakes => ProductData::Lakes(Partition { owner: part(need_bin(4)?), table: table(doc)? }),
         ProductId::Watersheds => ProductData::Watersheds(Partition { owner: part(need_bin(4)?), table: table(doc)? }),
-        ProductId::TectonicEvents => ProductData::TectonicEvents(serde_json::from_value(doc.unwrap_or_default())?),
-        ProductId::GeologyEvents => ProductData::GeologyEvents(serde_json::from_value(doc.unwrap_or_default())?),
-        ProductId::Rivers => ProductData::Rivers(serde_json::from_value(doc.unwrap_or_default())?),
-        ProductId::Deposits => ProductData::Deposits(serde_json::from_value(doc.unwrap_or_default())?),
-        ProductId::PastEvents => ProductData::PastEvents(serde_json::from_value(doc.unwrap_or(serde_json::json!({"type": "FeatureCollection", "features": []})))?),
+        _ if let Some(data) = documented(p, doc)? => data,
         _ if p.value_type() == Some(ValueType::V2F32) => {
             let v = decode_f32(need_bin(8)?).as_chunks::<2>().0.to_vec();
             ProductData::from_vector(p, Field::from_values(grid, v)).expect("vector product")

@@ -108,6 +108,16 @@ pub fn drawn(ground: &Ground<'_>, owner: &[u32], margins: &[Margin], (upwellings
     PastEvents { features }
 }
 
+/// A drifted world's past: the forward run's own events (`run`: its rifts, collisions and the
+/// sutures its supercontinent was gathered along), with the `drawn` past's events the run does
+/// not give (accreted margins, plume heads, young domes, sags); its sutures are the run's.
+#[must_use]
+pub fn drifted(drawn: PastEvents, run: &PastEvents) -> PastEvents {
+    let mut features: Vec<PastEvent> = drawn.features.into_iter().filter(|e| !matches!(e.properties.kind, EventKind::Collision { .. })).collect();
+    features.extend(run.features.iter().cloned());
+    PastEvents { features }
+}
+
 /// Each drawn event's own random stream, from the world's seed, the kind of event and which
 /// one it is: an event drawn differently at another resolution (a coast a cell over) moves
 /// none of the others, so the same seed draws the same past at any resolution.
@@ -834,6 +844,33 @@ mod tests {
             Geometry::LineString { coordinates } => beta[cell(coordinates[coordinates.len() / 2])] > 1.1 && filled[cell(coordinates[coordinates.len() / 2])],
             _ => false,
         }));
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-HISTORY-EVENTS-015"))]
+    fn a_drifted_world_keeps_its_run_s_past() {
+        // The drawn past's sutures give way to the run's events; the rest of it stays.
+        let w = world();
+        let owner = vec![0; w.grid.len()];
+        let ground = Ground { grid: &w.grid, radius_km: R, crust: &w.crust, crust_age: None, blocks: Some(&w.blocks) };
+        let drawn_past = drawn(&ground, &owner, &[], (&[], 1.0), 11);
+        let suture = |e: &PastEvent| matches!(e.properties.kind, EventKind::Collision { .. });
+        assert!(drawn_past.features.iter().any(suture), "the drawn past has sutures");
+        let rift = PastEvent {
+            geometry: Geometry::MultiPoint { coordinates: vec![[10.0, 10.0], [11.0, 10.0]] },
+            properties: EventProperties { name: "rifted margin 1".into(), kind: EventKind::Rift { age_ma: 120.0, beta: 2.0, failed: false, width_km: 130.0 } },
+        };
+        let belt = PastEvent {
+            geometry: Geometry::MultiPoint { coordinates: vec![[20.0, 0.0]] },
+            properties: EventProperties { name: "collision 1".into(), kind: EventKind::Collision { age_ma: 40.0, width_km: 130.0 } },
+        };
+        let run = PastEvents { features: vec![rift.clone(), belt.clone()] };
+        let past = drifted(drawn_past.clone(), &run);
+        let kept: Vec<&PastEvent> = drawn_past.features.iter().filter(|e| !suture(e)).collect();
+        assert_eq!(past.features.len(), kept.len() + 2, "the drawn past less its sutures, and the run's");
+        assert!(kept.iter().all(|e| past.features.contains(e)), "the rest of the drawn past stays");
+        assert!(past.features.contains(&rift) && past.features.contains(&belt), "the run's events");
+        assert_eq!(past.features.iter().filter(|e| suture(e)).count(), 1, "the only collision is the run's");
     }
 
     #[test]

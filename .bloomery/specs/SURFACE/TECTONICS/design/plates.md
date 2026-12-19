@@ -47,4 +47,6 @@ A world's plates come one of two ways, chosen by the layer's parameters: drawn a
 partition (the default), or run forward from a supercontinent (`drift`, proposal 0009),
 whose end gives the plates, their motions, which crust is continental and the ocean floor's
 age. Painted plates are used as given whichever is chosen, and painted crust keeps the
-partition's way: a run fills only what is left blank.
+partition's way: a run fills only what is left blank. A run also stores the past it made
+(`drift_past`: its rifts, collisions and the supercontinent's sutures on today's map), which
+the geology takes for the world's past where none is given.

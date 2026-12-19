@@ -149,3 +149,10 @@ title = "Drawn interiors hold young domes"
 manual = false
 design = "design/events.md#drawn-pasts"
 ears = {type = "ubiquitous", system = "geoforge-history", action = "draw young domes on a world given no past at Earth's rate for its continental crust (one per ~47.5 million km²), 5 to 20 Ma, heating 500 to 700 km round them and adding no crust"}
+
+[[requirements]]
+id = "SURFACE-HISTORY-EVENTS-015"
+title = "A drifted world keeps its run's past"
+manual = false
+design = "design/events.md#drifted-pasts"
+ears = {type = "ubiquitous", system = "geoforge-history", action = "take a forward run's past with the drawn past's events other than its sutures for a world whose plates ran forward and that is given no past"}

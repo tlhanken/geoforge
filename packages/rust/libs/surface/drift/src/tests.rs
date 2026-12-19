@@ -6,6 +6,7 @@ use super::*;
 use crate::read::distance_km;
 use crate::rot::Rot;
 use crate::world::{Crust, Snapshot, pieces, world_from};
+use geoforge_products::history::{EventKind, Geometry};
 
 const SEEDS: [u64; 4] = [1, 2, 3, 4];
 
@@ -162,7 +163,7 @@ fn plates_carry_their_crust_whole() {
     let ctx = Ctx::new(2.0, 6371.0);
     let mid = UnitVec3::from_lat_lon(20.0, 30.0);
     let land: Vec<bool> = ctx.centers.iter().map(|c| c.angle_to(mid) < 0.5).collect();
-    let now = Snapshot { owner: vec![1; ctx.len()], crust: land.iter().map(|&l| if l { Crust::continent(0.0) } else { Crust::floor(0.0) }).collect() };
+    let now = Snapshot { owner: vec![1; ctx.len()], crust: land.iter().map(|&l| if l { Crust::continent(0.0, 1) } else { Crust::floor(0.0) }).collect() };
     let spin = UnitVec3::from_lat_lon(60.0, -40.0).v() * 0.02;
     let mut w = world_from(&ctx, now, &BTreeMap::from([(1, spin)]));
     for _ in 0..20 {
@@ -223,4 +224,85 @@ fn ocean_plates_split_to_keep_the_count() {
     assert_eq!(w.plates.len(), p.plates + 1, "a plate more");
     assert!(rifts.len() == 1 && !rifts[0].continental, "an ocean plate split");
     assert!((0..ctx.len()).all(|i| !w.now.crust[i].continental || w.now.owner[i] == before[i]), "no continent cut");
+}
+
+/// The cell of the run under an event's point.
+fn under(d: &Drift, at: [f64; 2]) -> usize {
+    d.ctx.locate(UnitVec3::from_lat_lon(at[1], at[0]))
+}
+
+/// Each event of `kind` the run's past holds, with its points.
+fn events_of(d: &Drift, pick: impl Fn(&EventKind) -> bool) -> Vec<(EventKind, Vec<[f64; 2]>)> {
+    d.past()
+        .features
+        .into_iter()
+        .filter(|e| pick(&e.properties.kind))
+        .map(|e| match e.geometry {
+            Geometry::MultiPoint { coordinates } => (e.properties.kind, coordinates),
+            other => panic!("points expected, not {other:?}"),
+        })
+        .collect()
+}
+
+/// A rift's stretched crust stays a rift where it lies today: its β how far the crust thinned,
+/// its age when it stretched, failed where no ocean opened beside it.
+#[test]
+#[cfg_attr(any(), bloomery("SURFACE-DRIFT-PAST-001"))]
+fn rifts_stay_where_their_crust_stretched() {
+    for d in runs() {
+        let rifts = events_of(d, |k| matches!(k, EventKind::Rift { .. }));
+        assert!(rifts.iter().any(|(k, _)| matches!(k, EventKind::Rift { failed: false, .. })), "rifted margins");
+        for (k, at) in rifts {
+            let EventKind::Rift { age_ma, beta, failed, .. } = k else { unreachable!() };
+            assert!((0.0..=params().duration_myr).contains(&age_ma), "age {age_ma}");
+            assert!((1.5..=4.0).contains(&beta), "β {beta}");
+            for p in at {
+                let i = under(d, p);
+                assert!(d.world.now.crust[i].stretched(), "stretched crust under a rift");
+                let floor_near = (0..d.ctx.len()).any(|j| !d.world.now.crust[j].continental && d.ctx.centers[i].angle_to(d.ctx.centers[j]) <= 3.0 * d.ctx.cell_rad);
+                assert!(failed || floor_near, "a rifted margin beside the ocean it opened");
+            }
+        }
+    }
+}
+
+/// The crust an ended collision piled stays a collision where it lies today, of the age it
+/// last piled; collisions still pressing are left to today's plate edges.
+#[test]
+#[cfg_attr(any(), bloomery("SURFACE-DRIFT-PAST-002"))]
+fn ended_collisions_stay_where_their_crust_piled() {
+    let mut seen = 0;
+    for d in runs() {
+        for (k, at) in events_of(d, |k| matches!(k, EventKind::Collision { width_km, .. } if *width_km < 300.0)) {
+            let EventKind::Collision { age_ma, .. } = k else { unreachable!() };
+            assert!((10.0 - 1e-6..=params().duration_myr).contains(&age_ma), "age {age_ma}");
+            for p in at {
+                let c = d.world.now.crust[under(d, p)];
+                assert!(c.continental && c.piled_at > world::NEVER && d.world.t as f32 - c.piled_at >= 10.0, "crust piled, and not lately");
+                seen += 1;
+            }
+        }
+    }
+    assert!(seen > 0, "collisions in the runs");
+}
+
+/// The seams of the supercontinent's gathering stay sutures, older than the run.
+#[test]
+#[cfg_attr(any(), bloomery("SURFACE-DRIFT-PAST-003"))]
+fn the_supercontinent_s_sutures() {
+    let span = params().duration_myr;
+    for d in runs() {
+        let sutures = events_of(d, |k| matches!(k, EventKind::Collision { width_km, .. } if *width_km >= 300.0));
+        assert!(!sutures.is_empty(), "sutures");
+        for (k, at) in sutures {
+            let EventKind::Collision { age_ma, .. } = k else { unreachable!() };
+            assert!((span + 10.0..=span + 80.0).contains(&age_ma), "age {age_ma}");
+            for p in at {
+                let i = under(d, p);
+                let c = d.world.now.crust[i];
+                assert!(c.continental && !c.stretched() && c.piled_at == world::NEVER, "whole crust on a suture");
+                assert!(d.ctx.neighbors(i).any(|j| d.world.now.crust[j].continental && d.world.now.crust[j].block != c.block), "another continent beside it");
+            }
+        }
+    }
 }

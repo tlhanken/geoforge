@@ -55,3 +55,16 @@ thick, and the ocean floor's age. A world's grid reads them between the run's ce
 of the sphere: continental where the run's continental crust, smoothed over a cell, passes a
 threshold that wanders finely, so a coast follows the run's shapes without its cells' steps
 and wanders at the world's own resolution; a seed gives the same world at any width.
+
+## The past it leaves
+
+The run writes what it did where its crust lies today, as events of a world's past (as
+`past_events` holds them): each rift's stretched crust a rift, its β how far it thinned (a
+stretched edge at half its thickness, β 2), its age when it stretched, failed where no ocean
+floor lies within two of the run's cells; each collision's piled crust a collision, its age
+when it last piled, where its piling ended at least 10 Myr before the end (the collisions
+still pressing are today's plate edges, and the geology builds them as it builds any); and
+the seams between the supercontinent's continents that no rift parted and no collision piled,
+the sutures it was gathered along, each pair's drawn 10 to 80 Myr before the run began
+(Pangaea's Variscan, Alleghenian and Uralian belts), 300 km across. Each is written as
+points at the run's cells, in pieces no more than ~15° across.

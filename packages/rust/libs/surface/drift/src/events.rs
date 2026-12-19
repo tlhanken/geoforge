@@ -116,7 +116,10 @@ pub(crate) fn start(ctx: &Ctx, seed: Seed, p: &DriftParams) -> World {
         .collect();
     let ridges: Vec<usize> = (0..n).filter(|&i| owner[i] != 1 && ctx.neighbors(i).any(|j| owner[j] != owner[i] && owner[j] != 1)).collect();
     let dist = crate::read::distance_km(ctx, &ridges, |i| owner[i] != 1);
-    let crust: Vec<Crust> = (0..n).map(|i| if continental[i] { Crust::continent(-1000.0) } else { Crust::floor(-(dist[i] / START_HALF_RATE).min(START_MAX_AGE) as f32) }).collect();
+    // Each continental cell belongs to the continent nearest it for that continent's size.
+    let block = |p: UnitVec3| (0..blocks.len()).min_by(|&a, &b| (p.angle_to(blocks[a].0) / blocks[a].1).total_cmp(&(p.angle_to(blocks[b].0) / blocks[b].1))).map_or(1, |k| k as u8 + 1);
+    let crust: Vec<Crust> =
+        (0..n).map(|i| if continental[i] { Crust::continent(-1000.0, block(ctx.centers[i])) } else { Crust::floor(-(dist[i] / START_HALF_RATE).min(START_MAX_AGE) as f32) }).collect();
     let now = Snapshot { owner, crust };
     let mut w = world_from(ctx, now, &BTreeMap::new());
     let centres = centres(ctx, &w);

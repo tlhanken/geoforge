@@ -37,6 +37,8 @@ pub enum ProductData {
     Blocks(Partition<Block>),
     /// The world's past: events on today's map (see [`history`]).
     PastEvents(history::PastEvents),
+    /// The past a forward run of the plates made: its events on today's map.
+    DriftPast(history::PastEvents),
     /// When each cell's lithosphere was last heated or reworked, Ma.
     ThermotectonicAge(Field<f32>),
     /// How far rifts stretched the continental crust (β, 1 where none did).
@@ -78,6 +80,7 @@ impl ProductData {
             ProductData::BoundaryAge(_) => ProductId::BoundaryAge,
             ProductData::Blocks(_) => ProductId::Blocks,
             ProductData::PastEvents(_) => ProductId::PastEvents,
+            ProductData::DriftPast(_) => ProductId::DriftPast,
             ProductData::ThermotectonicAge(_) => ProductId::ThermotectonicAge,
             ProductData::Stretching(_) => ProductId::Stretching,
             ProductData::RoughElevation(_) => ProductId::RoughElevation,
@@ -249,6 +252,7 @@ getters! {
     crust_type => CrustType: Field<CrustType>,
     crust_age => CrustAge: Field<f32>,
     tectonic_events => TectonicEvents: Timeline,
+    drift_past => DriftPast: history::PastEvents,
     provinces => Provinces: Partition<Province>,
     geology_events => GeologyEvents: Timeline,
     lithology => Lithology: Partition<Rock>,

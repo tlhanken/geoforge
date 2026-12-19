@@ -83,6 +83,7 @@ pub enum ProductId {
     CrustType,
     CrustAge,
     TectonicEvents,
+    DriftPast,
     Provinces,
     GeologyEvents,
     Lithology,
@@ -115,11 +116,12 @@ pub enum ProductId {
 }
 
 impl ProductId {
-    pub const ALL: [ProductId; 33] = [
+    pub const ALL: [ProductId; 34] = [
         ProductId::Plates,
         ProductId::CrustType,
         ProductId::CrustAge,
         ProductId::TectonicEvents,
+        ProductId::DriftPast,
         ProductId::Provinces,
         ProductId::GeologyEvents,
         ProductId::Lithology,
@@ -159,6 +161,7 @@ impl ProductId {
             ProductId::CrustType => "crust_type",
             ProductId::CrustAge => "crust_age",
             ProductId::TectonicEvents => "tectonic_events",
+            ProductId::DriftPast => "drift_past",
             ProductId::Provinces => "provinces",
             ProductId::GeologyEvents => "geology_events",
             ProductId::Lithology => "lithology",
@@ -199,7 +202,7 @@ impl ProductId {
     #[must_use]
     pub fn layer(self) -> LayerId {
         match self {
-            ProductId::Plates | ProductId::CrustType | ProductId::CrustAge | ProductId::TectonicEvents => LayerId::Tectonics,
+            ProductId::Plates | ProductId::CrustType | ProductId::CrustAge | ProductId::TectonicEvents | ProductId::DriftPast => LayerId::Tectonics,
             ProductId::Provinces
             | ProductId::GeologyEvents
             | ProductId::Lithology
@@ -250,16 +253,27 @@ impl ProductId {
             | ProductId::CloudBands => Shape::Field,
             ProductId::TectonicEvents | ProductId::GeologyEvents => Shape::Timeline,
             ProductId::Rivers => Shape::Network,
-            ProductId::Deposits | ProductId::PastEvents => Shape::Table,
+            ProductId::Deposits | ProductId::PastEvents | ProductId::DriftPast => Shape::Table,
         }
     }
 
     /// A product its layer may leave out: the crust's thickness, the mantle's plumes and
     /// upwellings, how long the plate edges have run and the world's past, which only a
-    /// plate-tectonic geology makes; given or edited, they stand in for the made ones.
+    /// plate-tectonic geology makes, and the past a forward run of the plates made, which only
+    /// that method makes; given or edited, they stand in for the made ones.
     #[must_use]
     pub fn optional(self) -> bool {
-        matches!(self, ProductId::CrustThickness | ProductId::Plumes | ProductId::Upwellings | ProductId::BoundaryAge | ProductId::PastEvents | ProductId::ThermotectonicAge | ProductId::Stretching)
+        matches!(
+            self,
+            ProductId::CrustThickness
+                | ProductId::Plumes
+                | ProductId::Upwellings
+                | ProductId::BoundaryAge
+                | ProductId::PastEvents
+                | ProductId::ThermotectonicAge
+                | ProductId::Stretching
+                | ProductId::DriftPast
+        )
     }
 
     /// A partition whose table is a catalog of kinds (rocks, biomes) rather than of regions:

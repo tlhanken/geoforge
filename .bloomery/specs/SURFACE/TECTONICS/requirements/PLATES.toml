@@ -64,3 +64,10 @@ title = "Painted plates skip the run"
 manual = false
 design = "design/plates.md#methods"
 ears = {type = "ubiquitous", system = "geoforge-tectonics", action = "use painted plates and their motions as given, whichever method is chosen"}
+
+[[requirements]]
+id = "SURFACE-TECTONICS-PLATES-008"
+title = "A run stores its past"
+manual = false
+design = "design/plates.md#methods"
+ears = {type = "ubiquitous", system = "geoforge-tectonics", action = "store the past a forward run made as drift_past when the drift method makes the plates, and none otherwise"}

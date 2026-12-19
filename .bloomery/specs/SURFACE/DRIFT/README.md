@@ -6,7 +6,8 @@ description: |
   The drift feature runs a world's plates forward from a supercontinent on a
   coarse grid fixed by the body (proposal 0009), and leaves today's plates,
   their motions, their crust and the ocean floor's age, read onto the world's
-  grid. It is the tectonics layer's second method beside the partition.
+  grid, with the past it made written where its crust lies today. It is the
+  tectonics layer's second method beside the partition.
 ---
 
 # Drift
@@ -20,6 +21,8 @@ Owned by `packages/rust/libs/surface/drift`.
 
 - Run the plates forward from a supercontinent.
 - Read the end of the run onto a world's grid.
+- Write the past the run made (its rifts, collisions and the supercontinent's sutures) on
+  today's map.
 
 ## Design documents
 
@@ -28,3 +31,4 @@ Owned by `packages/rust/libs/surface/drift`.
 ## Requirement groups
 
 - `RUN`
+- `PAST`

@@ -105,9 +105,10 @@ gives the same thing, and kept where it does not (domes over plumes the run does
 
 | Product | Layer | What |
 |---|---|---|
-| `plate_history` (new) | Tectonics | The run's stages: per step, each plate's rotation, and the start's plates and crust; enough to reconstruct the world at any step |
+| `drift_past` (new, stage 2) | Tectonics | The run's past on today's map, as `past_events` holds a past: its rifts (β, failed or not), its ended collisions and the sutures its supercontinent was gathered along |
+| `plate_history` (new, stage 4) | Tectonics | The run's stages: per step, each plate's rotation, and the start's plates and crust; enough to reconstruct the world at any step |
 | `plates`, `crust_type`, `crust_age` | Tectonics | Today's, from the run's last step (as now from the partition) |
-| `past_events` | Geology | Compiled from `plate_history` when no past is authored |
+| `past_events` | Geology | The run's past (`drift_past`) with the draws it does not give, when no past is authored |
 
 `plate_history` exports as GeoJSON paleo-maps (coastlines and plate edges every 10 Myr), so
 a world's history can be looked at and, later, edited (stage 4).
@@ -178,7 +179,10 @@ The tectonics generator calls `run` when no `plates` product is authored, and re
    world at 256, 512 and 1024; plates' sizes as Earth's (the seven largest ~80% of the
    surface). Judged on the scorecard: active settings, islands, rugged land.
 2. **Events.** Collisions, subduction, rifts, terranes and break-up plume heads written to
-   `past_events`; the backward draws they replace retired for drifted worlds.
+   `past_events`; the backward draws they replace retired for drifted worlds. First step
+   (19 December): the run's rifts (stretched crust, β 2), ended collisions (piled crust) and
+   the supercontinent's sutures stored as `drift_past`, which replace the drawn sutures;
+   subduction, terranes and break-up plume heads still drawn.
 3. **Rifting as it happens:** splits over upwellings along weak ground, failed arms,
    microcontinents; a second supercontinent cycle if one run of 250–300 Myr proves too short.
 4. **Editing a history:** paleo-maps exported; an authored start (a painted supercontinent)

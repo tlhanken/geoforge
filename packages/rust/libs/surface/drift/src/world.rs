@@ -11,13 +11,21 @@ use crate::rot::Rot;
 /// Crust: continental or ocean floor, when it formed (run time, Myr since the start; before
 /// the start is negative), and a continent's thickness, in its usual thickness: less at a
 /// stretched edge, thinned where a rift opened (a rifted margin, or a failed rift's basin), more
-/// where continents met and shortened.
+/// where continents met and shortened. A continent also keeps which of the supercontinent's
+/// continents it came from (from 1; 0 for floor) and when it was last stretched and last
+/// piled ([`NEVER`] if not).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) struct Crust {
     pub continental: bool,
     pub born: f32,
     pub thick: f32,
+    pub block: u8,
+    pub stretched_at: f32,
+    pub piled_at: f32,
 }
+
+/// The run time of what never happened.
+pub(crate) const NEVER: f32 = f32::NEG_INFINITY;
 
 /// Continental crust thickens to at most this, in its usual thickness (Tibet's ~70 km to the
 /// usual ~35).
@@ -27,11 +35,12 @@ const STRETCHED: f32 = 0.75;
 
 impl Crust {
     pub const fn floor(born: f32) -> Self {
-        Self { continental: false, born, thick: 0.0 }
+        Self { continental: false, born, thick: 0.0, block: 0, stretched_at: NEVER, piled_at: NEVER }
     }
 
-    pub const fn continent(born: f32) -> Self {
-        Self { continental: true, born, thick: 1.0 }
+    /// A continent of the supercontinent's continent `block`.
+    pub const fn continent(born: f32, block: u8) -> Self {
+        Self { continental: true, born, thick: 1.0, block, stretched_at: NEVER, piled_at: NEVER }
     }
 
     /// A continent's stretched edge.
@@ -331,6 +340,7 @@ impl World {
     /// `r`: crust thickens to at most [`MOST_THICK`], and what more comes spreads outward
     /// through the plate's continent, as a plateau grows behind a collision.
     fn thicken(&mut self, ctx: &Ctx, k: usize, r: usize, add: f32) {
+        let t = self.t as f32;
         let p = &mut self.plates[k];
         let mut left = add;
         let mut seen = vec![r];
@@ -338,7 +348,10 @@ impl World {
         while let Some(x) = q.pop_front() {
             let Some(c) = p.crust[x].as_mut().filter(|c| c.continental) else { continue };
             let take = (MOST_THICK - c.thick).clamp(0.0, left);
-            c.thick += take;
+            if take > 0.0 {
+                c.thick += take;
+                c.piled_at = t;
+            }
             left -= take;
             // The cell of the world now that shows this one.
             let i = ctx.locate(p.rot.turn(ctx.centers[x]));
@@ -466,7 +479,7 @@ impl World {
         if edge.thick < STRETCHED {
             return None;
         }
-        let half = Crust { thick: edge.thick / 2.0, ..edge };
+        let half = Crust { thick: edge.thick / 2.0, stretched_at: self.t as f32, ..edge };
         self.now.crust[j] = half;
         if let Some(p) = self.plates.iter_mut().find(|p| p.id == a) {
             let r = ctx.locate(p.rot.unturn(ctx.centers[j]));

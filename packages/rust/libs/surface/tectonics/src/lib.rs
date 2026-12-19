@@ -135,7 +135,7 @@ pub struct Tectonics;
 impl Generator for Tectonics {
     type Params = TectonicsParams;
     const NAME: &'static str = "tectonics";
-    const VERSION: u32 = 10;
+    const VERSION: u32 = 11;
     const LAYER: LayerId = LayerId::Tectonics;
 
     fn needs() -> &'static [ProductId] {
@@ -156,10 +156,13 @@ impl Generator for Tectonics {
         let drift = (p.method == PlateMethod::Drift && inputs.plates().is_none() && inputs.crust_type().is_none()).then(|| {
             let d = geoforge_drift::run(ctx.seed(ProductId::Plates), r, vigour, &p.drift);
             let present = d.read(grid);
-            (d.plates(grid, &present), present)
+            (d.plates(grid, &present), present, d.past())
         });
-        if let Some((plates, present)) = drift {
+        if let Some((plates, present, past)) = drift {
             plates.validate()?;
+            if inputs.drift_past().is_none() {
+                out.insert(ProductData::DriftPast(past));
+            }
             out.insert(ProductData::Plates(plates.clone()));
             out.insert(ProductData::CrustType(Field::from_values(grid.spec(), present.crust.clone())));
             let segments = boundaries::analyze(grid, &plates, r, &p.boundaries);
@@ -246,6 +249,15 @@ mod tests {
         let young = crust.iter().zip(age).filter(|(c, a)| **c == CrustType::Oceanic && **a < 20.0).count();
         assert!(young > 0, "new floor at the ridges");
         assert_ne!(out.plates(), run_with(PlateMethod::Partition, &Products::new()).plates(), "another method");
+    }
+
+    /// A forward run stores the past it made; the partition stores none.
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-TECTONICS-PLATES-008"))]
+    fn a_run_stores_its_past() {
+        let past = run_with(PlateMethod::Drift, &Products::new()).drift_past().cloned().expect("the run's past");
+        assert!(!past.features.is_empty(), "events");
+        assert!(run_with(PlateMethod::Partition, &Products::new()).drift_past().is_none(), "no run, no past");
     }
 
     /// Painted plates are used as given, with either method.

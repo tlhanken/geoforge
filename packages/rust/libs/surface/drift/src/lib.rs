@@ -11,6 +11,7 @@
 
 mod events;
 mod forces;
+mod past;
 mod read;
 mod rot;
 mod world;
@@ -116,6 +117,7 @@ pub struct Drift {
     pub collisions: Vec<Collision>,
     pub rifts: Vec<Rift>,
     warp: (u64, u64, u64),
+    past_seed: Seed,
 }
 
 /// Run a world's plates forward from a supercontinent: `vigour` is the world's tectonic
@@ -131,7 +133,7 @@ pub fn run_observed(seed: Seed, radius_km: f64, vigour: f64, p: &DriftParams, ob
     let world = events::start(&ctx, seed, p);
     let start_continental_sr = continental_sr(&ctx, &world);
     let warp = (seed.child(b"read-warp-e").value(), seed.child(b"read-warp-n").value(), seed.child(b"read-edge").value());
-    let mut d = Drift { ctx, world, start_continental_sr, collisions: Vec::new(), rifts: Vec::new(), warp };
+    let mut d = Drift { ctx, world, start_continental_sr, collisions: Vec::new(), rifts: Vec::new(), warp, past_seed: seed.child(b"past") };
     observe(p.duration_myr, &d);
     let steps = (p.duration_myr / p.step_myr).round() as u64;
     let mut pressing = BTreeMap::new();
@@ -190,6 +192,13 @@ impl Drift {
             stretched: w.now.crust.iter().map(|c| c.stretched()).collect(),
             age_ma: w.now.crust.iter().map(|c| if c.continental { 0.0 } else { (w.t - f64::from(c.born)).max(0.0) as f32 }).collect(),
         }
+    }
+
+    /// The past the run made, on today's map: its rifts, its ended collisions and the sutures
+    /// its supercontinent was gathered along.
+    #[must_use]
+    pub fn past(&self) -> geoforge_products::history::PastEvents {
+        past::past(&self.ctx, &self.world, self.past_seed)
     }
 
     /// Each plate's centre now.

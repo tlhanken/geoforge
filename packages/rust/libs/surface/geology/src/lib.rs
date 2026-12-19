@@ -60,7 +60,7 @@ impl Generator for Geology {
         &[ProductId::Plates, ProductId::CrustType]
     }
     fn wants() -> &'static [ProductId] {
-        &[ProductId::CrustAge]
+        &[ProductId::CrustAge, ProductId::DriftPast]
     }
     fn applies(body: &BodyContext) -> Result<(), Precondition> {
         geoforge_surface_common::preconditions::plate_tectonics(body)
@@ -215,7 +215,12 @@ fn mantle_and_past(
     let past = inputs.past_events().cloned().unwrap_or_else(|| {
         let centres: Vec<UnitVec3> = ctx.grid.cells().filter(|&c| upwellings[c as usize] > 0.0).map(|c| ctx.grid.center(c)).collect();
         let vigour = geoforge_surface_common::relief::tectonic_vigour(ctx.body);
-        geoforge_history::drawn(ground, &plates.owner.values, &margins(segments, &plates.owner.values, ground.crust), (&centres, vigour), ctx.seed(ProductId::PastEvents).value())
+        let drawn = geoforge_history::drawn(ground, &plates.owner.values, &margins(segments, &plates.owner.values, ground.crust), (&centres, vigour), ctx.seed(ProductId::PastEvents).value());
+        // A world whose plates ran forward keeps the run's past.
+        match inputs.drift_past() {
+            Some(run) => geoforge_history::drifted(drawn, run),
+            None => drawn,
+        }
     });
     (plumes, upwellings, past)
 }
