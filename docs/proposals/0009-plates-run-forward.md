@@ -2,7 +2,7 @@
 
 - Proposal #: 0009
 - Start Date: 2026-12-18
-- Status: draft
+- Status: accepted (on trial, branch `plates-forward`)
 - Origin: the scorecard of 18 December (`docs/V2_REALISM.md` → *Scorecard*); `V2_ROADMAP` §9
 
 ## Summary
@@ -112,6 +112,22 @@ gives the same thing, and kept where it does not (domes over plumes the run does
 `plate_history` exports as GeoJSON paleo-maps (coastlines and plate edges every 10 Myr), so
 a world's history can be looked at and, later, edited (stage 4).
 
+### A choice of method, and what is painted wins
+
+The forward run is a second way to make a world's plates, beside the partition, chosen by
+the tectonics layer's parameters (`method`: `partition`, the default until the run wins on
+the scorecard, or `drift`). Painting stays a first-class input whichever method is chosen:
+
+- **Painted plates and their directions** (an authored `plates` product: today's plates and
+  their Euler poles) are used as given, and the run is skipped. Crust is set on them and the
+  past drawn backward as now; a later stage rewinds the given motions over the last 50–100
+  Myr for a recent past consistent with them (old trenches, collisions under way, the ocean
+  floor's age), which known motions allow over that span.
+- **Painted provinces, blocks, past events and crust** win over anything the run or the
+  draws make, cell by cell, as every authored product does: a painted plateau or a painted
+  stretch of old stable ground holds whatever the plates beneath it would imply.
+- What is left blank is filled by the chosen method.
+
 ### Who is not affected
 
 - **Earth** keeps its authored plates (PB2002) and imported past: its known cases do not
@@ -189,9 +205,9 @@ stage, as on `crust-heights`.
 
 ## Open Questions
 
-1. **Where the run lives:** a new crate called by the tectonics layer (as sketched), or a
-   layer of its own before tectonics (`drift`), so its stored history can be authored and
-   regenerated downstream like any other layer.
+1. **Where the run lives:** a new crate called by the tectonics layer as one of its methods
+   (stages 1–3), or later a layer of its own before tectonics, so a painted supercontinent
+   can be authored and regenerated downstream like any other layer (stage 4).
 2. **How long:** one supercontinent cycle (~300 Myr) or two (~600). Older events matter for
    sutures and cratons' edges, but the backward draw already gives those on the start's
    supercontinent.
@@ -200,6 +216,5 @@ stage, as on `crust-heights`.
    beneath, weak sutures) of which those rules are the outcome.
 4. **The start:** one supercontinent, or one to three large masses (the scorecard can say
    which gives Earth-like spreads).
-5. **Painted histories:** stage 4's authored start is close to the editing path asked for
-   in November (paint a plate map with directions and import it); whether it replaces
-   painting today's plates or sits beside it.
+5. **Painted histories:** stage 4's authored start sits beside painting today's plates and
+   their directions, which stays (decided 18 December).
