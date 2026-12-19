@@ -720,6 +720,313 @@ The first guesses, before the A/B:
 **Sky**: neighbourhood stars are drawn from the galaxy's statistics, not its systems; tie
 the brightest ones to systems that can be generated and visited.
 
+## 8m. Heights from the crust: the log to 18 December 2026
+
+What was tried on branch `crust-heights` (proposal 0005, then 0006–0008), kept and not kept,
+as the queue held it. Paused 18 December: on Earth's plates the regional error is 220 m, and
+the scorecard puts what generated worlds miss in their plates and pasts (`TODO.md`).
+
+**Heights from the crust** (proposal 0005, branch `crust-heights`): stages 1–3, a
+first calibration, stage 4 (plumes and painted belts), stage 5 (superswells, edge
+ages, arcs from magma, sediment), stage 6 (shortening a full plateau passes outward:
+the Tian Shan stands), and the Airy isostasy / warm young lithosphere / smooth slab-sag /
+margin-averaging pass (`elevation` v19: Basin and Range passes on CRUST1.0 at 18 of 21,
+Amazon basin passes on Earth's plates at 64 of 83) and stage 7 (Central Asia's painted
+belts: 65 of 83) and stage 8 (back-arcs stand warm, fitted on CRUST1.0: 64 of 83) are in.
+Stage 9 (slab margins: young slabs anchor less, slab pushes reach 500 km: 65 of 83) is
+in. Next: the Altiplano's width and Iran; Central Asia, Africa, the western US and
+basins need a past (proposal 0006, history lite). Stages 1 and 1b are in, on trial:
+the past as GeoJSON events (`past_events`, crate `geoforge-history`) compiled into a
+thermotectonic age (warmth and craton roots), collision roots over any block and
+rifts' stretching (`stretching`, McKenzie's thermal lift). On the western US (old
+Wyoming and Yavapai-Mazatzal crust, the Laramide and Sevier as collisions, the Basin
+and Range as a rift; the Pacific's squeeze of California dated from ~5 Ma) its error
+falls from ~550 m to ~150 m in the Rockies, ~230 to ~100 in the Basin and Range and
++1000 to −230 in northern California; the Colorado Plateau stays ~400 m low (its crust
+~5 km thin). Generated pasts have begun (margins accreting young terranes; only cratons
+keep roots): land above 1 km on seeds 42 / 7 / 2026 from 11 / 2 / 12% to 18 / 3 / 22%.
+Tried and not kept (2026-12-10): the drawn paleo-orogens as dated collisions (heights
++0–0.7 points of land above 1 km, the largest basin 13.8 -> 15.5%) and failed rifts from
+passive coasts (no change to the largest basin). The Earth-like terrain test now fails
+only on that basin: a continent spanning 130° of longitude drains through one foreland
+trough at the foot of an orogen on its polar coast. Next: what parts a continent's
+interior drainage (old belts and swells standing above the plains, dry interiors closing
+into endorheic basins), then a rule for which old roots survive (and Hasterok et al.
+2022 for Central Asia and Africa).
+Done 2026-12-10/11: an upwelling under the largest continent; continents fill only part
+of their plates (oceanic plates chosen by area); drawn interiors hold plume heads and
+failed-rift sags at Earth's rates; Earth's past gives its flood basalts and rift basins
+(68 of 83, regional error 280 m). The Earth-like suite (`scripts/earthlike`, seeds 1–5):
+largest basin 16.8 -> 11.3 Mkm² (Earth 5.9), its share of its continent 0.16 (Earth
+0.15), land above 1 km 17.6% (Earth 25.4%). Tried and not kept: continents at their
+plate's leading edge, Earth-like crust ages by depth into a continent, Palaeozoic interior
+sutures (roots too worn to matter), stronger random basins and swells (Earth's error
+281 -> 325 m). Then, from the Earth A/B's error map (11 December; regional error 280 ->
+262 m, 68 -> 71 of 83): plume heads add their crust (277); slabs shorten most at their
+middle, Schellart et al. 2007 (275); Earth's last continental collisions as past events
+(272); the superswell at 1 km (262). Tried and not kept: sediment refilling old sags to the
+column's weight (lifts West Siberia, Paris, the North Sea: sags fill to their outlet, not
+their rims), warm lithosphere at 900–1100 m (lifts West Siberia and Tibet), longer hotspot
+tracks with seamounts sinking with their floor (tracks follow PB2002's no-net-rotation
+motion, ~2° off the chain, no Emperor bend). Then (3e4c771, 257 m): plume heads and
+failed rifts no longer reset the thermotectonic age (their heat is McKenzie's, gone in
+~60 Myr; the Paraná stood 680 m high on it), and old sags fill to the sea. Against 9
+December every continent but Asia is better (South America 396 -> 378, Asia 440 -> 424 but
+423 at 7ea2071). Then (11 December, 255 m, 73 of 83): continental crust ends 2 km down
+(the slope rose from 3 km down at the crust's edge, so every continent's first ~100 km sat
+a kilometre deep: the slope's share of the surface 0.034 -> 0.065, Earth 0.065, and the sea
+set by the ocean's volume moves from 48 m below the isostatic fit's sea to 12 m above it);
+and eroded rock rebounds in full (the crust heights stand on is today's, already thinned by
+the erosion that cut today's valleys; four-fifths took land at 0.5–2 km down by 270–430 m).
+Mongolia, Ethiopia, land at 1–2 km, the slope's share and skill over flat continents pass;
+generated worlds' mean land 731 -> 766 m (Earth 784), land above 1 km 18.3 -> 20.5%, the
+largest basin 11.6 -> 10.4 Mkm². Tried and not kept: Phanerozoic crust at CRUST1.0's
+36.8 km (every orogen +400 m), warmth 1000–1200 m (Tibet too high), rift flanks warm like
+back-arcs (the Nubian side overshoots), Earth's crust edge at 3 km down in its inputs (the
+sea rises over everything). Then (diagnosis only, 11 December): by province on Earth's
+plates the model's crust against CRUST1.0 is too thick in collision orogens (+5.9 km),
+arcs (+4.0), forearcs (+6.6) and accretionary wedges (+11), too thin on cratons (−2.7) and
+platforms (−2.2), and Tibet's plateau too thin (66.7 against 73): so collision orogens
+stand ~770 m high and arcs ~720 (Zagros +1000, Burma +970, the Bolivian lowlands +1600
+under an orogen province), while cratons and platforms, half the interior, stand 70–100 m
+low. Erosion still lowers narrow wet uplands (the Mexican plateau 956 -> 490 m, eastern
+South Africa 1159 -> 828, Anatolia 901 -> 538) because rebound blurred onto the sea, active
+belts and loaded basins is lost (~37% of it on Earth). Tried and not kept: closed basins
+that keep their water by their water balance (Sobel et al. 2003; 259 m, the Himalayan
+front aggrades), rebound spread over the land that can take it (254, or 261 when active
+belts are excluded too: small islands and Patagonia over-lift), rifts thinned only along
+their axis (256: Airy's soft knee gives the shoulders nothing), Phanerozoic crust at 36.8 km
+with less shortening kept (272: Tibet thins, the belts barely), no slab sag (260, the shelf
+fails), no random basins and swells (245, but flatter generated interiors). Arabia at its
+geodetic rate (ArRajehi et al. 2010: 25 mm/yr at the Makran against PB2002's 37) needs
+Nubia's too, or the Red Sea opens at 5 mm/yr. Land below the sea but cut off from it (the
+Amazon at −220 m, the Tarim, the Ordos) is taken for sea by erosion. Next:
+a. Warmth against heat flow by tectonothermal age (Vitorello & Pollack 1980) rather than
+   one fade from 150 to 450 Ma: Mesozoic collisions keep their belts warm too long
+   (NE Iran +750 m, Verkhoyansk's north end +800, the Brooks Range's west end +550, Song Ma
+   +400 on the 130–240 Ma collisions of Earth's past). By thermotectonic age on ordinary
+   crust the residual does not follow a reshaped curve (0–30 Ma is western North America
+   alone), so the overshoots are the collisions' roots, not their heat.
+b. Patchy superswells: swells over the plumes round an upwelling with basins between,
+   not one smooth dome (the Congo basin rises with it; generated continents tilt to drain
+   one way; Arabia, Brazil and Australia stand low).
+c. Thicker Paleozoic crust only where it was thickened (CRUST1.0 36.8 km on untouched
+   Phanerozoic blocks against the model's 34; a global base lifts every orogen); then the
+   far-field push. Madagascar's highlands (Neogene uplift over hot mantle) and its steep
+   eastern margin, which the 90 km slope still drowns.
+d. The central Andes' plateau past 61 km where shortening is greatest (CRUST1.0 73);
+   Arabia's rate from geodesy; flat-slab segments.
+e. Hotspot tracks as past events in the hotspot frame, given for Earth with the Emperor
+   bend; an ice-sheet layer; polar land scored against bedrock.
+f. Mexico's past; back-arc extension with arc heat (South China, Bering).
+Proposal 0007 (draft) would replace the support terms under the crust (warmth, root
+shift, back-arc and plume heat, superswells, swells, slab sag, random basins) with a
+lithosphere and a mantle-support product checked against residual topography
+(`scripts/earthlike/diag/residual_test.py`): the model's support beyond its crust matches
+Stephenson et al. 2024 at r = 0.49–0.60, Earth's at 0.83. Its stage 1 check
+(`lithosphere_check.py`, findings in the proposal) says a perfect lithosphere term removes
+~5% of the error and a perfect mantle term ~12%; stage 2 is not worth building for Earth.
+Instead (12 December: 246 m, 74 of 83): continental crust thins toward the ocean (a third of
+its block's base at the edge, regained over ~180 km: CRUST1.0's profile from the 2 km
+isobath); behind the shelf, necked crust fills to 50 m under the sea (coastal plains, the
+shelves the sea's last rise drowned); eroded rock rebounds under the land, not the sea, and
+forelands rebound like the rest (erosion took 136 m off the land's mean, 400 off forelands);
+the random basins and swells are gone where the crust is given (they cost Earth 8 m; a
+world's basins come from its past's sags and its plumes). Earth's land on the model's sea
+passes; the Tian Shan on CRUST1.0's crust falls to 1.49 km (a gap: hot mantle).
+Then (239 m, 75 of 83): PB2002's microplate edges in SE Asia and Melanesia run their
+Pliocene–late Miocene ages, not the default 40 Myr (Borneo's 60 km crust and the Arafura's
+are gone), and an arc weakens its upper plate's continental edge out to 1000 km from the
+trench, so the Andes, not the Brazilian shield, ride over the Subandean front (South
+America's regional error 377 -> 334 m). On CRUST1.0's own crust the rough heights miss by
+231 m, the model's by 238 m: the crust is no longer what holds the heights back.
+Then (235 m): Earth's past carries the Afar plume's spread under the Arabian shield (its
+harrats, ~12 Ma), whose heat lifts western Arabia as Ethiopia's head lifts Ethiopia
+(Africa's regional error 270 -> 256 m), and the Kenya dome's (the East African plume's
+Miocene-Quaternary volcanism, ~15 Ma; 232 m, Africa 251 m). Arabia's edge runs 18 Myr:
+~27 Myr of contact at GPS's ~2.2 cm/yr at PB2002's 3.4–3.7 (227 m, Asia 390 -> 371 m; Iran's
+crust 53 -> 49 km against CRUST1.0's 43; land above 3 km overlaps Earth's). The Moroccan
+hot line (the Atlas's Miocene-Quaternary volcanism over thin lithosphere, ~10 Ma) joins the
+past (224 m, Africa 245 m). These heads are documented heat, not fits: the Middle Atlas,
+the harrats and the Kenya dome each erupted over lithosphere thinned to ~60-80 km. Tried and dropped: thicker young crust (37 km,
+CRUST1.0's; regional -4 m but per cell +7: back-arc shelves such as the Okhotsk, Yellow
+and Sunda seas, thinned by back-arc extension the model lacks, rise above the sea); no slab
+sag (-3 m regional, +8 per cell); a lift far from active margins (worse at every scale);
+the African upwelling moved north-east (worse); refitting the plume swells and superswells
+on CRUST1.0's crust (228 -> 223 m at best, within noise); younger generated continents
+(more lowland but less high ground and smaller relief).
+g. Where shortening goes (12 December, first stage done: 253 m, 73 of 83). The squeeze now
+   weights ground by its excess^1.5 and a toe: a collision's front takes 30% of its share,
+   rising to all of it 300 km behind; over a slab nothing within 50 km of the trench
+   thickens, everything 450 km behind fully. Flow smooths over 150 km (was 500) and not
+   into cold forearcs or wedges; a slab edge keeps 17% of its plate's advance (was 30%,
+   calibrated on 3 cm/yr where Earth's hotspot frame gives South America 4.8). Against
+   CRUST1.0 by province: collision orogens +5.9 -> +3.3 km, accretionary wedges +11 -> +5.8,
+   forearcs +6.6 -> +5.2, plateaus +1.6 -> +2.3, arcs +4.0 -> +5.0; Tibet's profile behind
+   the front, Iran's and the Altiplano's follow CRUST1.0's shape. The Pampean ranges pass;
+   Tibet's northern edge is a gap (36.3°N). Next in this rework:
+   - Northern Tibet stands ~1 km above the Airy height of its 55–60 km crust (hot mantle,
+     lithosphere gone: Molnar et al. 1993), and the Himalaya above theirs (flexure on the
+     Indian plate): a plateau-mantle and a range-flexure term in the heights.
+   - Ground below the sea but cut off from it (the Tarim, the Ordos, the Amazon at −220 m)
+     is sea to erosion, so the Kunlun's flank erodes to sea level.
+   - Budgets: PB2002's microplate edges (Woodlark, Burma, Banda, Molucca) run the default
+     40 Myr at their full rates (1000+ km kept over 100–500 km edges; CRUST1.0 shows none);
+     the Andes at 32–40°S keep 2–3 times CRUST1.0's thickening, Ecuador and Colombia
+     almost none of their 14,000 km³ per km; Arabia's rate.
+   - The Altiplano's eastern half (600–800 km from the trench) is 15 km thin: a slab's push
+     fades over 500 km where the Andes' belts run 600–800 km in.
+h. Generated stable interiors stand 150–250 m above the Earth case's (platforms 565 m on
+   38.9 km of 1.8 Ga crust in seed 1, against ~410 m on 36.9 km in Earth's), so the inland
+   profile runs high 250–1000 km in and the Earth case low: generated block ages and
+   CRUST1.0's thickness by age want checking together. Land at 60°S–60°N (12 December):
+   generated worlds put 73–75% of it at 200–1000 m (Earth 51%), 9–14% under 200 m (27%)
+   and 9–10% at 1–2 km (15%). Their old crust is mostly terranes (77%, Proterozoic ages from
+   the plate-edge distance) with no craton root, where Earth's Precambrian crust is mostly
+   cratonic. Tried: roots on old terranes too (the middle moves down to 200–500 m, but the
+   uplands and the relief shrink and the basins grow); younger generated crust (a third
+   Phanerozoic, as Earth's: a little more lowland, less high ground). What they lack is
+   Earth's spread, lowlands from sags and forelands and uplands from swells and plateaus,
+   not a shift. Found 13 December: much of the missing lowland is the sea's level. With
+   Earth's water (2.62 km), a generated world's sea stands 70–250 m lower against its
+   continents than Earth's (ocean floor 0.62 of the surface and deeper at a given age, so
+   its basins hold more), and its continents keep only 17% of their crust under the sea
+   (Earth 25%). Branch `generated-spread-wip`: Earth's 40% continental crust and ages by
+   area as Earth's divide (a quarter Phanerozoic, half ~1 Ga terranes, a quarter cratonic
+   cores) lift land under 200 m from 8.6% to 20.3% over five seeds and put 500–1000 m at
+   Earth's share, but cut 1–2 km to 9.8% and miss the any-resolution check (land and sea
+   agree on 89.5% of cells, needs 90%): coarse cells' margins hold twice the fine grid's
+   water (the margin is measured from the coast cell's middle, half a cell inland of the
+   crust's edge), and more coastal lowland moves more coast between grids. The uplands
+   want what generated continents rarely have: plate edges through them (rifts 0.6% of
+   their land, Earth 5.2%; extended crust 3–4%, Earth 9%; collisions 0–1%, Earth 2%).
+   14 December: the any-resolution miss was mostly the drawn past and blocks being drawn
+   by cell index from one random stream (rifts and terranes fell elsewhere on a coarser
+   grid; crust differed by 3.2 km between 128 and 512 wide). Fixed on this branch (1.9
+   km); with it, branch `generated-spread-2` (the 40% crust and area-ordered ages on top)
+   passes the check (land and sea agree on 91.2%; eight seeds average 94.0%, about what
+   38% crust gives). Its uplands fall (land at 1–2 km 9.0%, Earth 15.3%;
+   the largest drainage basins grow to 14 million km², Earth's 6). Generated crust sits
+   in the middle: 67–69% of land on 34–41 km (the Earth case 48%, CRUST1.0 44%), 7–9% on
+   41–50 km (12%, 33%). Joining half of neighbouring continents across their plates' edge
+   (continent on both sides of 14% of edge length, from 9%; Earth 31%) gave more rifts
+   but no uplands: generated rifts stand ~450 m and extended crust ~300 m (Earth's 890
+   and 500), so what lifts Earth's rifts and stretched ground (the swells under East
+   Africa and the Basin and Range) is the missing part.
+   15 December, merged here (they were branches `generated-spread-2` and `-3`): the 40%
+   crust and area-ordered ages; plume heads drawn round the mantle's upwellings (moved
+   nothing); sutures of closed oceans at Earth's Mesozoic rate (eleven belts in its ~205
+   million km² of continental crust; land at 1–2 km 9.0% → 10.9%, mean 595 → 626 m); plate
+   speeds from slab pull (fitted on PB2002, r = 0.74; colliding continents keep half their
+   pull, or they stall). Over five seeds the land's heights come nearer Earth's (six bands,
+   L1 distance 41 → 25 points; under 200 m 8.6% → 21.9%, Earth 27.4%; mean 769 → 627 m,
+   Earth 690), but the uplands are still short (1–2 km 10.3%, Earth 15.3%; above 1 km
+   15.5%, Earth 25.4%) and the largest drainage basins too big (14.5 million km², Earth
+   5.9). Earth's basement uplifts (the Rockies, the Tian Shan) stand on warm, young
+   lithosphere (88% reworked since 450 Ma); generated ones mostly on cold. Tried and
+   dropped: margins measured from the crust's edge, not the coast cell's middle (the Earth
+   case 220 → 224 m and its land above 3 km fails); old belts as weak seams for the inland
+   squeeze (no change). Bodies now scale: continental crust ages with its system's age;
+   gravity scales only heights that strength sets (crust's greatest thickness), not
+   isostasy; tectonic vigour (gravity and heat flow) sets how often past events come and
+   how fast slabs pull. Continents now sit on the side of their plates away from the
+   plates' ridges, as rifted from them (an Atlantic behind them, their leading edges on
+   the plates' other edges): over five seeds land under 200 m 21.9% → 28.1% (Earth 27.4%),
+   2–4 km 2.0% → 3.3% (3.9%), the largest basin 14.5 → 11.3 million km², the six-band L1
+   distance 25 → 20 points; but 1–2 km 10.3% → 7.6% and above 4 km 2.2% → 3.0% (2.1%).
+   Setting them further off (0.3–0.6 of the plate's radius, not 0.15–0.5) lifts 1–2 km to
+   9.1% but above 4 km to 4.2%; not taken. Generated sea stands ~250 m lower against its
+   ridges than Earth's: generated old floor lies ~2000 km from continental crust (the
+   Earth case's 500–700 km), so it lacks the continental rise's sediment, and the Earth
+   case's crust type (ground above −2 km) makes continents of its oceanic plateaus and
+   arcs, which the rise's sediment then rings. Swells and superswells lift only
+   continents; on Earth they lift the sea floor too (the Pacific superswell, Hawaii's).
+   Where the uplands go missing (15 December): not the isostasy. On CRUST1.0's thickness
+   the model puts 18.6% of Earth's land at 1–2 km (ETOPO1 15.3%), and on its own thickness
+   over Earth's plates 14.5% before erosion (12.2% after); generated worlds 8–9%. Generated
+   old land has Earth's thickness (38 km, 10th–90th 33–44) and as much of it lifted by
+   plumes and superswells; it lacks young land (last reworked under 900 Ma: 20–26% of
+   land, Earth 35%) and its plateaus' flanks stand low: 150–600 km from ground over 2.5
+   km, crust as thick as Earth's (~40 km) stands 400–670 m, Earth's 760–920, because
+   generated plateaus end against cratons (41% of seed 2's flanks) and old cold ground
+   where Earth's are ringed by young terranes. Drawn sutures now close oceans since the
+   Cambrian (land last reworked 250–540 Ma 2% → 6–11%, the Earth case 14%; L1 19.7 → 17.1).
+   Tried and dropped: young continental crust as thick as old (34 → 40 km: everything
+   rises, lowlands 28 → 19%, L1 25); terranes accreted on collisions' upper plates as on
+   subduction margins (no change). Not yet tried: a subduction that ended recently
+   (Earth's one, the Farallon slab, makes the Western US's 1–2 km), endorheic basins
+   filling high between ranges (the Tarim, the Great Basin).
+   17 December: on Earth's plates the land's error is mostly the crust's thickness. Inland
+   of passive margins (> 700 km from the edge, > 1200 km from convergent edges, a third of
+   the land) CRUST1.0 has 39–43 km at every age; the model 34–37 where the land was last
+   reworked under 1300 Ma (old ground matches). Most regions it leaves low are thin by 4–9
+   km (Central Asia 42.7/47.5, Mexico 30.4/36.2, Colombia 31.4/40.1, Anatolia 33.5/38.5).
+   But young continental crust at 40 km (as old) takes the Earth case's regional error
+   220 → 292 m: the squeeze's volume grows with it (the Tian Shan 3240 m, Tibet above 4 km
+   3.1 million km²), and its lowlands fall 26 → 17% (on CRUST1.0 itself the model has 16%:
+   Earth's platforms and old rifts stand ~400 m below what their crust holds up, the West
+   Siberian gap). Thickness and the lowlands' subsidence go together. Also dropped:
+   squeezed crust shared out by excess, not excess^1.5 (generated L1 17.1 → 15.7, but Tibet
+   above 4 km 2.15 → 1.33 million km²); subduction ended under every continental transform
+   (9–15 a world, Earth's one is the Farallon slab: land last reworked under 60 Ma 8–12%,
+   the Earth case 6%; lowlands 27 → 25%, L1 19.4).
+   Sea floor (`scripts/earthlike/sea_errmask.py`): per cell 579 m, regional 365 m, bias
+   +11. Too deep: swells and plateaus the model lacks (Iceland's, Cape Verde's, Polynesia's,
+   Walvis, the Madagascar Ridge, Ontong Java, Lord Howe), the Bengal Fan; too shallow: the
+   old basins (the north-west Pacific +660 m over 11 million km², the Nares abyssal plain,
+   the Central Indian basin) and the Australian–Antarctic Discordance. Fitting the regional
+   residual: plume swells 0.73 of the continents' and superswells 0.27 under the sea take it
+   393 → 377 m, with the sediment terms 362; but they raise the sea (all swells at the
+   water-loaded 1.45: Earth's land 0.29 → 0.21 of the surface), so the land's heights would
+   need refitting with them.
+   Back-arcs open over one episode (15 Myr, Earth's last ran 6–25), not their trench's
+   whole age: the Earth case's back-arc crust nears CRUST1.0's (the Sea of Okhotsk 20.8 →
+   26.6 km, CRUST1.0 28.7; Kamchatka 18.8 → 23.4, 33.4), no longer held at β = 2. Its
+   regional error stays 220 m: the Sea of Okhotsk and the Sunda shelf now stand ~+100 m
+   where Earth's are −434 and −125. On CRUST1.0's own crust the heights put Earth's
+   stretching back-arcs too high as well (Okhotsk +245, the Aegean +66, the East China Sea
+   +41, against −434, −327, −325): the heat behind an arc (0.75 of new lithosphere's) and
+   the thin crust's 65 m/km (Airy's would be ~150) suit the Andes' back-arc more than a
+   stretching one, whose heat is McKenzie's and whose thinning sinks it.
+   Proposal 0008 (draft) gathers these into one fit on the finished heights: the crust at
+   CRUST1.0's crystalline thickness, basins sunk by their subsidence, erosion that keeps a
+   region's heights (its rebound gives back ~87% of what rivers remove, a leak that keeps
+   the lowlands low), swells under the sea, and one refit of the land's constants.
+   Stage 1 is in: erosion keeps a region's heights (rebound under the range that wore
+   down, the sea beside a coast taking its share, deposits sinking by 2.3/3.3). On Earth's
+   plates the land's height bands move from the rough heights' L1 3.2 to 4.8, not 11.6;
+   regional error 220 m, per cell 336 (332), relief at 1–2 km 468 m. The overlap of land
+   above 3 km (0.58) is a gap: misplaced Andes, not erosion's area.
+   Colliding continents drag no slab now (tectonics 9): generated collisions close at
+   3–6 cm/yr, not 8–10, and their belts stand as Earth's (plateaus 1.9–3.3 km). Generated
+   land L1 18.7 (17.6): their stable land sits at 200–500 m (40% of land, Earth 31%), too
+   even over 1000 km. Continents' edges are now as ragged as Earth's (34% of
+   continental crust within 300 km of its edge; the blobs held 30%): over sixteen worlds
+   at 512 the bands' L1 per world 29.6 → 27.4 (se ~2.5), the mean bands' 15.2 → 11.7.
+   Worlds differ by their plates (L1 10 to 47) and their sea's level, which their ocean
+   floor's age sets (−240 to +130 m); a world's active settings (Earth 30% of land,
+   worlds 12–27%) decide most of the rest. Tried and not kept: continents torn across
+   divergent edges (their rifts stand ~400 m, not East Africa's 1–2 km; L1 29.6 → 31.6)
+   and stage 3 of proposal 0008. Drawn pasts now hold young domes as Earth's does (four
+   in 20 Myr: Hangay, the harrats, Kenya, Morocco): L1 per world 27.4 -> 27.2.
+   Drainage basins run twice Earth's (five largest 14, 8.5, 6.9, 5.3, 4.4 Mkm² at 512,
+   Earth 5.9, 5.7, 3.4, 2.8, 2.3) and only 10% of land is endorheic (the model on Earth's
+   ground: 23%): the climate, not the ground. Long-wavelength swells (±300 m) change
+   neither. Land at 35–55° gets 651 mm a year observed (GPCP), drying inland to 300; the
+   model on Earth's own ground gave 1132, 740 still 2000 km inland, and drawn worlds
+   1250, so deserts stay thin coastal strips (23–66% of desert endorheic against Earth's
+   79%) and rivers gather whole continents. Storms now fade inland (climate 15): 879 on
+   Earth's ground, 984 on drawn worlds, endorheic 9.8% -> 10.8%. What is left, from
+   controlled runs on Earth's ground: the model's land winds blow as fast as the sea's
+   (observed 850 hPa: 0.5–0.8 of it; the tropical monsoon inflow twice the observed), its
+   Ferrel drift is twice the observed and there are no stationary continental highs and
+   lows (observed winds alone take 35–55° land to 776 mm); interiors recycle their own
+   summer evaporation (Budyko E/P ~0.9, rained back within ~1000 km), amplifying whatever
+   arrives three- to fourfold; the subpolar seas get a third of their rain (the polar
+   front at 60°N in January, no Icelandic low), so the global budget lands elsewhere.
+   Slowing land winds dries the tropical continents, whose rain is tuned to today's
+   winds: the winds and the tropical rain have to be retuned together.
+
 ## 9. Deep-time tectonics — later
 
 Artifexian's procedure (Logs 10–21), as NotebookLM gives it: a supercontinent of ~25% of

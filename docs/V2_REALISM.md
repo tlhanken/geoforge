@@ -1,6 +1,41 @@
 # Geoforge realism check
 
-## Earth-like worlds
+## Scorecard (18 December 2026)
+
+`scripts/earthlike/scorecard.sh BIN LABEL` measures 32 Earth-archetype worlds at 512 and
+Earth the same way (`earth_scorecard.json`: ETOPO1 with the observed climate through the
+model's hydrology; active settings from the model on Earth's plates) and gives Earth's
+percentile among the worlds. Earth is one draw, not the target mean: a measure where it
+falls outside the worlds' 10th–90th percentile is a bias. Climate 15 (storms fade inland):
+
+| Measure | Earth | Worlds (mean ± se) | 10th–90th | Earth's percentile |
+|---|---|---|---|---|
+| Land 60°S–60°N under 200 m, % | 28.3 | 25.9 ± 1.7 | 14.8–40.2 | 62 |
+| Land at 1–2 km, % | 15.0 | 12.6 ± 0.7 | 9.4–15.7 | 84 |
+| Land above 1 km, % | 21.2 | 17.8 ± 0.9 | 12.7–25.0 | 84 |
+| Rugged land (1500 m within ~400 km), % | 27.3 | 20.5 ± 0.7 | 16.0–26.3 | 94 |
+| Plateaus (over 1500 m, 0.25 Mkm²) | 7 | 6.0 ± 0.4 | 3–9 | 64 |
+| Islands (25 000 km² to 2.5 Mkm²) | 26 | 15.0 ± 0.8 | 9–20 | 98 |
+| Land in active settings, % | 32.3 | 21.2 ± 0.9 | 15.7–27.6 | 97 |
+| Land draining inland, % | 23.8 | 10.3 ± 1.0 | 4.3–16.5 | 94 |
+| Largest drainage basin, Mkm² | 5.8 | 11.5 ± 0.8 | 6.2–15.9 | 6 |
+| Rivers to the sea over 10 000 m³/s | 19 | 26.2 ± 0.8 | 20–31 | 8 |
+| Land rain 60°S–75°N, mm | 863 | 1101 ± 17 | 981–1237 | 0 |
+| Land rain 35–55°, mm | 651 | 1020 ± 13 | 940–1117 | 0 |
+| Rain >1000 km inland against the coast's (20–55°) | 0.48 | 0.51 ± 0.04 | 0.23–0.84 | 50 |
+| Desert (BW), % of land | 16.4 | 15.0 ± 0.7 | 10.8–19.6 | 69 |
+| Desert draining inland, % | 76 | 40 ± 3 | 21–58 | 100 |
+
+Earth's heights fall inside the worlds' spread in every band (percentiles 31–84); the
+worlds' L1 from Earth, 24 ± 1.7, is mostly their variety. Earth falls outside on 13 of 28
+measures, in three groups: the climate (every world's land is wetter than Earth's, though
+it dries inland as Earth's does), the tectonic settings (active settings, rugged land,
+islands) and the drainage that follows from both. A look (`scorecard.py sheet`): generated
+mountain belts run in short strokes inside continents where Earth's run for thousands of
+kilometres along its margins and across Eurasia; island arcs and archipelagos are few;
+plates show as round outlines in the oceans.
+
+## Earth-like worlds (November 2026)
 
 Six worlds at 2048×1024 (about 18 km cells at the equator), generated with
 `geoforge new … && geoforge generate … && geoforge stats …`:
