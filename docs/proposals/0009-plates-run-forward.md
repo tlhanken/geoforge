@@ -185,6 +185,9 @@ The tectonics generator calls `run` when no `plates` product is authored, and re
    subduction, terranes and break-up plume heads still drawn.
 3. **Rifting as it happens:** splits over upwellings along weak ground, failed arms,
    microcontinents; a second supercontinent cycle if one run of 250–300 Myr proves too short.
+   19 December: microcontinent slivers drawn off margins by slabs tried and not kept (no
+   more collision front at a run's end, more broken continents); the supercontinent now
+   starts round a Tethys-like embayment, its halves on two plates (collision front +50%).
 4. **Editing a history:** paleo-maps exported; an authored start (a painted supercontinent)
    run forward.
 

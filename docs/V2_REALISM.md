@@ -1,5 +1,50 @@
 # Geoforge realism check
 
+## Scorecard: plates run forward (19 December 2026)
+
+The same 32 seeds with `METHOD=drift` (proposal 0009, branch `plates-forward`: the plates
+run forward 250 Myr from a supercontinent round a Tethys-like embayment, and the run's
+rifts, collisions and sutures are the world's past), against the partition (above):
+
+| Measure | Earth | Partition | Drift | Earth's percentile among drift worlds |
+|---|---|---|---|---|
+| Land 60°S–60°N under 200 m, % | 28.3 | 25.9 | 32.3 | 38 |
+| Land at 1–2 km, % | 15.0 | 12.6 | 13.2 | 69 |
+| Land above 4 km, % | 2.1 | 2.0 | 0.6 | 94 |
+| Mean land height, m | 687 | 662 | 553 | 91 |
+| Rugged land, % | 27.3 | 20.5 | 17.5 | 97 |
+| Plateau land, % | 8.7 | 7.4 | 4.5 | 91 |
+| Islands | 26 | 15.0 | 14.3 | 97 |
+| Land in active settings, % | 32.3 | 21.2 | 16.4 | 100 |
+| Largest drainage basin, Mkm² | 5.8 | 11.5 | 8.7 | 22 |
+| Rivers to the sea over 10 000 m³/s | 19 | 26.2 | 26.4 | 11 |
+| Land rain 60°S–75°N, mm | 863 | 1101 | 1117 | 0 |
+
+Earth falls outside the drift worlds' 10th–90th percentile on 10 of 28 measures (the
+partition's 13): the drainage basins come into range (continents big and compact, not
+blobs), the climate stays as wet, and the high ground falls short. Why, measured on six
+seeds before erosion and on Earth's plates:
+
+- On Earth's plates the model builds its plateaus well (Tibet 4560 m against 4660, on 65.6
+  km of crust against CRUST1.0's 66.8). Its regional misses are elsewhere: the Altiplano
+  (2640 m against 3155; 52 km against 60), Mongolia (1120 against 1620; 39 against 48),
+  the Tarim (475 against 1390: a basin filled high between ranges), Mexico, Anatolia.
+- A drift world ends with ~3,000 km of continent-against-continent collision front closing
+  at ~2.9 cm/yr (12 seeds at 1°, unstretched crust; with the Tethys-like start ~4,500 km),
+  against roughly 8,000 km on Earth; the geology builds collision belts on most of it. Its plates
+  move at 4.0 cm/yr (rms), continents at 3.0; a partition world's at 6.5 and 5.6, with
+  ~10,000 km of collision front at 6.5 cm/yr. Drift worlds hold a third of the partition's
+  orogenic plateaus and inland uplifts.
+- Slowing the partition's plates (top speed 10 → 6 cm/yr) raises its land (662 → 744 m,
+  lowlands 26 → 16%): slower spreading leaves older, deeper ocean floor and a lower sea.
+  A world's plate speeds act on its heights mostly through its sea's level.
+
+Tried and not kept: slivers of continent drawn off margins by slabs (the Cimmerian blocks,
+India: 1–6 a run; no more collision front at the end, more broken continents); continents
+joining only when their collision stalls (no more front); convergent edges cut where
+continents meet (changes partition worlds, not drift's); the slab's push reaching 700 km
+inland, not 500 (the Altiplano lower, two known cases lost).
+
 ## Scorecard (18 December 2026)
 
 `scripts/earthlike/scorecard.sh BIN LABEL` measures 32 Earth-archetype worlds at 512 and

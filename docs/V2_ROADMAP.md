@@ -1027,7 +1027,27 @@ h. Generated stable interiors stand 150–250 m above the Earth case's (platform
    Slowing land winds dries the tropical continents, whose rain is tuned to today's
    winds: the winds and the tropical rain have to be retuned together.
 
-## 9. Deep-time tectonics — later
+## 9. Deep-time tectonics — on trial (proposal 0009, branch `plates-forward`)
+
+19 December: a second method makes a world's plates by running them forward 250 Myr on a
+1° grid (`geoforge-drift`; `method = "drift"`), the partition staying the default and
+painted plates standing with either. Each plate carries its crust in its own frame, so
+continents keep their shapes; crust changes only at edges (trench polarity per pair,
+collisions piling crust up to twice its thickness, rifts stretching it to half, new floor in
+gaps); slab pull, trench suction, ridge push and collision resistance set the motions; the
+supercontinent starts round a Tethys-like embayment, its halves on two plates; rifts bend
+at every scale; plates heal their slivers; the end is read through a smooth warp and a
+cubic-spline plate vote. The run's past (rifts with β, ended collisions, the
+supercontinent's sutures) is `drift_past`, which the geology takes in place of the drawn
+sutures. Steps: a first trial with small, stringy continents (rejected); a rewrite on
+carried crust; collisions that press on and pile crust (the largest plate 35–71% → 16–36%
+of the surface); the past; organic shapes (no great-circle cuts, no stray cells); the
+Tethys-like start. The scorecard and what was tried are in `V2_REALISM` → *Scorecard:
+plates run forward*; drift worlds end with about half Earth's continental collision front,
+so their high ground falls short.
+
+Earlier notes:
+
 
 Artifexian's procedure (Logs 10–21), as NotebookLM gives it: a supercontinent of ~25% of
 the surface, round old cratons. Rifts start at triple junctions between cratons, never

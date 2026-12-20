@@ -12,7 +12,11 @@ plates. Nothing here is fitted to; it is how changes are judged.
   one draw, not the target mean: a measure where Earth falls outside the worlds' 10th–90th
   is a bias. `scorecard.py diff earth_scorecard.json DIR A B` pairs two versions seed by
   seed (worlds differ by their plates far more than versions do), and `scorecard.py sheet`
-  draws shaded relief and biomes of Earth and the worlds for a look.
+  draws shaded relief and biomes of Earth and the worlds for a look. `METHOD=drift` makes
+  the worlds' plates by the forward run (proposal 0009) instead of the partition; `KEEP=1`
+  keeps the worlds; `SCORE_DIR` is where the measures go.
+- `../drift/`: `frames.py` (paleo-maps) and `masses.py` (continents at a run's end) read the
+  frames the drift crate's `drift_report` example writes.
 - `suite.sh BIN LABEL SEED...` — makes Earth-archetype worlds (1024 wide) with the `geoforge`
   binary BIN, writes `$SUITE_DIR/LABEL-SEED.json` (metrics) and `.relief` (interior relief by
   scale), and deletes each world. `TOMLSED` applies a sed expression to `world.toml` first.

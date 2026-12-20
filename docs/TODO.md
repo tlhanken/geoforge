@@ -4,24 +4,37 @@ The working queue, highest payoff first. Detail and history live in `V2_ROADMAP.
 named in brackets) and the scorecards in `V2_REALISM.md`. Accuracy comes first for now:
 slower is fine. Speed is item 15.
 
-## Where to pick up (18 December 2026)
-The scorecard (`scripts/earthlike/scorecard.sh`, findings in `V2_REALISM` → *Scorecard*)
-measures 32 generated worlds and Earth the same way and asks where Earth falls among them.
-Earth's heights are a plausible draw in every band; it falls outside the worlds' 10th–90th
-percentile on 13 of 28 measures, in three groups: the climate (every world's land is wetter
-than Earth's), the tectonic settings (Earth has 32% of its land in active settings, the
-worlds 21%, and more rugged land and islands) and, following from both, the drainage
-(basins twice Earth's, too little land draining inland, deserts draining to the sea). The
-model on Earth's own plates with Earth's past builds Earth's heights well (regional error
-220 m); what the worlds lack comes from the plates and pasts they are drawn with. In order:
-1. **A light plate history** (`V2_ROADMAP` §9): plates run forward from a supercontinent
-   over the last ~250 Myr (rifts, ridges, subduction, collisions, accreted terranes),
-   emitting the past events `geoforge-history` already compiles for Earth, and leaving the
-   present-day plates, their boundaries and the continents on them. It should give the
-   worlds Earth's share of active settings, young crust and conjugate margins, and replace
-   the placement rules that stand in for a history (continents set back from ridges, drawn
-   sutures and terranes, young domes). A proposal comes first.
-2. **Stationary circulation** (items 5, 7, 4): monsoon lows, continental winter highs,
+## Where to pick up (19 December 2026)
+Branch `plates-forward` (from `crust-heights`) holds proposal 0009's trial: a second way to
+make a generated world's plates, `[params.tectonics] method = "drift"` (the default stays
+the partition; painted plates and their motions are used as given with either). The plates
+run forward 250 Myr from a supercontinent round a Tethys-like embayment, carrying their
+crust whole; collisions pile crust up and rifts stretch it; the run's rifts, collisions and
+the supercontinent's sutures are stored as `drift_past` and become the world's past. On the
+scorecard (`V2_REALISM` → *Scorecard: plates run forward*) drift worlds have Earth-sized
+drainage basins and compact continents, but less high ground than the partition's (mean
+land 553 m against 662 and Earth's 687; active settings 16% against 21% and 32%): they end
+with about half Earth's continental collision front. On Earth's own plates the model builds
+Tibet's plateau right; its regional misses are the Altiplano, Mongolia, the Tarim, Mexico.
+
+The next major step is a choice (all three can come in turn):
+1. **The climate** (item 2 below): every world's land, either method's, is wetter than
+   Earth's at the 0th percentile, and the drainage follows. It is independent of the plates.
+2. **Drift to parity** (`V2_ROADMAP` §9): more collision at the end of a run. Untried:
+   rifts along old sutures (the Wilson cycle: oceans reopening where they closed, so
+   interior oceans form and close again), subduction starting at old passive margins, a
+   longer run or a second supercontinent cycle. Tried and not kept: microcontinent slivers,
+   joining only on a stalled collision (`V2_REALISM`). If drift reaches the partition's
+   heights, make it the default and retire the drawn pasts it replaces.
+3. **The response on Earth's plates** (proposal 0008, `V2_ROADMAP` §8m): the Altiplano's
+   crust 8 km thin 300–600 km behind the trench, Mongolia's 8 km thin, basins filled high
+   between ranges (the Tarim, the Great Basin), hot-mantle plateaus (Mexico, Anatolia, the
+   Colorado Plateau). Both methods gain.
+Also open: round domes and plume heads draw as perfect circles (drawn pasts, both methods);
+merge `plates-forward` once the choice above is made.
+
+The earlier queue (18 December), still standing:
+1. **Stationary circulation** (items 5, 7, 4): monsoon lows, continental winter highs,
    subtropical highs and Walker cells from the land and sea's heating, in place of the
    special terms, then one retune against the Earth A/B. From the 27 November queue:
    - **The circulation's divergence** (item 5): the model's winds converge 2.5–3× as hard as
@@ -35,14 +48,14 @@ model on Earth's own plates with Earth's past builds Earth's heights well (regio
    And from the controlled runs of 18 December (`V2_ROADMAP` §8m, at its end): land winds
    as fast as the sea's, the Ferrel drift twice the observed, interiors recycling their own
    summer rain, the subpolar seas a third of their rain.
-3. **Heights from the crust** (proposal 0005, `V2_ROADMAP` §8m): paused, to resume only for
+2. **Heights from the crust** (proposal 0005, `V2_ROADMAP` §8m): paused, to resume only for
    misses the generated worlds share. Its open list (a–h) and the log are in §8m.
-4. **Inland mountains** (item 10): proposal 0004 is in (old blocks, inland ranges where
+3. **Inland mountains** (item 10): proposal 0004 is in (old blocks, inland ranges where
    plate edges push weak ground; the Tian Shan now stands), and Tibet is the squeeze's, on
    Earth's real blocks. It left the Rockies under 500 m, so the next step is plate-edge
    width (deformation as wide as an old flat slab's) and slow collisions (the Alps), then
    plateaus from light or thin blocks; then **river routing** (item 11).
-5. **Bloomery all the way** (item 18) is done; lock the flake and run `bloomery check` in full.
+4. **Bloomery all the way** (item 18) is done; lock the flake and run `bloomery check` in full.
 Items further down that say "done" are kept as history.
 
 ## 18. Bloomery all the way [proposal 0002] — done
