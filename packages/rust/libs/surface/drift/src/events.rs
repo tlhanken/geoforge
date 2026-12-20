@@ -16,6 +16,11 @@ use crate::{Collision, DriftParams, Rift};
 const SUPER_BLOCKS: u64 = 6;
 const SUPER_SPREAD_DEG: f64 = 50.0;
 const SUPER_WANDER_RAD: f64 = 0.25;
+/// The supercontinent's embayment: its radius (degrees, drawn between), how far its middle
+/// lies from the supercontinent's (degrees), and how strongly it keeps continent out.
+const BAY_DEG: (f64, f64) = (15.0, 35.0);
+const BAY_FROM_MIDDLE_DEG: f64 = 55.0;
+const BAY_DEPTH: f64 = 3.0;
 /// How far an ocean plate's start wanders from a seed's Voronoi cell, radians.
 const PLATE_WANDER_RAD: f64 = 0.15;
 /// Half the spreading rate that made the start's ocean floor, km/Myr (2.5 cm/yr), and its
@@ -87,7 +92,11 @@ pub(crate) fn start(ctx: &Ctx, seed: Seed, p: &DriftParams) -> World {
             (mid.travel(seed::range(s.child(b"bearing"), 0.0, 360.0), off), seed::range(s.child(b"size"), 0.6, 1.0))
         })
         .collect();
-    let key = |p: UnitVec3| blocks.iter().map(|(c, r)| p.angle_to(*c) / r).fold(f64::INFINITY, f64::min) + SUPER_WANDER_RAD * edge.fbm(p, 3.0, 5);
+    // The ocean it closes round (Pangaea's Tethys): an embayment reaching in from its edge.
+    let bay_rad = seed::range(seed.child(b"bay-size"), BAY_DEG.0, BAY_DEG.1).to_radians();
+    let bay = mid.travel(seed::range(seed.child(b"bay-bearing"), 0.0, 360.0), BAY_FROM_MIDDLE_DEG.to_radians());
+    let in_bay = |p: UnitVec3| (1.0 - p.angle_to(bay) / bay_rad).max(0.0);
+    let key = |p: UnitVec3| blocks.iter().map(|(c, r)| p.angle_to(*c) / r).fold(f64::INFINITY, f64::min) + SUPER_WANDER_RAD * edge.fbm(p, 3.0, 5) + BAY_DEPTH * in_bay(p);
     let mut order: Vec<(f64, usize)> = (0..n).map(|i| (key(ctx.centers[i]), i)).collect();
     order.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
     let goal = ctx.share(p.continental_share);
@@ -103,7 +112,7 @@ pub(crate) fn start(ctx: &Ctx, seed: Seed, p: &DriftParams) -> World {
     // Seeds in the ocean, one per ocean plate.
     let mut seeds = Vec::new();
     for k in 0..4096_u64 {
-        if seeds.len() + 1 >= p.plates.max(2) {
+        if seeds.len() + 2 >= p.plates.max(3) {
             break;
         }
         let q = random_point(seed.child_u64(b"plate", k));
@@ -112,18 +121,28 @@ pub(crate) fn start(ctx: &Ctx, seed: Seed, p: &DriftParams) -> World {
         }
     }
     let (we, wn) = (TerrainNoise::new(seed.child(b"plate-warp-e").value()), TerrainNoise::new(seed.child(b"plate-warp-n").value()));
+    // Its two halves either side of the embayment's axis are two plates (Laurasia and
+    // Gondwana), welded at its back; the embayment's floor rides one of them and sinks under
+    // the other's shore.
+    let axis = mid.v().cross(bay.v()).normalized().map_or(mid.east(), UnitVec3::v);
+    let halves = TerrainNoise::new(seed.child(b"halves").value());
+    let half = |p: UnitVec3| if p.v().dot(axis) + SEAM_WANDER * halves.fbm(p, SEAM_WANDER_CYCLES_PER_RAD, 5) > 0.0 { 1 } else { 2 };
     let owner: Vec<u32> = (0..n)
         .map(|i| {
+            let p = ctx.centers[i];
             if continental[i] || seeds.is_empty() {
-                return 1;
+                return half(p);
             }
-            let q = warped(ctx.centers[i], &we, &wn, (PLATE_WANDER_RAD, 2.0, 4));
+            if in_bay(p) > 0.0 && half(p) == 2 {
+                return 2;
+            }
+            let q = warped(p, &we, &wn, (PLATE_WANDER_RAD, 2.0, 4));
             let k = (0..seeds.len()).min_by(|&a, &b| q.angle_to(seeds[a]).total_cmp(&q.angle_to(seeds[b]))).unwrap_or(0);
-            k as u32 + 2
+            k as u32 + 3
         })
         .collect();
-    let ridges: Vec<usize> = (0..n).filter(|&i| owner[i] != 1 && ctx.neighbors(i).any(|j| owner[j] != owner[i] && owner[j] != 1)).collect();
-    let dist = crate::read::distance_km(ctx, &ridges, |i| owner[i] != 1);
+    let ridges: Vec<usize> = (0..n).filter(|&i| !continental[i] && ctx.neighbors(i).any(|j| owner[j] != owner[i] && !continental[j])).collect();
+    let dist = crate::read::distance_km(ctx, &ridges, |i| !continental[i]);
     // Each continental cell belongs to the continent nearest it for that continent's size, the
     // seams between them wandering.
     let seams: Vec<TerrainNoise> = (0..SUPER_BLOCKS).map(|k| TerrainNoise::new(seed.child_u64(b"block-seam", k).value())).collect();
@@ -136,7 +155,7 @@ pub(crate) fn start(ctx: &Ctx, seed: Seed, p: &DriftParams) -> World {
     let centres = centres(ctx, &w);
     for plate in &mut w.plates {
         let Some(&c) = centres.get(&plate.id) else { continue };
-        if plate.id == 1 {
+        if plate.id <= 2 {
             continue;
         }
         // Toward the supercontinent: about the pole that turns c toward mid.

@@ -6,7 +6,7 @@ id = "SURFACE-DRIFT-RUN-001"
 title = "A supercontinent to start"
 manual = false
 design = "design/drift.md#start"
-ears = {type = "ubiquitous", system = "geoforge-drift", action = "start the run with the world's share of continental crust gathered in one mass on one plate, among ocean plates"}
+ears = {type = "ubiquitous", system = "geoforge-drift", action = "start the run with the world's share of continental crust gathered in one mass round an embayment of ocean, its halves either side of the embayment on two plates, among ocean plates"}
 
 [[requirements]]
 id = "SURFACE-DRIFT-RUN-002"

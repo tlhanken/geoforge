@@ -29,8 +29,8 @@ fn masses(d: &Drift) -> Vec<f64> {
     m
 }
 
-/// The run starts with one supercontinent of the world's share on one plate, among ocean
-/// plates.
+/// The run starts with one supercontinent of the world's share, its two halves on two plates
+/// either side of the ocean it closes round, among ocean plates.
 #[test]
 #[cfg_attr(any(), bloomery("SURFACE-DRIFT-RUN-001"))]
 fn a_supercontinent_to_start() {
@@ -50,7 +50,7 @@ fn a_supercontinent_to_start() {
     let share = sr / (4.0 * std::f64::consts::PI);
     assert!((share - p.continental_share).abs() < 0.02, "continental on {share:.3}");
     assert!(m[0] > 0.95 * m.iter().sum::<f64>(), "one mass: {:?}", &m[..m.len().min(4)]);
-    assert_eq!(on.len(), 1, "on one plate");
+    assert_eq!(on.len(), 2, "on two plates");
     assert_eq!(plates, p.plates, "the plates wanted");
 }
 

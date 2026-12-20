@@ -4,10 +4,14 @@
 
 The run starts a few hundred million years ago on a grid of about 1° fixed by the body,
 never by the world's width. Continental crust of the world's share stands as one
-supercontinent, gathered from a few continents round its middle, with a wandering edge, on
-one plate (its old sutures long closed, wandering round the continents' promontories); the ocean around is cut into plates, each a seed's
-Voronoi cell bent by noise, that close on it, sinking under its margins as Panthalassa's
-floor sank under Pangaea's. The ocean floor's age grows with distance from the ocean plates'
+supercontinent, gathered from a few continents round its middle, with a wandering edge (its
+old sutures long closed, wandering round the continents' promontories), closed round an
+ocean it has not yet consumed: an embayment 15° to 35° in radius reaching in from its edge, as
+Pangaea closed round the Tethys. Its halves either side of the embayment's axis are two
+plates welded at its back, as Laurasia and Gondwana were, and the embayment's floor rides
+one of them and sinks under the other's shore. The ocean around is cut into plates, each a
+seed's Voronoi cell bent by noise, that close on it, sinking under its margins as
+Panthalassa's floor sank under Pangaea's. The ocean floor's age grows with distance from the ocean plates'
 edges, as from ridges.
 
 ## Steps
