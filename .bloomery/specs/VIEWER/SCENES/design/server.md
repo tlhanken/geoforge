@@ -44,3 +44,8 @@ soil, fertility and timber, with the map shown if it is a derived one; derived m
 out once while the world is kept. Every map's key, swatches or a ramp with its units, is
 served beside it; a body lists its maps with their captions and the headings they are drawn
 under.
+
+## Overlays
+
+A made world's coastlines, rivers and lakes, and plate boundaries are served as transparent
+pictures to lay over any of its maps, kept as its maps are.

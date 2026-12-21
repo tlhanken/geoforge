@@ -76,3 +76,28 @@ test('a place stays pinned as maps change, until cleared', {
   await expect(page.locator('#here')).toHaveCount(0);
   expect((await drawn(page)).sprites.filter((p) => p.rgb.join() === '255,90,60').length).toBe(0);
 });
+
+/** The overlays drawn: their meshes' names. */
+const overlays = (page: any) => page.evaluate(() => {
+  const out: string[] = [];
+  (window as any).geoforge.scene.traverse((o: any) => { if (o.name?.startsWith('overlay ')) out.push(o.name.slice(8)); });
+  return out.sort();
+});
+
+test('overlays lie over any map, on globe and map', {
+  tag: ['@bloomery:VIEWER-PAGE-BODIES-011'],
+}, async ({ page }) => {
+  const body = await climateBody(page);
+  await open(page, link(body.address), body.name);
+  await page.locator('[data-overlay=coast]').click();
+  await page.locator('[data-overlay=plates]').click();
+  await page.locator('[data-overlay=grid]').click();
+  await expect.poll(() => overlays(page)).toEqual(['coast', 'grid', 'plates']);
+  await expect(page.locator('[data-overlay=coast]')).toHaveClass(/on/);
+  await page.locator('#layer').selectOption('biome');
+  await expect.poll(() => overlays(page)).toEqual(['coast', 'grid', 'plates']);
+  await page.locator('#flat').click();
+  await expect.poll(() => overlays(page)).toEqual(['coast', 'grid', 'plates']);
+  await page.locator('[data-overlay=plates]').click();
+  await expect.poll(() => overlays(page)).toEqual(['coast', 'grid']);
+});

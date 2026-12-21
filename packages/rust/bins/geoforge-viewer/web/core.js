@@ -16,7 +16,7 @@ controls.enableDamping = true;
 // { object, pick(i), label(i) }), labels ({ position, text, dim }), the mesh that turns, and
 // what to do each frame (`tick(dt)`, returning whether anything moved).
 export const drawn = { scene: new THREE.Scene(), pickables: [], labels: [], spinning: null, tick: null };
-export const state = { address: null, stars: false, sky: false, scene: null, layer: 'appearance', flat: false, start: null, spin: true };
+export const state = { address: null, stars: false, sky: false, scene: null, layer: 'appearance', flat: false, start: null, spin: true, overlays: new Set() };
 // Each level's drawing: { draw(scene, reframe), panel(scene) }.
 export const views = {};
 

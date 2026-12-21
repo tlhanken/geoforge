@@ -49,8 +49,33 @@ function drawBody(s, reframe) {
   const place = (found) => (state.flat ? fromMap(found.point) : fromGlobe(surface.worldToLocal(found.point.clone())));
   const readable = s.made && s.layers.length > 1;
   drawn.pickables.push({ object: surface, pick: (i, found) => pickPlace(s, place(found)), label: (i, found) => { const p = place(found); return `${degrees(p.lat, p.lon)}${readable ? ' · pick to read every layer here' : ''}`; } });
+  if (s.made && s.layers.length > 1) for (const name of state.overlays) overlay(s, name, surface);
   if (s.here) pin(s, surface);
   showKey(s);
+}
+
+// ---------------------------------------------------------------- overlays
+
+export const OVERLAYS = [['coast', 'Coasts'], ['rivers', 'Rivers'], ['plates', 'Plates'], ['grid', 'Grid']];
+
+// Lay overlay `name` over the map: a transparent picture from the server, or the grid of
+// latitude and longitude every 30°.
+function overlay(s, name, surface) {
+  if (name === 'grid') {
+    const pts = [];
+    const at = (lat, lon) => (state.flat ? onMap(lat, lon, 0.006) : onGlobe(lat, lon, 1.003));
+    for (let lat = -60; lat <= 60; lat += 30) for (let lon = -180; lon < 180; lon += 5) pts.push(at(lat, lon), at(lat, lon + 5));
+    for (let lon = -180; lon < 180; lon += 30) for (let lat = -90; lat < 90; lat += 5) pts.push(at(lat, lon), at(lat + 5, lon));
+    const lines = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.3, depthWrite: false }));
+    lines.name = 'overlay grid';
+    (state.flat ? drawn.scene : surface).add(lines);
+    return;
+  }
+  const map = texture(`/api/overlay?at=${q(s.address)}&name=${q(name)}${s.stamp ? `&v=${s.stamp}` : ''}`);
+  const material = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false });
+  const m = state.flat ? new THREE.Mesh(new THREE.PlaneGeometry(4, 2), material) : new THREE.Mesh(new THREE.SphereGeometry(1.002, 128, 64), material);
+  m.name = `overlay ${name}`;
+  if (state.flat) { m.position.z = 0.004; drawn.scene.add(m); } else surface.add(m);
 }
 
 // ---------------------------------------------------------------- a place
@@ -134,6 +159,7 @@ function bodyPanel(s) {
   const note = s.job && s.job !== 'done' ? `Generating: ${esc(s.job)}` : s.made ? (s.layers.length > 1 ? 'Generated here: every layer can be shown.' : 'Made, not generated yet: true colour is drawn from what it is.') : 'Not made: true colour is drawn from what it is.';
   p.innerHTML = head(s.name, s.address) +
     `<div class="row">${layerPicker(s)}<button id="sphere" class="${state.flat ? '' : 'on'}">Globe</button><button id="flat" class="${state.flat ? 'on' : ''}">Map</button></div>` +
+    (s.made && s.layers.length > 1 ? `<div class="row" id="overlays">${OVERLAYS.map(([n, label]) => `<button data-overlay="${n}" class="${state.overlays.has(n) ? 'on' : ''}">${label}</button>`).join('')}</div>` : '') +
     (s.here ? herePanel(s) : '') +
     `<details id="facts" ${s.here ? '' : 'open'}><summary>About ${esc(s.name)}</summary>${facts(s.facts)}</details>` +
     (make ? `<div class="row">${make}</div>` : '') +
@@ -146,6 +172,14 @@ function bodyPanel(s) {
   };
   $('sphere').onclick = () => { state.flat = false; views.body.draw(s, true); panel(s); };
   $('flat').onclick = () => { state.flat = true; views.body.draw(s, true); panel(s); };
+  for (const b of p.querySelectorAll('[data-overlay]')) {
+    b.onclick = () => {
+      const n = b.dataset.overlay;
+      if (state.overlays.has(n)) state.overlays.delete(n); else state.overlays.add(n);
+      views.body.draw(s, false);
+      panel(s);
+    };
+  }
   if ($('unpin')) $('unpin').onclick = () => { s.here = null; views.body.draw(s, false); panel(s); };
   if ($('make')) $('make').onclick = () => act('make', s.address);
   if ($('gen')) $('gen').onclick = async () => { await act('generate', s.address); poll(s.address); };

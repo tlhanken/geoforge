@@ -97,3 +97,10 @@ title = "A place stays as maps change"
 manual = false
 design = "design/page.md#bodies"
 ears = { type = "state", state = "a place is pinned", system = "geoforge-viewer", action = "keep it pinned and read as the map changes, until it is cleared" }
+
+[[requirements]]
+id = "VIEWER-PAGE-BODIES-011"
+title = "Overlays over any map"
+manual = false
+design = "design/page.md#bodies"
+ears = { type = "ubiquitous", system = "geoforge-viewer", action = "lay coastlines, rivers and lakes, plate boundaries and a grid of latitude and longitude over any map of a generated body, on globe or map, kept as maps change" }

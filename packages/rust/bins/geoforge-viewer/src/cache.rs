@@ -80,7 +80,26 @@ impl Viewer {
             None if layer == "appearance" => (self.face(address, width)?, None),
             None => return Err(ViewError(format!("{address} has no {layer} map yet"))),
         };
-        let drawn = Arc::new(Drawn { png: png(&img)?, legend });
+        Ok(self.keep(key, Drawn { png: png(&image::DynamicImage::ImageRgb8(img))?, legend }))
+    }
+
+    /// Body `address`'s overlay `name` ([`geoforge_render::overlay`]), kept as its maps are.
+    ///
+    /// # Errors
+    /// If the body is not made or lacks what the overlay is drawn from.
+    pub fn overlay(&self, address: &Address, name: &str) -> Result<Arc<Drawn>> {
+        let l = self.loaded(address)?.ok_or_else(|| ViewError(format!("{address} is not made")))?;
+        let key = (*address, format!("overlay {name}"), 0, l.stamp.clone());
+        if let Some(d) = self.kept.lock().expect("kept").maps.iter().find(|(k, _)| *k == key).map(|(_, d)| Arc::clone(d)) {
+            return Ok(d);
+        }
+        let img = geoforge_render::overlay::overlay(name, &l.products, &l.grid).ok_or_else(|| ViewError(format!("{address} has no {name} overlay")))?;
+        Ok(self.keep(key, Drawn { png: png(&image::DynamicImage::ImageRgba8(img))?, legend: None }))
+    }
+
+    /// Keep `drawn` under `key`, the oldest let go past the cache's bytes.
+    fn keep(&self, key: MapKey, drawn: Drawn) -> Arc<Drawn> {
+        let drawn = Arc::new(drawn);
         let mut kept = self.kept.lock().expect("kept");
         kept.bytes += drawn.png.len();
         kept.maps.push_back((key, Arc::clone(&drawn)));
@@ -88,7 +107,7 @@ impl Viewer {
             let Some((_, old)) = kept.maps.pop_front() else { break };
             kept.bytes -= old.png.len();
         }
-        Ok(drawn)
+        drawn
     }
 
     /// The true colour of body `address`, drawn from what it is.
@@ -101,15 +120,11 @@ impl Viewer {
 }
 
 /// `img` as a PNG, quickly compressed.
-fn png(img: &image::RgbImage) -> Result<Vec<u8>> {
+fn png(img: &image::DynamicImage) -> Result<Vec<u8>> {
     use image::ImageEncoder;
     let mut out = Vec::new();
-    image::codecs::png::PngEncoder::new_with_quality(&mut out, image::codecs::png::CompressionType::Fast, image::codecs::png::FilterType::Sub).write_image(
-        img,
-        img.width(),
-        img.height(),
-        image::ColorType::Rgb8,
-    )?;
+    let fast = image::codecs::png::PngEncoder::new_with_quality(&mut out, image::codecs::png::CompressionType::Fast, image::codecs::png::FilterType::Sub);
+    fast.write_image(img.as_bytes(), img.width(), img.height(), img.color())?;
     Ok(out)
 }
 
@@ -156,6 +171,25 @@ mod tests {
         let after = v.loaded(&body).unwrap().unwrap();
         assert!(!Arc::ptr_eq(&first, &after) && first.stamp != after.stamp && after.products.biome().is_none());
         assert!(v.drawn(&body, "biome", 64).is_err() && !Arc::ptr_eq(&map, &v.drawn(&body, "elevation", 64).unwrap()), "drawn anew");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// A made world's overlays are transparent pictures as wide as its grid, kept; one it
+    /// has no such overlay for is refused.
+    #[test]
+    #[cfg_attr(any(), bloomery("VIEWER-SCENES-SERVER-016"))]
+    fn overlays_are_served() {
+        let (dir, v, body) = generated("overlays");
+        for name in geoforge_render::overlay::OVERLAYS {
+            let d = v.overlay(&body, name).unwrap();
+            let img = image::load_from_memory(&d.png).unwrap().to_rgba8();
+            assert_eq!((img.width(), img.height()), (64, 32), "{name}");
+            let clear = img.pixels().filter(|p| p[3] == 0).count();
+            // A 64-cell world's rivers may all be too small to draw.
+            assert!(clear > 0 && (name == "rivers" || clear < 64 * 32), "{name}: drawn here and there");
+            assert!(Arc::ptr_eq(&d, &v.overlay(&body, name).unwrap()), "kept");
+        }
+        assert!(v.overlay(&body, "roads").is_err());
         let _ = std::fs::remove_dir_all(&dir);
     }
 

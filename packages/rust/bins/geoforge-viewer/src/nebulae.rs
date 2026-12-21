@@ -66,7 +66,7 @@ impl Viewer {
                     facts.push(["Ionising light".into(), format!("10^{:.1} photons/s", q.log10())]);
                 }
                 if let (Some(id), Some(stage)) = (n.star, n.star_stage) {
-                    facts.push(["Its star".into(), format!("{} ({})", g.field.name_of(&id), stage_name(stage))]);
+                    facts.push(["Its star".into(), format!("{} ({})", g.field.name_of(&id), stage.label())]);
                 }
                 let materials: Vec<String> = geoforge_universe::exotics::in_nebula(&exotics, n).into_iter().map(|m| m.name.clone()).collect();
                 for m in &materials {
@@ -95,20 +95,6 @@ impl Viewer {
             Some(id) => Ok(g.field.star(&id).ok_or_else(|| ViewError(format!("no star {id}")))?.position_pc),
             None => self.system(address)?.system.root.site.and_then(|s| s.position_pc).ok_or_else(|| ViewError("the system has no place".into())),
         }
-    }
-}
-
-fn stage_name(stage: geoforge_body::StellarStage) -> &'static str {
-    use geoforge_body::StellarStage as S;
-    match stage {
-        S::MainSequence => "a dwarf",
-        S::Subgiant => "a subgiant",
-        S::Giant => "a giant",
-        S::Supergiant => "a supergiant",
-        S::WhiteDwarf => "a white dwarf",
-        S::NeutronStar => "a neutron star",
-        S::BlackHole => "a black hole",
-        S::BrownDwarf => "a brown dwarf",
     }
 }
 
@@ -159,13 +145,4 @@ pub fn globular_dots(galaxy: &geoforge_universe::resolve::GalaxyAt, centre: [f64
             materials: Vec::new(),
         })
         .collect()
-}
-
-/// What sits at `galaxy`'s centre, in a line: "black hole of 4.3×10⁶ M☉, quiet".
-#[must_use]
-pub fn centre_line(n: &geoforge_deep_sky::nuclei::Nucleus) -> String {
-    match n.black_hole_msun {
-        None => "no central black hole".into(),
-        Some(m) => format!("black hole of {m:.1e} M☉, {}{}", n.activity.label(), if n.jets { ", with radio jets" } else { "" }),
-    }
 }

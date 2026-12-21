@@ -71,6 +71,23 @@ pub struct Nucleus {
     pub jets: bool,
 }
 
+impl Nucleus {
+    /// What sits at the centre, in a line: "black hole of 4.3e6 M☉, quiet".
+    #[must_use]
+    pub fn line(&self) -> String {
+        match self.black_hole_msun {
+            None => "no central black hole".into(),
+            Some(m) => format!("black hole of {m:.1e} M☉, {}{}", self.activity.label(), if self.jets { ", with radio jets" } else { "" }),
+        }
+    }
+
+    /// What its activity is, if it is active ("Seyfert nucleus, radio jets").
+    #[must_use]
+    pub fn active(&self) -> Option<String> {
+        (self.activity != Activity::Quiet).then(|| format!("{}{}", self.activity.label(), if self.jets { ", radio jets" } else { "" }))
+    }
+}
+
 /// A globular cluster.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Globular {

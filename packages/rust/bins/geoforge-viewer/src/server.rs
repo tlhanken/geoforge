@@ -17,6 +17,7 @@
 //!                                         may keep it
 //! GET  /api/legend?at=ADDRESS&layer=NAME&width=W[&v=STAMP]     its key (here::Key), or null
 //! GET  /api/here?at=ADDRESS&lat=D&lon=D[&layer=NAME]   what a made world holds there (here::Here)
+//! GET  /api/overlay?at=ADDRESS&name=coast|rivers|plates[&v=STAMP]   an overlay, transparent PNG
 //! POST /api/make?at=ADDRESS                make the body's world (and focus it)
 //! POST /api/generate?at=ADDRESS            generate its layers, in the background
 //! ```
@@ -170,6 +171,10 @@ fn handle(viewer: &Arc<Viewer>, method: &str, url: &str) -> Answer {
             let width = arg("width").and_then(|w| w.parse().ok()).unwrap_or(1024);
             let lasting = arg("v").is_some_and(|v| !v.is_empty());
             viewer.key(&a, &arg("layer").unwrap_or_else(|| "appearance".into()), width).map(|k| Answer { lasting, ..json(&k) })
+        }),
+        ("GET", "/api/overlay") => at(viewer, arg("at")).and_then(|a| {
+            let lasting = arg("v").is_some_and(|v| !v.is_empty());
+            viewer.overlay(&a, &arg("name").unwrap_or_default()).map(|d| Answer { status: 200, kind: "image/png", body: d.png.clone(), lasting })
         }),
         ("GET", "/api/here") => at(viewer, arg("at")).and_then(|a| {
             let degrees = |k: &str| arg(k).and_then(|v| v.parse::<f64>().ok()).filter(|v| v.is_finite()).ok_or_else(|| ViewError(format!("give {k}=degrees")));

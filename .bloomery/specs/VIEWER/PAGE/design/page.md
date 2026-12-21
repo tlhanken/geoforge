@@ -43,7 +43,9 @@ its body.
 
 A body is a turning globe in true colour, made or not; the globe stops turning when touched. A
 generated body offers each of its maps by caption, grouped under its layer's heading, on the
-globe or laid flat as a map, with the map's key beside it. Picking a place on a generated
+globe or laid flat as a map, with the map's key beside it; its coastlines, rivers and lakes,
+plate boundaries and a grid of latitude and longitude can be laid over any map, on globe or
+map, and stay as maps change. Picking a place on a generated
 body pins it and tells what every layer holds there, the map shown marked; the place stays
 pinned as maps change, until cleared. Fictional deposits are pinned where they are, on globe
 and map. A body not made can be made, and a made body generated in the background, the panel

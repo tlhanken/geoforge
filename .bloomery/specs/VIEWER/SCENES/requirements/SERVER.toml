@@ -125,3 +125,10 @@ title = "Maps with captions and headings"
 manual = false
 design = "design/server.md#places-and-keys"
 ears = { type = "ubiquitous", system = "geoforge-viewer", action = "list a body's maps with their captions and the headings they are drawn under" }
+
+[[requirements]]
+id = "VIEWER-SCENES-SERVER-016"
+title = "Overlays served"
+manual = false
+design = "design/server.md#overlays"
+ears = { type = "ubiquitous", system = "geoforge-viewer", action = "serve a made world's coastlines, rivers and lakes and plate boundaries as transparent pictures as wide as its grid" }

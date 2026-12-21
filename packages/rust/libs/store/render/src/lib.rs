@@ -6,11 +6,13 @@
 //! |---|---|
 //! | (here) | stored products |
 //! | [`maps`] | derived views: class maps, chance maps, quantity maps with contours |
+//! | [`overlay`] | coastlines, rivers and lakes, plate boundaries, to lay over any map |
 //! | [`sky`] | star charts |
 //! | [`weather`] | weather maps |
 
 mod globe;
 pub mod maps;
+pub mod overlay;
 pub mod sky;
 pub mod weather;
 

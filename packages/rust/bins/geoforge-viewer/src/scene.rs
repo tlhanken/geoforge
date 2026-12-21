@@ -81,7 +81,7 @@ pub struct GalaxyScene {
     pub young: Vec<f32>,
     /// The systems made in it, and the star it centres on.
     pub systems: Vec<SystemDot>,
-    /// What sits at its centre ([`crate::nebulae::centre_line`]).
+    /// What sits at its centre ([`geoforge_deep_sky::nuclei::Nucleus::line`]).
     pub centre: String,
     pub globulars: Vec<crate::nebulae::DeepSkyDot>,
 }
@@ -329,7 +329,7 @@ impl Viewer {
                         radius_kpc: g.half_light_kpc * 2.0,
                         colour: g.morphology.colour(),
                         home: g.id == h.id,
-                        active: active(&g.nucleus()),
+                        active: g.nucleus().active(),
                     })
                     .collect()
             }
@@ -393,7 +393,7 @@ impl Viewer {
             cloud,
             young,
             systems,
-            centre: crate::nebulae::centre_line(&g.at.nucleus()),
+            centre: g.at.nucleus().line(),
             globulars,
         })
     }
@@ -606,9 +606,4 @@ fn real_galaxies(universe: &Address) -> Vec<GalaxyDot> {
         }
     }
     out
-}
-
-/// A nucleus's activity, if it is active.
-fn active(n: &geoforge_deep_sky::nuclei::Nucleus) -> Option<String> {
-    (n.activity != geoforge_deep_sky::nuclei::Activity::Quiet).then(|| format!("{}{}", n.activity.label(), if n.jets { ", radio jets" } else { "" }))
 }
