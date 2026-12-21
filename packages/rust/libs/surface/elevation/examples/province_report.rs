@@ -1,6 +1,6 @@
 //! Where generated worlds' heights come from, before erosion: `cargo run --release -p
-//! geoforge-elevation --example province_report -- SEED...` (`METHOD=drift` for plates run
-//! forward, `W` the grid's width, 512 by default). Over the seeds' land: each province kind's
+//! geoforge-elevation --example province_report -- SEED...` (`METHOD=partition` for plates
+//! drawn as a partition, `W` the grid's width, 512 by default). Over the seeds' land: each province kind's
 //! share, mean height, share of the mean height, convergence rate, crust and block age; how
 //! fast the plates move; and the past events per world.
 
@@ -28,7 +28,7 @@ struct Kind {
 
 fn main() {
     let w: u32 = std::env::var("W").ok().and_then(|v| v.parse().ok()).unwrap_or(512);
-    let method = if std::env::var("METHOD").as_deref() == Ok("drift") { PlateMethod::Drift } else { PlateMethod::Partition };
+    let method = if std::env::var("METHOD").as_deref() == Ok("partition") { PlateMethod::Partition } else { PlateMethod::Drift };
     let grid = EquirectGrid::new(w, w / 2).expect("a grid");
     let body = Archetype::Earth.context(Key(1), "Earth");
     let seeds: Vec<u64> = std::env::args().skip(1).filter_map(|a| a.parse().ok()).collect();

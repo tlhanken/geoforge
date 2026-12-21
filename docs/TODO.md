@@ -5,36 +5,31 @@ named in brackets) and the scorecards in `V2_REALISM.md`. Accuracy comes first f
 slower is fine. Speed is item 15.
 
 ## Where to pick up (20 December 2026)
-Branch `plates-forward` (from `crust-heights`) holds proposal 0009's trial (`[params.tectonics]
-method = "drift"`), the 20 Dec drift/crust/elevation soundness checkpoint, and Priority 1
-(stationary circulation + equatorial Walker cell + moisture flux convergence;
-`Atmosphere` stationary waves, `Circulation::VERSION` 14, `Climate::VERSION` 16).
+`plates-forward` is merged into `v2-implementation`: generated worlds' plates run forward
+(`drift`, proposal 0009, the default), the partition stays for plate maps painted afresh,
+and edits of a run's world keep the run (`V2_PIPELINE`, Editing a layer). Tectonics and
+heights are frozen but for targeted fixes. The order agreed, one at a time:
+1. **Merge and freeze heights** — done.
+2. **The viewer** (item 17): a cell inspector (every layer's value at a place), legends and
+   overlays, then an interactive night sky from the sky data the `sky` command writes.
+3. **Monsoons** (items 5, 7): the Somali jet and the East Asian summer monsoon; India and
+   southern China read as hot desert (Köppen agreement 0.635, log-rain RMSE 1.16), and
+   steppe runs high (BS 13.5% of land, Earth 10.9%).
+4. **Rivers and drainage** (item 11): breach the lowest pass instead of filling; land
+   draining inland 8.7% (Earth 23.8%); the Great Basin drains to the sea; gorges block the
+   Congo and the Yangtze on Earth's map.
+5. **Population, first version** (new; a proposal first): carrying capacity from climate,
+   soil, fresh water and coast; density; settlements by rank and spacing, set by a
+   technology era; a stored product, so it can be painted.
+Then: the response on Earth's plates (proposal 0008: the Altiplano, Mongolia, the Tarim,
+hot-mantle plateaus; both methods gain); the rest of the climate gaps (item 4); round domes
+and plume heads drawn as perfect circles.
 
-Status after the Priority 1 checkpoint (`V2_REALISM` → *Follow-up: stationary circulation*):
-1. **The climate** (items 5, 7, 4): **Priority 1 done** — winds vs ERA 850 hPa 3° div RMS
-   2.09× → 0.86× (Jan) and 1.83× → 0.71× (Jul), sea dir 83.8 → 88.4% / 89.6%, land rain bias
-   +119.3 → +3.7 mm (`chain` RMSE 836.6 → 663.7 mm; `air` linear `r` 0.593 → 0.700 land,
-   0.171 → 0.473 eq. ocean), `known_cases::earth_climate` 193/253 (67 → 60 gaps, 19 closed),
-   and 12-seed `drift_clim` large rivers 26.4 → 17.7 (Earth 19, 58th pct), land rain
-   1199 → 1016 mm (35–55° 1050 → 855), BW desert 14.2 → 16.7% (Earth 16.4%, 50th pct).
-   Still open: Somali jet (Mumbai 627 mm), East Asian summer monsoon (Beijing 214 mm), steppe
-   (BS 13.5% vs 10.9%), inland drainage (8.7% vs 23.8%), and item 4 temperature gaps
-   (Chicago, Buenos Aires, Manaus range, Lima, Reykjavik, Yakutsk, Vostok).
-2. **Drift to parity** (`V2_ROADMAP` §9): **20 Dec 2026 update** — after fixing `drift`
-   forces/volume/vigour, rift β tiling, margin double-thinning, joined collision roots,
-   oceanic volcanic-arc/hotspot peaks, and adding Wilson-cycle suture rifting with aulacogens,
-   drift matches or beats the partition on height bands (L1 19.1 vs 28.1), mean land height
-   (699 m vs 727, Earth 687), >4 km (2.3% vs 2.4%, Earth 2.1%), ruggedness (24.0% vs 22.2%,
-   Earth 27.3%), plateaus (9.8% vs 8.9%, Earth 8.7%), islands (18.7 vs 14.9, Earth 26), and
-   drainage basins (#1 7.3 vs 12.4 Mkm², Earth 5.8), with **7 of 28** scorecard outliers
-   (down from 11 and the partition's 13). Remaining: land in active settings (19.9% vs
-   Earth's 32.3%), islands, inland drainage, and the residual land rain/steppe bias.
-3. **The response on Earth's plates** (proposal 0008, `V2_ROADMAP` §8m): **next up** — the
-   Altiplano's crust 8 km thin 300–600 km behind the trench, Mongolia's 8 km thin, basins
-   filled high between ranges (the Tarim, the Great Basin), hot-mantle plateaus (Mexico,
-   Anatolia, the Colorado Plateau). Both methods gain.
-Also open: round domes and plume heads draw as perfect circles (drawn pasts, both methods);
-merge `plates-forward` once the choice above is made.
+Drift's status (`V2_REALISM`, follow-ups of 20 December): Earth outside the worlds'
+10th–90th on 7 of 28 measures (the partition 13); still short of land in active settings
+(19.9%, Earth 32.3%), islands and inland drainage. The climate's (Priority 1, stationary
+circulation): winds vs ERA 850 hPa divergence 2.09× → 0.86× (January), land rain bias
++119 → +4 mm, `known_cases::earth_climate` 193/253.
 
 The earlier queue (18 December), still standing:
 1. **Stationary circulation** (items 5, 7, 4): **done (20 Dec 2026)** — monsoon lows,

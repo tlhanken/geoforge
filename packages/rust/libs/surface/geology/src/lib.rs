@@ -53,7 +53,7 @@ pub struct Geology;
 impl Generator for Geology {
     type Params = GeologyParams;
     const NAME: &'static str = "geology";
-    const VERSION: u32 = 40;
+    const VERSION: u32 = 41;
     const LAYER: LayerId = LayerId::Geology;
 
     fn needs() -> &'static [ProductId] {
@@ -1157,10 +1157,12 @@ impl B<'_> {
                 continue;
             };
             let near_trench = self.nearest(&front, far, |c| owner[c as usize] == over.plate);
+            // Far inland straight from the margin too: a bent margin brings its arc near.
             let cells: Vec<Cell> = near_trench
                 .iter()
                 .filter(|&(&c, &(d, src))| crust[c as usize] == CrustType::Continental && d > near && centres.iter().any(|&k| self.km(src, k) <= half_length))
                 .map(|(&c, _)| c)
+                .filter(|&c| s.cells.iter().all(|&m| self.km(c, m) > near))
                 .collect();
             if cells.is_empty() {
                 continue;

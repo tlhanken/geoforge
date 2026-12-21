@@ -60,14 +60,42 @@ ears = { type = "optional", feature = "the drift method is chosen", system = "ge
 
 [[requirements]]
 id = "SURFACE-TECTONICS-PLATES-007"
-title = "Painted plates skip the run"
+title = "Plates painted afresh are used as given"
 manual = false
 design = "design/plates.md#methods"
-ears = { type = "ubiquitous", system = "geoforge-tectonics", action = "use painted plates and their motions as given, whichever method is chosen" }
+ears = { type = "ubiquitous", system = "geoforge-tectonics", action = "use a plate map painted afresh and its motions as given, with continents set on it as the partition sets them, whichever method is chosen" }
 
 [[requirements]]
 id = "SURFACE-TECTONICS-PLATES-008"
 title = "A run stores its past"
 manual = false
 design = "design/plates.md#methods"
-ears = { type = "ubiquitous", system = "geoforge-tectonics", action = "store the past a forward run made as drift_past when the drift method makes the plates, and none otherwise" }
+ears = { type = "ubiquitous", system = "geoforge-tectonics", action = "store the past a forward run made as drift_past when the drift method makes the world or an edit of it, and none otherwise" }
+
+[[requirements]]
+id = "SURFACE-TECTONICS-PLATES-009"
+title = "Plates run forward by default"
+manual = false
+design = "design/plates.md#methods"
+ears = { type = "ubiquitous", system = "geoforge-tectonics", action = "make the plates by a forward run unless the partition method is chosen" }
+
+[[requirements]]
+id = "SURFACE-TECTONICS-PLATES-010"
+title = "Edited plates keep the run's world"
+manual = false
+design = "design/plates.md#methods"
+ears = { type = "event", trigger = "plates that keep at least half of a run's plate map are given", system = "geoforge-tectonics", action = "keep the run's continental crust, ocean floor ages and past under the given plates and their motions" }
+
+[[requirements]]
+id = "SURFACE-TECTONICS-PLATES-011"
+title = "Edited continents keep the run's plates"
+manual = false
+design = "design/plates.md#methods"
+ears = { type = "event", trigger = "continental crust sharing at least half its area with a run's continents is given", system = "geoforge-tectonics", action = "keep the run's plates, their motions and its past, and the run's ocean floor ages where the run had ocean floor" }
+
+[[requirements]]
+id = "SURFACE-TECTONICS-PLATES-012"
+title = "Continents painted afresh get partition plates"
+manual = false
+design = "design/plates.md#methods"
+ears = { type = "event", trigger = "continents painted afresh are given and the drift method is chosen", system = "geoforge-tectonics", action = "draw partition plates for them and keep none of the run" }

@@ -43,10 +43,20 @@ system's age against Earth's 4.57 Gyr.
 
 ## Methods
 
-A world's plates come one of two ways, chosen by the layer's parameters: drawn as today's
-partition (the default), or run forward from a supercontinent (`drift`, proposal 0009),
-whose end gives the plates, their motions, which crust is continental and the ocean floor's
-age. Painted plates are used as given whichever is chosen, and painted crust keeps the
-partition's way: a run fills only what is left blank. A run also stores the past it made
-(`drift_past`: its rifts, collisions and the supercontinent's sutures on today's map), which
-the geology takes for the world's past where none is given.
+A world's plates come one of two ways, chosen by the layer's `method`: run forward from a
+supercontinent (`drift`, the default; proposal 0009), whose end gives the plates, their
+motions, which crust is continental and the ocean floor's age; or drawn as today's partition
+(`partition`), with continents set on the plates. Both stay: the run makes worlds from a seed,
+the partition takes a plate map painted afresh.
+
+Edits to a run's world keep the run. Plates that keep at least half of the run's plate map
+(by area, plate for plate) are an edit of it: the run's continents, ocean floor and past
+stand, under the edited plates and their motions. Continental crust that shares at least
+half its area with the run's continents (as the share of the two together) is an edit of it:
+the run's plates and past stand, and the ocean floor keeps the run's ages where the run had
+ocean floor. A plate map or continents painted afresh are taken the partition's way: painted
+plates are used as given with continents set on them, painted continents get partition
+plates, and the run's past, which describes another world, is not kept.
+
+A run stores the past it made (`drift_past`: its rifts, collisions and the supercontinent's
+sutures on today's map), which the geology takes for the world's past where none is given.

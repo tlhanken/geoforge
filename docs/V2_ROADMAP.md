@@ -1027,7 +1027,12 @@ h. Generated stable interiors stand 150–250 m above the Earth case's (platform
    Slowing land winds dries the tropical continents, whose rain is tuned to today's
    winds: the winds and the tropical rain have to be retuned together.
 
-## 9. Deep-time tectonics — on trial (proposal 0009, branch `plates-forward`)
+## 9. Deep-time tectonics — done, the default (proposal 0009)
+
+20 December: merged into `v2-implementation`; `drift` is the default method and the
+partition stays for plate maps painted afresh. Edits of a run's world keep the run's
+continents, ocean floor and past (see `V2_PIPELINE`, Editing a layer); a world costs ~2 s
+more at 1024 wide and none at 2048 (the run is on its own 1° grid).
 
 19 December: a second method makes a world's plates by running them forward 250 Myr on a
 1° grid (`geoforge-drift`; `method = "drift"`), the partition staying the default and

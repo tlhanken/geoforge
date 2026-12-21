@@ -2,7 +2,7 @@
 
 - Proposal #: 0009
 - Start Date: 2026-12-18
-- Status: accepted (on trial, branch `plates-forward`)
+- Status: implemented (the default method since 20 December 2026; the partition stays)
 - Origin: the scorecard of 18 December (`docs/V2_REALISM.md` → *Scorecard*); `V2_ROADMAP` §9
 
 ## Summary

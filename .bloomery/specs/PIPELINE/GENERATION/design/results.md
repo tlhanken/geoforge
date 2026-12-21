@@ -4,8 +4,8 @@ What a generated world shows.
 
 ## Earth-like terrain
 
-Flat slabs lift block ranges of continental basement far inland of convergent margins on
-some Earth-like seeds.
+Flat slabs lift block ranges of continental basement far inland of convergent margins,
+across the continent and straight from the margin alike, on some Earth-like seeds.
 
 ## Titan
 

@@ -120,7 +120,7 @@ new kind of body is a new `Generator` registered in `packages/rust/libs/pipeline
 
 | Layer | Products | Shape |
 |---|---|---|
-| tectonics | `plates`, `crust_type`, `crust_age`, `tectonic_events`, `drift_past` (with the `drift` method only: the past the forward run made, as `past_events` holds a past: its rifts, its ended collisions and the sutures its supercontinent was gathered along, on today's map; the geology takes it for the world's past where none is given; proposal 0009) | partition, field, field, timeline, table |
+| tectonics | `plates`, `crust_type`, `crust_age`, `tectonic_events`, `drift_past` (with the `drift` method, the default: the past the forward run made, as `past_events` holds a past: its rifts, its ended collisions and the sutures its supercontinent was gathered along, on today's map; the geology takes it for the world's past where none is given; proposal 0009) | partition, field, field, timeline, table |
 | geology | `provinces`, `geology_events`, `lithology` (rock catalog), `rock_age` (Ma), `blocks` (cratons, terranes and painted belts: kind, age, strength; a lid is one block), `past_events` (the world's past as a GeoJSON FeatureCollection of events on today's map: cratons, terranes, collisions, subduction, rifts, plume heads with their dates; export, edit in a GIS and import with `--authored`; proposal 0006), `thermotectonic_age` (Ma: when each cell's lithosphere was last heated or reworked, compiled from the events, a block's age where none reaches; the elevation's warmth and craton roots read it), `stretching` (β: how far rifts thinned the crust, 1 where none did; the crust divides its base by it and the elevation adds McKenzie's thermal lift), `crust_thickness` (km; given, the elevation stands continents on it by isostasy, proposal 0005), `plumes` (each mantle plume's strength at its cell; given, the geology draws its hotspot tracks from them and the elevation lifts their swells), `upwellings` (the two places the mantle wells up, by strength; the elevation lifts superswells over them), `boundary_age` (Ma: how long each convergent edge has run as it runs today, on its cells; sets its shortening and its arc's magma) | partition, timeline, catalog partition, field, partition, table, field, field, field, field, field, field |
 | elevation | `rough_elevation`: the heightmap from tectonics, before rivers cut it (m above sea level; above the mean radius on dry worlds) | field |
 | circulation | `wind_jan`, `wind_jul` (m/s), `ocean_currents` (m/s), `sst_anomaly` (°C) | vector fields, field |
@@ -179,6 +179,16 @@ into it where the rain runs off and writes `elevation`. To move mountains or coa
 --authored` with `[params.erosion] k = 0`, so it passes through unchanged and the climate
 uses it. Edits to `elevation` itself (a lake basin, a gorge) reach rivers and biomes but not
 the climate.
+
+**Plates: two methods.** `[params.tectonics] method` is `drift` (the default: plates run
+forward 250 Myr from a supercontinent, proposal 0009) or `partition` (today's plates drawn
+as a partition, continents set on them). Edits of a run's world keep the run: plates that
+keep at least half of its plate map keep its continents, ocean floor and past, and
+continents that share at least half their area with its continents keep its plates and
+past. A plate map or continents painted afresh are taken the partition's way, whichever
+method is set: painted plates are used as given, with continents set on them; painted
+continents get partition plates. To paint plates and their directions from scratch,
+`export plates`, repaint, and `import plates`.
 
 Edit views:
 

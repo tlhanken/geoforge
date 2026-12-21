@@ -20,6 +20,7 @@ use geoforge_core::grid::Grid;
 use geoforge_core::key::Key;
 use geoforge_core::product::{LayerId, Precondition, ProductId};
 use geoforge_core::shapes::{Field, Partition, Table};
+use geoforge_products::history::PastEvents;
 use geoforge_products::surface::{CrustType, Plate};
 use geoforge_products::{Generator, ProductData, Products, RunContext};
 use rand::SeedableRng;
@@ -39,21 +40,22 @@ pub struct TectonicsParams {
     pub max_speed_cm_yr: f64,
     pub boundaries: BoundaryParams,
     pub crust: CrustMode,
-    /// How plates are made when none are painted.
+    /// How plates are made: run forward (the default) or drawn as a partition.
     pub method: PlateMethod,
     /// The forward run, when [`PlateMethod::Drift`] makes the plates.
     pub drift: geoforge_drift::DriftParams,
 }
 
-/// How a world's plates are made when none are painted.
+/// How a world's plates are made. Edits of a run's world keep the run; plates or continents
+/// painted afresh are taken the partition's way, whichever is chosen.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum PlateMethod {
     /// Today's plates drawn as a partition of the sphere, continents set on them.
-    #[default]
     Partition,
     /// Plates run forward from a supercontinent (proposal 0009): its end gives the plates,
     /// their motions, the continental crust and the ocean floor's age.
+    #[default]
     Drift,
 }
 
@@ -130,12 +132,95 @@ pub fn generate_plates(grid: &dyn Grid, seed: u64, radius_km: f64, p: &Tectonics
     plates
 }
 
+/// The share of a run's map, by area, that given plates or continents must keep to be an edit
+/// of the run rather than a map painted afresh.
+pub const EDIT_SHARE: f64 = 0.5;
+
+/// A forward run's world: its plates, today's crust and ocean floor, and its past.
+type Run = (Partition<Plate>, geoforge_drift::Present, PastEvents);
+
+/// The forward run's world, when the drift method is chosen and the given plates and
+/// continents, if any, are edits of it.
+fn kept_run(ctx: &RunContext<'_>, inputs: &Products, p: &TectonicsParams, vigour: f64) -> Option<Run> {
+    if p.method != PlateMethod::Drift {
+        return None;
+    }
+    let grid = ctx.grid;
+    let d = geoforge_drift::run(ctx.seed(ProductId::Plates), ctx.radius_km(), vigour, &p.drift);
+    let present = d.read(grid);
+    let plates = d.plates(grid, &present);
+    let plates_kept = inputs.plates().is_none_or(|g| same_plates(grid, &g.owner.values, &plates.owner.values) >= EDIT_SHARE);
+    let crust_kept = inputs.crust_type().is_none_or(|g| shared_continent(grid, &g.values, &present.crust) >= EDIT_SHARE);
+    (plates_kept && crust_kept).then(|| (plates, present, d.past()))
+}
+
+/// The share of the surface where two plate maps give a cell the same plate.
+#[must_use]
+pub fn same_plates(grid: &dyn Grid, a: &[u32], b: &[u32]) -> f64 {
+    let same: f64 = grid.cells().filter(|&c| a[c as usize] == b[c as usize]).map(|c| grid.area_sr(c)).sum();
+    same / (4.0 * std::f64::consts::PI)
+}
+
+/// The continental area two crust maps share, as a share of the area either holds (1 when
+/// neither holds any).
+#[must_use]
+pub fn shared_continent(grid: &dyn Grid, a: &[CrustType], b: &[CrustType]) -> f64 {
+    let (mut both, mut either) = (0.0, 0.0);
+    for c in grid.cells() {
+        let (x, y) = (a[c as usize] == CrustType::Continental, b[c as usize] == CrustType::Continental);
+        if x || y {
+            either += grid.area_sr(c);
+        }
+        if x && y {
+            both += grid.area_sr(c);
+        }
+    }
+    if either > 0.0 { both / either } else { 1.0 }
+}
+
+/// The layer from a kept run: what is given stands, the run fills the rest, and the ocean
+/// floor keeps the run's ages where the run had ocean floor.
+fn forward(ctx: &RunContext<'_>, inputs: &Products, p: &TectonicsParams, (run_plates, present, past): Run) -> Result<Products, Error> {
+    let (grid, r) = (ctx.grid, ctx.radius_km());
+    let mut out = Products::new();
+    if inputs.drift_past().is_none() {
+        out.insert(ProductData::DriftPast(past));
+    }
+    let plates = inputs.plates().cloned().unwrap_or(run_plates);
+    plates.validate()?;
+    if inputs.plates().is_none() {
+        out.insert(ProductData::Plates(plates.clone()));
+    }
+    let crust = inputs.crust_type().map_or_else(|| present.crust.clone(), |f| f.values.clone());
+    if inputs.crust_type().is_none() {
+        out.insert(ProductData::CrustType(Field::from_values(grid.spec(), crust.clone())));
+    }
+    let segments = boundaries::analyze(grid, &plates, r, &p.boundaries);
+    let (mut age, age_src) = crust::crust_age(grid, &plates.owner.values, &crust, &segments, r, ctx.body.epoch.system_age_gyr);
+    for (i, a) in age.iter_mut().enumerate() {
+        if crust[i] == CrustType::Oceanic && present.crust[i] == CrustType::Oceanic {
+            *a = present.ocean_age_ma[i];
+        }
+    }
+    let age = match inputs.crust_age() {
+        Some(f) => f.values.clone(),
+        None => {
+            out.insert(ProductData::CrustAge(Field::from_values(grid.spec(), age.clone())));
+            age
+        }
+    };
+    if inputs.tectonic_events().is_none() {
+        out.insert(ProductData::TectonicEvents(crust::infer_events(grid, &plates.owner.values, &crust, &age, &age_src, &segments)));
+    }
+    Ok(out)
+}
+
 pub struct Tectonics;
 
 impl Generator for Tectonics {
     type Params = TectonicsParams;
     const NAME: &'static str = "tectonics";
-    const VERSION: u32 = 14;
+    const VERSION: u32 = 15;
     const LAYER: LayerId = LayerId::Tectonics;
 
     fn needs() -> &'static [ProductId] {
@@ -152,34 +237,8 @@ impl Generator for Tectonics {
         let mut out = Products::new();
 
         let vigour = geoforge_surface_common::relief::tectonic_vigour(ctx.body);
-        // A forward run makes the plates and their crust only where neither is painted.
-        let drift = (p.method == PlateMethod::Drift && inputs.plates().is_none() && inputs.crust_type().is_none()).then(|| {
-            let d = geoforge_drift::run(ctx.seed(ProductId::Plates), r, vigour, &p.drift);
-            let present = d.read(grid);
-            (d.plates(grid, &present), present, d.past())
-        });
-        if let Some((plates, present, past)) = drift {
-            plates.validate()?;
-            if inputs.drift_past().is_none() {
-                out.insert(ProductData::DriftPast(past));
-            }
-            out.insert(ProductData::Plates(plates.clone()));
-            out.insert(ProductData::CrustType(Field::from_values(grid.spec(), present.crust.clone())));
-            let segments = boundaries::analyze(grid, &plates, r, &p.boundaries);
-            let (mut age, age_src) = crust::crust_age(grid, &plates.owner.values, &present.crust, &segments, r, ctx.body.epoch.system_age_gyr);
-            for (a, (&c, &ocean)) in age.iter_mut().zip(present.crust.iter().zip(&present.ocean_age_ma)) {
-                if c == CrustType::Oceanic {
-                    *a = ocean;
-                }
-            }
-            if inputs.crust_age().is_none() {
-                out.insert(ProductData::CrustAge(Field::from_values(grid.spec(), age.clone())));
-            }
-            let age = inputs.crust_age().map_or(age, |f| f.values.clone());
-            if inputs.tectonic_events().is_none() {
-                out.insert(ProductData::TectonicEvents(crust::infer_events(grid, &plates.owner.values, &present.crust, &age, &age_src, &segments)));
-            }
-            return Ok(out);
+        if let Some(run) = kept_run(ctx, inputs, p, vigour) {
+            return forward(ctx, inputs, p, run);
         }
         let drawn = inputs.plates().is_none();
         let plates = inputs.plates().cloned().unwrap_or_else(|| generate_plates(grid, ctx.seed(ProductId::Plates).value(), r, p));
@@ -269,6 +328,73 @@ mod tests {
         inputs.insert(ProductData::Plates(painted.plates().unwrap().clone()));
         let (partition, drift) = (run_with(PlateMethod::Partition, &inputs), run_with(PlateMethod::Drift, &inputs));
         assert!(partition.plates().is_none() && drift.plates().is_none(), "the painted plates stand");
-        assert!(partition == drift, "the method does not matter once plates are painted");
+        let run = run_with(PlateMethod::Drift, &Products::new());
+        assert!(same_plates(&grid(), &painted.plates().unwrap().owner.values, &run.plates().unwrap().owner.values) < EDIT_SHARE, "a map painted afresh");
+        assert!(partition == drift, "the method does not matter once plates are painted afresh");
+    }
+
+    fn grid() -> geoforge_core::grid::AnyGrid {
+        GridSpec::Equirect { width: 180, height: 90 }.build().unwrap()
+    }
+
+    /// Default parameters run the plates forward.
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-TECTONICS-PLATES-009"))]
+    fn plates_run_forward_by_default() {
+        assert_eq!(TectonicsParams::default().method, PlateMethod::Drift);
+        assert!(run_with(TectonicsParams::default().method, &Products::new()).drift_past().is_some(), "a run, and its past");
+    }
+
+    /// Plates that keep most of the run's map keep its continents, ocean floor and past.
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-TECTONICS-PLATES-010"))]
+    fn edited_plates_keep_the_runs_world() {
+        let run = run_with(PlateMethod::Drift, &Products::new());
+        let mut plates = run.plates().unwrap().clone();
+        let other = plates.owner.values[0];
+        let moved = plates.owner.values.iter_mut().skip(4000).take(600).filter(|k| **k != other).map(|k| *k = other).count();
+        assert!(moved > 0, "an edit");
+        let mut inputs = Products::new();
+        inputs.insert(ProductData::Plates(plates));
+        let out = run_with(PlateMethod::Drift, &inputs);
+        assert!(out.plates().is_none(), "the edited plates stand");
+        assert_eq!(out.crust_type(), run.crust_type(), "the run's continents");
+        assert_eq!(out.drift_past(), run.drift_past(), "the run's past");
+        let (a, b) = (&out.crust_age().unwrap().values, &run.crust_age().unwrap().values);
+        let ocean = &run.crust_type().unwrap().values;
+        assert!((0..a.len()).filter(|&i| ocean[i] == CrustType::Oceanic && a[i] == b[i]).count() * 10 > ocean.iter().filter(|c| **c == CrustType::Oceanic).count() * 9, "the run's ocean floor");
+    }
+
+    /// Continents that keep most of the run's keep its plates and past; ocean floor the run
+    /// had keeps its ages.
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-TECTONICS-PLATES-011"))]
+    fn edited_continents_keep_the_runs_plates() {
+        let run = run_with(PlateMethod::Drift, &Products::new());
+        let mut crust = run.crust_type().unwrap().clone();
+        let flipped = crust.values.iter_mut().filter(|c| **c == CrustType::Continental).step_by(7).map(|c| *c = CrustType::Oceanic).count();
+        assert!(flipped > 0, "an edit");
+        let mut inputs = Products::new();
+        inputs.insert(ProductData::CrustType(crust.clone()));
+        let out = run_with(PlateMethod::Drift, &inputs);
+        assert!(out.crust_type().is_none(), "the edited continents stand");
+        assert_eq!(out.plates(), run.plates(), "the run's plates");
+        assert_eq!(out.drift_past(), run.drift_past(), "the run's past");
+        let (a, b, was) = (&out.crust_age().unwrap().values, &run.crust_age().unwrap().values, &run.crust_type().unwrap().values);
+        assert!((0..a.len()).filter(|&i| was[i] == CrustType::Oceanic).all(|i| a[i] == b[i]), "the run's ocean floor ages");
+    }
+
+    /// Continents painted afresh get partition plates, and nothing of the run.
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-TECTONICS-PLATES-012"))]
+    fn painted_continents_get_partition_plates() {
+        let painted = run_with(PlateMethod::Partition, &Products::new());
+        let mut inputs = Products::new();
+        inputs.insert(ProductData::CrustType(painted.crust_type().unwrap().clone()));
+        let run = run_with(PlateMethod::Drift, &Products::new());
+        assert!(shared_continent(&grid(), &painted.crust_type().unwrap().values, &run.crust_type().unwrap().values) < EDIT_SHARE, "another world's continents");
+        let (partition, drift) = (run_with(PlateMethod::Partition, &inputs), run_with(PlateMethod::Drift, &inputs));
+        assert!(drift.drift_past().is_none(), "no run's past");
+        assert!(partition == drift, "the partition's way");
     }
 }

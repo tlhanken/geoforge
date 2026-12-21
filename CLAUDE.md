@@ -11,7 +11,9 @@ deposits, hazards, oceans, pressure) and time (orbits, calendar, eclipses, night
 daily weather) are worked out from the stored world. Everything is deterministic by seed.
 
 ## Current Status
-- Branch `v2-implementation`: the v2 workspace below; v1 has been removed.
+- Branch `v2-implementation`: the v2 workspace below; v1 has been removed. Generated worlds'
+  plates run forward from a supercontinent (`drift`, proposal 0009); painted plates take the
+  partition's way.
 - Each layer is checked against real Earth (and Mars, the Moon) in the `known_cases` test
   (`earth_tectonics`, `earth_climate`, `planets`); scorecards and open gaps are in `docs/V2_REALISM.md`.
 - What comes next: `docs/TODO.md` (the ordered queue) and `docs/V2_ROADMAP.md` (the detail).

@@ -2,7 +2,7 @@
 # scorecard.sh BIN LABEL [N]: Earth-archetype worlds at 512 (seeds 1..N, default 32) made with
 # the geoforge binary BIN, measured into $SCORE_DIR/LABEL-SEED.json (each world deleted unless
 # KEEP is set), then compared with Earth (earth_scorecard.json). ~15 s a world.
-# METHOD=drift makes the plates by the forward run (proposal 0009) instead of the partition.
+# METHOD=partition draws the plates as a partition instead of running them forward (the default).
 # Two versions: run each under its own LABEL, then
 #   scorecard.py diff earth_scorecard.json $SCORE_DIR LABEL_A LABEL_B
 set -euo pipefail
