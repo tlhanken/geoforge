@@ -54,3 +54,10 @@ design = "design/sky.md#calendars"
 type = "ubiquitous"
 system = "geoforge-ephemeris"
 action = "find a moon's new moons from the ephemeris and refuse a moon the world does not have"
+
+[[requirements]]
+id = "ALMANAC-EPHEMERIS-SKY-006"
+title = "A sky charted for drawing"
+manual = false
+design = "design/sky.md#charts"
+ears = { type = "ubiquitous", system = "geoforge-ephemeris", action = "chart a world's sky for drawing: its stars, constellations, galaxies, nebulae, clusters and glow once, and its system's stars, planets and moons and its clock on any day" }

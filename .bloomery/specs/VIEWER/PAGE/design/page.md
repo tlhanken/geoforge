@@ -61,3 +61,12 @@ browser's console.
 A frame is drawn only when something changed: the camera, the scene, a texture arriving, or
 something moving on its own. Labels are moved, not rebuilt. A scene left frees what it held on
 the graphics card.
+
+## The night sky
+
+From a place on a made body the sky stands over the place's horizon: its stars by brightness
+and colour, its constellations named, the galaxy's glow, other galaxies, nebulae and
+clusters as faint patches, and the system's stars, planets and moons where they are that
+day, the ones up listed. The hour turns the sky about its pole as the world turns, played or
+set by hand, and the day steps forward or back; daylight washes the stars out and twilight
+brings them back. Dragging looks around and scrolling zooms; the sky leads back to the body.

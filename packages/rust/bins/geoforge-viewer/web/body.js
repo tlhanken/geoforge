@@ -109,7 +109,7 @@ function herePanel(s) {
     g.rows.push(r);
   }
   return `<h3>Here: ${esc(degrees(h.lat, h.lon))}</h3><div id="here">${groups.map((g) => `<h4>${esc(g.name)}</h4><dl>${g.rows.map((r) => `<dt>${esc(r.name)}</dt><dd class="${r.map === state.layer ? 'shown' : ''}">${esc(r.value)}</dd>`).join('')}</dl>`).join('')}</div>` +
-    `<div class="row"><button id="unpin">Clear the place</button></div>`;
+    `<div class="row"><button id="skyhere">Night sky from here</button><button id="unpin">Clear the place</button></div>`;
 }
 
 // ---------------------------------------------------------------- the map's key
@@ -127,14 +127,15 @@ async function showKey(s) {
   try { key = await api(mapUrl(s, state.layer, 'legend')); } catch (e) { return; }
   if (state.scene !== s || state.layer !== info.name || state.sky) return;
   if (!key) { box.innerHTML += '<div class="note">Colours tell areas apart.</div>'; return; }
-  if (key.kind === 'ramp') {
-    const n = key.stops.length;
+  if (key.ramp) {
+    const { stops, units } = key.ramp;
+    const n = stops.length;
     const at = (i) => (100 * i / Math.max(1, n - 1)).toFixed(1);
-    const stops = key.stops.map(([, c], i) => `${hex(c)} ${at(i)}%`).join(', ');
-    const label = (v) => (key.units === 'chance' ? `${Math.round(100 * v)}%` : short(v));
-    box.innerHTML += `<div class="bar" style="background:linear-gradient(to right, ${stops})"></div><div class="ticks">${key.stops.map(([v], i) => `<span style="left:${at(i)}%">${n > 8 && i % 2 ? '' : esc(label(v))}</span>`).join('')}</div><div class="units">${esc(key.units)}</div>`;
+    const label = (v) => (units === 'chance' ? `${Math.round(100 * v)}%` : short(v));
+    box.innerHTML += `<div class="bar" style="background:linear-gradient(to right, ${stops.map(([, c], i) => `${hex(c)} ${at(i)}%`).join(', ')})"></div>` +
+      `<div class="ticks">${stops.map(([v], i) => `<span style="left:${at(i)}%">${n > 8 && i % 2 ? '' : esc(label(v))}</span>`).join('')}</div><div class="units">${esc(units)}</div>`;
   } else {
-    box.innerHTML += `<ul class="swatches">${key.items.map(([name, c]) => `<li><i style="background:${hex(c)}"></i>${esc(name)}</li>`).join('')}</ul>`;
+    box.innerHTML += `<ul class="swatches">${key.classes.map(([name, c]) => `<li><i style="background:${hex(c)}"></i>${esc(name)}</li>`).join('')}</ul>`;
   }
 }
 
@@ -158,7 +159,7 @@ function bodyPanel(s) {
     : `<button id="make">Make this world</button><button id="gen">Make and generate</button>`;
   const note = s.job && s.job !== 'done' ? `Generating: ${esc(s.job)}` : s.made ? (s.layers.length > 1 ? 'Generated here: every layer can be shown.' : 'Made, not generated yet: true colour is drawn from what it is.') : 'Not made: true colour is drawn from what it is.';
   p.innerHTML = head(s.name, s.address) +
-    `<div class="row">${layerPicker(s)}<button id="sphere" class="${state.flat ? '' : 'on'}">Globe</button><button id="flat" class="${state.flat ? 'on' : ''}">Map</button></div>` +
+    `<div class="row">${layerPicker(s)}<button id="sphere" class="${state.flat ? '' : 'on'}">Globe</button><button id="flat" class="${state.flat ? 'on' : ''}">Map</button>${s.made && !s.here ? '<button id="sky" title="The night sky from 30°N, 0°E: pick a place for its own">Sky</button>' : ''}</div>` +
     (s.made && s.layers.length > 1 ? `<div class="row" id="overlays">${OVERLAYS.map(([n, label]) => `<button data-overlay="${n}" class="${state.overlays.has(n) ? 'on' : ''}">${label}</button>`).join('')}</div>` : '') +
     (s.here ? herePanel(s) : '') +
     `<details id="facts" ${s.here ? '' : 'open'}><summary>About ${esc(s.name)}</summary>${facts(s.facts)}</details>` +
@@ -180,6 +181,8 @@ function bodyPanel(s) {
       panel(s);
     };
   }
+  if ($('skyhere')) $('skyhere').onclick = () => go(s.address, { sky: { lat: s.here.lat, lon: s.here.lon } });
+  if ($('sky')) $('sky').onclick = () => go(s.address, { sky: { lat: 30, lon: 0 } });
   if ($('unpin')) $('unpin').onclick = () => { s.here = null; views.body.draw(s, false); panel(s); };
   if ($('make')) $('make').onclick = () => act('make', s.address);
   if ($('gen')) $('gen').onclick = async () => { await act('generate', s.address); poll(s.address); };

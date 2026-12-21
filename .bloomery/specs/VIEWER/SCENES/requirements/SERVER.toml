@@ -132,3 +132,10 @@ title = "Overlays served"
 manual = false
 design = "design/server.md#overlays"
 ears = { type = "ubiquitous", system = "geoforge-viewer", action = "serve a made world's coastlines, rivers and lakes and plate boundaries as transparent pictures as wide as its grid" }
+
+[[requirements]]
+id = "VIEWER-SCENES-SERVER-017"
+title = "A made world's sky"
+manual = false
+design = "design/server.md#skies"
+ears = { type = "ubiquitous", system = "geoforge-viewer", action = "serve a made world's sky on any day and its glow, charting it once while the world is kept" }

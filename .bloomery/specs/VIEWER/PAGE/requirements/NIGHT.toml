@@ -1,0 +1,30 @@
+schema_version = 1
+group = "NIGHT"
+
+[[requirements]]
+id = "VIEWER-PAGE-NIGHT-001"
+title = "The sky from a place"
+manual = false
+design = "design/page.md#the-night-sky"
+ears = { type = "event", trigger = "the sky is opened from a place on a made body", system = "geoforge-viewer", action = "stand its stars, constellations, glow and system's bodies over the place's horizon, leading back to the body" }
+
+[[requirements]]
+id = "VIEWER-PAGE-NIGHT-002"
+title = "The hour turns the sky"
+manual = false
+design = "design/page.md#the-night-sky"
+ears = { type = "event", trigger = "the hour changes", system = "geoforge-viewer", action = "turn the sky about its pole a full turn each solar day" }
+
+[[requirements]]
+id = "VIEWER-PAGE-NIGHT-003"
+title = "Daylight washes the stars out"
+manual = false
+design = "design/page.md#the-night-sky"
+ears = { type = "state", state = "the Sun is above the horizon", system = "geoforge-viewer", action = "wash the stars out, bringing them back through twilight" }
+
+[[requirements]]
+id = "VIEWER-PAGE-NIGHT-004"
+title = "The day steps"
+manual = false
+design = "design/page.md#the-night-sky"
+ears = { type = "event", trigger = "the day steps forward or back", system = "geoforge-viewer", action = "show the system's stars, planets and moons where they are that day" }

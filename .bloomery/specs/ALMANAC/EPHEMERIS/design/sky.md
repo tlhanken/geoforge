@@ -19,3 +19,12 @@ Solar System's, lost in the star's glare, with a gegenschein.
 Dates show in twelfths of the year, in a moon's lunations from new moons found by the
 ephemeris, or in the world's own calendar; the choice parses from text and an unknown moon
 is refused.
+
+## Charts
+
+A world's sky is charted for drawing from any place at any hour: what does not change from
+night to night (its naked-eye stars with their brightness and temperature, the bright ones
+named, its constellations' lines, other galaxies, nebulae and clusters as patches, and the
+galaxy's glow with the zodiacal light) worked out once, and what does on any day (the
+system's stars, planets and moons, and the world's clock: the day's fraction at the prime
+meridian and the solar day's length).

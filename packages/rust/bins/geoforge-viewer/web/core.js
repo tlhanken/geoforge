@@ -108,6 +108,7 @@ export function fresh(far, background = 0x05070d) {
   drawn.labels = [];
   drawn.spinning = null;
   drawn.tick = null;
+  drawn.threshold = null;
   camera.near = far / 1e5;
   camera.far = far * 20;
   camera.fov = 55;
@@ -270,7 +271,7 @@ export function ndc(e) {
 
 function hit(e) {
   ndc(e);
-  ray.params.Points.threshold = camera.position.distanceTo(controls.target) * 0.012;
+  ray.params.Points.threshold = drawn.threshold ?? camera.position.distanceTo(controls.target) * 0.012;
   let best = null;
   for (const p of drawn.pickables) {
     const found = ray.intersectObject(p.object, false)[0];

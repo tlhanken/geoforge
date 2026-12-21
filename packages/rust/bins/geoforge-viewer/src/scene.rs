@@ -548,14 +548,6 @@ impl Viewer {
             deposits,
         })
     }
-
-    /// Body `address`'s map `layer` as a PNG ([`Viewer::drawn`]).
-    ///
-    /// # Errors
-    /// If the body or map does not exist.
-    pub fn texture(&self, address: &Address, layer: &str, width: u32) -> Result<Vec<u8>> {
-        Ok(self.drawn(address, layer, width)?.png.clone())
-    }
 }
 
 /// A habitability as the page names it, `None` for none.

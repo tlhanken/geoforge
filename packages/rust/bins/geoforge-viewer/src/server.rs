@@ -15,9 +15,11 @@
 //! GET  /api/texture?at=ADDRESS&layer=NAME&width=W[&v=STAMP]    a map as PNG (no wider than
 //!                                         its world); with the body's stamp the browser
 //!                                         may keep it
-//! GET  /api/legend?at=ADDRESS&layer=NAME&width=W[&v=STAMP]     its key (here::Key), or null
+//! GET  /api/legend?at=ADDRESS&layer=NAME&width=W[&v=STAMP]     its key (Viewer::key), or null
 //! GET  /api/here?at=ADDRESS&lat=D&lon=D[&layer=NAME]   what a made world holds there (here::Here)
 //! GET  /api/overlay?at=ADDRESS&name=coast|rivers|plates[&v=STAMP]   an overlay, transparent PNG
+//! GET  /api/sky?at=ADDRESS&day=D            a made world's sky on day D (chart::Chart)
+//! GET  /api/skyglow?at=ADDRESS[&v=STAMP]   its galaxy's glow and zodiacal light as PNG
 //! POST /api/make?at=ADDRESS                make the body's world (and focus it)
 //! POST /api/generate?at=ADDRESS            generate its layers, in the background
 //! ```
@@ -125,6 +127,9 @@ fn read_request(reader: &mut impl BufRead) -> Option<(String, String)> {
 fn handle(viewer: &Arc<Viewer>, method: &str, url: &str) -> Answer {
     let (path, query) = url.split_once('?').unwrap_or((url, ""));
     let arg = |k: &str| query.split('&').filter_map(|kv| kv.split_once('=')).find(|(key, _)| *key == k).map(|(_, v)| decode(v));
+    // What is named by a stamp stays the same.
+    let lasting = arg("v").is_some_and(|v| !v.is_empty());
+    let picture = |d: std::sync::Arc<crate::cache::Drawn>| Answer { status: 200, kind: "image/png", body: d.png.clone(), lasting };
     let answer = match (method, path) {
         ("GET", "/") => Ok(text(PAGE, "text/html; charset=utf-8")),
         ("GET", m) if MODULES.iter().any(|(p, _)| *p == m) => Ok(text(MODULES.iter().find(|(p, _)| *p == m).map_or("", |(_, js)| js), "text/javascript; charset=utf-8")),
@@ -164,18 +169,15 @@ fn handle(viewer: &Arc<Viewer>, method: &str, url: &str) -> Answer {
         ("GET", "/api/search") => viewer.search(&arg("q").unwrap_or_default()).map(|h| json(&h)),
         ("GET", "/api/texture") => at(viewer, arg("at")).and_then(|a| {
             let width = arg("width").and_then(|w| w.parse().ok()).unwrap_or(1024);
-            let lasting = arg("v").is_some_and(|v| !v.is_empty());
-            viewer.texture(&a, &arg("layer").unwrap_or_else(|| "appearance".into()), width).map(|png| Answer { status: 200, kind: "image/png", body: png, lasting })
+            viewer.drawn(&a, &arg("layer").unwrap_or_else(|| "appearance".into()), width).map(picture)
         }),
         ("GET", "/api/legend") => at(viewer, arg("at")).and_then(|a| {
             let width = arg("width").and_then(|w| w.parse().ok()).unwrap_or(1024);
-            let lasting = arg("v").is_some_and(|v| !v.is_empty());
             viewer.key(&a, &arg("layer").unwrap_or_else(|| "appearance".into()), width).map(|k| Answer { lasting, ..json(&k) })
         }),
-        ("GET", "/api/overlay") => at(viewer, arg("at")).and_then(|a| {
-            let lasting = arg("v").is_some_and(|v| !v.is_empty());
-            viewer.overlay(&a, &arg("name").unwrap_or_default()).map(|d| Answer { status: 200, kind: "image/png", body: d.png.clone(), lasting })
-        }),
+        ("GET", "/api/overlay") => at(viewer, arg("at")).and_then(|a| viewer.overlay(&a, &arg("name").unwrap_or_default())).map(picture),
+        ("GET", "/api/sky") => at(viewer, arg("at")).and_then(|a| Ok(json(&viewer.sky(&a)?.chart(arg("day").and_then(|d| d.parse().ok()).unwrap_or(0.0))))),
+        ("GET", "/api/skyglow") => at(viewer, arg("at")).and_then(|a| viewer.sky_glow(&a)).map(picture),
         ("GET", "/api/here") => at(viewer, arg("at")).and_then(|a| {
             let degrees = |k: &str| arg(k).and_then(|v| v.parse::<f64>().ok()).filter(|v| v.is_finite()).ok_or_else(|| ViewError(format!("give {k}=degrees")));
             viewer.here(&a, degrees("lat")?, degrees("lon")?, arg("layer").as_deref()).map(|h| json(&h))

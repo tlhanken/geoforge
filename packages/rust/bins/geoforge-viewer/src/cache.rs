@@ -9,6 +9,7 @@
 
 use crate::{Result, ViewError, Viewer};
 use geoforge_core::address::Address;
+use geoforge_ephemeris::chart::Charted;
 pub use geoforge_pipeline::loaded::Loaded;
 use geoforge_render::Legend;
 use std::collections::VecDeque;
@@ -34,6 +35,7 @@ pub struct Kept {
     worlds: VecDeque<(Address, Arc<Loaded>)>,
     maps: VecDeque<(MapKey, Arc<Drawn>)>,
     bytes: usize,
+    skies: VecDeque<(Address, String, Arc<Charted>)>,
 }
 
 impl Viewer {
@@ -95,6 +97,35 @@ impl Viewer {
         }
         let img = geoforge_render::overlay::overlay(name, &l.products, &l.grid).ok_or_else(|| ViewError(format!("{address} has no {name} overlay")))?;
         Ok(self.keep(key, Drawn { png: png(&image::DynamicImage::ImageRgba8(img))?, legend: None }))
+    }
+
+    /// Body `address`'s sky, its unchanging part worked out once while its world is kept.
+    ///
+    /// # Errors
+    /// If the body is not made or has no system.
+    pub fn sky(&self, address: &Address) -> Result<Arc<Charted>> {
+        let l = self.loaded(address)?.ok_or_else(|| ViewError(format!("{address} is not made: make it to see its sky")))?;
+        if let Some(c) = self.kept.lock().expect("kept").skies.iter().find(|(a, s, _)| a == address && *s == l.stamp).map(|(_, _, c)| Arc::clone(c)) {
+            return Ok(c);
+        }
+        let c = Arc::new(Charted::of(&l.world).map_err(|e| ViewError(e.to_string()))?);
+        let mut kept = self.kept.lock().expect("kept");
+        kept.skies.push_back((*address, l.stamp.clone(), Arc::clone(&c)));
+        while kept.skies.len() > WORLDS_KEPT {
+            kept.skies.pop_front();
+        }
+        Ok(c)
+    }
+
+    /// The glow of body `address`'s sky, 1024 by 512 in right ascension and declination.
+    ///
+    /// # Errors
+    /// As [`Viewer::sky`].
+    pub fn sky_glow(&self, address: &Address) -> Result<Arc<Drawn>> {
+        let sky = self.sky(address)?;
+        let glow = sky.glow(1024);
+        let img = image::RgbImage::from_fn(1024, 512, |x, y| image::Rgb(glow[(y * 1024 + x) as usize]));
+        Ok(self.keep((*address, "sky glow".into(), 1024, String::new()), Drawn { png: png(&image::DynamicImage::ImageRgb8(img))?, legend: None }))
     }
 
     /// Keep `drawn` under `key`, the oldest let go past the cache's bytes.
@@ -190,6 +221,23 @@ mod tests {
             assert!(Arc::ptr_eq(&d, &v.overlay(&body, name).unwrap()), "kept");
         }
         assert!(v.overlay(&body, "roads").is_err());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// A made world's sky on any day, charted once while it is kept, with its glow; a body
+    /// not made has none.
+    #[test]
+    #[cfg_attr(any(), bloomery("VIEWER-SCENES-SERVER-017"))]
+    fn a_made_worlds_sky() {
+        let (dir, v, body) = generated("sky");
+        let sky = v.sky(&body).unwrap();
+        assert!(Arc::ptr_eq(&sky, &v.sky(&body).unwrap()), "charted once");
+        let (now, later) = (sky.chart(0.0), sky.chart(100.0));
+        assert!(now.stars.len() > 4000 && now.stars == later.stars && now.bodies.iter().any(|b| b.kind == geoforge_ephemeris::sky::Kind::Sun));
+        let glow = image::load_from_memory(&v.sky_glow(&body).unwrap().png).unwrap();
+        assert_eq!((glow.width(), glow.height()), (1024, 512));
+        let other = body.up_to(geoforge_core::address::Level::System).body(geoforge_core::key::Key(3));
+        assert!(v.sky(&other).is_err());
         let _ = std::fs::remove_dir_all(&dir);
     }
 

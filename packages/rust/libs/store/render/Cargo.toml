@@ -4,6 +4,7 @@ geoforge-core = { workspace = true }
 geoforge-products = { workspace = true }
 geoforge-store = { workspace = true }
 image = { workspace = true }
+serde = { workspace = true }
 
 [package]
 description = "Geoforge preview renders: RGB images of products, maps of classes, chances and quantities, the sky, the weather, and globes"

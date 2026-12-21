@@ -49,3 +49,8 @@ under.
 
 A made world's coastlines, rivers and lakes, and plate boundaries are served as transparent
 pictures to lay over any of its maps, kept as its maps are.
+
+## Skies
+
+A made world's sky is charted once while the world is kept and served on any day, with its
+glow as a picture in right ascension and declination.

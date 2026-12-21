@@ -117,7 +117,8 @@ fn speed_stops(top: f64) -> [(f64, [u8; 3]); 4] {
 const CURRENT_SPEED: [(f64, [u8; 3]); 4] = [(0.0, [235, 238, 245]), (0.08, [170, 200, 230]), (0.3, [70, 120, 200]), (1.0, [40, 40, 140])];
 
 /// What a render's colours mean, for a key beside it.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[serde(rename_all = "snake_case")]
 pub enum Legend {
     /// The classes the map shows: name and colour.
     Classes(Vec<(String, [u8; 3])>),

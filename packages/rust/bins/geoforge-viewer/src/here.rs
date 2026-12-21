@@ -24,16 +24,6 @@ pub struct Here {
     pub readings: Vec<geoforge_report::readings::Reading>,
 }
 
-/// A map's key as the page draws it.
-#[derive(Debug, Serialize)]
-#[serde(tag = "kind", rename_all = "snake_case")]
-pub enum Key {
-    /// Named swatches.
-    Classes { items: Vec<(String, [u8; 3])> },
-    /// Colours at values, in `units`.
-    Ramp { stops: Vec<(f64, [u8; 3])>, units: &'static str },
-}
-
 impl Viewer {
     /// What body `address`'s world holds at (`lat`, `lon`), with the derived map `layer` read
     /// there too if it is one.
@@ -50,24 +40,22 @@ impl Viewer {
         Ok(Here { lat: centre.lat_deg, lon: centre.lon_deg, readings: geoforge_report::readings::readings(&l.products, &l.grid, &l.body, cell, &views) })
     }
 
-    /// The key to body `address`'s map `layer` as drawn `width` wide ([`Viewer::drawn`]);
+    /// The key to body `address`'s map `layer` as drawn `width` wide ([`Viewer::drawn`]):
+    /// `{"classes": [[name, colour]…]}` or `{"ramp": {"stops": [[value, colour]…], "units"}}`;
     /// `None` for a map whose colours only tell areas apart.
     ///
     /// # Errors
     /// If the body or map does not exist.
-    pub fn key(&self, address: &Address, layer: &str, width: u32) -> Result<Option<Key>> {
-        Ok(self.drawn(address, layer, width)?.legend.clone().map(|l| match l {
-            Legend::Classes(items) => Key::Classes { items },
-            Legend::Ramp { stops, units } => Key::Ramp { stops, units },
-        }))
+    pub fn key(&self, address: &Address, layer: &str, width: u32) -> Result<Option<Legend>> {
+        Ok(self.drawn(address, layer, width)?.legend.clone())
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::Key;
     use crate::testing::generated;
     use geoforge_core::grid::Grid;
+    use geoforge_render::Legend;
 
     /// At a place on land: every stored layer, its Köppen climate and soil, and the derived
     /// map shown; a body not made says so.
@@ -97,8 +85,8 @@ mod tests {
     #[cfg_attr(any(), bloomery("VIEWER-SCENES-SERVER-015"))]
     fn maps_come_with_keys_captions_and_headings() {
         let (dir, v, body) = generated("keys");
-        assert!(matches!(v.key(&body, "elevation", 64).unwrap(), Some(Key::Ramp { units: "m", .. })));
-        assert!(matches!(v.key(&body, "koppen", 64).unwrap(), Some(Key::Classes { items }) if !items.is_empty()));
+        assert!(matches!(v.key(&body, "elevation", 64).unwrap(), Some(Legend::Ramp { units: "m", .. })));
+        assert!(matches!(v.key(&body, "koppen", 64).unwrap(), Some(Legend::Classes(items)) if !items.is_empty()));
         assert!(v.key(&body, "plates", 64).unwrap().is_none());
         let crate::scene::Scene::Body(b) = v.scene(&body, false).unwrap() else { panic!("body") };
         let koppen = b.maps.iter().find(|m| m.name == "koppen").unwrap();

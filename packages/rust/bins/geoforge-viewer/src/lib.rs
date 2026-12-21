@@ -272,7 +272,7 @@ impl Viewer {
 
     /// Work out ahead what is slow the first time and likely asked for first: the home
     /// galaxy's view and nebulae, the stars around the focus and their habitability, and the
-    /// focus world's layers with the derived maps read at its places.
+    /// focus world's layers with the derived maps read at its places, and its sky.
     pub fn warm(&self) {
         let home = self.home();
         let _ = self.scene(&home, false);
@@ -282,6 +282,7 @@ impl Viewer {
                 for v in here::READ_AT_PLACES {
                     let _ = l.view(v);
                 }
+                let _ = self.sky_glow(&focus);
             }
             if let Ok(scene::Scene::Stars(st)) = self.scene(&focus, true) {
                 let around: Vec<Address> = st.stars.iter().filter_map(|s| s.address.parse().ok()).collect();
@@ -378,12 +379,12 @@ mod tests {
         let Scene::Body(b) = v.scene(&body, false).unwrap() else { panic!("body") };
         assert!(b.made && b.layers == ["appearance"], "{:?}", b.layers);
 
-        let png = v.texture(&body, "appearance", 128).unwrap();
+        let png = v.drawn(&body, "appearance", 128).unwrap().png.clone();
         let img = image::load_from_memory(&png).unwrap();
         assert_eq!((img.width(), img.height()), (128, 64));
-        assert!(v.texture(&body, "koppen", 128).is_err(), "not generated yet");
+        assert!(v.drawn(&body, "koppen", 128).is_err(), "not generated yet");
         let other = sys.bodies.iter().find(|x| !x.made).unwrap();
-        assert!(v.texture(&other.address.parse().unwrap(), "appearance", 64).is_ok(), "any body has a face");
+        assert!(v.drawn(&other.address.parse().unwrap(), "appearance", 64).is_ok(), "any body has a face");
         // A belt's members tell what they are made of; the belt its mix.
         let generated = v.system(&body.up_to(Level::System)).unwrap().system;
         let belt = generated.nodes.iter().find(|n| matches!(n.node, geoforge_body::NodeKind::Belt(_)) && geoforge_bodies::context::belt_member(&generated, n.key, 0).is_some()).unwrap();

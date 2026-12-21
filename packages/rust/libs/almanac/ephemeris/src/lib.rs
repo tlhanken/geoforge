@@ -17,6 +17,7 @@
 //! none. A month is a moon's synodic period, new moon to new moon: 1/month = 1/orbit − 1/year.
 
 pub mod calendar;
+pub mod chart;
 pub mod sky;
 
 use geoforge_body::derived::orbital_period_days;

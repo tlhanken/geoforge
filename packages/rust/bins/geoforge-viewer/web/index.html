@@ -40,6 +40,10 @@
   #labels { position: fixed; inset: 0; pointer-events: none; z-index: 1; }
   #labels div { position: absolute; left: 0; top: 0; font-size: 11px; color: var(--text); text-shadow: 0 0 3px #000, 0 0 6px #000; white-space: nowrap; }
   #labels div.dim { color: var(--dim); }
+  #labels div.compass { color: #9fb7a8; font-weight: 600; transform: translate(-50%, -100%); }
+  #labels div.figure { color: #6f8cc8; font-style: italic; }
+  #labels div.sun { color: #ffe9a8; }
+  #hour { flex: 1; }
   #tip { position: fixed; left: 12px; bottom: 12px; color: var(--dim); font-size: 12px; z-index: 2; max-width: calc(100vw - 400px); }
   #key { position: fixed; left: 12px; bottom: 34px; width: min(340px, calc(100vw - 400px)); max-height: 38vh; overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px 10px; z-index: 2; font-size: 12px; }
   #key b { display: block; font-weight: 600; margin-bottom: 6px; }

@@ -3,6 +3,7 @@
 import { $, api, fromHash, go, run, state, tip } from '/core.js';
 import '/levels.js';
 import '/body.js';
+import '/sky.js';
 
 // ---------------------------------------------------------------- search
 

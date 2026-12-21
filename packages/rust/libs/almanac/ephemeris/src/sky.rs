@@ -279,7 +279,7 @@ pub fn sky(system: &SolarSystem, world: Key, day: f64, eclipse_days: f64, field:
         .filter(|g| g.v <= GALAXY_LIMIT)
         .collect();
     let galaxies = seen.iter().map(|g| galaxy_object(g, observer, &frame)).collect();
-    let bodies = bodies(system, world, day, &frame);
+    let bodies = bodies_on(system, world, day, &frame);
     let ecliptic = bodies
         .iter()
         .find(|b| b.kind == Kind::Sun)
@@ -533,8 +533,9 @@ pub fn chart_coords(x: usize, y: usize, width: usize, height: usize) -> (f64, f6
 }
 
 /// The system's stars, planets and the world's own moons (or, for a moon, its planet and
-/// sister moons) as seen from `world` on `day`.
-fn bodies(system: &SolarSystem, world: Key, day: f64, frame: &Equatorial) -> Vec<Object> {
+/// sister moons) as seen from `world` on `day`, in the sky `frame`.
+#[must_use]
+pub fn bodies_on(system: &SolarSystem, world: Key, day: f64, frame: &Equatorial) -> Vec<Object> {
     let at = |k: Key| crate::position_of(system, k, day);
     let here = at(world);
     let parent = system.node(world).and_then(|n| n.parent);
