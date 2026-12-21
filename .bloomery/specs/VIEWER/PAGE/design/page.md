@@ -50,3 +50,9 @@ panel saying so until every layer is offered.
 
 The page exposes its three.js scene and state as `window.geoforge`, for its tests and the
 browser's console.
+
+## Drawing
+
+A frame is drawn only when something changed: the camera, the scene, a texture arriving, or
+something moving on its own. Labels are moved, not rebuilt. A scene left frees what it held on
+the graphics card.

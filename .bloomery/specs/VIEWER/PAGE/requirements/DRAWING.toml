@@ -1,0 +1,16 @@
+schema_version = 1
+group = "DRAWING"
+
+[[requirements]]
+id = "VIEWER-PAGE-DRAWING-001"
+title = "Frames only on change"
+manual = false
+design = "design/page.md#drawing"
+ears = { type = "ubiquitous", system = "geoforge-viewer", action = "draw a frame only when the camera, the scene or a texture changed or something moves on its own" }
+
+[[requirements]]
+id = "VIEWER-PAGE-DRAWING-002"
+title = "Scenes left free their memory"
+manual = false
+design = "design/page.md#drawing"
+ears = { type = "event", trigger = "a scene is left", system = "geoforge-viewer", action = "free the geometries, materials and textures it held" }

@@ -12,13 +12,16 @@
 //!                                         materials}]}, or {error} if exotics.toml is faulty
 //! GET  /api/nebulae?at=ADDRESS            the nebulae round a galaxy's home star or round a
 //!                                         system (nebulae::DeepSkyDot), nearest first
-//! GET  /api/texture?at=ADDRESS&layer=NAME&width=W    a map as PNG
+//! GET  /api/texture?at=ADDRESS&layer=NAME&width=W[&v=STAMP]    a map as PNG (no wider than
+//!                                         its world); with the body's stamp the browser
+//!                                         may keep it
 //! POST /api/make?at=ADDRESS                make the body's world (and focus it)
 //! POST /api/generate?at=ADDRESS            generate its layers, in the background
 //! ```
 //!
 //! Each connection carries one request and is closed once it is answered, so no request
-//! waits behind a connection a browser keeps open.
+//! waits behind a connection a browser keeps open. As it starts, the server works out ahead
+//! what is slow the first time ([`Viewer::warm`]).
 
 use crate::{Result, ViewError, Viewer, scene};
 use geoforge_bodies::worlds::Habitability;
@@ -28,8 +31,15 @@ use std::sync::Arc;
 use std::time::Duration;
 
 const PAGE: &str = include_str!("../web/index.html");
-const SCRIPT: &str = include_str!("../web/app.js");
-const THREE: &str = include_str!("../web/three.js");
+/// The page's modules, by path.
+const MODULES: [(&str, &str); 6] = [
+    ("/app.js", include_str!("../web/app.js")),
+    ("/core.js", include_str!("../web/core.js")),
+    ("/levels.js", include_str!("../web/levels.js")),
+    ("/body.js", include_str!("../web/body.js")),
+    ("/sky.js", include_str!("../web/sky.js")),
+    ("/three.js", include_str!("../web/three.js")),
+];
 
 /// Grid width of a body made from the viewer, cells.
 const MAKE_WIDTH: u32 = 1024;
@@ -52,6 +62,8 @@ pub fn serve(viewer: Viewer, address: &str) -> Result<()> {
 /// Answer every connection `listener` accepts, until the process ends.
 fn serve_on(listener: &TcpListener, viewer: Viewer) {
     let viewer = Arc::new(viewer);
+    let warming = Arc::clone(&viewer);
+    std::thread::spawn(move || warming.warm());
     for stream in listener.incoming().flatten() {
         let viewer = Arc::clone(&viewer);
         std::thread::spawn(move || exchange(&viewer, &stream));
@@ -63,6 +75,8 @@ struct Answer {
     status: u16,
     kind: &'static str,
     body: Vec<u8>,
+    /// What a browser may keep: what is named by a stamp stays the same.
+    lasting: bool,
 }
 
 /// Read one request from `stream`, answer it and close the connection.
@@ -71,7 +85,8 @@ fn exchange(viewer: &Arc<Viewer>, stream: &TcpStream) {
     let Some((method, target)) = read_request(&mut BufReader::new(stream)) else { return };
     let answer = handle(viewer, &method, &target);
     let reason = if answer.status == 200 { "OK" } else { "Bad Request" };
-    let head = format!("HTTP/1.1 {} {reason}\r\nContent-Type: {}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", answer.status, answer.kind, answer.body.len());
+    let keep = if answer.lasting { "public, max-age=31536000, immutable" } else { "no-cache" };
+    let head = format!("HTTP/1.1 {} {reason}\r\nContent-Type: {}\r\nContent-Length: {}\r\nCache-Control: {keep}\r\nConnection: close\r\n\r\n", answer.status, answer.kind, answer.body.len());
     let mut out = stream;
     let _ = out.write_all(head.as_bytes()).and_then(|()| out.write_all(&answer.body)).and_then(|()| out.flush());
     let _ = stream.shutdown(Shutdown::Both);
@@ -109,8 +124,7 @@ fn handle(viewer: &Arc<Viewer>, method: &str, url: &str) -> Answer {
     let arg = |k: &str| query.split('&').filter_map(|kv| kv.split_once('=')).find(|(key, _)| *key == k).map(|(_, v)| decode(v));
     let answer = match (method, path) {
         ("GET", "/") => Ok(text(PAGE, "text/html; charset=utf-8")),
-        ("GET", "/app.js") => Ok(text(SCRIPT, "text/javascript; charset=utf-8")),
-        ("GET", "/three.js") => Ok(text(THREE, "text/javascript; charset=utf-8")),
+        ("GET", m) if MODULES.iter().any(|(p, _)| *p == m) => Ok(text(MODULES.iter().find(|(p, _)| *p == m).map_or("", |(_, js)| js), "text/javascript; charset=utf-8")),
         ("GET", "/api/start") => {
             let (universe, focus) = viewer.start();
             Ok(json(&serde_json::json!({ "universe": universe.to_string(), "focus": focus.map(|f| f.to_string()), "home": viewer.home().to_string() })))
@@ -147,7 +161,8 @@ fn handle(viewer: &Arc<Viewer>, method: &str, url: &str) -> Answer {
         ("GET", "/api/search") => viewer.search(&arg("q").unwrap_or_default()).map(|h| json(&h)),
         ("GET", "/api/texture") => at(viewer, arg("at")).and_then(|a| {
             let width = arg("width").and_then(|w| w.parse().ok()).unwrap_or(1024);
-            viewer.texture(&a, &arg("layer").unwrap_or_else(|| "appearance".into()), width).map(|png| Answer { status: 200, kind: "image/png", body: png })
+            let lasting = arg("v").is_some_and(|v| !v.is_empty());
+            viewer.texture(&a, &arg("layer").unwrap_or_else(|| "appearance".into()), width).map(|png| Answer { status: 200, kind: "image/png", body: png, lasting })
         }),
         ("POST", "/api/make") => at(viewer, arg("at")).and_then(|a| viewer.make(&a, MAKE_WIDTH)).map(|w| json(&serde_json::json!({ "address": w.manifest.address.map(|a| a.to_string()) }))),
         ("POST", "/api/generate") => at(viewer, arg("at")).map(|a| {
@@ -160,7 +175,7 @@ fn handle(viewer: &Arc<Viewer>, method: &str, url: &str) -> Answer {
         }),
         _ => Err(ViewError(format!("nothing at {path}"))),
     };
-    answer.unwrap_or_else(|e| Answer { status: 400, kind: "application/json", body: serde_json::json!({ "error": e.0 }).to_string().into_bytes() })
+    answer.unwrap_or_else(|e| Answer { status: 400, kind: "application/json", body: serde_json::json!({ "error": e.0 }).to_string().into_bytes(), lasting: false })
 }
 
 fn at(viewer: &Viewer, text: Option<String>) -> Result<geoforge_core::address::Address> {
@@ -168,11 +183,11 @@ fn at(viewer: &Viewer, text: Option<String>) -> Result<geoforge_core::address::A
 }
 
 fn text(s: &str, kind: &'static str) -> Answer {
-    Answer { status: 200, kind, body: s.as_bytes().to_vec() }
+    Answer { status: 200, kind, body: s.as_bytes().to_vec(), lasting: false }
 }
 
 fn json<T: serde::Serialize>(v: &T) -> Answer {
-    Answer { status: 200, kind: "application/json", body: serde_json::to_vec(v).unwrap_or_default() }
+    Answer { status: 200, kind: "application/json", body: serde_json::to_vec(v).unwrap_or_default(), lasting: false }
 }
 
 /// A URL query value: `+` and `%XX` decoded.
@@ -248,6 +263,23 @@ mod tests {
             assert!(answer.starts_with("HTTP/1.1 200 OK\r\n") && answer.contains("Connection: close") && answer.contains("\"universe\":\"3\""), "{answer}");
         }
         drop(idle);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// A map asked for with its body's stamp may be kept by the browser; one without may not.
+    #[test]
+    #[cfg_attr(any(), bloomery("VIEWER-SCENES-SERVER-009"))]
+    fn stamped_maps_may_be_kept() {
+        let dir = std::env::temp_dir().join(format!("geoforge-viewer-lasting-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let mut u = UniverseDir::create(&dir, Address::universe(Seed(3))).unwrap();
+        let w = geoforge_pipeline::create_at(&mut u, &Address::universe(Seed(3)), None, geoforge_core::grid::GridSpec::Equirect { width: 64, height: 32 }).unwrap();
+        let at = super::decode(&w.manifest.address.unwrap().to_string()).replace('/', "%2F");
+        let viewer = std::sync::Arc::new(Viewer::open(&dir).unwrap());
+        let ask = |extra: &str| super::handle(&viewer, "GET", &format!("/api/texture?at={at}&layer=appearance&width=64{extra}"));
+        let (kept, fresh) = (ask("&v=0123abcd"), ask(""));
+        assert!(kept.status == 200 && kept.lasting && kept.kind == "image/png");
+        assert!(fresh.status == 200 && !fresh.lasting);
         let _ = std::fs::remove_dir_all(&dir);
     }
 

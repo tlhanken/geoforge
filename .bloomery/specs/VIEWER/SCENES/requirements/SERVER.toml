@@ -55,3 +55,45 @@ type = "unwanted_behavior"
 trigger = "a connection closes before its request is whole"
 system = "geoforge-viewer"
 action = "give it no answer"
+
+[[requirements]]
+id = "VIEWER-SCENES-SERVER-006"
+title = "Maps no wider than their world"
+manual = false
+design = "design/server.md#maps"
+ears = { type = "ubiquitous", system = "geoforge-viewer", action = "serve a made world's map no wider than the world's grid" }
+
+[[requirements]]
+id = "VIEWER-SCENES-SERVER-007"
+title = "Maps are kept"
+manual = false
+design = "design/server.md#maps"
+ears = { type = "ubiquitous", system = "geoforge-viewer", action = "draw a map once for its body, width and stamp and serve it again from what it kept" }
+
+[[requirements]]
+id = "VIEWER-SCENES-SERVER-008"
+title = "A changed world is loaded afresh"
+manual = false
+design = "design/server.md#maps"
+ears = { type = "event", trigger = "a made world's stored layers change", system = "geoforge-viewer", action = "load them afresh and draw its maps anew" }
+
+[[requirements]]
+id = "VIEWER-SCENES-SERVER-009"
+title = "Stamped maps may be kept by the browser"
+manual = false
+design = "design/server.md#maps"
+ears = { type = "event", trigger = "a map is asked for with its body's stamp", system = "geoforge-viewer", action = "answer that the browser may keep it" }
+
+[[requirements]]
+id = "VIEWER-SCENES-SERVER-010"
+title = "Warm start"
+manual = false
+design = "design/server.md#warm-start"
+ears = { type = "event", trigger = "the server starts", system = "geoforge-viewer", action = "work out the home galaxy's view and nebulae, the stars around the focus and their habitability, and the focus world's layers" }
+
+[[requirements]]
+id = "VIEWER-SCENES-SERVER-011"
+title = "Making a body during parallel work"
+manual = false
+design = "design/server.md#parallel-work"
+ears = { type = "unwanted_behavior", trigger = "a body is made while many systems are being worked out", system = "geoforge-viewer", action = "finish both" }

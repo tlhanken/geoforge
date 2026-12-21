@@ -7,6 +7,7 @@
 //! making a body or generating its layers. [`server`] puts it behind a local web server for
 //! the page in `web/` (three.js draws it); everything the page shows is worked out here.
 
+pub mod cache;
 pub mod nebulae;
 pub mod scene;
 pub mod search;
@@ -45,7 +46,7 @@ macro_rules! from_error {
         }
     )+};
 }
-from_error!(geoforge_store::StoreError, geoforge_pipeline::PipelineError, resolve::Unresolved, image::ImageError, String);
+from_error!(geoforge_store::StoreError, geoforge_pipeline::PipelineError, geoforge_core::Error, resolve::Unresolved, image::ImageError, String);
 
 pub type Result<T> = std::result::Result<T, ViewError>;
 
@@ -79,6 +80,8 @@ pub struct Viewer {
     habitable: Mutex<HashMap<Address, Habitability>>,
     /// The fictional materials in each system, once worked out, for the list as it was then.
     exotic: Mutex<(Exotics, HashMap<Address, Vec<String>>)>,
+    /// Made worlds loaded and maps drawn ([`cache`]).
+    kept: Mutex<cache::Kept>,
 }
 
 impl Viewer {
@@ -92,6 +95,7 @@ impl Viewer {
             index: Mutex::new(None),
             habitable: Mutex::new(HashMap::new()),
             exotic: Mutex::new((Exotics::default(), HashMap::new())),
+            kept: Mutex::new(cache::Kept::default()),
         })
     }
 
@@ -192,14 +196,15 @@ impl Viewer {
     /// # Errors
     /// If the address stops above a system or names nothing.
     pub fn system(&self, address: &Address) -> Result<Sys> {
-        if let Some(w) = self.made_in(address)?
-            && let Some(system) = w.load_system()?
-        {
-            return Ok(Sys { focus: Some(w.manifest.focus), system });
-        }
-        let g = self.galaxy(address)?;
-        let (system, focus) = resolve::system_or_barren(address, &g.field)?;
-        Ok(Sys { system, focus })
+        system_in(address, &self.worlds()?, || self.galaxy(address))
+    }
+
+    /// What parallel work over `systems` reads: the worlds made and the systems' galaxies,
+    /// gathered first, so the work itself takes no lock (a body being made holds the universe
+    /// while its own parallel work runs).
+    fn gathered(&self, systems: &[Address]) -> (Vec<World>, HashMap<Address, Arc<Galaxy>>) {
+        let galaxies = systems.iter().map(|a| a.up_to(Level::Galaxy)).collect::<std::collections::HashSet<_>>();
+        (self.worlds().unwrap_or_default(), galaxies.into_iter().filter_map(|g| self.galaxy(&g).ok().map(|x| (g, x))).collect())
     }
 
     /// How habitable the most Earth-like body of each system is ([`habitability`]), the
@@ -211,10 +216,12 @@ impl Viewer {
             let known = self.habitable.lock().expect("habitable");
             systems.iter().map(|a| a.up_to(Level::System)).filter(|a| !known.contains_key(a)).collect()
         };
+        let (made, galaxies) = self.gathered(&missing);
         let found: Vec<(Address, Habitability)> = missing
             .par_iter()
             .map(|a| {
-                let h = self.system(a).ok().and_then(|g| scene::body_of(&a.body(g.focus?), &g.system).ok()).map_or(Habitability::None, |b| habitability(&b));
+                let sys = system_in(a, &made, || galaxies.get(&a.up_to(Level::Galaxy)).cloned().ok_or_else(|| ViewError(format!("no galaxy for {a}"))));
+                let h = sys.ok().and_then(|g| scene::body_of(&a.body(g.focus?), &g.system).ok()).map_or(Habitability::None, |b| habitability(&b));
                 (*a, h)
             })
             .collect();
@@ -247,7 +254,14 @@ impl Viewer {
             }
             systems.iter().map(|a| a.up_to(Level::System)).filter(|a| !known.1.contains_key(a)).collect()
         };
-        let found: Vec<(Address, Vec<String>)> = missing.par_iter().map(|a| (*a, self.system(a).map(|g| geoforge_universe::exotics::names_in(&list, &g.system)).unwrap_or_default())).collect();
+        let (made, galaxies) = self.gathered(&missing);
+        let found: Vec<(Address, Vec<String>)> = missing
+            .par_iter()
+            .map(|a| {
+                let sys = system_in(a, &made, || galaxies.get(&a.up_to(Level::Galaxy)).cloned().ok_or_else(|| ViewError(format!("no galaxy for {a}"))));
+                (*a, sys.map(|g| geoforge_universe::exotics::names_in(&list, &g.system)).unwrap_or_default())
+            })
+            .collect();
         let mut known = self.exotic.lock().expect("exotic");
         if known.0 == list {
             known.1.extend(found);
@@ -255,10 +269,20 @@ impl Viewer {
         systems.iter().map(|a| known.1.get(&a.up_to(Level::System)).cloned().unwrap_or_default()).collect()
     }
 
-    /// Any world made in `address`'s system.
-    fn made_in(&self, address: &Address) -> Result<Option<World>> {
-        let sys = address.up_to(Level::System);
-        Ok(self.worlds()?.into_iter().find(|w| w.manifest.address.map(|a| a.up_to(Level::System)) == Some(sys)))
+    /// Work out ahead what is slow the first time and likely asked for first: the home
+    /// galaxy's view and nebulae, the stars around the focus and their habitability, and the
+    /// focus world's layers.
+    pub fn warm(&self) {
+        let home = self.home();
+        let _ = self.scene(&home, false);
+        let _ = self.nebulae(&home);
+        if let (_, Some(focus)) = self.start() {
+            let _ = self.loaded(&focus);
+            if let Ok(scene::Scene::Stars(st)) = self.scene(&focus, true) {
+                let around: Vec<Address> = st.stars.iter().filter_map(|s| s.address.parse().ok()).collect();
+                let _ = self.habitability(&around);
+            }
+        }
     }
 
     /// The universe's default galaxy, or the focus body's.
@@ -283,6 +307,20 @@ impl Viewer {
             .map(|f| f.up_to(Level::System))
             .or_else(|| resolve::complete(&galaxy.up_to(Level::Galaxy)).ok().map(|a| a.up_to(Level::System)))
     }
+}
+
+/// The system at `address` among the `made` worlds: as stored, if a body of it is made; else
+/// generated from its star in the galaxy `galaxy` gives. Takes no lock.
+fn system_in(address: &Address, made: &[World], galaxy: impl FnOnce() -> Result<Arc<Galaxy>>) -> Result<Sys> {
+    let sys = address.up_to(Level::System);
+    if let Some(w) = made.iter().find(|w| w.manifest.address.map(|a| a.up_to(Level::System)) == Some(sys))
+        && let Some(system) = w.load_system()?
+    {
+        return Ok(Sys { focus: Some(w.manifest.focus), system });
+    }
+    let g = galaxy()?;
+    let (system, focus) = resolve::system_or_barren(address, &g.field)?;
+    Ok(Sys { system, focus })
 }
 
 /// The star of a system address, if it is one of the galaxy's generated or added stars.
@@ -358,6 +396,32 @@ mod tests {
         let short = body.to_string().split_once('/').unwrap().1.to_string();
         assert_eq!(v.parse(&short).unwrap(), body);
         assert!(v.parse("8").is_err(), "another universe");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+#[cfg(test)]
+mod warm {
+    use super::*;
+    use geoforge_core::seed::Seed;
+
+    /// Warmed, the viewer has the home galaxy's view and nebulae, the habitability of the
+    /// stars around the focus and the focus world's layers in hand.
+    #[test]
+    #[cfg_attr(any(), bloomery("VIEWER-SCENES-SERVER-010"))]
+    fn warm_start_works_out_ahead() {
+        let dir = std::env::temp_dir().join(format!("geoforge-viewer-warm-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let mut u = UniverseDir::create(&dir, Address::universe(Seed(7))).unwrap();
+        let w = geoforge_pipeline::create_at(&mut u, &Address::universe(Seed(7)), None, geoforge_core::grid::GridSpec::Equirect { width: 64, height: 32 }).unwrap();
+        let body = w.manifest.address.unwrap();
+        let v = Viewer::open(&dir).unwrap();
+        v.warm();
+        let g = v.galaxy(&v.home()).unwrap();
+        assert!(g.cloud.get().is_some() && g.nebulae.get().is_some());
+        assert!(v.habitable.lock().unwrap().len() > 100, "the stars around the focus");
+        let loaded = v.loaded(&body).unwrap().unwrap();
+        assert!(Arc::ptr_eq(&loaded, &v.loaded(&body).unwrap().unwrap()), "kept from the start");
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

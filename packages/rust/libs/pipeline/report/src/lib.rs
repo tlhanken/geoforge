@@ -55,7 +55,7 @@ pub const LITE: [&str; 13] = ["appearance", "plates", "provinces", "lithology", 
 
 /// The maps, by layer in the order the pipeline makes them, each derived view after the layer
 /// it is read from: anchor, heading, and product or view names.
-pub(crate) const GROUPS: [(&str, &str, &[&str]); 11] = [
+pub const GROUPS: [(&str, &str, &[&str]); 11] = [
     ("appearance", "From space", &["appearance"]),
     ("tectonics", "Tectonics", &["plates", "earthquakes", "volcanoes", "tsunamis"]),
     ("geology", "Geology", &["provinces", "lithology", "rock_age", "blocks", "thermotectonic_age", "stretching", "crust_thickness", "plumes", "upwellings", "boundary_age"]),
@@ -124,7 +124,9 @@ const CAPTIONS: [(&str, &str); 47] = [
     ("auroras", "Nights with auroras overhead"),
 ];
 
-pub(crate) fn caption(name: &str) -> String {
+/// A map's caption, by name (its name when it has none).
+#[must_use]
+pub fn caption(name: &str) -> String {
     if matches!(name, "iron" | "copper" | "gold" | "coal" | "salt") {
         return format!("{}: chance of a deposit per 10,000 km²", upper_first(name));
     }
@@ -460,12 +462,24 @@ pub(crate) const SCRIPT: &str =
 /// # Errors
 /// If `name` is neither a product nor a view, or on unreadable files.
 pub fn map_image(world: &World, name: &str) -> Result<Option<image::RgbImage>> {
-    let body = world.load_body()?;
-    let grid = world.manifest.grid.build()?;
-    let products = world.load_products()?;
-    let source = views::Source::new(&products, &grid, &body);
+    let (body, grid, products) = (world.load_body()?, world.manifest.grid.build()?, world.load_products()?);
+    Ok(map_with_key(name, &products, &grid, &body)?.map(|(img, _)| img))
+}
+
+/// The map `name` of a world's loaded `products` and its key, as [`map_image`] draws it.
+///
+/// # Errors
+/// If `name` is neither a product nor a view.
+pub fn map_with_key(name: &str, products: &Products, grid: &AnyGrid, body: &BodyContext) -> Result<Option<(RgbImage, Option<Legend>)>> {
+    let source = views::Source::new(products, grid, body);
     let sea = source.sea();
-    Ok(map(name, &products, &grid, &body, &source, &sea)?.map(|(img, _)| img))
+    map(name, products, grid, body, &source, &sea)
+}
+
+/// The heading of the layer map `name` is drawn under ([`GROUPS`]), if any.
+#[must_use]
+pub fn heading(name: &str) -> Option<&'static str> {
+    GROUPS.iter().find(|(_, _, names)| names.contains(&name)).map(|(_, h, _)| *h)
 }
 
 /// The maps `world` can draw now ([`map_image`]): its stored products that are maps, and

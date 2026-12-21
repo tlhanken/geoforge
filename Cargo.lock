@@ -720,6 +720,8 @@ dependencies = [
  "geoforge-ephemeris",
  "geoforge-galaxy",
  "geoforge-pipeline",
+ "geoforge-products",
+ "geoforge-render",
  "geoforge-report",
  "geoforge-starfield",
  "geoforge-stars",

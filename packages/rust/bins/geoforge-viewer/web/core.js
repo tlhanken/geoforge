@@ -1,0 +1,324 @@
+// The page's core: the renderer and camera, the scene being drawn, navigation by address, the
+// side panel, picking, labels and the frame loop. Each level's drawing registers itself in
+// `views` (levels.js, body.js, sky.js); everything shown is worked out by the server.
+import * as THREE from '/three.js';
+
+export { THREE };
+export const canvas = document.getElementById('view');
+export const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+export const camera = new THREE.PerspectiveCamera(55, 1, 0.001, 1e6);
+export const controls = new THREE.OrbitControls(camera, canvas);
+controls.enableDamping = true;
+
+// What is drawn now: the three.js scene, what can be picked ({ object, go, label } or
+// { object, pick(i), label(i) }), labels ({ position, text, dim }), the mesh that turns, and
+// what to do each frame (`tick(dt)`, returning whether anything moved).
+export const drawn = { scene: new THREE.Scene(), pickables: [], labels: [], spinning: null, tick: null };
+export const state = { address: null, stars: false, sky: false, scene: null, layer: 'appearance', flat: false, start: null, spin: true };
+// Each level's drawing: { draw(scene, reframe), panel(scene) }.
+export const views = {};
+
+export const $ = (id) => document.getElementById(id);
+export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+export const rgb = (c) => new THREE.Color(c[0] / 255, c[1] / 255, c[2] / 255);
+export const q = encodeURIComponent;
+
+export async function api(path, method = 'GET') {
+  const r = await fetch(path, { method });
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+
+export function tip(t) { $('tip').textContent = t; }
+
+// ---------------------------------------------------------------- drawing on demand
+
+// A frame is drawn only when something changed: the camera, the scene, a texture arriving,
+// or something that moves on its own.
+let dirty = true;
+let frames = 0;
+export function redraw() { dirty = true; }
+controls.addEventListener('change', redraw);
+
+function resize() {
+  const w = window.innerWidth, h = window.innerHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  redraw();
+}
+window.addEventListener('resize', resize);
+
+// Textures every scene shares, never freed.
+const shared = new Set();
+function keep(t) { shared.add(t); return t; }
+
+function spot(paint) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  paint(c.getContext('2d'));
+  return keep(new THREE.CanvasTexture(c));
+}
+export const DOT = spot((g) => {
+  const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  grad.addColorStop(0, 'rgba(255,255,255,1)');
+  grad.addColorStop(0.25, 'rgba(255,255,255,0.8)');
+  grad.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 64, 64);
+});
+// A thin ring, to circle the stars whose systems hold a world with open water.
+export const RING = spot((g) => {
+  g.strokeStyle = 'rgba(255,255,255,1)';
+  g.lineWidth = 4;
+  g.beginPath();
+  g.arc(32, 32, 26, 0, 2 * Math.PI);
+  g.stroke();
+});
+// A diamond outline, to mark fictional materials.
+export const DIAMOND = spot((g) => {
+  g.strokeStyle = 'rgba(255,255,255,1)';
+  g.lineWidth = 4;
+  g.beginPath();
+  g.moveTo(32, 4); g.lineTo(60, 32); g.lineTo(32, 60); g.lineTo(4, 32); g.closePath();
+  g.stroke();
+});
+
+// Free what a scene holds on the graphics card: its geometries, materials and textures.
+function dispose(root) {
+  root.traverse((o) => {
+    if (o.geometry) o.geometry.dispose();
+    for (const m of [].concat(o.material || [])) {
+      for (const k of ['map', 'alphaMap']) if (m[k] && !shared.has(m[k])) m[k].dispose();
+      if (m.uniforms) for (const u of Object.values(m.uniforms)) if (u.value && u.value.isTexture && !shared.has(u.value)) u.value.dispose();
+      m.dispose();
+    }
+  });
+}
+
+// Start a new scene about `far` across, freeing the last.
+export function fresh(far, background = 0x05070d) {
+  dispose(drawn.scene);
+  drawn.scene = new THREE.Scene();
+  drawn.scene.background = new THREE.Color(background);
+  drawn.pickables = [];
+  drawn.labels = [];
+  drawn.spinning = null;
+  drawn.tick = null;
+  camera.near = far / 1e5;
+  camera.far = far * 20;
+  camera.fov = 55;
+  camera.updateProjectionMatrix();
+  controls.enabled = true;
+  controls.enableRotate = true;
+  controls.enablePan = true;
+  controls.rotateSpeed = 1;
+  controls.minDistance = 0;
+  controls.maxDistance = Infinity;
+  redraw();
+  return drawn.scene;
+}
+
+export function aim(radius, from = [0.55, 0.5, 0.8]) {
+  const d = new THREE.Vector3(...from).normalize().multiplyScalar(radius * 2.2);
+  camera.position.copy(d);
+  controls.target.set(0, 0, 0);
+  controls.update();
+  redraw();
+}
+
+// A texture from the server, drawn once it arrives.
+export function texture(url) {
+  const t = new THREE.TextureLoader().load(url, redraw, undefined, () => tip(`could not load ${decodeURIComponent(url)}`));
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+export function points(positions, colours, size, opts = {}) {
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(colours, 3));
+  const mat = new THREE.PointsMaterial({ size, vertexColors: true, map: DOT, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: opts.attenuate ?? true, opacity: opts.opacity ?? 1 });
+  const p = new THREE.Points(geo, mat);
+  drawn.scene.add(p);
+  return p;
+}
+
+// A sprite fixed in size on the screen (or growing with nearness), in `colour`.
+export function sprite(map, colour, size, at, opts = {}) {
+  const m = new THREE.Sprite(new THREE.SpriteMaterial({ map, color: rgb(colour), depthWrite: false, transparent: true, sizeAttenuation: opts.attenuate ?? false, opacity: opts.opacity ?? 1, blending: opts.blending ?? THREE.NormalBlending }));
+  m.position.copy(at);
+  m.scale.setScalar(size);
+  (opts.parent || drawn.scene).add(m);
+  return m;
+}
+
+export function marker(position, colour, size, text, goTo, opts = {}) {
+  const m = sprite(DOT, colour, size, position, { attenuate: true, blending: THREE.AdditiveBlending });
+  if (goTo) drawn.pickables.push({ object: m, go: goTo, label: text });
+  if (text) drawn.labels.push({ position: position.clone(), text, dim: opts.dim });
+  return m;
+}
+
+export function circle(r, n) {
+  const g = new THREE.BufferGeometry();
+  const pts = [];
+  for (let k = 0; k < n; k++) { const a = (k / n) * Math.PI * 2; pts.push(r * Math.cos(a), 0, r * Math.sin(a)); }
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+  return g;
+}
+
+// ---------------------------------------------------------------- navigation
+
+// The link for a scene: its address, and the stars round it or its sky from a place.
+function link(address, opts) {
+  let h = `#at=${q(address)}`;
+  if (opts.stars) h += '&stars=1';
+  if (opts.sky) h += `&sky=${opts.sky.lat.toFixed(2)},${opts.sky.lon.toFixed(2)}`;
+  return h;
+}
+
+export async function go(address, opts = {}) {
+  $('busy').style.display = 'block';
+  try {
+    const s = await api(`/api/scene?at=${q(address)}${opts.stars ? '&stars=1' : ''}`);
+    if (opts.sky) s.level = 'sky';
+    s.place = opts.sky || null;
+    const changed = address !== state.address || !!opts.stars !== state.stars;
+    state.address = address;
+    state.stars = !!opts.stars;
+    state.sky = !!opts.sky;
+    state.scene = s;
+    if (!opts.keepLayer && changed) { state.layer = 'appearance'; state.flat = false; state.spin = true; }
+    const hash = link(address, opts);
+    if (location.hash !== hash) history.pushState(null, '', hash);
+    draw(s, !opts.keepView);
+    crumbs();
+  } catch (e) {
+    tip(`${e.message}`);
+  } finally {
+    $('busy').style.display = 'none';
+  }
+}
+
+window.addEventListener('popstate', () => fromHash());
+export function fromHash() {
+  const p = new URLSearchParams(location.hash.slice(1));
+  const at = p.get('at');
+  const sky = p.get('sky')?.split(',').map(Number);
+  if (at) go(at, { stars: p.has('stars'), sky: sky && sky.length === 2 && sky.every(Number.isFinite) ? { lat: sky[0], lon: sky[1] } : null });
+  else go(state.start.home);
+}
+
+function crumbs() {
+  const out = (state.scene.crumbs || []).map((c) => ({ a: c.address, label: c.name, stars: c.stars }));
+  if (state.sky) out.push({ a: state.address, label: 'Sky', stars: false, sky: true });
+  $('crumbs').innerHTML = out.map((c, k) => {
+    const here = k === out.length - 1 || (c.a === state.address && c.stars === state.stars && !state.sky);
+    return `${k ? '<span>›</span>' : ''}<a href="#" data-a="${esc(c.a)}" data-s="${c.stars ? 1 : ''}" class="${here ? 'here' : ''}" title="${esc(c.a)}">${esc(c.label)}</a>`;
+  }).join('');
+  for (const el of $('crumbs').querySelectorAll('a')) el.onclick = (ev) => { ev.preventDefault(); go(el.dataset.a, { stars: !!el.dataset.s }); };
+}
+
+// Up a level: from a sky to its body, a body to its system, a system to the stars round it,
+// the stars to their galaxy, a galaxy to the universe.
+export function up() {
+  const c = state.scene?.crumbs || [];
+  if (state.sky) return go(state.address);
+  const k = c.findIndex((x) => x.address === state.address && x.stars === state.stars);
+  if (k > 0) go(c[k - 1].address, { stars: c[k - 1].stars });
+}
+
+export function draw(s, reframe) {
+  views[s.level].draw(s, reframe);
+  panel(s);
+}
+
+export function panel(s) {
+  if (s === state.scene) views[s.level].panel(s);
+}
+
+// ---------------------------------------------------------------- picking, labels and the loop
+
+const ray = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+let downAt = null;
+canvas.addEventListener('pointerdown', (e) => { downAt = [e.clientX, e.clientY]; state.spin = false; });
+canvas.addEventListener('pointerup', (e) => {
+  if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 6) return;
+  const h = hit(e);
+  if (h) h.go();
+});
+// The pointer is looked under once a frame at most.
+let hovering = null;
+canvas.addEventListener('pointermove', (e) => {
+  if (!hovering) requestAnimationFrame(() => { const h = hit(hovering); tip(h ? h.label : ''); canvas.style.cursor = h ? 'pointer' : ''; hovering = null; });
+  hovering = e;
+});
+
+export function ndc(e) {
+  pointer.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
+  ray.setFromCamera(pointer, camera);
+  return ray;
+}
+
+function hit(e) {
+  ndc(e);
+  ray.params.Points.threshold = camera.position.distanceTo(controls.target) * 0.012;
+  let best = null;
+  for (const p of drawn.pickables) {
+    const found = ray.intersectObject(p.object, false)[0];
+    if (!found || (best && found.distance >= best.distance)) continue;
+    if (p.pick) best = { distance: found.distance, go: () => p.pick(found.index, found), label: p.label(found.index, found) };
+    else best = { distance: found.distance, go: p.go, label: p.label };
+  }
+  return best;
+}
+
+// Labels are kept as elements and moved, not rebuilt.
+const pool = [];
+const v = new THREE.Vector3();
+function placeLabels() {
+  const w = window.innerWidth, h = window.innerHeight;
+  let n = 0;
+  for (const l of drawn.labels) {
+    v.copy(l.position).project(camera);
+    if (v.z > 1 || v.x < -1.1 || v.x > 1.1 || v.y < -1.1 || v.y > 1.1) continue;
+    let el = pool[n];
+    if (!el) { el = pool[n] = document.createElement('div'); $('labels').appendChild(el); }
+    if (el.textContent !== l.text) el.textContent = l.text;
+    const cls = l.cls || (l.dim ? 'dim' : '');
+    if (el.className !== cls) el.className = cls;
+    el.style.transform = `translate(${((v.x + 1) / 2) * w + 8}px, ${((1 - v.y) / 2) * h}px) translateY(-50%)`;
+    el.hidden = false;
+    n++;
+  }
+  for (let k = n; k < pool.length; k++) if (!pool[k].hidden) { pool[k].hidden = true; pool[k].textContent = ''; }
+}
+
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(0.1, (now - last) / 1000);
+  last = now;
+  if (controls.update()) dirty = true;
+  if (drawn.spinning && state.spin && !state.flat) { drawn.spinning.rotation.y += 0.05 * dt; dirty = true; }
+  if (drawn.tick && drawn.tick(dt)) dirty = true;
+  if (dirty) {
+    dirty = false;
+    renderer.render(drawn.scene, camera);
+    placeLabels();
+    frames++;
+  }
+  requestAnimationFrame(loop);
+}
+
+// What is drawn, for the page's tests and the browser's console.
+window.geoforge = { get scene() { return drawn.scene; }, state, renderer, get frames() { return frames; } };
+
+export function run() {
+  resize();
+  requestAnimationFrame(loop);
+}

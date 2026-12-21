@@ -243,12 +243,25 @@ pub struct BodyScene {
     pub made: bool,
     /// The maps it can show now (true colour for every body).
     pub layers: Vec<String>,
+    /// The same maps with their captions and the layer each is drawn under.
+    pub maps: Vec<MapInfo>,
+    /// Its stored layers' stamp ([`crate::cache::stamp`]), empty if it is not made: maps
+    /// asked for with it may be kept by the browser.
+    pub stamp: String,
     pub facts: Vec<[String; 2]>,
     /// Generation under way or done, if any.
     pub job: Option<String>,
     pub ring: Option<Ring>,
     /// Its fictional materials' deposits.
     pub deposits: Vec<Marker>,
+}
+
+/// A map a body can show: its name, caption and the layer it is drawn under.
+#[derive(Debug, Serialize)]
+pub struct MapInfo {
+    pub name: String,
+    pub title: String,
+    pub group: &'static str,
 }
 
 /// One step of the way down to a scene: its address, name, and whether it is the stars
@@ -508,6 +521,7 @@ impl Viewer {
         if let Some(w) = &world {
             layers.extend(geoforge_report::map_names(w).into_iter().filter(|n| *n != "appearance").map(str::to_string));
         }
+        let maps = layers.iter().map(|n| MapInfo { name: n.clone(), title: geoforge_report::caption(n), group: geoforge_report::heading(n).unwrap_or("Other maps") }).collect();
         let i = &body.interior;
         let facts = [
             ("Kind", class_name(body.exterior.class).to_string()),
@@ -544,6 +558,8 @@ impl Viewer {
             system: address.up_to(Level::System).to_string(),
             made: world.is_some(),
             layers,
+            maps,
+            stamp: world.as_ref().map_or_else(String::new, crate::cache::stamp),
             facts,
             job: self.jobs.lock().expect("jobs").get(address).cloned(),
             ring: address.body.and_then(|k| ring_of(&sys, k)),
@@ -551,30 +567,12 @@ impl Viewer {
         })
     }
 
-    /// Body `address`'s map `layer` as a PNG `width` pixels wide: any map of a generated
-    /// world; true colour of any body (drawn from what it is, if not generated).
+    /// Body `address`'s map `layer` as a PNG ([`Viewer::drawn`]).
     ///
     /// # Errors
     /// If the body or map does not exist.
     pub fn texture(&self, address: &Address, layer: &str, width: u32) -> Result<Vec<u8>> {
-        let width = width.clamp(64, 4096);
-        let img = match self.world(address)? {
-            Some(w) => geoforge_report::map_image(&w, layer)?,
-            None => None,
-        };
-        let img = match img {
-            Some(i) => image::imageops::resize(&i, width, width / 2, image::imageops::FilterType::Triangle),
-            None if layer == "appearance" => {
-                let sys = self.system(address)?.system;
-                let body = body_of(address, &sys)?;
-                let pixels = geoforge_analysis::appearance::body(&body, sys.root.seed.child_u64(b"look", body.key.0), width as usize);
-                image::RgbImage::from_fn(width, width / 2, |x, y| image::Rgb(pixels[(y * width + x) as usize]))
-            }
-            None => return Err(ViewError(format!("{address} has no {layer} map yet"))),
-        };
-        let mut png = Vec::new();
-        image::DynamicImage::ImageRgb8(img).write_to(&mut std::io::Cursor::new(&mut png), image::ImageOutputFormat::Png)?;
-        Ok(png)
+        Ok(self.drawn(address, layer, width)?.png.clone())
     }
 }
 
