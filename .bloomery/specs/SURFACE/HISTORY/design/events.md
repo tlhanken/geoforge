@@ -29,11 +29,13 @@ lithosphere that escaped reworking. Ocean floor carries its crust's age.
 ## Roots and stretching
 
 A collision leaves a root in the continental crust along its line, across its width and
-fading over ~100 km beyond (the width over which crust flexes), dated by the collision,
+fading over ~100 km beyond (the width over which crust flexes), dated by the collision and
+carrying its optional root thickness (`root_km`) when given,
 whatever block it sits on: the rock's age sets its base and the collision its root. Where
 belts overlap, the one covering a cell most counts, the youngest of equals. A rift stretches
 the continental crust it covers by its factor β, fading to 1 over ~100 km beyond its edge;
-overlapping rifts multiply. A plume head adds its `added_km` of crust across its reach
+overlapping rifts multiply. Large `MultiPoint` footprints group their points into internal
+spatial caps for fast evaluation while remaining a single event. A plume head adds its `added_km` of crust across its reach
 (flood basalts and the magma ponded under the crust), fading over ~100 km beyond;
 overlapping heads add up. Lines and rings run straight in longitude and latitude between
 their vertices, as a GIS draws them.
@@ -78,6 +80,7 @@ event). The drawn past is stored like a given one, to export, edit and import.
 ## Drifted pasts
 
 A world whose plates ran forward (the tectonics layer's `drift` method) takes the run's own
-past and draws only what the run does not give: the run's rifts, its collisions and the
-sutures its supercontinent was gathered along stand in for the drawn sutures; accreted
-margins, plume heads, young domes and sags are drawn as for any world given no past.
+past and draws only what the run does not give: the run's rifts (rifted margins and
+triple-junction failed rifts), its collisions and the sutures its supercontinent was gathered
+along stand in for the drawn sutures and drawn failed rifts; accreted margins, plume heads
+and young domes are drawn as for any world given no past.

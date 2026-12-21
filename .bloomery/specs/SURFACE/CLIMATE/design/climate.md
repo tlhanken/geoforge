@@ -18,5 +18,22 @@ evaporates by the bulk formula.
 
 Storms are the sea's: the storm tracks' rain-out fades over land with distance from the sea
 along the wind, by about 1000 km, so a continent's interior lies past their ends. The frontal
-weather poleward of the tracks stays over land, and seas downwind of a continent keep their
-storms.
+weather poleward of the tracks stays over land, with stronger rain-out over subpolar oceans,
+and seas downwind of a continent keep their storms.
+
+## Moisture flux convergence
+
+The moisture model applies synoptic horizontal wind divergence `−w (∇·u) Δt` from the smoothed
+unit-depth divergence field of the seasonal winds, tapered above 500–2000 m elevation where
+orographic lift governs. Converging columns concentrate vapour and rain more while diverging
+columns dry, without corrupting high-mountain slopes; subsidence export is retained at reduced
+strength over sinking land, and tropical ITCZ ascent is moderated to avoid double-counting with
+horizontal convergence. Land retains its slightly lower convective humidity threshold, and
+tropical warm sea-surface anomalies enhance convective rain-out while cold water stabilizes the
+column.
+
+## Coupled Walker feedback
+
+The circulation layer runs in two passes: an initial pass builds currents and sea-surface
+temperature anomalies without equatorial SST feedback, and the second pass feeds those SST
+anomalies back into the seasonal winds' Walker circulation and subtropical ocean highs.

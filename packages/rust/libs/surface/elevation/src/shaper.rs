@@ -144,7 +144,7 @@ impl<'a> Shaper<'a> {
             .into_par_iter()
             .map(|c| {
                 if self.crust[c as usize] == CrustType::Oceanic {
-                    return self.base_at(c);
+                    return self.base_at(c) + self.oceanic_peaks_m(c, self.provinces.row_at(c));
                 }
                 let block = blocks.and_then(|b| b.row_at(c));
                 let age = rooted_only_on_cratons(block, lithosphere_age(block, heated.map(|h| f64::from(h[c as usize]))));
@@ -470,18 +470,28 @@ impl<'a> Shaper<'a> {
             let ridges = self.noise.ridged(pt, DETAIL_FREQ * 3.0, 6);
             z += rs * self.mountain_amplitude(prov, self.crust[i] == CrustType::Oceanic) * (ridges - 0.35);
         }
-        // An island arc is a chain of volcanoes, ~70 km apart, on its ridge: a few reach
-        // the surface (the Marianas, Tonga, the Aleutians), not one smooth ridge.
-        if kind == Some(G::VolcanicArc) && self.crust[i] == CrustType::Oceanic {
+        // Volcanic island cones along oceanic arcs and seamount ridges on hotspot tracks.
+        if !land {
+            z += self.oceanic_peaks_m(c, prov);
+        }
+        z
+    }
+
+    /// Volcanic cones on oceanic island arcs (~70 km apart, a few reaching above the sea) and
+    /// seamount ridges on oceanic hotspot tracks, m.
+    fn oceanic_peaks_m(&self, c: Cell, prov: Option<&Province>) -> f64 {
+        let (pt, rs) = (self.grid.center(c), self.p.roughness_scale);
+        let mut add = 0.0;
+        if prov.is_some_and(|p| p.kind == G::VolcanicArc) {
             let cone = smoothstep(0.1, 0.55, self.noise.fbm(pt, self.r / ARC_VOLCANO_SPACING_KM, 2));
             // Stretches with few or no volcanoes where the arc is weakest.
             let seg = smoothstep(0.45, 1.2, self.along_arc(pt));
-            z += rs * (ARC_PEAK_M - ARC_RIDGE_M) * cone * seg * prov.map_or(0.6, |p| 0.6 + 0.4 * p.intensity);
+            add += rs * (ARC_PEAK_M - ARC_RIDGE_M) * cone * seg * prov.map_or(0.6, |p| 0.6 + 0.4 * p.intensity);
         }
-        if matches!(kind, Some(G::OceanicHotspotTrack)) {
-            z += rs * 900.0 * (self.noise.ridged(pt, DETAIL_FREQ * 8.0, 3) - 0.5);
+        if prov.is_some_and(|p| p.kind == G::OceanicHotspotTrack) {
+            add += rs * 900.0 * (self.noise.ridged(pt, DETAIL_FREQ * 8.0, 3) - 0.5);
         }
-        z
+        add
     }
 
     /// How far a mountain province's ridges stand above and below its smooth relief, m.
@@ -1068,5 +1078,60 @@ mod tests {
         let at = |lon: f64| s.mantle(grid.locate(UnitVec3::from_lat_lon(0.0, lon)));
         let (over, off) = (at(0.5) - at(60.0), at(20.0) - at(60.0));
         assert!((over - SUPERSWELL_M).abs() < 10.0 && (off - SUPERSWELL_M / std::f64::consts::E).abs() < 15.0, "{over:.0} over, {off:.0} 20° off");
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-ELEVATION-HEIGHTS-023"))]
+    fn oceanic_arcs_and_hotspots_build_volcanic_peaks() {
+        // Under isostasy (crust thickness given), an oceanic volcanic arc builds emergent
+        // volcanic peaks well above its submarine ridge, and an oceanic hotspot track adds
+        // ridged seamount relief on top of its smooth base height.
+        let body = Archetype::Earth.context(Key(1), "Earth");
+        let grid: AnyGrid = GridSpec::Equirect { width: 360, height: 180 }.build().unwrap();
+        let ctx = RunContext { root_seed: Seed(3), body: &body, grid: &grid };
+        let crust = vec![CrustType::Oceanic; grid.len()];
+        let ll = |c: Cell| grid.center(c).to_lat_lon();
+        let mut table = Table::new();
+        let mut arc = geoforge_geology::provinces::volcanic_arc(7.0, 5000.0);
+        arc.intensity = 1.0;
+        let hotspot = Province {
+            kind: G::OceanicHotspotTrack,
+            elevation_intensity: 0.7,
+            roughness: 0.5,
+            width_km: 200.0,
+            intensity: 0.8,
+            convergence_rate_cm_yr: 0.0,
+            boundary: None,
+            age_ma: 0.0,
+            anchor: Some(UnitVec3::from_lat_lon(0.0, 60.0)),
+        };
+        table.insert(Key(1), arc);
+        table.insert(Key(2), hotspot);
+        table.insert(Key(3), geoforge_geology::provinces::abyssal_plain(1e8));
+        let owner: Vec<u32> = grid
+            .cells()
+            .map(|c| {
+                let l = ll(c);
+                if l.lat_deg.abs() < 20.0 && (-5.0..5.0).contains(&l.lon_deg) {
+                    1
+                } else if l.lat_deg.abs() < 4.0 && (55.0..75.0).contains(&l.lon_deg) {
+                    2
+                } else {
+                    3
+                }
+            })
+            .collect();
+        let provinces = Partition { owner: Field::from_values(grid.spec(), owner.clone()), table };
+        let p = ElevationParams::default();
+        let s = Shaper::new(&ctx, &Products::new(), &crust, &provinces, &p);
+        let thick = vec![7.0_f32; grid.len()];
+        let past = crate::Past { heated: None, beta: None, plume_heat: None };
+        let iso = s.isostatic(&thick, None, &past);
+        let base = s.base();
+        let arc_max_diff = grid.cells().filter(|&c| owner[c as usize] == 1).map(|c| iso[c as usize] - base[c as usize]).fold(0.0_f64, f64::max);
+        let arc_max_iso = grid.cells().filter(|&c| owner[c as usize] == 1).map(|c| iso[c as usize]).fold(f64::NEG_INFINITY, f64::max);
+        let hs_max_diff = grid.cells().filter(|&c| owner[c as usize] == 2).map(|c| (iso[c as usize] - base[c as usize]).abs()).fold(0.0_f64, f64::max);
+        assert!(arc_max_diff > 1000.0 && arc_max_iso > 500.0, "arc peaks +{arc_max_diff:.0} m, max {arc_max_iso:.0} m");
+        assert!(hs_max_diff > 250.0, "hotspot seamount relief {hs_max_diff:.0} m");
     }
 }

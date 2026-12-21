@@ -8,17 +8,23 @@
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 OUT=${SCORE_DIR:-earthlike-score}
-B=$1; L=$2; N=${3:-32}
+B=$1
+L=$2
+N=${3:-32}
 mkdir -p "$OUT"
 for s in $(seq 1 "$N"); do
-  d=$OUT/$L-$s
-  rm -rf -- "$d"
-  "$B" new "$d" --archetype earth --seed "$s" --width 512 >/dev/null 2>&1
-  if [ -n "${METHOD:-}" ]; then
-    sed -i "/^\[params.tectonics\]/,/^\[/ s/^method = .*/method = \"$METHOD\"/" "$d/world.toml"
-  fi
-  "$B" generate "$d" >/dev/null 2>&1
-  python3 -I "$HERE/scorecard.py" measure "$d" "$OUT/$L-$s.json"
-  [ -n "${KEEP:-}" ] || rm -rf -- "$d"
+	d=$OUT/$L-$s
+	rm -rf -- "$d"
+	"$B" new "$d" --archetype earth --seed "$s" --width 512 >/dev/null 2>&1
+	if [ -n "${METHOD:-}" ]; then
+		sed -i "/^\[params.tectonics\]/,/^\[/ s/^method = .*/method = \"$METHOD\"/" "$d/world.toml"
+	fi
+	"$B" generate "$d" >/dev/null 2>&1
+	python3 -I "$HERE/scorecard.py" measure "$d" "$OUT/$L-$s.json"
+	[ -n "${KEEP:-}" ] || rm -rf -- "$d"
 done
-python3 -I "$HERE/scorecard.py" compare "$HERE/earth_scorecard.json" $(for s in $(seq 1 "$N"); do echo "$OUT/$L-$s.json"; done)
+files=()
+for s in $(seq 1 "$N"); do
+	files+=("$OUT/$L-$s.json")
+done
+python3 -I "$HERE/scorecard.py" compare "$HERE/earth_scorecard.json" "${files[@]}"

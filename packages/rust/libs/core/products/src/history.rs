@@ -60,8 +60,14 @@ pub enum EventKind {
         #[serde(default)]
         radius_km: f64,
     },
-    /// Two continents met: a belt along the line, its lithosphere reworked across the width.
-    Collision { age_ma: f64, width_km: f64 },
+    /// Two continents met: a belt along the line, its lithosphere reworked across the width,
+    /// carrying an optional piled crustal root thickness (`root_km`) when known.
+    Collision {
+        age_ma: f64,
+        width_km: f64,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        root_km: Option<f64>,
+    },
     /// An ocean slab went down the line (the former trench) from `from_ma` to `to_ma`, under
     /// the plate on the `upper` side, heating it out to `reach_km`.
     Subduction { from_ma: f64, to_ma: f64, upper: Side, reach_km: f64 },

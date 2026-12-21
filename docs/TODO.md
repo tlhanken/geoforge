@@ -4,50 +4,43 @@ The working queue, highest payoff first. Detail and history live in `V2_ROADMAP.
 named in brackets) and the scorecards in `V2_REALISM.md`. Accuracy comes first for now:
 slower is fine. Speed is item 15.
 
-## Where to pick up (19 December 2026)
-Branch `plates-forward` (from `crust-heights`) holds proposal 0009's trial: a second way to
-make a generated world's plates, `[params.tectonics] method = "drift"` (the default stays
-the partition; painted plates and their motions are used as given with either). The plates
-run forward 250 Myr from a supercontinent round a Tethys-like embayment, carrying their
-crust whole; collisions pile crust up and rifts stretch it; the run's rifts, collisions and
-the supercontinent's sutures are stored as `drift_past` and become the world's past. On the
-scorecard (`V2_REALISM` → *Scorecard: plates run forward*) drift worlds have Earth-sized
-drainage basins and compact continents, but less high ground than the partition's (mean
-land 553 m against 662 and Earth's 687; active settings 16% against 21% and 32%): they end
-with about half Earth's continental collision front. On Earth's own plates the model builds
-Tibet's plateau right; its regional misses are the Altiplano, Mongolia, the Tarim, Mexico.
+## Where to pick up (20 December 2026)
+Branch `plates-forward` (from `crust-heights`) holds proposal 0009's trial (`[params.tectonics]
+method = "drift"`), the 20 Dec drift/crust/elevation soundness checkpoint, and Priority 1
+(stationary circulation + equatorial Walker cell + moisture flux convergence;
+`Atmosphere` stationary waves, `Circulation::VERSION` 14, `Climate::VERSION` 16).
 
-The next major step is a choice (all three can come in turn):
-1. **The climate** (item 2 below): every world's land, either method's, is wetter than
-   Earth's at the 0th percentile, and the drainage follows. It is independent of the plates.
-2. **Drift to parity** (`V2_ROADMAP` §9): more collision at the end of a run. Untried:
-   rifts along old sutures (the Wilson cycle: oceans reopening where they closed, so
-   interior oceans form and close again), subduction starting at old passive margins, a
-   longer run or a second supercontinent cycle. Tried and not kept: microcontinent slivers,
-   joining only on a stalled collision (`V2_REALISM`). If drift reaches the partition's
-   heights, make it the default and retire the drawn pasts it replaces.
-3. **The response on Earth's plates** (proposal 0008, `V2_ROADMAP` §8m): the Altiplano's
-   crust 8 km thin 300–600 km behind the trench, Mongolia's 8 km thin, basins filled high
-   between ranges (the Tarim, the Great Basin), hot-mantle plateaus (Mexico, Anatolia, the
-   Colorado Plateau). Both methods gain.
+Status after the Priority 1 checkpoint (`V2_REALISM` → *Follow-up: stationary circulation*):
+1. **The climate** (items 5, 7, 4): **Priority 1 done** — winds vs ERA 850 hPa 3° div RMS
+   2.09× → 0.86× (Jan) and 1.83× → 0.71× (Jul), sea dir 83.8 → 88.4% / 89.6%, land rain bias
+   +119.3 → +3.7 mm (`chain` RMSE 836.6 → 663.7 mm; `air` linear `r` 0.593 → 0.700 land,
+   0.171 → 0.473 eq. ocean), `known_cases::earth_climate` 193/253 (67 → 60 gaps, 19 closed),
+   and 12-seed `drift_clim` large rivers 26.4 → 17.7 (Earth 19, 58th pct), land rain
+   1199 → 1016 mm (35–55° 1050 → 855), BW desert 14.2 → 16.7% (Earth 16.4%, 50th pct).
+   Still open: Somali jet (Mumbai 627 mm), East Asian summer monsoon (Beijing 214 mm), steppe
+   (BS 13.5% vs 10.9%), inland drainage (8.7% vs 23.8%), and item 4 temperature gaps
+   (Chicago, Buenos Aires, Manaus range, Lima, Reykjavik, Yakutsk, Vostok).
+2. **Drift to parity** (`V2_ROADMAP` §9): **20 Dec 2026 update** — after fixing `drift`
+   forces/volume/vigour, rift β tiling, margin double-thinning, joined collision roots,
+   oceanic volcanic-arc/hotspot peaks, and adding Wilson-cycle suture rifting with aulacogens,
+   drift matches or beats the partition on height bands (L1 19.1 vs 28.1), mean land height
+   (699 m vs 727, Earth 687), >4 km (2.3% vs 2.4%, Earth 2.1%), ruggedness (24.0% vs 22.2%,
+   Earth 27.3%), plateaus (9.8% vs 8.9%, Earth 8.7%), islands (18.7 vs 14.9, Earth 26), and
+   drainage basins (#1 7.3 vs 12.4 Mkm², Earth 5.8), with **7 of 28** scorecard outliers
+   (down from 11 and the partition's 13). Remaining: land in active settings (19.9% vs
+   Earth's 32.3%), islands, inland drainage, and the residual land rain/steppe bias.
+3. **The response on Earth's plates** (proposal 0008, `V2_ROADMAP` §8m): **next up** — the
+   Altiplano's crust 8 km thin 300–600 km behind the trench, Mongolia's 8 km thin, basins
+   filled high between ranges (the Tarim, the Great Basin), hot-mantle plateaus (Mexico,
+   Anatolia, the Colorado Plateau). Both methods gain.
 Also open: round domes and plume heads draw as perfect circles (drawn pasts, both methods);
 merge `plates-forward` once the choice above is made.
 
 The earlier queue (18 December), still standing:
-1. **Stationary circulation** (items 5, 7, 4): monsoon lows, continental winter highs,
-   subtropical highs and Walker cells from the land and sea's heating, in place of the
-   special terms, then one retune against the Earth A/B. From the 27 November queue:
-   - **The circulation's divergence** (item 5): the model's winds converge 2.5–3× as hard as
-      ERA's at 850 hPa, and into the desert heat lows. Fixing it unlocks moisture flux
-      convergence (item 7), the biggest rain gain measured (land rain correlation 0.65 → 0.74
-      on observed winds), and with it the land/sea rain split and too many big rivers (item 11).
-   - **A Walker circulation** (item 7): East Africa and the Arabian Sea rise where Earth's air
-      sinks.
-   - **Temperatures that follow** (item 4): dry subtropical land 5–9 °C cold, tropical
-      highlands' seasons too wide, Lima warm, Reykjavik cold on the model's winds.
-   And from the controlled runs of 18 December (`V2_ROADMAP` §8m, at its end): land winds
-   as fast as the sea's, the Ferrel drift twice the observed, interiors recycling their own
-   summer rain, the subpolar seas a third of their rain.
+1. **Stationary circulation** (items 5, 7, 4): **done (20 Dec 2026)** — monsoon lows,
+   continental winter highs, subtropical highs, Walker cell, smooth quadratic land drag, and
+   unit-depth moisture flux convergence are in. Remaining follow-ups: Somali jet, East Asian
+   summer monsoon, steppe share, inland drainage, and item 4 temperature gaps.
 2. **Heights from the crust** (proposal 0005, `V2_ROADMAP` §8m): paused, to resume only for
    misses the generated worlds share. Its open list (a–h) and the log are in §8m.
 3. **Inland mountains** (item 10): proposal 0004 is in (old blocks, inland ranges where
@@ -337,31 +330,17 @@ Still needed:
 - Reykjavik −4.6 °C on the model's winds (1.8 on observed winds, observed 4.7): too little
   Atlantic air reaches it.
 
-## 5. Monsoons and storm tracks [8e]
-- Done: the monsoon's pull follows a smooth heat low (three box blurs, close to a Gaussian,
-  and a pull that eases off instead of a hard cap), so its winds no longer come in rectangles
-  with straight edges; the summer inflow and winter outflow blend across the equator instead
-  of meeting at a seam; an equinox or a locked world has no monsoon.
-- The divergence the winds carry is 2.5–3× ERA's at 850 hPa and correlates only 0.3–0.5
-  with it; the monsoon inflow converges into the desert heat lows. Fix this before the
-  climate takes moisture convergence from the winds (item 7).
-- The winter storm track: on observed winds the climate gives Phoenix 233 mm, the Great Basin
-  436 and Tehran 339 (GPCP 344, 314, 446); on the model's winds 468, 626 and 548. The
-  model's January winds over the dry subtropical land are 5 m/s westerlies where ERA has
-  1 m/s or calm, carrying Pacific and Mediterranean air inland.
-- Slowing the wind over land by 40% for friction cut rain over every interior (the Congo
-  turned savanna, Alice Springs got 55 mm) and turning it 15° toward low pressure moved the
-  directions off ERA's: the moisture transport is set on frictionless winds, so friction
-  needs the moisture model retuned with it.
-- Raising the monsoon pull's ceiling from 1 to 2.5 strengthened the July winds over the
-  Arabian Sea (+5.8 m/s at 15°N 65°E) but not into westerlies at 8°N 55°E, overdid the Sahel
-  (+10 m/s) and lowered the rain correlation (0.59 → 0.57): the jet needs the
-  cross-equatorial flow turned east and held against the East African highlands, not a
-  stronger pull.
-- No Somali jet: in July ERA has 16–18 m/s westerlies over the Arabian Sea (8°N 55°E,
-  15°N 65°E), the model 0.5–3; its July winds over southern China are easterly (−7.5 m/s,
-  ERA +2 from the south). Arabia gets 732 mm at Riyadh on the model's winds (513 on observed
-  winds, GPCP 124), and the Sahel 960 mm at 12–16°N (550 on observed winds, GPCP 550).
+## 5. Monsoons and storm tracks [8e] — stationary waves done
+- Done (20 Dec 2026): stationary circulation (`geoforge-atmosphere::stationary`) builds
+  non-divergent rotational eddies (`flow::from_streamfunction`), damped Ekman inflow, Gill
+  (1980) equatorial Walker cell, Lindzen–Hou Hadley asymmetry, weak Ferrel/polar drifts, and
+  smooth quadratic 6° land drag. Against ERA 850 hPa: 3° div RMS 2.09× → 0.86× (Jan) and
+  1.83× → 0.71× (Jul); speed L/S 0.97 → 0.82 / 0.99 → 0.64 (obs 0.70 / 0.61); sea direction
+  83.8 → 88.4% / 89.6%.
+- Still open:
+  - the Somali jet (Mumbai 627 mm, observed 2200) and the East Asian summer monsoon (Beijing
+    214 mm, observed 570).
+  - the winter storm track over dry subtropical land (still being traced alongside steppe share).
 
 ## 6. An almanac for a place, with droughts [8d] — done
 - `geoforge almanac`: a year day by day at a place (sunrise and sunset, moons, weather,
@@ -399,27 +378,26 @@ Still needed:
 - Still to do (tasks 3.x of the change): weather, storms, sky and the ephemeris take
   `Instant` instead of Earth days, and commands take dates in a calendar.
 
-## 7. Rain and temperature misses [8e, 8l, V2_REALISM]
+## 7. Rain and temperature misses [8e, 8l, V2_REALISM] — moisture convergence done
 - Done (OpenSpec `soil-water-and-bulk-evaporation`): land evaporates its soil water
   (Budyko), the sea by the bulk formula; storm-track eddies at 8 × 10⁵ m²/s; the column's
-  capacity on 60% of the ground's swing; sinking air over land exports its vapour. Rain
-  pattern correlation 0.59 → 0.68 on the model's winds, Köppen by group 61% → 68%; Siberia,
-  Moscow and the Urals get their rain.
-- Next, the largest gain in sight: **moisture flux convergence**. On observed winds it lifts
-  the land's rain correlation 0.65 → 0.74 and the sea's 0.63 → 0.75; on the model's winds it
-  drowns Arabia, because the circulation's divergence is 2.5–3× ERA's and converges into the
-  desert heat lows (item 5). Fix the circulation's divergence first.
-- The land gets too much of the rain (Earth A/B land 1070 mm, observed 860; generated
-  worlds 1090 vs 780): the subtropical sea's column is 20–30% too moist, so the sea
-  evaporates too little (the missing convergence again).
-- No Walker circulation: the East African highlands (Nairobi 5200 mm, observed 840) and the
-  Arabian Sea rise where Earth's air sinks.
-- The western interior and Great Plains on the model's winds (the Rockies 1170 mm, observed
-  410; Dodge City 1690 at one degree, observed 560).
-- London: no rain shadow. Lima: no stratus deck, 7 °C warm.
-- The Ob drains far too much (109 000 m³/s on the model's climate, observed 12 500): West
-  Siberia is now wet, and its basin takes in too much.
-- Antarctic plateau ~17 °C warm, with double the seasonal range.
+  capacity on 60% of the ground's swing; sinking air over land exports its vapour.
+- Done (20 Dec 2026): **moisture flux convergence** and two-pass Bjerknes Walker SST
+  feedback (`Climate::VERSION` 16, `rainout = 0.054`, unit-depth smoothed divergence tapered
+  above 500–2000 m, Sverdrup eddy subsidence from flat-ground winds). Earth A/B `chain` land
+  rain bias +119.3 → +3.7 mm (RMSE 836.6 → 663.7 mm), `air` linear `r` land 0.593 → 0.700 and
+  eq. ocean 0.171 → 0.473; `known_cases::earth_climate` 193/253 (67 → 60 gaps; London,
+  Phoenix, Dodge City, Ulaanbaatar, Nairobi, Utqiagvik, land mean, savanna, Cerrado, Great
+  Plains, Greece, Canary SST, Siberian high, Antarctic trough, South Atlantic cyclones closed);
+  12-seed `drift_clim` large rivers 26.4 → 17.7 (Earth 19, 58th pct), BW desert 14.2 → 16.7%
+  (Earth 16.4%, 50th pct).
+- Still open:
+  - Somali jet / Mumbai (627 mm), East Asian summer monsoon / Beijing (214 mm), Alice Springs
+    (0 mm), Summit Greenland (106 mm), Khartoum/Nile drainage on the 1° map.
+  - Steppe (BS 13.5% vs Earth 10.9%) and inland drainage (8.7% vs 23.8%) on generated worlds.
+  - London still wet on `ab-clim` 1024×512 (1198 mm); Lima 7 °C warm (no stratus deck).
+  - The Ob drains far too much on the 1°/1024 map (69 942 m³/s vs 12 500).
+  - Antarctic plateau ~17 °C warm, with double the seasonal range.
 
 ## 8. Ocean leftovers [8e]
 - No Indonesian Throughflow or Leeuwin Current: the seas off western Australia and the

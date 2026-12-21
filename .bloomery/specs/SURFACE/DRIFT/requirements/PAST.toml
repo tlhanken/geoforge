@@ -6,18 +6,25 @@ id = "SURFACE-DRIFT-PAST-001"
 title = "Rifts stay where their crust stretched"
 manual = false
 design = "design/drift.md#the-past-it-leaves"
-ears = {type = "ubiquitous", system = "geoforge-drift", action = "write each rift's stretched crust where it lies today as a rift of its age, its β the inverse of how far the crust thinned, failed where no ocean floor lies within two of the run's cells"}
+ears = { type = "ubiquitous", system = "geoforge-drift", action = "write each rift's stretched crust where it lies today as a rift of its age, its β the inverse of how far the crust thinned, failed where no ocean floor lies within two of the run's cells" }
 
 [[requirements]]
 id = "SURFACE-DRIFT-PAST-002"
 title = "Ended collisions stay where their crust piled"
 manual = false
 design = "design/drift.md#the-past-it-leaves"
-ears = {type = "ubiquitous", system = "geoforge-drift", action = "write the crust each collision piled where it lies today as a collision of the age it last piled, where its piling ended at least 10 Myr before the end"}
+ears = { type = "ubiquitous", system = "geoforge-drift", action = "write the crust each collision piled where it lies today as a collision of the age it last piled and its carried root thickness, wherever its piling ended at least 10 Myr before the end or its plates have already joined" }
 
 [[requirements]]
 id = "SURFACE-DRIFT-PAST-003"
 title = "The supercontinent's sutures"
 manual = false
 design = "design/drift.md#the-past-it-leaves"
-ears = {type = "ubiquitous", system = "geoforge-drift", action = "write the seams between the supercontinent's continents that no rift parted and no collision piled as sutures 10 to 80 Myr older than the run, 300 km across"}
+ears = { type = "ubiquitous", system = "geoforge-drift", action = "write the seams between the supercontinent's continents that no rift parted and no collision piled as sutures 10 to 80 Myr older than the run, 300 km across" }
+
+[[requirements]]
+id = "SURFACE-DRIFT-PAST-004"
+title = "Connected rifts emit one event"
+manual = false
+design = "design/drift.md#the-past-it-leaves"
+ears = { type = "ubiquitous", system = "geoforge-drift", action = "write each connected rift as a single past event rather than overlapping tiles so rift stretching never multiplies against itself" }

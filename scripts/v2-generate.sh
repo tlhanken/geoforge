@@ -15,8 +15,8 @@ OUT_DIR="${2:-./outputs}"
 WORLD="$OUT_DIR/world-$SEED"
 
 if ! command -v cargo >/dev/null 2>&1; then
-  echo "error: cargo not found in PATH" >&2
-  exit 1
+	echo "error: cargo not found in PATH" >&2
+	exit 1
 fi
 
 echo "Building geoforge (release)..."
@@ -25,11 +25,11 @@ BIN="$ROOT/target/release/geoforge"
 
 mkdir -p "$OUT_DIR"
 if [[ ! -f "$WORLD/world.toml" ]]; then
-  if [[ ${EARTH:-} == "1" ]]; then
-    "$BIN" new "$WORLD" --seed "$SEED" --earth-like
-  else
-    "$BIN" new "$WORLD" --seed "$SEED"
-  fi
+	if [[ ${EARTH:-} == "1" ]]; then
+		"$BIN" new "$WORLD" --seed "$SEED" --earth-like
+	else
+		"$BIN" new "$WORLD" --seed "$SEED"
+	fi
 fi
 "$BIN" generate "$WORLD" --render
 "$BIN" stats "$WORLD" >"$WORLD/stats.json"

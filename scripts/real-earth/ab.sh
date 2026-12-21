@@ -20,22 +20,22 @@ WIDTH=${4:-1024}
 G=${GEOFORGE:-geoforge}
 mkdir -p "$OUT"
 SOURCES=(
-  --source "rough_elevation=ETOPO1, 10′" --source "wind_jan=ERA-Interim, 850 hPa (above the friction layer)" --source "wind_jul=ERA-Interim, 850 hPa (above the friction layer)"
-  --source "sst_anomaly=ERSST v5, departure from each latitude's mean" --source "temperature=ERA-Interim 2 m, 2005"
-  --source "temperature_range=ERA-Interim 2 m, 2005" --source "precipitation=GPCP v2.2, 1979–2010"
-  --source "koppen=read by geoforge from the observed temperature and rain"
+	--source "rough_elevation=ETOPO1, 10′" --source "wind_jan=ERA-Interim, 850 hPa (above the friction layer)" --source "wind_jul=ERA-Interim, 850 hPa (above the friction layer)"
+	--source "sst_anomaly=ERSST v5, departure from each latitude's mean" --source "temperature=ERA-Interim 2 m, 2005"
+	--source "temperature_range=ERA-Interim 2 m, 2005" --source "precipitation=GPCP v2.2, 1979–2010"
+	--source "koppen=read by geoforge from the observed temperature and rain"
 )
 # Stations, the mountain ranges and the boundary-current boxes the page lists.
 PROBES=(
-  --probe "London:51.5,-0.1" --probe "Moscow:55.75,37.6" --probe "Yakutsk:62.0,129.7" --probe "Mumbai:19.1,72.9"
-  --probe "Lima:-12.05,-77.05" --probe "Phoenix:33.45,-112.07" --probe "Tehran:35.7,51.4" --probe "Riyadh:24.7,46.7"
-  --probe "Perth:-31.95,115.85" --probe "Astana:51.15,71.45" --probe "Manaus:-3.1,-60.0" --probe "Nairobi:-1.3,36.8"
-  --probe "Rockies:37..50,-115..-104" --probe "Colorado Plateau:35..39,-112..-107" --probe "Appalachians:35..45,-84..-74"
-  --probe "Altiplano:-22..-14,-70..-65" --probe "Himalaya and Tibet:28..36,80..95" --probe "Alps:44..48,6..15"
-  --probe "Ethiopian Highlands:7..14,36..40" --probe "East African Plateau:-5..2,30..37" --probe "Urals:50..65,57..61"
-  --probe "Brazilian Highlands:-23..-15,-48..-42" --probe "Iranian Plateau:29..36,52..60" --probe "Great Dividing Range:-37..-20,145..152"
-  --probe "NE Atlantic:45..65,-30..10" --probe "Kuroshio:30..40,130..150" --probe "California Current:25..40,-130..-115"
-  --probe "Humboldt:-25..-5,-85..-72" --probe "Benguela:-30..-15,5..14" --probe "Canary:15..30,-25..-12" --probe "W Pacific warm pool:-10..10,120..160"
+	--probe "London:51.5,-0.1" --probe "Moscow:55.75,37.6" --probe "Yakutsk:62.0,129.7" --probe "Mumbai:19.1,72.9"
+	--probe "Lima:-12.05,-77.05" --probe "Phoenix:33.45,-112.07" --probe "Tehran:35.7,51.4" --probe "Riyadh:24.7,46.7"
+	--probe "Perth:-31.95,115.85" --probe "Astana:51.15,71.45" --probe "Manaus:-3.1,-60.0" --probe "Nairobi:-1.3,36.8"
+	--probe "Rockies:37..50,-115..-104" --probe "Colorado Plateau:35..39,-112..-107" --probe "Appalachians:35..45,-84..-74"
+	--probe "Altiplano:-22..-14,-70..-65" --probe "Himalaya and Tibet:28..36,80..95" --probe "Alps:44..48,6..15"
+	--probe "Ethiopian Highlands:7..14,36..40" --probe "East African Plateau:-5..2,30..37" --probe "Urals:50..65,57..61"
+	--probe "Brazilian Highlands:-23..-15,-48..-42" --probe "Iranian Plateau:29..36,52..60" --probe "Great Dividing Range:-37..-20,145..152"
+	--probe "NE Atlantic:45..65,-30..10" --probe "Kuroshio:30..40,130..150" --probe "California Current:25..40,-130..-115"
+	--probe "Humboldt:-25..-5,-85..-72" --probe "Benguela:-30..-15,5..14" --probe "Canary:15..30,-25..-12" --probe "W Pacific warm pool:-10..10,120..160"
 )
 
 echo "chain: real topography"

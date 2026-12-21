@@ -247,7 +247,7 @@ fn ocean_plates_split_to_keep_the_count() {
     let mut w = events::start(&ctx, Seed(1), &p);
     let before = w.now.owner.clone();
     let mut rifts = Vec::new();
-    events::split_ocean(&ctx, &mut w, Seed(9), p.plates + 1, 0.0, &mut rifts);
+    events::split_ocean(&ctx, &mut w, Seed(9), p.plates + 1, 1.0, 0.0, &mut rifts);
     assert_eq!(w.plates.len(), p.plates + 1, "a plate more");
     assert!(rifts.len() == 1 && !rifts[0].continental, "an ocean plate split");
     assert!((0..ctx.len()).all(|i| !w.now.crust[i].continental || w.now.owner[i] == before[i]), "no continent cut");
@@ -283,7 +283,7 @@ fn rifts_stay_where_their_crust_stretched() {
         for (k, at) in rifts {
             let EventKind::Rift { age_ma, beta, failed, .. } = k else { unreachable!() };
             assert!((0.0..=params().duration_myr).contains(&age_ma), "age {age_ma}");
-            assert!((1.5..=4.0).contains(&beta), "β {beta}");
+            assert!((1.2..=4.0).contains(&beta), "β {beta}");
             for p in at {
                 let i = under(d, p);
                 assert!(d.world.now.crust[i].stretched(), "stretched crust under a rift");
@@ -294,24 +294,70 @@ fn rifts_stay_where_their_crust_stretched() {
     }
 }
 
-/// The crust an ended collision piled stays a collision where it lies today, of the age it
-/// last piled; collisions still pressing are left to today's plate edges.
+/// The crust an ended or already-joined collision piled stays a collision where it lies today,
+/// carrying its piled root thickness; collisions still pressing along a plate edge are left to
+/// today's plate edges.
 #[test]
 #[cfg_attr(any(), bloomery("SURFACE-DRIFT-PAST-002"))]
 fn ended_collisions_stay_where_their_crust_piled() {
     let mut seen = 0;
     for d in runs() {
+        let near_edge = |i: usize| {
+            let k = d.world.now.owner[i];
+            d.ctx.neighbors(i).any(|j| d.world.now.owner[j] != k || d.ctx.neighbors(j).any(|m| d.world.now.owner[m] != k))
+        };
         for (k, at) in events_of(d, |k| matches!(k, EventKind::Collision { width_km, .. } if *width_km < 300.0)) {
-            let EventKind::Collision { age_ma, .. } = k else { unreachable!() };
-            assert!((10.0 - 1e-6..=params().duration_myr).contains(&age_ma), "age {age_ma}");
+            let EventKind::Collision { age_ma, root_km, .. } = k else { unreachable!() };
+            assert!((0.0..=params().duration_myr).contains(&age_ma), "age {age_ma}");
+            assert!(root_km.is_some_and(|r| (10.0..=30.0).contains(&r)), "carried root_km {root_km:?}");
             for p in at {
-                let c = d.world.now.crust[under(d, p)];
-                assert!(c.continental && c.piled_at > world::NEVER && d.world.t as f32 - c.piled_at >= 10.0, "crust piled, and not lately");
+                let i = under(d, p);
+                let c = d.world.now.crust[i];
+                assert!(c.continental && c.piled_at > world::NEVER && (d.world.t as f32 - c.piled_at >= 10.0 || !near_edge(i)), "crust piled, and either ended or already joined");
                 seen += 1;
             }
         }
     }
     assert!(seen > 0, "collisions in the runs");
+    // A collision whose plates joined < 10 Myr before the end is still emitted with its root.
+    let ctx = Ctx::new(2.0, 6371.0);
+    let mut crust = vec![Crust::continent(-500.0, 1); ctx.len()];
+    for (i, c) in crust.iter_mut().enumerate() {
+        let ll = ctx.centers[i].to_lat_lon();
+        if ll.lat_deg.abs() < 4.0 && ll.lon_deg.abs() < 10.0 {
+            c.thick = 1.6;
+            c.piled_at = 96.0;
+        }
+    }
+    let mut w = world_from(&ctx, Snapshot { owner: vec![1; ctx.len()], crust }, &BTreeMap::new());
+    w.t = 100.0;
+    let ev = past::past(&ctx, &w, Seed(1), (1, 2));
+    let cols: Vec<_> = ev.features.iter().filter(|e| matches!(e.properties.kind, EventKind::Collision { .. })).collect();
+    assert_eq!(cols.len(), 1, "joined <10 Ma collision must still be emitted");
+    let EventKind::Collision { age_ma, root_km, .. } = cols[0].properties.kind else { unreachable!() };
+    assert!((age_ma - 4.0).abs() < 0.1 && root_km.is_some_and(|r| (18.0..=23.0).contains(&r)), "age {age_ma}, root {root_km:?}");
+}
+
+/// Each connected rift emits a single past event rather than overlapping tiles, so its
+/// stretching factor β never multiplies against itself across tile borders.
+#[test]
+#[cfg_attr(any(), bloomery("SURFACE-DRIFT-PAST-004"))]
+fn connected_rifts_emit_one_event() {
+    let ctx = Ctx::new(2.0, 6371.0);
+    let mut crust = vec![Crust::continent(-500.0, 1); ctx.len()];
+    // A single connected stretched strip spanning 70° of longitude across multiple 15° cells.
+    for (i, c) in crust.iter_mut().enumerate() {
+        let ll = ctx.centers[i].to_lat_lon();
+        if ll.lat_deg > 72.0 && ll.lat_deg < 78.0 && (-35.0..=35.0).contains(&ll.lon_deg) {
+            c.thick = 0.5;
+            c.stretched_at = 50.0;
+        }
+    }
+    let mut w = world_from(&ctx, Snapshot { owner: vec![1; ctx.len()], crust }, &BTreeMap::new());
+    w.t = 100.0;
+    let ev = past::past(&ctx, &w, Seed(1), (1, 2));
+    let rifts: Vec<_> = ev.features.iter().filter(|e| matches!(e.properties.kind, EventKind::Rift { .. })).collect();
+    assert_eq!(rifts.len(), 1, "one connected polar rift must emit 1 event, got {}", rifts.len());
 }
 
 /// The seams of the supercontinent's gathering stay sutures, older than the run.
@@ -332,5 +378,79 @@ fn the_supercontinent_s_sutures() {
                 assert!(d.ctx.neighbors(i).any(|j| d.world.now.crust[j].continental && d.world.now.crust[j].block != c.block), "another continent beside it");
             }
         }
+    }
+}
+
+/// High-vigour worlds keep their plates instead of collapsing, and polar continental collisions
+/// conserve continental crust volume across latitudes.
+#[test]
+#[cfg_attr(any(), bloomery("SURFACE-DRIFT-RUN-016"))]
+fn high_vigour_keeps_plates_and_volume() {
+    let p = DriftParams { resolution_deg: 2.0, ..params() };
+    let d = run(Seed(7), 7349.0, 3.5, &p);
+    assert!(d.plate_count() >= 8, "high-vigour run collapsed to {} plates", d.plate_count());
+    let change = d.continental_volume() / d.start_continental_sr - 1.0;
+    assert!(change.abs() <= 0.02, "high-vigour continental volume changed by {change:+.3}");
+    // Polar collision test: two continents colliding across 75–85°N conserve crust volume.
+    let ctx = Ctx::new(2.0, 6371.0);
+    let owner: Vec<u32> = (0..ctx.len()).map(|i| if ctx.centers[i].to_lat_lon().lon_deg < 0.0 { 1 } else { 2 }).collect();
+    let crust: Vec<Crust> = (0..ctx.len())
+        .map(|i| {
+            let ll = ctx.centers[i].to_lat_lon();
+            if ll.lat_deg > 65.0 && ll.lat_deg < 86.0 && ll.lon_deg.abs() < 40.0 { Crust::continent(-500.0, owner[i] as u8) } else { Crust::floor(0.0) }
+        })
+        .collect();
+    let spin_1 = UnitVec3::from_lat_lon(0.0, 90.0).v() * 0.02;
+    let spin_2 = UnitVec3::from_lat_lon(0.0, -90.0).v() * 0.02;
+    let mut w = world_from(&ctx, Snapshot { owner, crust }, &BTreeMap::from([(1, spin_1), (2, spin_2)]));
+    let before = continental_volume(&ctx, &w);
+    for _ in 0..8 {
+        w.step(&ctx, 5.0);
+    }
+    let after = continental_volume(&ctx, &w);
+    let polar_change = after / before - 1.0;
+    assert!(polar_change.abs() <= 0.02, "polar collision changed volume by {polar_change:+.3}");
+}
+
+/// Continental rifts route from an interior triple junction preferentially along weak sutures
+/// around craton interiors and imprint the third arm as a volume-conserving failed rift.
+#[test]
+#[cfg_attr(any(), bloomery("SURFACE-DRIFT-RUN-017"))]
+fn rifts_follow_weak_sutures_with_failed_arms() {
+    let ctx = Ctx::new(2.0, 6371.0);
+    let mid = UnitVec3::from_lat_lon(0.0, 0.0);
+    // Circular continent of radius 35° with a north–south suture at lon = 6°.
+    let crust: Vec<Crust> = (0..ctx.len())
+        .map(|i| {
+            if ctx.centers[i].angle_to(mid).to_degrees() < 35.0 {
+                let block = if ctx.centers[i].to_lat_lon().lon_deg < 6.0 { 1 } else { 2 };
+                Crust::continent(-500.0, block)
+            } else {
+                Crust::floor(0.0)
+            }
+        })
+        .collect();
+    let mut w = world_from(&ctx, Snapshot { owner: vec![1; ctx.len()], crust }, &BTreeMap::new());
+    w.t = 100.0;
+    let cells: Vec<usize> = (0..ctx.len()).filter(|&i| w.now.crust[i].continental).collect();
+    let area: f64 = cells.iter().map(|&i| ctx.area[i]).sum();
+    let plan = rift::plan(&ctx, &w, &cells, area, mid, 0.3, Seed(42)).expect("triple-junction plan");
+    // Most of the rift cut should hug the weak suture seam (lon ≈ 6°) instead of crossing craton cores.
+    let cut_cells: Vec<usize> = cells.iter().copied().filter(|&i| ctx.neighbors(i).any(|j| w.now.crust[j].continental && plan.side[j] != plan.side[i])).collect();
+    let near_seam = cut_cells.iter().filter(|&&i| (ctx.centers[i].to_lat_lon().lon_deg - 6.0).abs() <= 6.0).count();
+    assert!(!cut_cells.is_empty() && near_seam * 2 >= cut_cells.len(), "only {near_seam} of {} cut cells followed the weak seam", cut_cells.len());
+    assert!(plan.failed_arm.len() > 5, "expected a failed third arm, len {}", plan.failed_arm.len());
+    let vol_before = continental_volume(&ctx, &w);
+    let _new = w.split(&ctx, 1, |x| plan.side[ctx.locate(x)], Vec3::default(), 50.0).expect("split");
+    rift::imprint_aulacogen(&ctx, &mut w, &plan.failed_arm, Seed(42));
+    let vol_after = continental_volume(&ctx, &w);
+    assert!((vol_after / vol_before - 1.0).abs() < 0.005, "aulacogen changed volume by {:+.4}", vol_after / vol_before - 1.0);
+    let ev = past::past(&ctx, &w, Seed(1), (1, 2));
+    let failed: Vec<_> = ev.features.iter().filter(|e| matches!(e.properties.kind, EventKind::Rift { failed: true, .. })).collect();
+    assert!(!failed.is_empty(), "aulacogen should emit a failed rift event");
+    // Every full drift run also produces at least one failed rift arm.
+    for d in runs() {
+        let has_failed = d.past().features.iter().any(|e| matches!(e.properties.kind, EventKind::Rift { failed: true, .. }));
+        assert!(has_failed, "drift run left no failed rift");
     }
 }

@@ -38,4 +38,4 @@ id = "SURFACE-TECTONICS-CRUST-004"
 title = "Continents' edges are as ragged as Earth's"
 manual = false
 design = "design/plates.md#crust"
-ears = {type = "ubiquitous", system = "geoforge-tectonics", action = "draw continents with as much of their crust near their edges as Earth has: about 34% within 300 km of the edge of its ground above -2 km"}
+ears = { type = "ubiquitous", system = "geoforge-tectonics", action = "draw continents with as much of their crust near their edges as Earth has: about 34% within 300 km of the edge of its ground above -2 km" }

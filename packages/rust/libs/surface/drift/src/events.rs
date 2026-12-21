@@ -9,7 +9,7 @@ use geoforge_surface_common::noise::TerrainNoise;
 
 use crate::forces::{centres, turning};
 use crate::world::{Contacts, Crust, Ctx, Snapshot, World, pieces, world_from};
-use crate::{Collision, DriftParams, Rift};
+use crate::{Collision, DriftParams, MAX_SPEED_CM_YR, Rift};
 
 /// The supercontinent gathers this many continents, their middles up to this far from its
 /// own (degrees), and its edge wanders this far (radians).
@@ -33,6 +33,9 @@ const START_CLOSING_CM_YR: f64 = 4.0;
 /// the surface (~3 million km², about what India has shortened against Asia since they met):
 /// a collision presses on, its plates apart and its crust piling up, until they move as one.
 const JOIN_SHARE: f64 = 0.006;
+/// Share of accumulated continental shortening retained after one step without contact, so a
+/// single-step grid flicker does not erase a sustained collision.
+const PRESSING_DECAY: f64 = 0.75;
 /// A continent of at least this share of the surface (~20 million km²) can rift; a larger one
 /// rifts sooner: on average after [`RIFT_EVERY_MYR`] × 100 million km² ÷ its area (Pangaea's
 /// ~200 million km² within ~30 Myr; a continent of 50, ~120 Myr).
@@ -59,9 +62,12 @@ const RIFT_OPENING_CM_YR: f64 = 4.0;
 const RIFT_OPENING_MYR: f64 = 50.0;
 const RIFT_POLE_PAST_DEG: f64 = 25.0;
 /// An ocean plate of at least this share of the surface splits while plates are fewer than
-/// wanted (a plate with more than this share of continent never does).
+/// wanted (pure-ocean plates with at most [`SPLIT_MAX_CONTINENT`] continent are chosen first;
+/// if none exist, a mixed plate up to [`SPLIT_FALLBACK_MAX_CONTINENT`] may split strictly
+/// through its ocean).
 const SPLIT_MIN_SHARE: f64 = 0.05;
 const SPLIT_MAX_CONTINENT: f64 = 0.1;
+const SPLIT_FALLBACK_MAX_CONTINENT: f64 = 0.6;
 const SPLIT_OPENING_CM_YR: f64 = 2.0;
 /// A plate under this share of the surface (~1 million km²) joins its longest neighbour.
 const SMALLEST_SHARE: f64 = 0.002;
@@ -169,8 +175,15 @@ pub(crate) fn start(ctx: &Ctx, seed: Seed, p: &DriftParams) -> World {
 /// Plates whose continents have pressed together long enough join, the smaller into the
 /// larger; the shortened crust built up so far is in `pressing`.
 pub(crate) fn join_pressed(ctx: &Ctx, w: &mut World, contacts: &Contacts, pressing: &mut BTreeMap<(u32, u32), f64>, ma: f64, out: &mut Vec<Collision>) {
-    let built: BTreeMap<(u32, u32), f64> = contacts.iter().map(|(&pair, (a, _))| (pair, pressing.get(&pair).copied().unwrap_or(0.0) + a)).collect();
-    *pressing = built;
+    pressing.retain(|pair, v| {
+        if !contacts.contains_key(pair) {
+            *v *= PRESSING_DECAY;
+        }
+        *v >= 1e-6
+    });
+    for (&pair, (a, _)) in contacts {
+        *pressing.entry(pair).or_default() += a;
+    }
     let most = ctx.share(JOIN_SHARE);
     let ready: Vec<((u32, u32), Vec<usize>)> = contacts.iter().filter(|(pair, _)| pressing.get(*pair).copied().unwrap_or(0.0) >= most).map(|(&pair, (_, cells))| (pair, cells.clone())).collect();
     for ((a, b), cells) in ready {
@@ -196,46 +209,65 @@ fn continents(ctx: &Ctx, w: &World) -> Vec<(u32, Vec<usize>, f64)> {
     out
 }
 
-/// A large continent may rift this step (at most one does): the larger, the likelier. The cut
-/// is a bent great circle through its middle that leaves each side a good share of it.
-pub(crate) fn maybe_rift(ctx: &Ctx, w: &mut World, seed: Seed, dt: f64, ma: f64, out: &mut Vec<Rift>) {
+/// Fallback bent great-circle rift when a continent is too narrow or irregular for a
+/// balanced triple-junction cut.
+fn fallback_rift(ctx: &Ctx, w: &mut World, (plate, cells, area, mid): (u32, &[usize], f64, UnitVec3), open_cm_yr: f64, s: Seed) -> Option<u32> {
+    let bend = TerrainNoise::new(s.child(b"bend").value());
+    let base = seed::range(s.child(b"bearing"), 0.0, 180.0);
+    let cut = |bearing: f64| {
+        let b = bearing.to_radians();
+        let along = mid.east() * b.sin() + mid.north() * b.cos();
+        let across = mid.v().cross(along);
+        move |x: UnitVec3| bent(x, across, &bend) > 0.0
+    };
+    let share = |bearing: f64| {
+        let side = cut(bearing);
+        cells.iter().filter(|&&i| side(ctx.centers[i])).map(|&i| ctx.area[i]).sum::<f64>() / area
+    };
+    let bearings: Vec<f64> = (0..12).map(|k| base + 15.0 * f64::from(k)).collect();
+    let fair: Vec<f64> = bearings.iter().copied().filter(|&b| (RIFT_BALANCE..=1.0 - RIFT_BALANCE).contains(&share(b))).collect();
+    let bearing = if fair.is_empty() {
+        bearings.iter().copied().min_by(|a, b| (share(*a) - 0.5).abs().total_cmp(&(share(*b) - 0.5).abs())).unwrap_or(base)
+    } else {
+        fair[(seed::unit(s.child(b"pick")) * fair.len() as f64) as usize % fair.len()]
+    };
+    let b = bearing.to_radians();
+    let along = mid.east() * b.sin() + mid.north() * b.cos();
+    let toward = if seed::unit(s.child(b"end")) < 0.5 { along } else { -along };
+    let reach = cells.iter().map(|&i| ctx.centers[i].v().dot(toward).atan2(ctx.centers[i].v().dot(mid.v()))).fold(0.0_f64, f64::max);
+    let open = opening(mid, toward, mid.v().cross(along), (reach + RIFT_POLE_PAST_DEG.to_radians()).min(std::f64::consts::FRAC_PI_2), ctx.radius_km);
+    w.split(ctx, plate, cut(bearing), open * open_cm_yr, RIFT_OPENING_MYR)
+}
+
+/// A large continent may rift this step (at most one does): the larger and more vigorous the
+/// world, the likelier. Rifts follow low-cost sutures from an interior triple junction and
+/// leave the third arm as a volume-conserving failed rift, falling back to a bent great circle
+/// on narrow continents.
+pub(crate) fn maybe_rift(ctx: &Ctx, w: &mut World, seed: Seed, vigour: f64, dt: f64, ma: f64, out: &mut Vec<Rift>) {
     let least = ctx.share(RIFT_MIN_SHARE);
+    let vigour_scale = vigour.clamp(0.25, 4.0);
+    let open_cm_yr = (RIFT_OPENING_CM_YR * vigour.clamp(0.5, 3.0)).min(MAX_SPEED_CM_YR);
     for (plate, cells, area) in continents(ctx, w) {
         if area < least {
             break;
         }
         let s = seed.child_u64(b"plate", u64::from(plate));
-        let rate = area / ctx.share(RIFT_REF_SHARE) / RIFT_EVERY_MYR;
+        let rate = vigour_scale * area / ctx.share(RIFT_REF_SHARE) / RIFT_EVERY_MYR;
         if seed::unit(s.child(b"happens")) >= 1.0 - (-rate * dt).exp() {
             continue;
         }
         let Some(mid) = UnitVec3::centroid(cells.iter().map(|&i| ctx.centers[i])) else { continue };
-        let bend = TerrainNoise::new(s.child(b"bend").value());
-        let base = seed::range(s.child(b"bearing"), 0.0, 180.0);
-        let cut = |bearing: f64| {
-            let b = bearing.to_radians();
-            let along = mid.east() * b.sin() + mid.north() * b.cos();
-            let across = mid.v().cross(along);
-            move |x: UnitVec3| bent(x, across, &bend) > 0.0
-        };
-        let share = |bearing: f64| {
-            let side = cut(bearing);
-            cells.iter().filter(|&&i| side(ctx.centers[i])).map(|&i| ctx.area[i]).sum::<f64>() / area
-        };
-        let bearings: Vec<f64> = (0..12).map(|k| base + 15.0 * f64::from(k)).collect();
-        let fair: Vec<f64> = bearings.iter().copied().filter(|&b| (RIFT_BALANCE..=1.0 - RIFT_BALANCE).contains(&share(b))).collect();
-        let bearing = if fair.is_empty() {
-            bearings.iter().copied().min_by(|a, b| (share(*a) - 0.5).abs().total_cmp(&(share(*b) - 0.5).abs())).unwrap_or(base)
-        } else {
-            fair[(seed::unit(s.child(b"pick")) * fair.len() as f64) as usize % fair.len()]
-        };
-        let b = bearing.to_radians();
-        let along = mid.east() * b.sin() + mid.north() * b.cos();
-        // Which end opens wider, and how far the continent reaches that way along the rift.
-        let toward = if seed::unit(s.child(b"end")) < 0.5 { along } else { -along };
-        let reach = cells.iter().map(|&i| ctx.centers[i].v().dot(toward).atan2(ctx.centers[i].v().dot(mid.v()))).fold(0.0_f64, f64::max);
-        let opening = opening(mid, toward, mid.v().cross(along), (reach + RIFT_POLE_PAST_DEG.to_radians()).min(std::f64::consts::FRAC_PI_2), ctx.radius_km);
-        if let Some(new) = w.split(ctx, plate, cut(bearing), opening * RIFT_OPENING_CM_YR, RIFT_OPENING_MYR) {
+        if let Some(plan) = crate::rift::plan(ctx, w, &cells, area, mid, RIFT_BALANCE, s) {
+            let toward = if seed::unit(s.child(b"end")) < 0.5 { plan.along } else { -plan.along };
+            let reach = cells.iter().map(|&i| ctx.centers[i].v().dot(toward).atan2(ctx.centers[i].v().dot(plan.tj.v()))).fold(0.0_f64, f64::max);
+            let open = opening(plan.tj, toward, plan.across, (reach + RIFT_POLE_PAST_DEG.to_radians()).min(std::f64::consts::FRAC_PI_2), ctx.radius_km);
+            if let Some(new) = w.split(ctx, plate, |x| plan.side[ctx.locate(x)], open * open_cm_yr, RIFT_OPENING_MYR) {
+                crate::rift::imprint_aulacogen(ctx, w, &plan.failed_arm, s);
+                out.push(Rift { ma, plate, new, at: plan.tj, continental: true });
+                return;
+            }
+        }
+        if let Some(new) = fallback_rift(ctx, w, (plate, &cells, area, mid), open_cm_yr, s) {
             out.push(Rift { ma, plate, new, at: mid, continental: true });
             return;
         }
@@ -258,9 +290,59 @@ fn opening(mid: UnitVec3, toward: Vec3, across: Vec3, pole_rad: f64, radius_km: 
     if w.cross(mid.v()).dot(across) >= 0.0 { w } else { -w }
 }
 
+/// Area-weighted centroid of plate `plate`'s oceanic cells.
+fn ocean_centre(ctx: &Ctx, w: &World, plate: u32) -> Option<UnitVec3> {
+    let mut sum = Vec3::default();
+    for (i, &k) in w.now.owner.iter().enumerate() {
+        if k == plate && !w.now.crust[i].continental {
+            sum = sum + ctx.centers[i].v() * ctx.area[i];
+        }
+    }
+    sum.normalized()
+}
+
+/// Try to split `plate` through `mid` along a bent great circle clear of continents; when
+/// `strict_clear` is set, only a bearing that misses every continental cell and leaves at
+/// least `min_half` area on both sides is accepted.
+fn try_ocean_cut(ctx: &Ctx, w: &mut World, seed: Seed, plate: u32, mid: UnitVec3, open_cm_yr: f64, strict_clear: bool) -> Option<u32> {
+    let bend = TerrainNoise::new(seed.child(b"bend").value());
+    let line = |bearing: f64| {
+        let b = bearing.to_radians();
+        let along = mid.east() * b.sin() + mid.north() * b.cos();
+        (along, mid.v().cross(along))
+    };
+    let land: Vec<UnitVec3> = (0..ctx.len()).filter(|&i| w.now.owner[i] == plate && w.now.crust[i].continental).map(|i| ctx.centers[i]).collect();
+    let plate_cells: Vec<usize> = (0..ctx.len()).filter(|&i| w.now.owner[i] == plate).collect();
+    let total_area: f64 = plate_cells.iter().map(|&i| ctx.area[i]).sum();
+    let min_half = ctx.share(SPLIT_MIN_SHARE) * 0.4;
+    let base = seed::range(seed.child(b"bearing"), 0.0, 180.0);
+    let crossing = |bearing: f64| {
+        let (_, across) = line(bearing);
+        land.iter().filter(|x| bent(**x, across, &bend).abs() < 1.5 * ctx.cell_rad).count()
+    };
+    let single_side_land = |bearing: f64| {
+        let (_, across) = line(bearing);
+        let pos = land.iter().filter(|x| bent(**x, across, &bend) > 0.0).count();
+        pos == 0 || pos == land.len()
+    };
+    let balanced = |bearing: f64| {
+        let (_, across) = line(bearing);
+        let pos: f64 = plate_cells.iter().filter(|&&i| bent(ctx.centers[i], across, &bend) > 0.0).map(|&i| ctx.area[i]).sum();
+        pos >= min_half && total_area - pos >= min_half
+    };
+    let bearings: Vec<f64> = (0..12).map(|k| base + 15.0 * f64::from(k)).collect();
+    let bearing =
+        if strict_clear { bearings.into_iter().find(|&b| crossing(b) == 0 && single_side_land(b) && balanced(b))? } else { bearings.into_iter().min_by_key(|&b| crossing(b)).unwrap_or(base) };
+    let (along, across) = line(bearing);
+    let side = move |x: UnitVec3| bent(x, across, &bend) > 0.0;
+    let open = opening(mid, along, across, std::f64::consts::FRAC_PI_2, ctx.radius_km) * open_cm_yr;
+    w.split(ctx, plate, side, open, RIFT_OPENING_MYR)
+}
+
 /// While plates are fewer than wanted, the largest ocean plate splits in two along a bent
 /// great circle through its middle, and the halves part: plates are made as well as joined.
-pub(crate) fn split_ocean(ctx: &Ctx, w: &mut World, seed: Seed, wanted: usize, ma: f64, out: &mut Vec<Rift>) {
+/// If no pure-ocean plate exists, the largest mixed plate splits strictly through its ocean.
+pub(crate) fn split_ocean(ctx: &Ctx, w: &mut World, seed: Seed, wanted: usize, vigour: f64, ma: f64, out: &mut Vec<Rift>) {
     if w.plates.len() >= wanted {
         return;
     }
@@ -271,33 +353,30 @@ pub(crate) fn split_ocean(ctx: &Ctx, w: &mut World, seed: Seed, wanted: usize, m
             *land.entry(k).or_default() += ctx.area[i];
         }
     }
-    let pick = areas
-        .iter()
-        .filter(|(k, a)| **a >= ctx.share(SPLIT_MIN_SHARE) && land.get(k).copied().unwrap_or(0.0) <= SPLIT_MAX_CONTINENT * **a)
-        .max_by(|a, b| a.1.total_cmp(b.1).then(b.0.cmp(a.0)))
-        .map(|(&k, _)| k);
-    let Some(plate) = pick else { return };
-    let Some(&mid) = centres(ctx, w).get(&plate) else { return };
-    let bend = TerrainNoise::new(seed.child(b"bend").value());
-    let line = |bearing: f64| {
-        let b = bearing.to_radians();
-        let along = mid.east() * b.sin() + mid.north() * b.cos();
-        (along, mid.v().cross(along))
-    };
-    // The cut that passes furthest from the plate's continental crust (an ocean plate parts at
-    // a new ridge, not through a continent riding it).
-    let land: Vec<UnitVec3> = (0..ctx.len()).filter(|&i| w.now.owner[i] == plate && w.now.crust[i].continental).map(|i| ctx.centers[i]).collect();
-    let base = seed::range(seed.child(b"bearing"), 0.0, 180.0);
-    let crossing = |bearing: f64| {
-        let (_, across) = line(bearing);
-        land.iter().filter(|x| bent(**x, across, &bend).abs() < 2.0 * ctx.cell_rad).count()
-    };
-    let bearing = (0..12).map(|k| base + 15.0 * f64::from(k)).min_by_key(|&b| crossing(b)).unwrap_or(base);
-    let (along, across) = line(bearing);
-    let side = move |x: UnitVec3| bent(x, across, &bend) > 0.0;
-    let opening = opening(mid, along, across, std::f64::consts::FRAC_PI_2, ctx.radius_km) * SPLIT_OPENING_CM_YR;
-    if let Some(new) = w.split(ctx, plate, side, opening, RIFT_OPENING_MYR) {
+    let open_cm_yr = (SPLIT_OPENING_CM_YR * vigour.clamp(0.5, 3.0)).min(MAX_SPEED_CM_YR);
+    let min_area = ctx.share(SPLIT_MIN_SHARE);
+    let pure = areas.iter().filter(|(k, a)| **a >= min_area && land.get(k).copied().unwrap_or(0.0) <= SPLIT_MAX_CONTINENT * **a).max_by(|a, b| a.1.total_cmp(b.1).then(b.0.cmp(a.0))).map(|(&k, _)| k);
+    if let Some(plate) = pure
+        && let Some(&mid) = centres(ctx, w).get(&plate)
+        && let Some(new) = try_ocean_cut(ctx, w, seed, plate, mid, open_cm_yr, false)
+    {
         out.push(Rift { ma, plate, new, at: mid, continental: false });
+        return;
+    }
+    let mut mixed: Vec<(u32, f64)> = areas
+        .iter()
+        .filter_map(|(&k, &a)| {
+            let l = land.get(&k).copied().unwrap_or(0.0);
+            (a >= min_area && l <= SPLIT_FALLBACK_MAX_CONTINENT * a).then_some((k, a - l))
+        })
+        .collect();
+    mixed.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
+    for (plate, _) in mixed {
+        let Some(mid) = ocean_centre(ctx, w, plate) else { continue };
+        if let Some(new) = try_ocean_cut(ctx, w, seed.child_u64(b"mixed", u64::from(plate)), plate, mid, open_cm_yr, true) {
+            out.push(Rift { ma, plate, new, at: mid, continental: false });
+            return;
+        }
     }
 }
 

@@ -31,7 +31,7 @@ use geoforge_atmosphere::cells::jets_for;
 use geoforge_atmosphere::flow::{self, Keep};
 use geoforge_atmosphere::grid::is_sea;
 use geoforge_atmosphere::transport::semi_lagrangian;
-use geoforge_atmosphere::{Atmo, AtmoGrid, Radiation, Season, winds};
+use geoforge_atmosphere::{Atmo, AtmoGrid, Radiation, Season, apply_land_drag, stationary_winds};
 use geoforge_body::BodyContext;
 use geoforge_core::Error;
 use geoforge_core::grid::Cell;
@@ -46,7 +46,7 @@ use serde::{Deserialize, Serialize};
 const MAX_GYRE_KM: f64 = 12_000.0;
 
 /// Wind speed that the moisture model treats as one atmosphere cell per step.
-pub const WIND_REF_M_S: f64 = 8.0;
+pub use geoforge_atmosphere::TRADE_WIND_M_S as WIND_REF_M_S;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -133,38 +133,34 @@ pub fn season_winds(a: &Atmo, season: &Season, p: &CirculationParams) -> Vec<(f6
     feel_terrain(a, &season_winds_flat(a, season, p))
 }
 
-/// The season's winds as they would blow if the ground were flat: the cells, highs and
-/// monsoons alone. Their rising and sinking is what the large-scale pattern sets.
+/// Surface winds of one season for `body`, optionally coupled to sea-surface temperature
+/// anomalies `sst` (Walker circulation and subtropical highs).
+#[must_use]
+pub fn season_winds_for_body(a: &Atmo, body: &BodyContext, sign: f64, sst: Option<&[f64]>, p: &CirculationParams) -> Vec<(f64, f64)> {
+    let season = Season::for_body(a, body, sign, p.monsoon);
+    let flat = season_winds_flat_with_sst(a, &season, body.exterior.radius_km, body.exterior.rotation_h, sst, p);
+    feel_terrain(a, &flat)
+}
+
+/// The season's winds as they would blow if the ground were flat: the cells, stationary
+/// planetary waves (subtropical highs, winter highs, summer lows, Walker cell) and broad
+/// continental drag.
 #[must_use]
 pub fn season_winds_flat(a: &Atmo, season: &Season, p: &CirculationParams) -> Vec<(f64, f64)> {
+    season_winds_flat_with_sst(a, season, 6371.0, 24.0, None, p)
+}
+
+/// Flat-ground seasonal winds with explicit body geometry and optional SST anomalies `sst`.
+#[must_use]
+pub fn season_winds_flat_with_sst(a: &Atmo, season: &Season, radius_km: f64, rotation_h: f64, sst: Option<&[f64]>, p: &CirculationParams) -> Vec<(f64, f64)> {
     let g = &a.g;
-    let cells = &season.cells;
-    let mut w = winds(a, season, p.monsoon);
-    if p.subtropical_highs > 0.0 && season.locked.is_none() {
-        // Anticyclones over each basin: poleward on the western side, equatorward on the east.
-        let b = basins(a, 6371.0);
-        let mut v_high = vec![0.0; g.len()];
-        for (i, vh) in v_high.iter_mut().enumerate() {
-            let y = i / g.w;
-            if a.land[i] >= 0.5 || b.open_row[y] {
-                continue;
-            }
-            let lat = g.lat(y);
-            let hemi = lat.signum();
-            let (we, ea) = (b.west_km[i], b.east_km[i]);
-            let x_rel = we / (we + ea).max(1.0); // 0 at the western shore, 1 at the eastern
-            let edge = (cells.itcz + hemi * cells.hadley).abs();
-            let band = (-((lat.abs() - edge) / 11.0).powi(2)).exp();
-            *vh = hemi * p.subtropical_highs * band * (std::f64::consts::PI * x_rel).cos();
-        }
-        // Let the flow reach onto the coasts, and round off the basins' row-by-row edges.
-        let rad = (5.0 / g.res).round().max(1.0) as usize;
-        let v_high = g.blur(&v_high, rad);
-        for (wi, vh) in w.iter_mut().zip(&v_high) {
-            wi.1 += vh;
-        }
+    let base: Vec<(f64, f64)> = (0..g.len()).map(|i| season.wind(i % g.w, g.lat(i / g.w))).collect();
+    if season.locked.is_some() {
+        return apply_land_drag(a, &base);
     }
-    w
+    let st = stationary_winds(a, season, radius_km, rotation_h, sst, p.monsoon, p.subtropical_highs);
+    let combined: Vec<(f64, f64)> = base.iter().zip(&st.wind).map(|(c, s)| (c.0 + s.0, c.1 + s.1)).collect();
+    apply_land_drag(a, &combined)
 }
 
 /// Winds near the ground going round high ranges rather than over them. The stable air near
@@ -790,7 +786,7 @@ pub struct Circulation;
 impl Generator for Circulation {
     type Params = CirculationParams;
     const NAME: &'static str = "circulation";
-    const VERSION: u32 = 13;
+    const VERSION: u32 = 14;
     const LAYER: LayerId = LayerId::Circulation;
 
     fn needs() -> &'static [ProductId] {
@@ -812,20 +808,33 @@ impl Generator for Circulation {
         let wet = body.interior.has_surface_liquid_water();
         let atmo = Atmo::from_world(grid, elev, p.resolution_deg, wet);
         let g: AtmoGrid = atmo.g;
-        let jul = season_winds(&atmo, &Season::for_body(&atmo, body, 1.0, p.monsoon), p);
-        let jan = season_winds(&atmo, &Season::for_body(&atmo, body, -1.0, p.monsoon), p);
-        let annual: Vec<(f64, f64)> = jul.iter().zip(&jan).map(|(a, b)| (0.5 * (a.0 + b.0), 0.5 * (a.1 + b.1))).collect();
         let has_sea = atmo.land.iter().any(|l| *l < 0.5);
         let jet = OceanJet::for_body(body);
         let jets = jets_for(body.exterior.rotation_h, r);
-        let (cur, overturning) = if has_sea { currents(&atmo, &annual, r, p, jet.as_ref(), jets) } else { (vec![(0.0, 0.0); g.len()], vec![0.0; g.len()]) };
         let lats: Vec<f64> = (0..g.h).map(|y| g.lat(y)).collect();
         let cp = ClimateParams::default();
         let radiation = Radiation::for_body(body, cp.heat_transport, cp.greenhouse_offset_c);
         let locked = geoforge_atmosphere::Substellar::for_body(body);
         let (tz, _) = if locked.is_some() { radiation.substellar_temperature(&lats) } else { radiation.zonal_temperature(&lats) };
         let base = Baseline::new(&g, &lats, &tz, locked.as_ref());
-        let sst = if has_sea { sst_anomaly(&atmo, &cur, &overturning, [&jan, &jul], &base, r, p) } else { vec![0.0; g.len()] };
+        // Pass 1: winds without SST feedback -> currents -> SST anomalies.
+        let jul0 = season_winds_for_body(&atmo, body, 1.0, None, p);
+        let jan0 = season_winds_for_body(&atmo, body, -1.0, None, p);
+        let annual0: Vec<(f64, f64)> = jul0.iter().zip(&jan0).map(|(a, b)| (0.5 * (a.0 + b.0), 0.5 * (a.1 + b.1))).collect();
+        let (cur0, ot0) = if has_sea { currents(&atmo, &annual0, r, p, jet.as_ref(), jets) } else { (vec![(0.0, 0.0); g.len()], vec![0.0; g.len()]) };
+        let sst0 = if has_sea { sst_anomaly(&atmo, &cur0, &ot0, [&jan0, &jul0], &base, r, p) } else { vec![0.0; g.len()] };
+        // Pass 2 (Bjerknes coupling): feed SST anomalies back into the Walker cell and
+        // subtropical highs, then refresh currents and SST.
+        let (jul, jan, cur, sst) = if has_sea && locked.is_none() {
+            let jul = season_winds_for_body(&atmo, body, 1.0, Some(&sst0), p);
+            let jan = season_winds_for_body(&atmo, body, -1.0, Some(&sst0), p);
+            let annual: Vec<(f64, f64)> = jul.iter().zip(&jan).map(|(a, b)| (0.5 * (a.0 + b.0), 0.5 * (a.1 + b.1))).collect();
+            let (cur, ot) = currents(&atmo, &annual, r, p, jet.as_ref(), jets);
+            let sst = sst_anomaly(&atmo, &cur, &ot, [&jan, &jul], &base, r, p);
+            (jul, jan, cur, sst)
+        } else {
+            (jul0, jan0, cur0, sst0)
+        };
 
         // To the world grid.
         let n = grid.len();
@@ -1041,5 +1050,28 @@ mod tests {
         // One basin is the whole latitude circle here, so most of the warmth goes into the
         // zonal mean the anomaly is taken from; the eastern side keeps its lead.
         assert!(so[east] > sc[east] + 0.3, "warmer for it: {} vs {}", so[east], sc[east]);
+    }
+
+    /// Feeding equatorial SST anomalies back into the seasonal winds strengthens the eastern
+    /// basin's trades and deepens convergence over the warm western pool (Bjerknes coupling).
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-CLIMATE-CLIMATE-009"))]
+    fn walker_coupling_responds_to_sst_contrast() {
+        let (a, p, _, ocean) = one_basin();
+        let g = a.g;
+        let sst = sst_of(&a, &p, &vec![(-0.6, 0.0); g.len()], &ocean);
+        let earth = geoforge_body::Archetype::Earth.context(geoforge_core::key::Key(1), "Earth");
+        let w_plain = season_winds_for_body(&a, &earth, 1.0, None, &p);
+        let w_coupled = season_winds_for_body(&a, &earth, 1.0, Some(&sst), &p);
+        // Mid-basin equatorial winds strengthen westward when the cold eastern tongue feeds back.
+        let mid = g.index(0.0, g.lon(90));
+        assert!(w_coupled[mid].0 < w_plain[mid].0 - 0.05, "coupled {:?} vs plain {:?}", w_coupled[mid], w_plain[mid]);
+        // Divergence becomes more negative (stronger convergence) over the warm western side.
+        let open = vec![true; g.len()];
+        let depth = vec![1.0; g.len()];
+        let d_plain = flow::divergence(&g, 6371.0, &open, &depth, &w_plain);
+        let d_coupled = flow::divergence(&g, 6371.0, &open, &depth, &w_coupled);
+        let west = g.index(0.0, g.lon(50));
+        assert!(d_coupled[west] < d_plain[west], "west convergence: {} vs {}", d_coupled[west], d_plain[west]);
     }
 }

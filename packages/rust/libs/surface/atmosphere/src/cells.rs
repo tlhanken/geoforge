@@ -113,15 +113,18 @@ impl Cells {
         ((0..self.jets).map(|k| e0 + f64::from(k) * pair + 0.5 * f * pair).collect(), f * pair)
     }
 
-    /// Subtropical edge of the Hadley cell on the side of `lat`.
+    /// Subtropical edge of the Hadley cell on the side of `lat`. Shifts ~0.35× as far as the
+    /// ITCZ with the seasons so summer subtropics stay westerly.
     fn edge(&self, lat: f64) -> f64 {
-        if lat >= self.itcz { self.itcz + self.hadley } else { self.itcz - self.hadley }
+        let shift = 0.35 * self.itcz;
+        if lat >= self.itcz { shift + self.hadley } else { shift - self.hadley }
     }
 
     /// Poleward edge of the Ferrel cell (the polar front) on the side of `lat`: it follows
     /// the sun like the rest of the pattern.
     fn polar_front(&self, lat: f64) -> f64 {
-        (self.ferrel + 4.0 + 0.5 * self.itcz * lat.signum()).clamp((self.hadley + 10.0).min(88.0), 88.0)
+        let extra = if self.jets <= 1 { 8.0 } else { 4.0 };
+        (self.ferrel + extra + 0.4 * self.itcz * lat.signum()).clamp((self.hadley + 10.0).min(88.0), 88.0)
     }
 
     /// Surface wind (east, north), in units of a typical trade wind, of the zonal pattern.
@@ -133,7 +136,8 @@ impl Cells {
     /// Surface wind where the column's ITCZ lies at `itcz`.
     #[must_use]
     pub fn wind_at(&self, lat: f64, itcz: f64) -> (f64, f64) {
-        let (north, south) = (self.itcz + self.hadley, self.itcz - self.hadley);
+        let shift = 0.35 * self.itcz;
+        let (north, south) = (shift + self.hadley, shift - self.hadley);
         let itcz = itcz.clamp(south + 5.0, north - 5.0);
         let hemi = if lat >= 0.0 { 1.0 } else { -1.0 };
         if lat > south && lat < north {
@@ -141,16 +145,20 @@ impl Cells {
             let edge = if side > 0.0 { north } else { south };
             let x = ((lat - itcz) / (edge - itcz)).clamp(0.0, 1.0);
             let s = (PI * x).sin().max(0.0);
+            // Lindzen–Hou winter/summer Hadley asymmetry: the winter cross-equatorial cell is
+            // strong while the summer cell is weak; symmetric at equinox.
+            let winter_bias = (-side * self.itcz / 7.0).clamp(-1.0, 1.0);
+            let v_amp = 0.22 + 0.11 * winter_bias;
             // Trades blow toward the ITCZ, turned west where they flow toward the equator; once
             // across it, toward an ITCZ in the summer hemisphere, they turn east over ~10°.
             let poleward = lat * side < 0.0;
             let u = if poleward {
                 let q = (lat.abs() / 10.0).min(1.0);
-                s * (0.7 * q - 0.9 * (1.0 - q))
+                s * (0.75 * q - 0.85 * (1.0 - q))
             } else {
-                -0.9 * s * (lat.abs() / 5.0).min(1.0)
+                -(0.76 + 0.14 * winter_bias) * s * (lat.abs() / 5.0).min(1.0)
             };
-            return (u, -0.45 * s * side);
+            return (u, -v_amp * s * side);
         }
         if self.jets > 1 {
             // Where a westerly band's poleward drift meets the next easterly band's equatorward
@@ -179,11 +187,12 @@ impl Cells {
         let x2 = (lat.abs() - edge.abs()) / ferrel_w;
         if x2 < 1.0 {
             let s = (PI * x2.max(0.0)).sin();
-            return (1.0 * s, 0.3 * s * hemi);
+            let jet_amp = 1.18 - 0.22 * (self.itcz * hemi / 7.0).clamp(-1.0, 1.0);
+            return (jet_amp * s, 0.06 * s * hemi);
         }
         let x3 = ((lat.abs() - front) / (90.0 - front).max(1.0)).clamp(0.0, 1.0);
         let s = (PI * x3).sin();
-        (-0.6 * s, -0.35 * s * hemi)
+        (-0.45 * s, -0.05 * s * hemi)
     }
 
     /// Wind of the jet bands at `lat`, poleward of the Hadley cell, unsmoothed.
@@ -191,7 +200,7 @@ impl Cells {
         let hemi = if lat >= 0.0 { 1.0 } else { -1.0 };
         let (westerly, x, _) = self.band(lat);
         let s = (PI * x).sin();
-        if westerly { (1.0 * s, 0.3 * s * hemi) } else { (-0.6 * s, -0.35 * s * hemi) }
+        if westerly { (1.0 * s, 0.06 * s * hemi) } else { (-0.45 * s, -0.05 * s * hemi) }
     }
 
     /// Rain-out multiplier from large-scale vertical motion over open sea, zonal pattern.
@@ -563,5 +572,23 @@ mod tests {
         assert!(u > 0.2 && v > 0.0, "monsoon westerlies {u} {v}");
         let jan = Season::new(&a, 24.0, 6371.0, 23.4, -1.0, 0.7);
         assert!((jan.itcz[g.w / 4] + 7.0).abs() < 0.5, "no southern land, zonal ITCZ in January");
+    }
+
+    /// At northern summer solstice the winter (southern) cross-equatorial Hadley cell drives
+    /// much stronger meridional flow than the summer (northern) cell, and Ferrel/polar
+    /// meridional drifts stay far weaker than the zonal winds.
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-ATMOSPHERE-CELLS-005"))]
+    fn winter_hadley_is_stronger_and_ferrel_drift_is_weak() {
+        let jul = Cells::for_body(24.0, 6371.0, 23.4, 1.0);
+        let v_winter = jul.wind(-10.0).1.abs();
+        let v_summer = jul.wind(20.0).1.abs();
+        assert!(v_winter > 2.0 * v_summer, "winter {v_winter:.3} vs summer {v_summer:.3}");
+        let eq = Cells::for_body(24.0, 6371.0, 23.4, 0.0);
+        assert!((eq.wind(-15.0).1.abs() - eq.wind(15.0).1.abs()).abs() < 1e-9, "symmetric at equinox");
+        let (u_ferrel, v_ferrel) = jul.wind(-45.0);
+        assert!(u_ferrel > 0.5 && v_ferrel.abs() < 0.15 * u_ferrel.abs(), "Ferrel {u_ferrel:.3} {v_ferrel:.3}");
+        let (u_polar, v_polar) = jul.wind(-80.0);
+        assert!(u_polar < 0.0 && v_polar.abs() < 0.2 * u_polar.abs(), "polar {u_polar:.3} {v_polar:.3}");
     }
 }

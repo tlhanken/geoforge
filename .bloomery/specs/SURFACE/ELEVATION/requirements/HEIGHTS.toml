@@ -246,3 +246,10 @@ type = "optional"
 feature = "a crust thickness is given"
 system = "geoforge-elevation"
 action = "stand continental ground past its margin and within ~540 km of the crust's edge no lower than 50 m below the sea, leaving lower ground farther inland as its crust holds it"
+
+[[requirements]]
+id = "SURFACE-ELEVATION-HEIGHTS-023"
+title = "Oceanic arcs and hotspots build volcanic peaks"
+manual = false
+design = "design/heights.md#ocean-floor"
+ears = { type = "optional", feature = "a crust thickness is given", system = "geoforge-elevation", action = "build volcanic island cones along oceanic volcanic arcs and seamount ridges along oceanic hotspot tracks on top of ocean floor base heights" }

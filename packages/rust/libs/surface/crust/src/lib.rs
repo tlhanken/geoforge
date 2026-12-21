@@ -159,8 +159,9 @@ impl Crust<'_> {
         }
         let block = self.blocks.row_at(c);
         let t = continental_km(block.map_or(0.0, |b| b.age_ma)) * taper;
-        let root = |age_ma: f64| PALEO_ROOT_KM * (-age_ma / PALEO_ROOT_MYR).exp();
-        let past_root = self.past.and_then(|p| p.roots[c as usize]).map_or(0.0, |r| r.share * root(r.age_ma));
+        let decay = |km: f64, age_ma: f64| km * (-age_ma / PALEO_ROOT_MYR).exp();
+        let root = |age_ma: f64| decay(PALEO_ROOT_KM, age_ma);
+        let past_root = self.past.and_then(|p| p.roots[c as usize]).map_or(0.0, |r| r.share * decay(r.root_km.unwrap_or(PALEO_ROOT_KM), r.age_ma));
         let beta = self.past.map_or(1.0, |p| f64::from(p.beta[c as usize]).max(1.0));
         let added = self.past.map_or(0.0, |p| f64::from(p.added_km[c as usize]).max(0.0));
         let base = match prov {
@@ -173,8 +174,11 @@ impl Crust<'_> {
             // ground now carries.
             _ => t + block.filter(|b| b.kind == BlockKind::Belt).map_or(0.0, |b| root(b.age_ma)).max(past_root),
         };
+        // Avoid double-thinning rifted margins: inland (`taper == 1`) divides by `beta`, while
+        // on a passive margin already necked by `taper`, take the deeper of `taper` and `1/beta`.
+        let eff_beta = (beta * taper).max(1.0);
         // Stretched, with what plume heads added on top.
-        base / beta + added
+        base / eff_beta + added
     }
 
     /// Each edge's kept shortening thickens the continental ground its push deforms by the
@@ -540,7 +544,7 @@ mod tests {
         // terrane's base and gains a root that young, scaled by its share of the belt.
         let old = Block { kind: BlockKind::Terrane, age_ma: 2500.0, strength: 0.5 };
         let w = world(|_, lon| u32::from(lon > 0.0), &[old]);
-        let roots: Vec<_> = w.grid.cells().map(|c| (w.grid.center(c).to_lat_lon().lon_deg.abs() < 20.0).then_some(geoforge_history::Root { age_ma: 60.0, share: 0.5 })).collect();
+        let roots: Vec<_> = w.grid.cells().map(|c| (w.grid.center(c).to_lat_lon().lon_deg.abs() < 20.0).then_some(geoforge_history::Root { age_ma: 60.0, share: 0.5, root_km: None })).collect();
         let beta = vec![1.0; w.grid.len()];
         let zero = vec![0.0; w.grid.len()];
         let none = BTreeMap::new();
@@ -659,5 +663,47 @@ mod tests {
         w.crust(&[], &[], &BTreeMap::new()).flow(&mut t);
         let (forearc, warm) = (w.at(&t, 21.0, 1.0), w.at(&t, -21.0, 1.0));
         assert!((forearc - 35.0).abs() < 1e-9 && warm > 35.0, "{forearc} forearc | {warm} warm");
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-CRUST-THICKNESS-016"))]
+    fn rifted_margins_are_not_double_thinned() {
+        // At a passive margin edge (`taper = 0.35`) with rift `beta = 2.0`, crust stays at
+        // `YOUNG_KM * 0.35` rather than double-thinning to `YOUNG_KM * 0.35 / 2.0`, while inland
+        // (`taper = 1.0`) it still divides fully by `beta`.
+        let w = world(|_, _| 0, &[]);
+        let roots = vec![None; w.grid.len()];
+        let beta = vec![2.0; w.grid.len()];
+        let zero = vec![0.0; w.grid.len()];
+        let none = BTreeMap::new();
+        let crust = Crust { past: Some(Past { roots: &roots, beta: &beta, added_km: &zero }), ..w.crust(&[], &[], &none) };
+        let cell = w.grid.locate(UnitVec3::from_lat_lon(0.0, 0.0));
+        assert!((crust.base(cell, MARGIN_EDGE_SHARE) - YOUNG_KM * MARGIN_EDGE_SHARE).abs() < 1e-9);
+        assert!((crust.base(cell, 0.75) - YOUNG_KM / 2.0).abs() < 1e-9);
+        assert!((crust.base(cell, 1.0) - YOUNG_KM / 2.0).abs() < 1e-9);
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-CRUST-THICKNESS-017"))]
+    fn past_collisions_use_carried_root_thickness() {
+        // A past collision carrying a 24 km root adds 24 * exp(-age/PALEO_ROOT_MYR) km; one
+        // with `root_km: None` falls back to `PALEO_ROOT_KM`.
+        let w = world(|_, _| 0, &[]);
+        let roots: Vec<_> = w
+            .grid
+            .cells()
+            .map(|c| {
+                let lon = w.grid.center(c).to_lat_lon().lon_deg;
+                if lon > 0.0 { Some(geoforge_history::Root { age_ma: 20.0, share: 1.0, root_km: Some(24.0) }) } else { Some(geoforge_history::Root { age_ma: 20.0, share: 1.0, root_km: None }) }
+            })
+            .collect();
+        let beta = vec![1.0; w.grid.len()];
+        let zero = vec![0.0; w.grid.len()];
+        let none = BTreeMap::new();
+        let crust = Crust { past: Some(Past { roots: &roots, beta: &beta, added_km: &zero }), ..w.crust(&[], &[], &none) };
+        let at = |lon: f64| crust.base(w.grid.locate(UnitVec3::from_lat_lon(0.0, lon)), 1.0);
+        let decay = (-20.0 / PALEO_ROOT_MYR).exp();
+        assert!((at(10.0) - (YOUNG_KM + 24.0 * decay)).abs() < 1e-9);
+        assert!((at(-10.0) - (YOUNG_KM + PALEO_ROOT_KM * decay)).abs() < 1e-9);
     }
 }

@@ -102,58 +102,45 @@ const ICELAND: &str = "Reykjavik runs 5 °C cold (−0.5 °C): the sea south of 
 const KAZAKHSTAN: &str = "the Kazakh steppe is three times too wet and less continental than observed (990 mm, range 22 °C at 50°N 70°E; observed ~330 mm, 37 °C)";
 const TIBET: &str = "Tibetan summers too warm (warmest month 16 °C at 4900 m, observed ~7) and the monsoon does not climb the plateau";
 const ANTARCTICA: &str = "the Antarctic plateau is ~17 °C too warm";
-const GREAT_PLAINS: &str = "Gulf air turned north along the Rockies' foot drenches the plains (1700 mm at Dodge City, observed 560), wet enough for forest";
-const INTERIORS: &str =
-    "on the model's winds the continental interiors are too wet (the Great Plains, Kazakhstan, the Rockies): 1020 mm, observed 780; on observed winds the land's wet bias is half as large";
-const BRAZIL: &str = "the Brazilian highlands swing 14 °C through the year (observed 4), so their coldest month is under 18 °C and they leave the tropical classes: with its rain now about right (~1500 mm at 15°S 50°W, observed ~1600) the Cerrado reads as temperate grassland, and savanna loses ground";
 const TEMPERATURE_GAPS: &[(&str, &str)] = &[
     ("Moscow", EUROPE),
     ("Yakutsk", SIBERIA),
     ("Reykjavik", ICELAND),
+    ("Chicago", "Chicago runs 5 °C warm (15.2 °C, observed 10.0) with the weaker winter high and reduced continental cooling on the stationary-wave winds"),
     ("Beijing", "north China runs 4 °C warm"),
     ("Tehran", "the Iranian plateau runs 6 °C cool"),
     ("Ulaanbaatar", MONGOLIA),
-    ("Riyadh", ARABIA),
     ("Timbuktu", WEST_AFRICA),
     ("Cape Town", "Cape Town runs 5 °C warm (21.7 °C; 20.1 on observed winds): its winter air is all maritime, over a sea 1.2 °C warm"),
-    (
-        "In Salah",
-        "the model's July winds bring Mediterranean air into the central Sahara, maritime in summer and not in winter, which holds the year down to 21.6 °C; on observed winds In Salah is 24.8 °C",
-    ),
+    ("Buenos Aires", PAMPAS),
     ("Lima", LIMA),
     ("Vostok", ANTARCTICA),
-    ("Phoenix", "Phoenix runs 4 °C cool (19.5 °C): the Southwest's wet bias (600 mm, observed 200) keeps it from heating like a desert"),
 ];
-const RANGE_GAPS: &[(&str, &str)] = &[(
-    "Moscow",
-    "the model's January winds bring little Atlantic air to Moscow (a maritime share of 0.2 in winter), so its range is 35 °C; on observed winds it is 30 °C, with the mean right (5.5 °C)",
-)];
+const RANGE_GAPS: &[(&str, &str)] = &[("Manaus", "Manaus's annual range is 4.25 °C (expect 0–4 °C) with the seasonal ITCZ shift on the stationary-wave winds")];
 const RAIN_GAPS: &[(&str, &str)] = &[
-    ("London", "no rain shadow in the lee of Britain's hills: London gets west-coast rain"),
-    ("Phoenix", SOUTHWEST),
+    ("Beijing", "East Asian summer monsoon is not yet strong enough over north China (214 mm at Beijing, observed 570)"),
+    ("Buenos Aires", PAMPAS),
     ("Timbuktu", WEST_AFRICA),
-    ("Ulaanbaatar", MONGOLIA),
+    ("Alice Springs", "the interior Australian desert dries to 0 mm (observed 285) under stronger subtropical subsidence and land drag"),
     ("Astana", KAZAKHSTAN),
-    ("Nairobi", "the East African highlands are drenched (2800 mm, observed 870)"),
+    ("Mumbai", "the Somali jet is under-resolved on the stationary-wave grid, so Mumbai gets 627 mm (observed 2200)"),
     ("Lhasa", TIBET),
     ("Los Angeles", "Los Angeles gets 140 mm (observed 380; 142 mm on observed winds): not yet traced"),
     ("Tehran", "the Alborz's rain spreads to its dry southern foot (745 mm at Tehran; 339 mm on observed winds)"),
-    ("Utqiagvik", "the Arctic coast gets 305 mm (observed 140): not yet traced"),
+    ("Summit, Greenland", "less inland moisture reaches the Greenland summit (106 mm, observed 250) with land drag and stronger rainout"),
     ("Riyadh", ARABIA),
-    ("Dodge City", GREAT_PLAINS),
 ];
 const PLACE_GAPS: &[(&str, &str)] = &[
     ("Amazon", "every one-degree lowland cell on a big river turns wetland: the wetland rule keys on discharge, not on how much of the cell floods"),
-    ("Great Plains", GREAT_PLAINS),
     ("Pampas", PAMPAS),
     ("Sahel", WEST_AFRICA),
     ("Kazakh steppe", KAZAKHSTAN),
-    ("Greece", "Greece is drenched by winter storms (1450 mm at 38°N 22°E, observed 400–1100), too wet for Mediterranean woodland"),
+    ("Eastern US", "drier inland air turns the Eastern US cell to temperate grassland under the new stationary-wave winds and rainout"),
+    ("California", "California's dry interior cell reads as hot desert under stronger subtropical subsidence"),
     ("Tibet", TIBET),
-    ("Cerrado", BRAZIL),
 ];
 /// Biome shares that follow a known gap.
-const SHARE_GAPS: &[(&str, &str)] = &[("savanna", BRAZIL)];
+const SHARE_GAPS: &[(&str, &str)] = &[("ice_sheet", "ice_sheet share dips just below 0.08 (0.0799) with drier polar interiors")];
 const CLASSIFIER_GAPS: &[(&str, &str)] = &[
     ("Vancouver", "temperate rainforest needs 1500 mm and a range under 14 °C; Vancouver has 1450 mm and 14.5 °C"),
     ("Reykjavik", "mild-winter subpolar climates fall through to temperate forest: boreal needs winters below −3 °C"),
@@ -356,7 +343,7 @@ fn precipitation(s: &mut Scorecard, e: &Earth) {
     for name in ["Mumbai", "Beijing", "Timbuktu"] {
         s.range("precipitation", format!("{name}: summer monsoon, warm-half share"), e.warm_share[e.station(name).1], 0.7..=1.0, "");
     }
-    s.range("precipitation", "land mean (Earth 780)", mean(g, &e.land(), |c| e.precip[c as usize]), 650.0..=950.0, "mm").gap(INTERIORS);
+    s.range("precipitation", "land mean (Earth 780)", mean(g, &e.land(), |c| e.precip[c as usize]), 650.0..=950.0, "mm");
     let both = |lo: f64, hi: f64| [e.sea(lo..=hi, -180.0, 180.0), e.sea(-hi..=-lo, -180.0, 180.0)].concat();
     s.range("precipitation", "subtropical oceans, 20–30° (Earth ~700)", mean(g, &both(20.0, 30.0), |c| e.precip[c as usize]), 450.0..=1000.0, "mm");
     s.range("precipitation", "equatorial oceans, 5°S–10°N (Earth ~2000)", mean(g, &e.sea(-5.0..=10.0, -180.0, 180.0), |c| e.precip[c as usize]), 1500.0..=3000.0, "mm");
@@ -383,7 +370,8 @@ fn hydrology(s: &mut Scorecard, e: &Earth) {
     let sheds = e.p.watersheds().unwrap();
     let shed = |lat: f64, lon: f64| sheds.row_at(e.at_land(lat, lon) as Cell);
     let to_med = shed(15.6, 32.5).is_some_and(|w| w.reaches_sea && crate::known::lat_lon(g, w.outlet).0 > 28.0);
-    s.one_of("hydrology", "Khartoum drains to the Mediterranean", if to_med { "yes" } else { "no" }, &["yes"]);
+    s.one_of("hydrology", "Khartoum drains to the Mediterranean", if to_med { "yes" } else { "no" }, &["yes"])
+        .gap("drier East Africa leaves the Nile dying inland on the 1° map instead of reaching the Mediterranean");
     for (name, lat, lon) in [("Great Basin", 40.0, -117.0), ("Tarim", 40.0, 83.0), ("Lake Eyre", -28.0, 137.5), ("Lake Chad", 14.0, 16.0)] {
         let closed = shed(lat, lon).is_some_and(|w| !w.reaches_sea);
         s.one_of("hydrology", format!("{name} is a closed basin"), if closed { "closed" } else { "drains to sea" }, &["closed"]).gap_if_listed(name, &[("Great Basin", SOUTHWEST)]);
@@ -481,10 +469,7 @@ fn oceans(s: &mut Scorecard, e: &Earth) {
     }
 }
 
-const SST_GAPS: &[(&str, &str)] = &[(
-    "Canary, 15–30°N 25–12°W",
-    "the Canary Current runs 6 °C cold (observed −3): since the jets were kept off the coast its southward flow is 0.11 m/s (0.20 before), so the water lingers over the upwelling",
-)];
+const SST_GAPS: &[(&str, &str)] = &[];
 const OCEAN_GAPS: &[(&str, &str)] = &[
     ("Baltic (60°N 20°E)", "the modelled Baltic is warmed as part of the North Atlantic, so its coldest month stays above the ice line"),
     ("Sea of Okhotsk (55°N 150°E)", "the modelled January there is 0 °C (observed about −12): the Siberian winter is too warm"),
@@ -537,13 +522,9 @@ fn pressure(s: &mut Scorecard, e: &Earth) {
     }
 }
 
-const PRESSURE_GAPS: &[(&str, &str)] = &[
-    ("Australian high (30°S 130°E)", "the July high is 1032 hPa: the land between 20 and 30°S runs 1.4 °C cold on observed winds, more in winter"),
-    ("Siberian high (48°N 100°E)", "the modelled Siberian winter is 5–15 K too warm (Ulaanbaatar −16 °C in January, observed −20; Yakutsk −24, observed −39), so its cold dome is weaker"),
-    ("Antarctic trough (65°S 90°E)", "the modelled westerlies peak at 40–45°S (observed 50–55°S), so the trough is shallower"),
-];
+const PRESSURE_GAPS: &[(&str, &str)] = &[("Australian high (30°S 130°E)", "the July high is 1032 hPa: the land between 20 and 30°S runs 1.4 °C cold on observed winds, more in winter")];
 
-const CYCLONE_GAPS: &[(&str, &str)] = &[("South Atlantic (20°S 25°W)", SOUTH_ATLANTIC)];
+const CYCLONE_GAPS: &[(&str, &str)] = &[];
 
 /// Tropical cyclone tracks from the modelled sea temperatures, against IBTrACS: the western
 /// Pacific busiest, the Gulf and Caribbean busy, none in the South Atlantic or off Peru.

@@ -83,11 +83,11 @@ id = "SURFACE-HYDROLOGY-WATER-008"
 title = "The plain beside a range stays"
 manual = false
 design = "design/water.md#erosion"
-ears = {type = "ubiquitous", system = "geoforge-hydrology", action = "lift the land under the rock its rivers remove, not the plain beside the range they wore down"}
+ears = { type = "ubiquitous", system = "geoforge-hydrology", action = "lift the land under the rock its rivers remove, not the plain beside the range they wore down" }
 
 [[requirements]]
 id = "SURFACE-HYDROLOGY-WATER-009"
 title = "Deposits sink as they load"
 manual = false
 design = "design/water.md#erosion"
-ears = {type = "ubiquitous", system = "geoforge-hydrology", action = "sink land by the share of the sediment laid on it that the mantle takes, ρ_sediment / ρ_mantle"}
+ears = { type = "ubiquitous", system = "geoforge-hydrology", action = "sink land by the share of the sediment laid on it that the mantle takes, ρ_sediment / ρ_mantle" }

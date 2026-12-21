@@ -13,6 +13,7 @@ mod events;
 mod forces;
 mod past;
 mod read;
+mod rift;
 mod rot;
 mod world;
 
@@ -142,8 +143,8 @@ pub fn run_observed(seed: Seed, radius_km: f64, vigour: f64, p: &DriftParams, ob
         let (ctx, w) = (&d.ctx, &mut d.world);
         let contacts = w.step(ctx, p.step_myr);
         events::join_pressed(ctx, w, &contacts, &mut pressing, ma, &mut d.collisions);
-        events::maybe_rift(ctx, w, seed.child_u64(b"rift", s), p.step_myr, ma, &mut d.rifts);
-        events::split_ocean(ctx, w, seed.child_u64(b"split", s), p.plates, ma, &mut d.rifts);
+        events::maybe_rift(ctx, w, seed.child_u64(b"rift", s), vigour, p.step_myr, ma, &mut d.rifts);
+        events::split_ocean(ctx, w, seed.child_u64(b"split", s), p.plates, vigour, ma, &mut d.rifts);
         events::heal_pieces(ctx, w);
         events::absorb_small(ctx, w);
         forces::follow(ctx, w, vigour, p.step_myr);

@@ -44,3 +44,24 @@ type = "state"
 state = "a world is locked to its star"
 system = "geoforge-atmosphere"
 action = "converge surface air on the substellar point and calm it at the antistellar point"
+
+[[requirements]]
+id = "SURFACE-ATMOSPHERE-CELLS-005"
+title = "Hadley asymmetry and weak meridional drift"
+manual = false
+design = "design/circulation.md#cells-and-jets"
+ears = { type = "ubiquitous", system = "geoforge-atmosphere", action = "drive stronger meridional flow in the winter cross-equatorial Hadley cell than in the summer cell and keep Ferrel and polar meridional drifts much weaker than the zonal winds" }
+
+[[requirements]]
+id = "SURFACE-ATMOSPHERE-CELLS-006"
+title = "Stationary planetary waves from thermal pressure"
+manual = false
+design = "design/circulation.md#stationary-planetary-circulation"
+ears = { type = "ubiquitous", system = "geoforge-atmosphere", action = "generate rotational stationary eddies from seasonal land-sea thermal pressure anomalies via a streamfunction so eddy divergence RMS stays much smaller than eddy vorticity RMS" }
+
+[[requirements]]
+id = "SURFACE-ATMOSPHERE-CELLS-007"
+title = "Equatorial Walker circulation"
+manual = false
+design = "design/circulation.md#walker-circulation"
+ears = { type = "state", state = "a wet world is not tidally locked", system = "geoforge-atmosphere", action = "drive a zonal equatorial overturning wind that converges over warm pools and lowlands and diverges over cold tongues and high equatorial plateaus" }

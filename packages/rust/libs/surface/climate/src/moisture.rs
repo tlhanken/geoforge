@@ -6,8 +6,9 @@
 //! Eddies mix the vapour across the storm tracks.
 
 use crate::circulation::WIND_REF_M_S;
+use geoforge_atmosphere::flow;
 use geoforge_atmosphere::transport::{carry, diffuse_rows, semi_lagrangian};
-use geoforge_atmosphere::{Atmo, Season, monsoon_flow};
+use geoforge_atmosphere::{Atmo, Season};
 use rayon::prelude::*;
 
 /// Saturation column water (precipitable water at saturation), mm, from temperature.
@@ -32,14 +33,21 @@ const GUST_M_S: f64 = 4.0;
 /// energy-balance models take 1 × 10⁶ for the mid-latitudes).
 const EDDY_TROPICS_M2_S: f64 = 3.0e4;
 const EDDY_STORM_M2_S: f64 = 8.0e5;
-/// Drying of the column under sinking air over land, s⁻¹ per unit of ln(1/ascent multiplier):
-/// the divergent outflow beneath subsidence carries the low-level vapour away, ~0.6 × 10⁻⁶ s⁻¹
-/// under a desert's strong sinking (a multiplier of 0.4), as observed in the subtropics. Over
-/// the sea the evaporation it drives replaces it.
-const SUBSIDENCE_DRYING_S: f64 = 7.0e-7;
+/// Drying of the column under sinking air over land, s⁻¹ per unit of ln(1/ascent multiplier).
+/// Reduced because synoptic horizontal divergence handles part of subtropical drying.
+const SUBSIDENCE_DRYING_S: f64 = 2.0e-7;
+/// Weight on synoptic horizontal wind divergence `−w (∇·u) Δt` in the vapour budget (reflects
+/// the moisture-weighted column convergence relative to the 850 hPa wind).
+const DIV_WEIGHT: f64 = 0.50;
+/// Ceiling on smoothed synoptic divergence magnitude, s⁻¹.
+const DIV_CLAMP_S: f64 = 6.0e-6;
+/// Extra frontal rain-out over subpolar oceans poleward of the storm track.
+const SUBPOLAR_SEA_FRONTS: f64 = 0.15;
+/// Minimum advection wind speed in trade-wind units (low enough for calm subtropical interiors).
+const MOISTURE_SPEED_FLOOR: f64 = 0.20;
 /// How much more a windward slope wrings out at most: lifting rains out the vapour within a
 /// scale height or so, so a 4 km rise rains little more than a 1.5 km one.
-const OROGRAPHIC_GAIN: f64 = 1.0;
+const OROGRAPHIC_GAIN: f64 = 0.85;
 /// How far inland storms coming off the sea reach, km (an e-folding distance along the wind):
 /// a cyclone draws on the sea's heat and moisture, and the storm tracks thin out over a
 /// continent downstream of their ocean (the dry interiors of Asia and North America lie past
@@ -58,36 +66,61 @@ pub fn steps_per_year(res_deg: f64, radius_km: f64) -> f64 {
     365.25 * 86400.0 / step_seconds(res_deg, radius_km)
 }
 
-/// Rain-out multiplier from large-scale vertical motion, per atmosphere cell:
-/// - the season's cells and ITCZ;
-/// - the subtropical highs: in the subtropics air turned poleward rises and air turned
-///   equatorward sinks (the Sverdrup balance). The sinking on the eastern side of each ocean's
-///   high travels inland with the wind and dries the west coasts; the rising on its western
-///   side wets the east coasts;
-/// - the northerlies on the poleward side of a summer heat low sink (the monsoon inflow on its
-///   equatorward side is shallow and adds nothing);
-/// - the stable air over cold water or fresh from it;
-/// - the storm tracks, which fade over land beyond the reach of the storms coming off the sea.
-fn ascent(a: &Atmo, wind: &[(f64, f64)], flat_wind: &[(f64, f64)], season: &Season, monsoon: f64, sst_air: &[f64], radius_km: f64) -> Vec<f64> {
+/// Synoptic horizontal wind divergence (s⁻¹), smoothed to suppress grid/coastline noise and
+/// tapered above 500–2000 m elevation where orographic lift governs.
+fn wind_divergence(a: &Atmo, wind: &[(f64, f64)], radius_km: f64) -> Vec<f64> {
     let g = &a.g;
-    let m = monsoon_flow(a, season, monsoon);
+    let wind_ms: Vec<(f64, f64)> = wind.iter().map(|&(u, v)| (u * WIND_REF_M_S, v * WIND_REF_M_S)).collect();
+    let raw = flow::divergence(g, radius_km, &vec![true; g.len()], &vec![1.0; g.len()], &wind_ms);
+    let smooth = g.blur(&raw, 1);
+    smooth
+        .iter()
+        .enumerate()
+        .map(|(i, &d)| {
+            let flat = (1.0 - (a.elev[i] - 500.0) / 1500.0).clamp(0.0, 1.0);
+            (d * flat).clamp(-DIV_CLAMP_S, DIV_CLAMP_S)
+        })
+        .collect()
+}
+
+/// Rain-out multiplier from large-scale vertical motion, per atmosphere cell:
+/// - the season's cells and ITCZ (with prescribed Hadley sink dialled back because real
+///   horizontal divergence now dries the subtropics);
+/// - the subtropical highs: the eddy meridional wind `v − v̄(lat)` turns poleward on the
+///   western side (rising, wet east coasts) and equatorward on the eastern side (sinking, dry
+///   west coasts);
+/// - tropical warm-SST convective enhancement and cold-water stabilization;
+/// - the storm tracks (fading inland) and stronger frontal weather over subpolar oceans.
+fn ascent(a: &Atmo, wind: &[(f64, f64)], season: &Season, sst_air: &[f64], radius_km: f64) -> Vec<f64> {
+    let g = &a.g;
     let subtropics = |lat: f64| ((lat.abs() - 8.0) / 6.0).clamp(0.0, 1.0) * ((50.0 - lat.abs()) / 10.0).clamp(0.0, 1.0);
-    let mut highs = vec![0.0; g.len()];
-    let mut heat_low = vec![0.0; g.len()];
-    for i in 0..g.len() {
-        let (x, lat) = (i % g.w, g.lat(i / g.w));
-        let k = 1.2 * subtropics(lat) * lat.signum();
-        highs[i] = k * (flat_wind[i].1 - season.wind(x, lat).1 - m[i].1);
-        heat_low[i] = (k * m[i].1).min(0.0);
+    let v_mean: Vec<f64> = (0..g.h).map(|y| wind[y * g.w..(y + 1) * g.w].iter().map(|w| w.1).sum::<f64>() / g.w as f64).collect();
+    let mut highs_raw = vec![0.0; g.len()];
+    for (i, h) in highs_raw.iter_mut().enumerate() {
+        let lat = g.lat(i / g.w);
+        *h = 1.1 * subtropics(lat) * lat.signum() * (wind[i].1 - v_mean[i / g.w]);
     }
-    let highs = carry(a, wind, 800.0, radius_km, &highs);
+    let highs = carry(a, wind, 800.0, radius_km, &highs_raw);
     let ashore = carry(a, wind, STORM_REACH_KM, radius_km, &vec![1.0; g.len()]);
     (0..g.len())
         .map(|i| {
-            let stationary = (highs[i] + heat_low[i]).clamp(-1.5, 0.7).exp();
-            let stable = (sst_air[i].min(0.0) / 2.0).exp();
+            let (x, lat) = (i % g.w, g.lat(i / g.w));
+            let sverdrup = (highs[i] + 0.5 * (highs_raw[i] * a.land[i]).min(0.0)).clamp(-1.4, 0.7).exp();
+            let trop = (-(lat / 25.0).powi(2)).exp();
+            let sst_conv = ((sst_air[i] / 3.5).clamp(-1.0, 0.5) * trop).exp() * (sst_air[i].min(0.0) / 2.5).exp();
             let inland = a.land[i] * (1.0 - ashore[i]).max(0.0);
-            season.convergence(i % g.w, g.lat(i / g.w), a.land[i], inland) * stationary * stable
+            let base = season.convergence(x, lat, a.land[i], inland);
+            // Dial back the prescribed Hadley sink (more over sea, where divergence already dries
+            // the subtropics) and tropical ITCZ excess so they do not double-count wind divergence.
+            let trop_itcz = (-(lat / 18.0).powi(2)).exp();
+            let sink_keep = 0.45 + 0.25 * a.land[i];
+            let adj_base = if base < 1.0 { 1.0 - sink_keep * (1.0 - base) } else { 1.0 + (1.0 - 0.45 * trop_itcz) * (base - 1.0) };
+            let subpolar_boost = if season.cells.jets > 0 && lat.abs() > season.cells.hadley + 12.0 {
+                SUBPOLAR_SEA_FRONTS * (1.0 - a.land[i]) * (season.cells.storminess(lat) - season.cells.storm_track(lat)).max(0.0) / 0.5
+            } else {
+                0.0
+            };
+            (adj_base + subpolar_boost).max(0.2) * sverdrup * sst_conv
         })
         .collect()
 }
@@ -96,10 +129,7 @@ fn ascent(a: &Atmo, wind: &[(f64, f64)], flat_wind: &[(f64, f64)], season: &Seas
 pub(super) struct SeasonAir<'a> {
     pub atmo: &'a Atmo,
     pub wind: &'a [(f64, f64)],
-    /// The season's winds over flat ground (for the subtropical highs' rising and sinking).
-    pub flat_wind: &'a [(f64, f64)],
     pub season: &'a Season,
-    pub monsoon: f64,
     /// The season's temperature, °C, and the year's mean, per cell.
     pub temp: &'a [f64],
     pub temp_mean: &'a [f64],
@@ -127,9 +157,11 @@ pub(super) fn moisture(air: &SeasonAir<'_>, soil: &[f64], start: Option<&[f64]>,
     // Humidity for rain is judged against a slightly damped seasonal temperature (hot
     // continental summers still have convective rain where moist air reaches them).
     let s_rain: Vec<f64> = air.temp.iter().zip(air.temp_mean).map(|(&t, &m)| column(t, m, 0.8)).collect();
-    let conv = ascent(a, wind, air.flat_wind, air.season, air.monsoon, air.sst_air, air.radius_km);
+    let conv = ascent(a, wind, air.season, air.sst_air, air.radius_km);
     let dt = step_seconds(g.res, air.radius_km);
     let dx = g.res.to_radians() * air.radius_km * 1000.0;
+    let div_syn = wind_divergence(a, wind, air.radius_km);
+    let div_fac: Vec<f64> = div_syn.iter().map(|&d| (-DIV_WEIGHT * d * dt).clamp(-0.30, 0.30).exp()).collect();
     // Eddies carry vapour across the storm tracks, far into the continents.
     let eddies: Vec<f64> = (0..g.h).map(|y| 4.0 * (EDDY_TROPICS_M2_S + EDDY_STORM_M2_S * air.season.cells.storminess(g.lat(y))) * dt / (dx * dx)).collect();
     // The sea evaporates by the bulk formula, E = C_E |U| (q_sat − q), here on the column.
@@ -143,20 +175,20 @@ pub(super) fn moisture(air: &SeasonAir<'_>, soil: &[f64], start: Option<&[f64]>,
     // Sinking air over land spreads out near the ground and carries its vapour away.
     let export: Vec<f64> = conv.iter().zip(&a.land).map(|(c, l)| l * SUBSIDENCE_DRYING_S * dt * (1.0 / c.max(0.05)).ln().max(0.0)).collect();
     for _ in 0..steps {
-        let up = semi_lagrangian(g, wind, &w, 0.35);
+        let up = semi_lagrangian(g, wind, &w, MOISTURE_SPEED_FLOOR);
         let res: Vec<(f64, f64)> = (0..g.len())
             .into_par_iter()
             .map(|i| {
                 let l = a.land[i];
                 let s = ws[i];
-                let mut wi = up[i] * (-export[i]).exp();
+                let mut wi = up[i] * div_fac[i] * (-export[i]).exp();
                 // Lifting over terrain rains out; sinking air dries.
                 let dz = (a.elev[i] - elev_up[i]) / 1000.0;
                 let oro = if dz > 0.0 { 1.0 + OROGRAPHIC_GAIN * (1.0 - (-dz / 1.5).exp()) } else { (1.0 + 2.0 * dz).max(0.35) };
                 let rate = (air.rainout * conv[i] * oro).min(0.6);
                 // Rain needs humid air: rising air rains from ~30% of saturation, sinking air
-                // only above ~70%.
-                let humid = (0.55 - 0.22 * (conv[i] - 1.0)).clamp(0.28, 0.72) - 0.05 * l;
+                // only above ~70%; land triggers convection slightly earlier.
+                let humid = (0.55 - 0.22 * (conv[i] - 1.0)).clamp(0.28, 0.72) - 0.03 * l;
                 let mut pi = rate * (wi - humid * s_rain[i]).max(0.0);
                 wi -= pi;
                 // Air arriving over colder (or higher) ground than it left condenses its excess
@@ -219,7 +251,7 @@ pub fn soil_evaporation(annual_rain_mm: &[f64], pet_mm: &[[f64; 2]], steps_per_y
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::circulation::{CirculationParams, season_winds, season_winds_flat};
+    use crate::circulation::{CirculationParams, season_winds};
     use geoforge_atmosphere::AtmoGrid;
 
     /// July's rain-out multiplier over a continent spanning 60°W–60°E and 20–72°N, sea
@@ -235,8 +267,8 @@ mod tests {
         let a = Atmo { g, wet: true, land, elev: vec![0.0; g.len()] };
         let p = CirculationParams::default();
         let season = Season::new(&a, 24.0, 6371.0, 23.0, 1.0, p.monsoon);
-        let (wind, flat) = (season_winds(&a, &season, &p), season_winds_flat(&a, &season, &p));
-        let conv = ascent(&a, &wind, &flat, &season, p.monsoon, &vec![0.0; g.len()], 6371.0);
+        let wind = season_winds(&a, &season, &p);
+        let conv = ascent(&a, &wind, &season, &vec![0.0; g.len()], 6371.0);
         move |lat, lon| conv[g.index(lat, lon)]
     }
 
@@ -299,5 +331,29 @@ mod tests {
             let year = 0.5 * (summer[i] + winter[i]) * spy;
             assert!((year - budyko_evaporation(600.0, 600.0)).abs() < 1e-9, "{year}");
         }
+    }
+
+    /// Horizontal wind convergence concentrates vapour and rainfall relative to divergence on
+    /// flat ground, while high terrain tapers the synoptic divergence term.
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-CLIMATE-CLIMATE-008"))]
+    fn moisture_flux_convergence_concentrates_rain_and_tapers_over_mountains() {
+        let g = AtmoGrid::new(3.0);
+        let flat = Atmo { g, wet: true, land: vec![0.0; g.len()], elev: vec![0.0; g.len()] };
+        // Zonal sinusoidal wind: converges at 0°E (∂u/∂x < 0), diverges at 180°E (∂u/∂x > 0).
+        let wind: Vec<(f64, f64)> = (0..g.len()).map(|i| (-0.8 * g.lon(i % g.w).to_radians().sin(), 0.0)).collect();
+        let season = Season::zonal(geoforge_atmosphere::Cells::for_body(24.0, 6371.0, 0.0, 0.0), 0.0, g.w);
+        let temp = vec![26.0; g.len()];
+        let sst = vec![0.0; g.len()];
+        let air = SeasonAir { atmo: &flat, wind: &wind, season: &season, temp: &temp, temp_mean: &temp, sst_air: &sst, rainout: 0.06, radius_km: 6371.0 };
+        let run = moisture(&air, &vec![0.0; g.len()], None, 120);
+        let (conv_i, div_i) = (g.index(0.0, 0.0), g.index(0.0, 179.0));
+        assert!(run.vapour[conv_i] > run.vapour[div_i] + 5.0, "vapour conv {} div {}", run.vapour[conv_i], run.vapour[div_i]);
+        assert!(run.rain[conv_i] > run.rain[div_i] * 1.5, "rain conv {} div {}", run.rain[conv_i], run.rain[div_i]);
+        // High terrain (>= 2000 m) tapers the divergence term to zero.
+        let high = Atmo { g, wet: true, land: vec![1.0; g.len()], elev: vec![2500.0; g.len()] };
+        let d_flat = wind_divergence(&flat, &wind, 6371.0);
+        let d_high = wind_divergence(&high, &wind, 6371.0);
+        assert!(d_flat[conv_i] < -1e-6 && d_high[conv_i].abs() < 1e-12, "flat {} high {}", d_flat[conv_i], d_high[conv_i]);
     }
 }

@@ -170,3 +170,17 @@ design = "design/thickness.md#squeezing"
 type = "ubiquitous"
 system = "geoforge-crust"
 action = "pile squeezed crust up to a limit that grows as gravity weakens, 70 km at Earth's"
+
+[[requirements]]
+id = "SURFACE-CRUST-THICKNESS-016"
+title = "Rifted margins are not double-thinned"
+manual = false
+design = "design/thickness.md#base"
+ears = { type = "optional", feature = "past events are given", system = "geoforge-crust", action = "thin continental crust at a rifted margin by at most the deeper of the margin taper and the rift stretching factor rather than multiplying both" }
+
+[[requirements]]
+id = "SURFACE-CRUST-THICKNESS-017"
+title = "Past collisions carry root thickness"
+manual = false
+design = "design/thickness.md#base"
+ears = { type = "optional", feature = "past events are given", system = "geoforge-crust", action = "use a past collision event root thickness when given, decaying with its age, and default to 10 km otherwise" }

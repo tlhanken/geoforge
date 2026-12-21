@@ -21,39 +21,52 @@ continent keeps its shape however far it travels; crust changes only at plate ed
 step, every cell takes the crust that turns onto it: continental crust before ocean floor,
 so continents never sink; where two plates' floors overlap, the plate whose floor there is
 older on average sinks along the whole of their trench; where continents overlap, the one
-already there holds and the other shortens, its crust piled onto the holder's: continental
-crust thickens to at most twice its usual (Tibet's ~70 km), and what more comes spreads
-outward through the continent, as a plateau grows behind a collision. A gap between parting
-plates fills with new floor of the nearer plate, aged by how far it lies from the plate's old
-edge, except that a continent rifting stretches before it breaks: the first cell it opens
-beside a continent of its usual thickness takes half of that continent's crust, both thinned
-to a stretched edge (a rifted margin, or a failed rift's basin), and floor forms beyond. A
-gap of a few cells is a cell the turning skipped: it shows the crust the plates beside it
-hold nearest its place in their own frames, but none is made for it, so turning never adds
-crust. Floor under another plate's
-crust is gone; continent shortens only where the plates close.
+already there holds and the other shortens, its crust volume (area times thickness) piled onto
+the holder's cells weighted by their spherical areas: continental crust thickens to at most
+twice its usual (Tibet's ~70 km), and what more comes spreads outward through the continent,
+as a plateau grows behind a collision. A gap between parting plates fills with new floor of
+the nearer plate, aged by how far it lies from the plate's old edge, except that a continent
+rifting stretches before it breaks: the first cell it opens beside a continent of its usual
+thickness shares that continent's crust volume across both cells (conserving volume across
+latitudes), both thinned to a stretched edge (a rifted margin, or a failed rift's basin), and
+floor forms beyond. A gap of a few cells inside a plate or along a converging edge is a cell
+the turning skipped: it shows the crust the plates beside it hold nearest its place in their
+own frames, but none is made for it, so turning never adds crust; a small gap between parting
+plates fills with new floor. Floor under another plate's crust is gone; continent shortens
+only where the plates close.
 
 ## Motions
 
-Each plate turns toward the motion its edges call for, over about 15 Myr: a slab pulls its
-plate toward its trench and draws the plate above it there too, more weakly (trench suction);
-a ridge pushes the plates either side apart; continents pressing together push their plates
-apart. The pole follows the net torque, and the speed the slab-pull fit on Earth's plates for
-the share of edge sinking, plus a little for the share above slabs, scaled by how much of the
-pull is one way: a supercontinent ringed by trenches barely moves until it rifts.
+Each plate turns toward the motion its edges call for, over about 15 Myr: forces are
+integrated along cardinal shared cell boundaries weighted by their true spherical meridian
+and parallel lengths. A slab pulls its plate toward its trench and draws the plate above it
+there too, more weakly (trench suction); a ridge pushes the plates either side apart;
+continents pressing together push their plates apart. The pole follows the net torque, and
+the speed the slab-pull fit on Earth's plates for the share of edge sinking, plus a little
+for the share above slabs, tapered only when opposing edges cancel out (a supercontinent
+ringed by trenches barely moves until it rifts) while allowing asymmetrically pulled plates
+to reach their fitted speeds. A fresh rift's extra opening velocity fades smoothly to zero
+over its opening span.
 
 ## Between steps
 
 Two plates whose continents have pressed together until ~3 million km² of crust has
-shortened (about what India has against Asia) join: the smaller is written into the larger's frame, and the two turn as one,
-weighed by area; the meeting is kept with its date. A continent of 20 million km² or more
-rifts now and then, the larger the sooner (Pangaea's ~200 million km² within ~30 Myr), at
-most one a step, along a great circle through its middle bent at every scale (from bends a
-few thousand km long, as Africa's bulge, to promontories a few hundred across) that leaves
-each side at least three tenths of it; the halves open for 50 Myr about a pole on the rift's line 25° past the
-continent's end, so the whole rift opens, wider at the far end. While plates are fewer than
-wanted, the largest ocean plate splits along the line, of a dozen bent as a rift's, that
-passes furthest from any continent it carries. A plate is one body: a piece of it apart from its largest, under
+shortened (about what India has against Asia) join, their accumulated shortening decaying
+gradually rather than resetting on a single-step gap: the smaller is written into the larger's
+frame, and the two turn as one, weighed by area; the meeting is kept with its date. A
+continent of 20 million km² or more rifts now and then, the larger and the higher the world's
+tectonic vigour the sooner (Pangaea's ~200 million km² within ~30 Myr at Earth vigour), at
+most one a step, leaving each side at least three tenths of it. Following the Wilson cycle, a
+rift nucleates at an interior triple junction (preferring old block sutures or collision
+seams) and traces three cost-weighted shortest paths ~120° apart to the coast, taking low
+cost along old sutures and high cost across craton cores so rifts follow weak seams around
+cratons rather than bisecting them. The balanced two-arm pair of lowest cost opens for 50 Myr
+about a pole on the rift's line 25° past the continent's end, while the third arm stalls
+inland as a failed rift (aulacogen), stretching its belt (β ≈ 1.4) and banking the displaced
+crust onto its flanks so continental volume stays conserved. While plates are fewer than wanted, the largest ocean plate splits along the
+line, of a dozen bent as a rift's, that passes furthest from any continent it carries; if no
+nearly pure ocean plate remains, a mixed plate splits cleanly through its ocean floor without
+cutting its continent. A plate is one body: a piece of it apart from its largest, under
 ~1 million km² (a sliver its turning left behind), goes to the plate it borders most; a plate
 under ~1 million km² joins its longest neighbour.
 
@@ -74,9 +87,13 @@ The run writes what it did where its crust lies today, as events of a world's pa
 `past_events` holds them): each rift's stretched crust a rift, its β how far it thinned (a
 stretched edge at half its thickness, β 2), its age when it stretched, failed where no ocean
 floor lies within two of the run's cells; each collision's piled crust a collision, its age
-when it last piled, where its piling ended at least 10 Myr before the end (the collisions
-still pressing are today's plate edges, and the geology builds them as it builds any); and
-the seams between the supercontinent's continents that no rift parted and no collision piled,
-the sutures it was gathered along, each pair's drawn 10 to 80 Myr before the run began
-(Pangaea's Variscan, Alleghenian and Uralian belts), 300 km across. Each is written as
-points at the run's cells, in pieces no more than ~15° across.
+when it last piled and the crustal root thickness it piled (`root_km`, 10–30 km scaled by
+mean thickening above usual crust), wherever its piling ended at least 10 Myr before the end
+or its plates have already joined (so no plate edge lies within two cells; collisions still
+pressing along a live plate edge are left to today's plate edges, which the geology builds as
+it builds any); and the seams between the supercontinent's continents that no rift parted and
+no collision piled, the sutures it was gathered along, each pair's drawn 10 to 80 Myr before
+the run began (Pangaea's Variscan, Alleghenian and Uralian belts), 300 km across. Each
+connected rift, collision or suture is written as one `MultiPoint` event at the run's cells
+rather than tiled into overlapping pieces, so a single rift's stretching never multiplies
+against itself.

@@ -10,9 +10,13 @@ keeps it under ranges its ground now carries), a tenth less in a rift. An arc's 
 crust over its edge's age, ~6 km over 40 Myr where the slab comes down at 5 cm/yr, more
 where it comes faster (from half to one and a half times as much), none where the geology
 says the slab runs flat; an edge whose age nobody gave has run 40 Myr. A world's past adds
-the roots its collisions left, by their age and share, over the base its rock's age sets
+the roots its collisions left, by their age, share and carried root thickness (defaulting to
+10 km where none is given), over the base its rock's age sets
 (where a painted belt also roots it, the deeper root counts), divides the base by the
-stretching its rifts left, and adds on top the crust its plume heads added (their flood
+stretching its rifts left without double-thinning crust already necked by the margin taper
+(an effective factor `max(beta * taper, 1.0)`, identical to `beta` inland where `taper = 1`
+and never thinning a passive margin below the deeper of its margin taper and `1 / beta`),
+and adds on top the crust its plume heads added (their flood
 basalts and the magma ponded under the crust). Continental crust thins toward its edge with
 the ocean, a rifted margin's necked crust or an active margin's forearc wedge: at the edge
 its block's base keeps 35%, regaining it over ~180 km (an e-folding; CRUST1.0 against

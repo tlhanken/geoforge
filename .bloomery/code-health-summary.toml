@@ -1,0 +1,126 @@
+algorithm_version = 2
+schema_version = 5
+workspace = 9603
+
+[crates."packages/rust/bins/geoforge-cli/"]
+floor = 8870
+
+[crates."packages/rust/bins/geoforge-viewer/"]
+floor = 9927
+
+[crates."packages/rust/libs/almanac/ephemeris/"]
+floor = 9949
+
+[crates."packages/rust/libs/almanac/weather/"]
+floor = 9327
+
+[crates."packages/rust/libs/analysis/analysis/"]
+floor = 8607
+
+[crates."packages/rust/libs/core/body/"]
+floor = 9951
+
+[crates."packages/rust/libs/core/core/"]
+floor = 9648
+
+[crates."packages/rust/libs/core/physics/"]
+floor = 9986
+
+[crates."packages/rust/libs/core/products/"]
+floor = 9566
+
+[crates."packages/rust/libs/cosmos/bodies/"]
+floor = 9889
+
+[crates."packages/rust/libs/cosmos/deep-sky/"]
+floor = 9936
+
+[crates."packages/rust/libs/cosmos/draw/"]
+floor = 9998
+
+[crates."packages/rust/libs/cosmos/galaxy/"]
+floor = 9889
+
+[crates."packages/rust/libs/cosmos/starfield/"]
+floor = 9507
+
+[crates."packages/rust/libs/cosmos/stars/"]
+floor = 9815
+
+[crates."packages/rust/libs/cosmos/systems/"]
+floor = 9861
+
+[crates."packages/rust/libs/cosmos/universe/"]
+floor = 9943
+
+[crates."packages/rust/libs/names/names/"]
+floor = 10000
+
+[crates."packages/rust/libs/pipeline/pipeline/"]
+floor = 9717
+
+[crates."packages/rust/libs/pipeline/report/"]
+floor = 9917
+
+[crates."packages/rust/libs/store/render/"]
+floor = 9839
+
+[crates."packages/rust/libs/store/store/"]
+floor = 9060
+
+[crates."packages/rust/libs/surface/atmosphere/"]
+floor = 9890
+
+[crates."packages/rust/libs/surface/bands/"]
+floor = 9904
+
+[crates."packages/rust/libs/surface/biomes/"]
+floor = 9685
+
+[crates."packages/rust/libs/surface/climate/"]
+floor = 9843
+
+[crates."packages/rust/libs/surface/common/"]
+floor = 9975
+
+[crates."packages/rust/libs/surface/crust/"]
+floor = 9945
+
+[crates."packages/rust/libs/surface/elevation/"]
+floor = 9939
+
+[crates."packages/rust/libs/surface/geology/"]
+floor = 9153
+
+[crates."packages/rust/libs/surface/hydrology/"]
+floor = 9861
+
+[crates."packages/rust/libs/surface/lid/"]
+floor = 9645
+
+[crates."packages/rust/libs/surface/lithology/"]
+floor = 9687
+
+[crates."packages/rust/libs/surface/tectonics/"]
+floor = 9783
+
+[policy.scoring]
+crateSlocLimit = 1500
+cyclomaticLimit = 10
+duplicateMinTokens = 64
+duplicationFreeRatio = 0.02
+functionTokensLimit = 250
+nestingLimit = 4
+
+[policy.scoring.weights]
+complexity = 25.0
+crateSize = 30.0
+duplication = 15.0
+nesting = 10.0
+size = 20.0
+
+[policy.selection]
+manifest = "Cargo.toml"
+members = "all"
+
+# end

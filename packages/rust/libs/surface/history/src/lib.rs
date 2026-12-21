@@ -108,12 +108,13 @@ pub fn drawn(ground: &Ground<'_>, owner: &[u32], margins: &[Margin], (upwellings
     PastEvents { features }
 }
 
-/// A drifted world's past: the forward run's own events (`run`: its rifts, collisions and the
-/// sutures its supercontinent was gathered along), with the `drawn` past's events the run does
-/// not give (accreted margins, plume heads, young domes, sags); its sutures are the run's.
+/// A drifted world's past: the forward run's own events (`run`: its rifts, aulacogens,
+/// collisions and the sutures its supercontinent was gathered along), with the `drawn` past's
+/// events the run does not give (accreted margins, plume heads, young domes); both sutures and
+/// failed rifts come from the run.
 #[must_use]
 pub fn drifted(drawn: PastEvents, run: &PastEvents) -> PastEvents {
-    let mut features: Vec<PastEvent> = drawn.features.into_iter().filter(|e| !matches!(e.properties.kind, EventKind::Collision { .. })).collect();
+    let mut features: Vec<PastEvent> = drawn.features.into_iter().filter(|e| !matches!(e.properties.kind, EventKind::Collision { .. } | EventKind::Rift { .. })).collect();
     features.extend(run.features.iter().cloned());
     PastEvents { features }
 }
@@ -266,7 +267,7 @@ fn interior(ground: &Ground<'_>, upwellings: &[UnitVec3], vigour: f64, seed: u64
     for i in 0..count(COLLISION_EVERY_KM2, STREAM_COLLISION) {
         let rng = &mut stream(seed, STREAM_COLLISION, i as u64);
         let geometry = line(rng, COLLISION_LENGTH_KM);
-        let kind = EventKind::Collision { age_ma: rng.gen_range(COLLISION_AGE_MA.0..COLLISION_AGE_MA.1), width_km: rng.gen_range(COLLISION_WIDTH_KM.0..COLLISION_WIDTH_KM.1) };
+        let kind = EventKind::Collision { age_ma: rng.gen_range(COLLISION_AGE_MA.0..COLLISION_AGE_MA.1), width_km: rng.gen_range(COLLISION_WIDTH_KM.0..COLLISION_WIDTH_KM.1), root_km: None };
         out.push(PastEvent { geometry, properties: EventProperties { name: format!("suture {}", i + 1), kind } });
     }
     out
@@ -288,12 +289,13 @@ fn lattice(grid: &dyn Grid, cells: &[Cell], step: f64) -> Vec<[f64; 2]> {
         .collect()
 }
 
-/// A past collision's root under a cell: when the crust was thickened and how much of the
-/// belt's full root it carries (0–1).
+/// A past collision's root under a cell: when the crust was thickened, how much of the
+/// belt's full root it carries (0–1), and its carried root thickness (km, if given).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Root {
     pub age_ma: f64,
     pub share: f64,
+    pub root_km: Option<f64>,
 }
 
 /// The roots past collisions left in continental crust: at each cell the collision whose
@@ -301,7 +303,14 @@ pub struct Root {
 /// the belt's edge; `None` where none reaches and under the ocean.
 #[must_use]
 pub fn roots(ground: &Ground<'_>, past: &PastEvents) -> Vec<Option<Root>> {
-    let belts = footprints(past, ground.radius_km, |k| matches!(k, EventKind::Collision { .. }));
+    let belts: Vec<(Footprint, Option<f64>)> = past
+        .features
+        .iter()
+        .filter_map(|e| match e.properties.kind {
+            EventKind::Collision { root_km, .. } => Footprint::of(e, ground.radius_km).map(|f| (f, root_km)),
+            _ => None,
+        })
+        .collect();
     let edge = CRUST_EDGE_KM / ground.radius_km;
     (0..ground.grid.len() as Cell)
         .map(|c| {
@@ -311,7 +320,7 @@ pub fn roots(ground: &Ground<'_>, past: &PastEvents) -> Vec<Option<Root>> {
             let p = ground.grid.center(c);
             belts
                 .iter()
-                .filter_map(|f| f.outside(p).map(|d| Root { age_ma: f.age, share: 1.0 - smoothstep(0.0, edge, d) }))
+                .filter_map(|(f, root_km)| f.outside(p).map(|d| Root { age_ma: f.age, share: 1.0 - smoothstep(0.0, edge, d), root_km: *root_km }))
                 .filter(|r| r.share > 0.0)
                 .reduce(|a, b| if b.share > a.share || (b.share == a.share && b.age_ma < a.age_ma) { b } else { a })
         })
@@ -420,15 +429,43 @@ struct Footprint {
     cap: (UnitVec3, f64),
 }
 
+/// Angular bucket size (degrees) for spatial sub-caps inside a `MultiPoint` footprint.
+const CLUSTER_DEG: f64 = 15.0;
+
 enum Shape {
     /// Inside the outer ring and out of the holes.
     Area(Vec<Vec<UnitVec3>>),
     /// Within `half` (radians) of a point or line.
     Near(Vec<UnitVec3>, f64),
-    /// Within `half` (radians) of any of several points.
-    Scattered(Vec<UnitVec3>, f64),
+    /// Within `half` (radians) of any of several points, grouped into internal spatial caps
+    /// `(centre, cap_radius, points)` so one large event evaluates fast without tiling.
+    Scattered(Vec<(UnitVec3, f64, Vec<UnitVec3>)>, f64),
     /// On one side of a line, within `reach` (radians).
     Beside(Vec<UnitVec3>, Side, f64),
+}
+
+/// Group `MultiPoint` points into spatial caps of ~[`CLUSTER_DEG`] width (polar-aware in
+/// longitude) for fast per-cell rejection inside a single [`Footprint`].
+fn cluster_points(pts: &[UnitVec3], half: f64, fade: f64) -> Vec<(UnitVec3, f64, Vec<UnitVec3>)> {
+    let mut buckets: std::collections::BTreeMap<(i64, i64), Vec<UnitVec3>> = std::collections::BTreeMap::new();
+    for &p in pts {
+        let ll = p.to_lat_lon();
+        let row = (ll.lat_deg / CLUSTER_DEG).floor() as i64;
+        let lon_step = CLUSTER_DEG / ll.lat_deg.to_radians().cos().max(0.1);
+        let col = (ll.lon_deg / lon_step).floor() as i64;
+        buckets.entry((row, col)).or_default().push(p);
+    }
+    buckets
+        .into_values()
+        .map(|group| {
+            let sum = group.iter().fold(geoforge_core::geom::Vec3::default(), |a, q| a + q.v());
+            let (centre, cap_r) = match sum.normalized() {
+                Some(c) => (c, group.iter().map(|q| c.angle_to(*q)).fold(0.0, f64::max) + half + fade),
+                None => (group[0], std::f64::consts::PI),
+            };
+            (centre, cap_r, group)
+        })
+        .collect()
 }
 
 impl Footprint {
@@ -436,30 +473,48 @@ impl Footprint {
         let pt = |c: &[f64; 2]| UnitVec3::from_lat_lon(c[1], c[0]);
         let line = |cs: &[[f64; 2]]| densified(cs).iter().map(pt).collect::<Vec<_>>();
         let rad = |km: f64| km / radius_km;
+        let fade = rad(HEAT_EDGE_KM.max(CRUST_EDGE_KM));
         let age = e.properties.kind.heated_ma();
-        let shape = match (&e.geometry, &e.properties.kind) {
-            (Geometry::Polygon { coordinates }, _) => Shape::Area(coordinates.iter().map(|r| line(&r.iter().chain(r.first()).copied().collect::<Vec<_>>())).collect()),
-            (Geometry::LineString { coordinates }, EventKind::Subduction { upper, reach_km, .. }) => Shape::Beside(line(coordinates), *upper, rad(*reach_km)),
-            (Geometry::LineString { coordinates }, EventKind::Collision { width_km, .. } | EventKind::Rift { width_km, .. }) => Shape::Near(line(coordinates), rad(width_km / 2.0)),
-            (Geometry::Point { coordinates }, EventKind::PlumeHead { radius_km, .. }) => Shape::Near(vec![pt(coordinates)], rad(*radius_km)),
-            (Geometry::MultiPoint { coordinates }, kind) => Shape::Scattered(coordinates.iter().map(pt).collect(), rad(kind.reach_km())),
+        let (shape, cap_pts, width) = match (&e.geometry, &e.properties.kind) {
+            (Geometry::Polygon { coordinates }, _) => {
+                let rings: Vec<Vec<UnitVec3>> = coordinates.iter().map(|r| line(&r.iter().chain(r.first()).copied().collect::<Vec<_>>())).collect();
+                let outer = rings.first()?.clone();
+                (Shape::Area(rings), outer, 0.0)
+            }
+            (Geometry::LineString { coordinates }, EventKind::Subduction { upper, reach_km, .. }) => {
+                let pts = line(coordinates);
+                let w = rad(*reach_km);
+                (Shape::Beside(pts.clone(), *upper, w), pts, w)
+            }
+            (Geometry::LineString { coordinates }, EventKind::Collision { width_km, .. } | EventKind::Rift { width_km, .. }) => {
+                let pts = line(coordinates);
+                let w = rad(width_km / 2.0);
+                (Shape::Near(pts.clone(), w), pts, w)
+            }
+            (Geometry::Point { coordinates }, EventKind::PlumeHead { radius_km, .. }) => {
+                let pts = vec![pt(coordinates)];
+                let w = rad(*radius_km);
+                (Shape::Near(pts.clone(), w), pts, w)
+            }
+            (Geometry::MultiPoint { coordinates }, kind) => {
+                let pts: Vec<UnitVec3> = coordinates.iter().map(pt).collect();
+                let w = rad(kind.reach_km());
+                let clusters = cluster_points(&pts, w, fade);
+                (Shape::Scattered(clusters, w), pts, w)
+            }
             _ => return None,
         };
-        let (pts, width) = match &shape {
-            Shape::Area(rings) => (rings.first()?.as_slice(), 0.0),
-            Shape::Near(pts, w) | Shape::Scattered(pts, w) | Shape::Beside(pts, _, w) => (pts.as_slice(), *w),
-        };
-        let first = *pts.first()?;
+        let first = *cap_pts.first()?;
         // An outline wrapping the globe has no useful centre: then nothing is culled.
-        let cap = match pts.iter().fold(geoforge_core::geom::Vec3::default(), |a, q| a + q.v()).normalized() {
-            Some(centre) => (centre, pts.iter().map(|q| centre.angle_to(*q)).fold(0.0, f64::max) + width + rad(HEAT_EDGE_KM.max(CRUST_EDGE_KM))),
+        let cap = match cap_pts.iter().fold(geoforge_core::geom::Vec3::default(), |a, q| a + q.v()).normalized() {
+            Some(centre) => (centre, cap_pts.iter().map(|q| centre.angle_to(*q)).fold(0.0, f64::max) + width + fade),
             None => (first, std::f64::consts::PI),
         };
         Some(Self { age, shape, cap })
     }
 
     /// How far (radians) `p` lies outside the footprint: zero inside, `None` where the event
-    /// does not reach at all (the far side of a subduction line).
+    /// does not reach at all (the far side of a subduction line, or outside every spatial cap).
     fn outside(&self, p: UnitVec3) -> Option<f64> {
         if self.cap.0.angle_to(p) > self.cap.1 {
             return None;
@@ -470,7 +525,18 @@ impl Footprint {
                 Some(if inside { 0.0 } else { rings.iter().map(|r| ring_distance(r, p)).fold(f64::INFINITY, f64::min) })
             }
             Shape::Near(pts, half) => Some((nearest(pts, p).0 - half).max(0.0)),
-            Shape::Scattered(pts, half) => Some((pts.iter().map(|q| q.angle_to(p)).fold(f64::INFINITY, f64::min) - half).max(0.0)),
+            Shape::Scattered(clusters, half) => {
+                let mut best = f64::INFINITY;
+                for (c, cap_r, pts) in clusters {
+                    if c.angle_to(p) > *cap_r {
+                        continue;
+                    }
+                    for q in pts {
+                        best = best.min(q.angle_to(p));
+                    }
+                }
+                best.is_finite().then_some((best - half).max(0.0))
+            }
             Shape::Beside(pts, side, reach) => {
                 let (d, left) = nearest(pts, p);
                 (left == (*side == Side::Left)).then_some((d - reach).max(0.0))
@@ -691,10 +757,10 @@ mod tests {
     fn collisions_leave_roots() {
         let w = world();
         let ground = Ground { grid: &w.grid, radius_km: R, crust: &w.crust, crust_age: None, blocks: Some(&w.blocks) };
-        let belt = |age_ma: f64| event(Geometry::LineString { coordinates: (0..=61).map(|i| [-10.5 + f64::from(i), 20.5]).collect() }, EventKind::Collision { age_ma, width_km: 200.0 });
+        let belt = |age_ma: f64| event(Geometry::LineString { coordinates: (0..=61).map(|i| [-10.5 + f64::from(i), 20.5]).collect() }, EventKind::Collision { age_ma, width_km: 200.0, root_km: None });
         let roots = roots(&ground, &PastEvents { features: vec![belt(300.0), belt(60.0)] });
         let at = |lat: f64, lon: f64| roots[w.grid.locate(UnitVec3::from_lat_lon(lat, lon)) as usize];
-        assert_eq!(at(20.5, 40.5), Some(Root { age_ma: 60.0, share: 1.0 }), "the youngest of equals");
+        assert_eq!(at(20.5, 40.5), Some(Root { age_ma: 60.0, share: 1.0, root_km: None }), "the youngest of equals");
         assert_eq!(at(20.5, -5.5).map(|r| r.share), Some(1.0), "over a craton too");
         let flank = at(21.5, 40.5).unwrap().share;
         assert!(0.0 < flank && flank < 1.0, "fading past the edge: {flank}");
@@ -809,7 +875,7 @@ mod tests {
         let sutures: Vec<&PastEvent> = past.features.iter().filter(|e| matches!(e.properties.kind, EventKind::Collision { .. })).collect();
         assert!((sutures.len() as f64 - area_km2 / COLLISION_EVERY_KM2).abs() <= 1.0, "{} sutures", sutures.len());
         for e in &sutures {
-            let (Geometry::LineString { coordinates }, EventKind::Collision { age_ma, width_km }) = (&e.geometry, &e.properties.kind) else { panic!() };
+            let (Geometry::LineString { coordinates }, EventKind::Collision { age_ma, width_km, .. }) = (&e.geometry, &e.properties.kind) else { panic!() };
             assert!(coordinates[coordinates.len() / 2][1] > -30.0, "centred on the continent");
             assert!((COLLISION_AGE_MA.0..COLLISION_AGE_MA.1).contains(age_ma) && (COLLISION_WIDTH_KM.0..COLLISION_WIDTH_KM.1).contains(width_km));
         }
@@ -849,28 +915,30 @@ mod tests {
     #[test]
     #[cfg_attr(any(), bloomery("SURFACE-HISTORY-EVENTS-015"))]
     fn a_drifted_world_keeps_its_run_s_past() {
-        // The drawn past's sutures give way to the run's events; the rest of it stays.
+        // The drawn past's sutures and straight-line failed rifts give way to the run's events;
+        // plume heads, domes and accreted margins stay.
         let w = world();
         let owner = vec![0; w.grid.len()];
         let ground = Ground { grid: &w.grid, radius_km: R, crust: &w.crust, crust_age: None, blocks: Some(&w.blocks) };
         let drawn_past = drawn(&ground, &owner, &[], (&[], 1.0), 11);
-        let suture = |e: &PastEvent| matches!(e.properties.kind, EventKind::Collision { .. });
-        assert!(drawn_past.features.iter().any(suture), "the drawn past has sutures");
+        let retired = |e: &PastEvent| matches!(e.properties.kind, EventKind::Collision { .. } | EventKind::Rift { .. });
+        assert!(drawn_past.features.iter().any(|e| matches!(e.properties.kind, EventKind::Collision { .. })), "the drawn past has sutures");
+        assert!(drawn_past.features.iter().any(|e| matches!(e.properties.kind, EventKind::Rift { .. })), "the drawn past has failed rifts");
         let rift = PastEvent {
             geometry: Geometry::MultiPoint { coordinates: vec![[10.0, 10.0], [11.0, 10.0]] },
             properties: EventProperties { name: "rifted margin 1".into(), kind: EventKind::Rift { age_ma: 120.0, beta: 2.0, failed: false, width_km: 130.0 } },
         };
         let belt = PastEvent {
             geometry: Geometry::MultiPoint { coordinates: vec![[20.0, 0.0]] },
-            properties: EventProperties { name: "collision 1".into(), kind: EventKind::Collision { age_ma: 40.0, width_km: 130.0 } },
+            properties: EventProperties { name: "collision 1".into(), kind: EventKind::Collision { age_ma: 40.0, width_km: 130.0, root_km: None } },
         };
         let run = PastEvents { features: vec![rift.clone(), belt.clone()] };
         let past = drifted(drawn_past.clone(), &run);
-        let kept: Vec<&PastEvent> = drawn_past.features.iter().filter(|e| !suture(e)).collect();
-        assert_eq!(past.features.len(), kept.len() + 2, "the drawn past less its sutures, and the run's");
+        let kept: Vec<&PastEvent> = drawn_past.features.iter().filter(|e| !retired(e)).collect();
+        assert_eq!(past.features.len(), kept.len() + 2, "the drawn past less its sutures and failed rifts, plus the run's");
         assert!(kept.iter().all(|e| past.features.contains(e)), "the rest of the drawn past stays");
         assert!(past.features.contains(&rift) && past.features.contains(&belt), "the run's events");
-        assert_eq!(past.features.iter().filter(|e| suture(e)).count(), 1, "the only collision is the run's");
+        assert_eq!(past.features.iter().filter(|e| retired(e)).count(), 2, "the only collision and rift are the run's");
     }
 
     #[test]
@@ -909,7 +977,7 @@ mod tests {
                 rift(25.0, 300.0, true),
                 rift(35.0, 10.0, true),
                 rift(45.0, 50.0, false),
-                event(line(-20.0), EventKind::Collision { age_ma: 80.0, width_km: 300.0 }),
+                event(line(-20.0), EventKind::Collision { age_ma: 80.0, width_km: 300.0, root_km: None }),
             ],
         };
         let (ages, heat, filled) = (thermotectonic_age(&ground, &past), plume_heat(&ground, &past), filled_sags(&ground, &past));

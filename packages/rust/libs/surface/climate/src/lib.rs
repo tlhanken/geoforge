@@ -82,7 +82,7 @@ impl Default for ClimateParams {
             heat_transport: geoforge_physics::energy_balance::EARTH_HEAT_TRANSPORT,
             global_precip_mm: None,
             maritime_reach_km: 2500.0,
-            rainout: 0.06,
+            rainout: 0.054,
         }
     }
 }
@@ -193,7 +193,7 @@ impl Climate {
         let g = atmo.g;
         // The rain belt and monsoons follow the circulation layer's defaults.
         let circulation = crate::circulation::CirculationParams::default();
-        let (season_winds, flat_winds) = winds(ctx, inputs, &atmo, &circulation);
+        let season_winds = winds(ctx, inputs, &atmo, &circulation);
 
         // 1. Zonal energy balance.
         let lats: Vec<f64> = (0..g.h).map(|y| g.lat(y)).collect();
@@ -239,9 +239,7 @@ impl Climate {
                 .map(|(k, season)| moisture::SeasonAir {
                     atmo: &atmo,
                     wind: &season_winds[k],
-                    flat_wind: &flat_winds[k],
                     season,
-                    monsoon,
                     temp: &temps.season[k],
                     temp_mean: &temps.mean_here,
                     sst_air: &sst_air,
@@ -274,16 +272,13 @@ impl Climate {
 type Wind = Vec<(f64, f64)>;
 
 /// The two solstice seasons' winds on the coarse grid (from the circulation layer, or worked
-/// out here), and the same over flat ground: the highs' rising and sinking is read from the
-/// latter, as air turned round a range has not risen or sunk for it.
-fn winds(ctx: &RunContext<'_>, inputs: &Products, atmo: &Atmo, circulation: &crate::circulation::CirculationParams) -> (Vec<Wind>, Vec<Wind>) {
+/// out here).
+fn winds(ctx: &RunContext<'_>, inputs: &Products, atmo: &Atmo, circulation: &crate::circulation::CirculationParams) -> Vec<Wind> {
     let (grid, body) = (ctx.grid, ctx.body);
-    let season_winds: Vec<Wind> = match (inputs.wind_jul(), inputs.wind_jan()) {
+    match (inputs.wind_jul(), inputs.wind_jan()) {
         (Some(jul), Some(jan)) => vec![atmo.vectors_from_world(grid, &jul.values, crate::circulation::WIND_REF_M_S), atmo.vectors_from_world(grid, &jan.values, crate::circulation::WIND_REF_M_S)],
-        _ => [1.0, -1.0].into_iter().map(|sign| crate::circulation::season_winds(atmo, &Season::for_body(atmo, body, sign, circulation.monsoon), circulation)).collect(),
-    };
-    let flat_winds: Vec<Wind> = [1.0, -1.0].into_iter().map(|sign| crate::circulation::season_winds_flat(atmo, &Season::for_body(atmo, body, sign, circulation.monsoon), circulation)).collect();
-    (season_winds, flat_winds)
+        _ => [1.0, -1.0].into_iter().map(|sign| crate::circulation::season_winds_for_body(atmo, body, sign, None, circulation)).collect(),
+    }
 }
 
 /// The sea-surface temperature anomaly on the coarse grid. Open water cannot be colder than
@@ -414,7 +409,7 @@ fn rain(air: &[moisture::SeasonAir<'_>], t_season: &[Vec<f64>; 2], g: &AtmoGrid,
 impl Generator for Climate {
     type Params = ClimateParams;
     const NAME: &'static str = "climate";
-    const VERSION: u32 = 15;
+    const VERSION: u32 = 16;
     const LAYER: LayerId = LayerId::Climate;
 
     fn needs() -> &'static [ProductId] {

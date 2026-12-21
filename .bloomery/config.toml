@@ -1,4 +1,4 @@
-version = 3
+version = 4
 
 [build]
 cargoLock = "Cargo.lock" # Repository-relative path to Cargo.lock.
@@ -38,7 +38,7 @@ allow = []    # Exact Clippy lint names permitted in inline allow attributes.
 enable = true # Enable the inline Clippy suppression policy check.
 
 [checks.codeHealth]
-baseline = ".bloomery/code-health-summary.json" # Repository-relative reviewed code health snapshot.
+baseline = ".bloomery/code-health-summary.toml"
 crateSlocLimit = 1500                           # Soft production SLOC limit per crate used by code health scoring.
 cyclomaticLimit = 10                            # Soft cyclomatic complexity limit used by code health scoring.
 duplicateMinTokens = 64                         # Minimum exact token window considered a duplicate (at least 16).
@@ -64,6 +64,12 @@ size = 20        # Relative code health score weight for callable body size.
 [checks.crates]
 enable = true # Generate per-crate type-check entries.
 
+[checks.evalCost]
+allocatedBytes = 268435456
+enable = true
+regressionPercent = 10
+thunks = 2000000
+
 [checks.licenses]
 allow = [
   "Apache-2.0",
@@ -84,6 +90,11 @@ enable = true # Require default features to be disabled on workspace dependencie
 
 [checks.packages]
 enable = true # Include binary and library build checks.
+
+[checks.slowTests]
+enable = true
+playwrightRoots = ["packages/playwright"]
+thresholdMs = 1000
 
 [checks.specifications]
 enable = true                # Enable static specification validation checks.
@@ -180,11 +191,11 @@ features = ["SURFACE/COMMON"] # Feature identifiers owned by this crate.
 [checks.specifications.crates."packages/rust/libs/surface/crust/Cargo.toml"]
 features = ["SURFACE/CRUST"] # Feature identifiers owned by this crate.
 
-[checks.specifications.crates."packages/rust/libs/surface/elevation/Cargo.toml"]
-features = ["SURFACE/ELEVATION"] # Feature identifiers owned by this crate.
-
 [checks.specifications.crates."packages/rust/libs/surface/drift/Cargo.toml"]
 features = ["SURFACE/DRIFT"] # Feature identifiers owned by this crate.
+
+[checks.specifications.crates."packages/rust/libs/surface/elevation/Cargo.toml"]
+features = ["SURFACE/ELEVATION"] # Feature identifiers owned by this crate.
 
 [checks.specifications.crates."packages/rust/libs/surface/geology/Cargo.toml"]
 features = ["SURFACE/GEOLOGY"] # Feature identifiers owned by this crate.
@@ -204,6 +215,17 @@ features = ["SURFACE/LITHOLOGY"] # Feature identifiers owned by this crate.
 [checks.specifications.crates."packages/rust/libs/surface/tectonics/Cargo.toml"]
 features = ["SURFACE/TECTONICS"] # Feature identifiers owned by this crate.
 
+[checks.testDuration]
+baseline = ".bloomery/test-duration-summary.toml"
+binaryMs = 15000
+checkMs = 180000
+enable = true
+maxExceptionsPerCrate = 5
+playwrightTestMs = 10000
+regressionMs = 2000
+regressionPercent = 50
+rustTestMs = 5000
+
 [checks.unusedDependencies]
 compiler = true # Generate per-crate Nix checks that confirm dependency use with rustc.
 enable = true   # Enable the unused Cargo dependency check.
@@ -222,6 +244,9 @@ unsound = "warn"      # Outcome for unsoundness advisories.
 
 [checks.workspaceDependencies]
 enable = true # Validate workspace dependency declarations.
+
+[checks.yanked]
+enable = true
 
 [devShell]
 enable = true       # Generate the default development shell.
@@ -300,3 +325,7 @@ paths = [
 
 [specs]
 dir = "specs" # Directory inside .bloomery/ that holds the specification tree.
+
+[sync]
+cooldownDays = 7
+cooldownExempt = []

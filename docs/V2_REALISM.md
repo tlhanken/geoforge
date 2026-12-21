@@ -45,6 +45,100 @@ joining only when their collision stalls (no more front); convergent edges cut w
 continents meet (changes partition worlds, not drift's); the slab's push reaching 700 km
 inland, not 500 (the Altiplano lower, two known cases lost).
 
+### Follow-up: drift soundness, past events, oceanic peaks, and Wilson-cycle rifting (20 December 2026)
+
+12-seed paired check at 512×256 (`METHOD=drift`, seeds 1–12) comparing the original `plates-forward`
+baseline (`drift`), the default partition (`crust`), and the updated run (`drift_final`):
+
+| Measure | Earth | Partition (`crust`) | Drift (before) | Drift (after) | Earth pct (after) |
+|---|---|---|---|---|---|
+| Land share of surface | 0.295 | 0.307 | 0.302 | 0.291 | 50 |
+| Land 60°S–60°N at 0–200 m, % | 28.3 | 22.4 | 33.4 | 32.7 | 25 |
+| Land 60°S–60°N at 2000–4000 m, % | 4.0 | 3.8 | 2.7 | 4.8 | 33 |
+| Land 60°S–60°N above 4000 m, % | 2.1 | 2.4 | 0.8 | 2.3 | 42 |
+| Height bands, L1 from Earth | 0.0 | 28.1 | 23.6 | 18.7 | — |
+| Mean land height 60°S–60°N, m | 687 | 727 | 567 | 698 | 42 |
+| Rugged land, % | 27.3 | 22.2 | 18.5 | 24.1 | 75 |
+| Plateau land, % | 8.7 | 8.9 | 5.3 | 9.7 | 33 |
+| Plateaus (>1500 m, 0.25 Mkm²) | 7.0 | 6.2 | 5.2 | 9.8 | 21 |
+| Islands (25k km²–2.5 Mkm²) | 26.0 | 14.9 | 14.2 | 18.8 | 92 |
+| Land in active settings, % | 32.3 | 21.3 | 17.3 | 19.9 | 100 |
+| Drainage basin #1 / #2, Mkm² | 5.8 / 3.9 | 12.4 / 7.7 | 8.7 / 5.4 | 7.4 / 5.6 | 25 / 17 |
+| Land rain 60°S–75°N, mm | 863 | 1148 | 1120 | 1199 | 0 |
+
+Earth falls outside the 10th–90th percentile on **7 of 28** measures (down from 11 in `drift` and
+13 in `crust`): mean land height (+131 ± 41 m), >2 km (+2.1 ± 0.6%), >4 km (+1.5 ± 0.4%),
+rugged land (+5.6 ± 1.6%), plateau land (+4.4 ± 1.2%), and islands (+4.7 ± 2.1) all moved toward
+Earth by >2 SE, and drainage basin #2 came into range.
+
+What changed (all specified and tied in Bloomery; `Tectonics::VERSION` 13 → 14, `Geology::VERSION`
+39 → 40, `Elevation::VERSION` 30 → 31):
+- `geoforge-drift`: exact cardinal spherical meridian/parallel edge lengths in `forces.rs` and
+  `COHERENT_FULL = 2/π` speed coherence scaling; exact area-weighted continental volume
+  conservation across `step`, `thicken`, `stretch`, `give`, and `join`; linear `parting` fade,
+  gradual `pressing` decay, and floor-filling of divergent small inter-plate gaps; vigour-scaled
+  continental rifting and mixed-plate ocean-only splitting (`proc7`, 1.28 g / vigour ~3.5, stays
+  at 12 plates instead of collapsing to 5); Wilson-cycle suture-guided triple-junction rifting
+  with volume-conserving failed arms (`drift/src/rift.rs`).
+- Past events and crust: single connected `MultiPoint` events (with 2-hop rift coastal bridging
+  and internal spatial sub-caps in `geoforge-history`) eliminate the 15° tile overlap explosion
+  (seed 1 `beta` max 2,453,790 → 7.88; 12-seed median max 7.94, mean p99 3.83; `past_events`
+  639 → 192 on seed 1); already-joined collisions keep their piled `root_km` (10–30 km,
+  defaulting to 10 km when absent); `geoforge-crust` stops double-thinning rifted margins
+  (`eff_beta = (beta * taper).max(1.0)`); `history::drifted()` retires drawn failed rifts
+  alongside drawn sutures.
+- `geoforge-elevation`: restored oceanic volcanic-arc cones and hotspot seamount ridges under
+  isostasy (`drift_final-1` oceanic `VolcanicArc` rough max 214 → 4,504 m, 360 emergent cells;
+  `OceanicHotspotTrack` rough max −900 → +851 m). Earth-plates regional check unchanged within
+  noise (`ab-drift` → new: land per-cell MAE 335.6 → 337.1 m, regional 220.1 → 221.2 m, bias
+  −29.7 → −26.9 m; sea per-cell 587.5 → 586.8 m, regional 371.5 → 370.7 m).
+
+### Follow-up: stationary circulation, Walker cell, and moisture flux convergence (20 December 2026)
+
+Upgraded `geoforge-atmosphere` (`stationary.rs`, Lindzen–Hou Hadley asymmetry, weak Ferrel/polar
+drifts, `flow::from_streamfunction` non-divergent rotational waves, damped Ekman inflow, Gill
+(1980) equatorial Walker cell, smooth quadratic land drag) and `geoforge-climate`
+(`Circulation::VERSION` 14, `Climate::VERSION` 16, two-pass Bjerknes SST feedback, unit-depth
+smoothed moisture flux convergence tapered above 500–2000 m, `rainout = 0.054`, Sverdrup eddy
+subsidence from flat-ground winds).
+
+- **Earth A/B (`ab-drift` → `ab-clim`, 1024×512):**
+  - Winds vs ERA 850 hPa (60°S–60°N): Jan sea dir 83.8 → 88.4%, low land 80.2 → 81.0%,
+    `u_r` 0.788 → 0.850, `v_r` 0.405 → 0.567, speed L/S 0.97 → 0.82 (obs 0.70), 3° div RMS
+    2.09× → 0.86×; Jul sea dir 83.8 → 89.6%, low land 76.7 → 83.4%, `u_r` 0.733 → 0.877,
+    `v_r` 0.511 → 0.559, speed L/S 0.99 → 0.64 (obs 0.61), 3° div RMS 1.83× → 0.71×.
+  - Rain vs GPCP (obs global/land/sea/eq 977/799/1051/1655 mm):
+    - `chain`: mean 1034/918/1082/1833 → 1034/803/1130/2221 mm (land bias +119.3 → +3.7 mm,
+      RMSE 836.6 → 663.7 mm); linear `r` global 0.525 → 0.562, land 0.607 → 0.644, sea
+      0.474 → 0.511, equatorial ocean −0.011 → +0.257; log `r` land 0.703 → 0.622.
+    - `air`: mean 1034/841/1114/2099 → 1034/681/1181/2049 mm (land bias +41.9 → −118.0 mm,
+      RMSE 852.3 → 596.3 mm); linear `r` global 0.531 → 0.632, land 0.593 → 0.700, sea
+      0.484 → 0.596, equatorial ocean +0.171 → +0.473; log `r` land 0.709 → 0.744.
+  - Temperature / SST / Köppen: `chain` T land RMSE 3.84 → 3.75 °C (`r` 0.979 → 0.979), SST
+    RMSE 1.66 → 1.59 °C (bias +0.013 → +0.005 °C); `air` seasonal range land RMSE
+    10.00 → 9.92 °C (`r` 0.809 → 0.816); Köppen full/group `chain` 0.424/0.687 → 0.409/0.656,
+    `air` 0.428/0.667 → 0.417/0.635.
+- **`known_cases::earth_climate` (1° ETOPO1):** **193 of 253** pass (**67 → 60** known gaps;
+  **19** previously known gaps closed — Canary SST, Riyadh/In Salah/Phoenix T, Moscow range,
+  London/Phoenix/Dodge City/Ulaanbaatar/Nairobi/Utqiagvik/land mean rain, savanna share,
+  Cerrado/Great Plains/Greece, South Atlantic cyclones, Jan Siberian high, Jul Antarctic trough —
+  and **12** remaining model-wind gaps documented). `earth_tectonics`, `earth_crust`, and
+  `planets` unchanged (all pass).
+- **12-seed `METHOD=drift` scorecard (`drift_final` → `drift_clim`, 512×256):**
+
+| Measure | Earth | `drift_final` | `drift_clim` | Change | Earth pct (`drift_clim`) |
+|---|---|---|---|---|---|
+| Rivers to the sea over 10 000 m³/s | 19.0 | 26.4 | 17.7 | −8.8 ± 1.2 + | 58 |
+| Land rain 60°S–75°N, mm | 863 | 1199 | 1016 | −183 ± 14 + | 0 |
+| Land rain 35–55°, mm | 651 | 1050 | 855 | −195 ± 15 + | 0 |
+| Rain >1000 km inland / coast (20–55°) | 0.48 | 0.38 | 0.58 | +0.20 ± 0.05 + | 17 |
+| Desert (BW), % of land | 16.4 | 14.2 | 16.7 | +2.5 ± 0.8 + | 50 |
+| Steppe (BS), % of land | 10.9 | 10.6 | 13.5 | +2.9 ± 0.4 − | 0 |
+| Land draining inland, % | 23.8 | 7.0 | 8.7 | +1.8 ± 0.9 + | 100 |
+
+  Earth still falls outside the 10th–90th percentile on **7 of 28** measures: large rivers moved
+  into range (58th pct), while steppe (BS, 13.5% vs 10.9%) became an outlier.
+
 ## Scorecard (18 December 2026)
 
 `scripts/earthlike/scorecard.sh BIN LABEL` measures 32 Earth-archetype worlds at 512 and
@@ -402,7 +496,7 @@ Each run writes its scorecard to `target/known-cases/<suite>.txt`.
 | Suite | Inputs | Checked against | Cases | Gaps |
 |---|---|---|---|---|
 | `known_cases::earth_tectonics` | PB2002 plates and Euler poles over the hotspots, half-degree; crust from ETOPO1; Earth's old blocks (cratons, young terranes and old belts, coarse outlines), hotspots and first past events (proposal 0006); then circulation, climate and erosion on the model's own heights | PB2002 boundary classes; crust ages; provinces at named places; ETOPO1 heights (half-degree), and their shape: coasts, land by height, roughness, overlap of high ground, Tibet's outline, skill over a model of the inputs alone; earthquake rates and corner magnitudes | 83 | 17 |
-| `known_cases::earth_climate` | ETOPO1, one degree, as authored elevation | winds and currents; SST departures; 31 station normals; Köppen groups and full classes; closed basins and the Nile; biome shares and 20 places; the biome and Köppen classifiers fed station normals directly; cyclone tracks; sea-level pressure; sea ice, reefs, productivity | 253 | 67 |
+| `known_cases::earth_climate` | ETOPO1, one degree, as authored elevation | winds and currents; SST departures; 31 station normals; Köppen groups and full classes; closed basins and the Nile; biome shares and 20 places; the biome and Köppen classifiers fed station normals directly; cyclone tracks; sea-level pressure; sea ice, reefs, productivity | 253 | 60 |
 | `known_cases::earth_crust` | Earth's inputs as above and CRUST1.0's crust thickness (proposal 0005, stage 1); tectonics, geology and elevation | ETOPO1 heights (half-degree) of continents stood by isostasy: land and sea, skill, overlap of high ground, heights by crust thickness, named regions | 21 | 2 |
 | `known_cases::planets` | generated Mars and Moon, median of seeds 1–3 | MOLA, LOLA, InSight and the CO₂ frost point | 15 | 4 |
 

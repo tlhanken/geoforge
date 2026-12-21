@@ -5,6 +5,9 @@ Metres above sea level, before rivers cut them.
 ## Ocean floor
 
 Ocean depth follows crust age by GDH1: 2600 m at the ridge crest, deepening to about 5650 m.
+Oceanic island arcs carry volcanic cones spaced ~70 km apart along their submarine ridge (up to
+~2400 m on the strongest stretches), and oceanic hotspot tracks carry ridged seamount chains
+whether continental heights come from crust thickness (isostasy) or province relief.
 
 ## Sea level
 
