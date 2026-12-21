@@ -220,7 +220,7 @@ function skyPanel(s) {
     `<div class="row"><button id="prev">− day</button><button id="next">+ day</button><button id="nextmonth">+ 30 days</button></div>` +
     `<div class="row"><button data-show="lines" class="${sky.lines ? 'on' : ''}">Constellations</button><button data-show="names" class="${sky.names ? 'on' : ''}">Names</button><button data-show="deep" class="${sky.deep ? 'on' : ''}">Deep sky</button></div>` +
     (above.length ? `<h3>Up now</h3><dl>${above.map(({ b, at }) => `<dt>${esc(b.name)}</dt><dd>${esc(b.kind)}, ${at.alt.toFixed(0)}° up in the ${compass(at.az)}${b.lit === null ? '' : `, ${Math.round(100 * b.lit)}% lit`}</dd>`).join('')}</dl>` : '') +
-    `<div class="row"><button id="globe">Back to the globe</button></div><div class="note">Drag to look around, scroll to zoom. The stars are its galaxy's around its system, at their places in its own sky.</div>`;
+    `<div class="row"><button id="globe">Back to the globe</button></div><div class="note">Drag to look around, scroll to zoom. The stars are its galaxy's around its system, at their places in its own sky.</div><div class="hint">Keys: space plays the hours, ← → half an hour, [ ] a day, Esc back.</div>`;
   if ($('hour')) $('hour').oninput = (e) => { sky.hour = Number(e.target.value); place(s); panel(s); };
   if ($('play')) $('play').onclick = () => { sky.playing = !sky.playing; panel(s); redraw(); };
   const day = (d) => { sky.day += d; load(s); };
@@ -239,9 +239,21 @@ function skyPanel(s) {
   $('globe').onclick = () => go(s.address);
 }
 
+// The sky's keys: space plays the hours, ← and → step them by half an hour, [ and ] the days.
+function key(e, s) {
+  if (e.key === ' ' && sky.chart?.solar_day_h) sky.playing = !sky.playing;
+  else if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && sky.chart?.solar_day_h) { sky.hour = (sky.hour + (e.key === 'ArrowRight' ? 0.5 : 23.5)) % 24; place(s); }
+  else if (e.key === '[' || e.key === ']') { sky.day += e.key === ']' ? 1 : -1; load(s); }
+  else return false;
+  panel(s);
+  redraw();
+  return true;
+}
+
 views.sky = {
   draw: drawSky,
   panel: skyPanel,
+  key,
   leave: () => { sky.playing = false; canvas.onwheel = null; camera.fov = 55; camera.updateProjectionMatrix(); },
 };
 // For the page's tests and the browser's console.

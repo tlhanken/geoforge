@@ -244,6 +244,9 @@ pub struct BodyScene {
     pub layers: Vec<String>,
     /// The same maps with their captions and the layer each is drawn under.
     pub maps: Vec<MapInfo>,
+    /// The longitude to face to show the most land ([`geoforge_report::landward`]), once
+    /// generated.
+    pub facing: Option<f64>,
     /// Its stored layers' stamp ([`geoforge_store::World::stamp`]), empty if it is not made: maps
     /// asked for with it may be kept by the browser.
     pub stamp: String,
@@ -348,7 +351,8 @@ impl Viewer {
                         .into_iter()
                         .flat_map(|(p, age)| {
                             let c = geoforge_galaxy::age_colour(age);
-                            [p[0] / 1000.0, p[1] / 1000.0, p[2] / 1000.0, c[0], c[1], c[2]].map(|v| v as f32)
+                            // Kiloparsecs and colours to three places are plenty, and half the bytes.
+                            [p[0] / 1000.0, p[1] / 1000.0, p[2] / 1000.0, c[0], c[1], c[2]].map(|v| ((v * 1000.0).round() / 1000.0) as f32)
                         })
                         .collect()
                 };
@@ -542,6 +546,10 @@ impl Viewer {
             layers,
             maps,
             stamp: world.as_ref().map_or_else(String::new, geoforge_store::World::stamp),
+            facing: self
+                .loaded(address)?
+                .filter(|l| l.products.elevation().is_some())
+                .map(|l| geoforge_report::landward(&geoforge_pipeline::views::Source::new(&l.products, &l.grid, &l.body).sea(), &l.grid)),
             facts,
             job: self.jobs.lock().expect("jobs").get(address).cloned(),
             ring: address.body.and_then(|k| ring_of(&sys, k)),

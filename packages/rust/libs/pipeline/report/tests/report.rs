@@ -1,7 +1,7 @@
 //! The report page of a generated world: it opens on the world whole in true colour, every
 //! image it shows is made, and maps carry their keys (the deposits' kinds, the chance ramps).
 
-use geoforge_core::grid::GridSpec;
+use geoforge_core::grid::{Grid, GridSpec};
 use geoforge_core::seed::Seed;
 use geoforge_pipeline::{self as pipe, GenerateOptions, NewWorld};
 use geoforge_report as report;
@@ -46,4 +46,22 @@ fn a_report_shows_every_map_with_its_key() {
     assert!(shown.iter().all(|n| report::LITE.contains(n)) && shown.len() >= 10, "{shown:?}");
     assert!(!lite.html.contains("id=\"system\"") && r.html.contains("id=\"system\""));
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A globe faces the middle of its widest land, wherever round the world that lies.
+#[test]
+#[cfg_attr(any(), bloomery("PIPELINE-REPORT-REPORT-005"))]
+fn a_globe_faces_its_land() {
+    let grid = GridSpec::Equirect { width: 72, height: 36 }.build().unwrap();
+    for middle in [-150.0, 0.0, 100.0, 175.0] {
+        let sea: Vec<bool> = grid
+            .cells()
+            .map(|c| {
+                let lon = grid.center(c).to_lat_lon().lon_deg;
+                ((lon - middle + 540.0) % 360.0 - 180.0).abs() > 40.0
+            })
+            .collect();
+        let at = report::landward(&sea, &grid);
+        assert!((-180.0..180.0).contains(&at) && ((at - middle + 540.0) % 360.0 - 180.0).abs() <= 10.0, "{middle}: {at}");
+    }
 }

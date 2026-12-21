@@ -16,7 +16,7 @@ controls.enableDamping = true;
 // { object, pick(i), label(i) }), labels ({ position, text, dim }), the mesh that turns, and
 // what to do each frame (`tick(dt)`, returning whether anything moved).
 export const drawn = { scene: new THREE.Scene(), pickables: [], labels: [], spinning: null, tick: null };
-export const state = { address: null, stars: false, sky: false, scene: null, layer: 'appearance', flat: false, start: null, spin: true, overlays: new Set() };
+export const state = { address: null, stars: false, sky: false, scene: null, layer: 'appearance', flat: false, start: null, spin: true, turn: null, overlays: new Set() };
 // Each level's drawing: { draw(scene, reframe), panel(scene) }.
 export const views = {};
 
@@ -43,11 +43,17 @@ let frames = 0;
 export function redraw() { dirty = true; }
 controls.addEventListener('change', redraw);
 
+// The width the side panel takes from the view: its own on a wide screen, none on a narrow one
+// (where it sits below).
+export const side = () => (window.innerWidth > 640 ? Math.min(384, window.innerWidth * 0.4) : 0);
+
 function resize() {
   const w = window.innerWidth, h = window.innerHeight;
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
-  camera.updateProjectionMatrix();
+  // Centre what is drawn in the room the panel leaves: left of it on a wide screen, above it
+  // on a narrow one.
+  camera.setViewOffset(w, h, side() / 2, w > 640 ? 0 : 0.11 * h, w, h);
   redraw();
 }
 window.addEventListener('resize', resize);
@@ -124,16 +130,28 @@ export function fresh(far, background = 0x05070d) {
 }
 
 export function aim(radius, from = [0.55, 0.5, 0.8]) {
-  const d = new THREE.Vector3(...from).normalize().multiplyScalar(radius * 2.2);
+  // Further off on a narrow screen, so what is framed fits across it too.
+  const d = new THREE.Vector3(...from).normalize().multiplyScalar(radius * 2.2 * Math.max(1, 0.9 / camera.aspect));
   camera.position.copy(d);
   controls.target.set(0, 0, 0);
   controls.update();
   redraw();
 }
 
+// What is being fetched: scenes and maps, shown while any is under way.
+const pending = { scenes: 0, maps: 0 };
+function busy(kind, d) {
+  pending[kind] += d;
+  const el = $('busy');
+  el.textContent = pending.scenes ? 'working…' : 'loading map…';
+  el.style.display = pending.scenes || pending.maps ? 'block' : 'none';
+}
+
 // A texture from the server, drawn once it arrives.
 export function texture(url) {
-  const t = new THREE.TextureLoader().load(url, redraw, undefined, () => tip(`could not load ${decodeURIComponent(url)}`));
+  busy('maps', 1);
+  const done = () => { busy('maps', -1); redraw(); };
+  const t = new THREE.TextureLoader().load(url, done, undefined, () => { done(); tip(`could not load ${decodeURIComponent(url)}`); });
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
@@ -174,16 +192,23 @@ export function circle(r, n) {
 
 // ---------------------------------------------------------------- navigation
 
-// The link for a scene: its address, and the stars round it or its sky from a place.
+// The link for a scene: its address, and the stars round it, its sky from a place, or the
+// map shown of a body.
 function link(address, opts) {
   let h = `#at=${q(address)}`;
   if (opts.stars) h += '&stars=1';
   if (opts.sky) h += `&sky=${opts.sky.lat.toFixed(2)},${opts.sky.lon.toFixed(2)}`;
+  else if (state.scene?.level === 'body' && state.address === address && (state.layer !== 'appearance' || state.flat)) h += `&map=${q(state.layer)}${state.flat ? '&flat=1' : ''}`;
   return h;
 }
 
+// Keep the link in step with the map shown, without a step in the history.
+export function relink() {
+  history.replaceState(null, '', link(state.address, { stars: state.stars }));
+}
+
 export async function go(address, opts = {}) {
-  $('busy').style.display = 'block';
+  busy('scenes', 1);
   try {
     const s = await api(`/api/scene?at=${q(address)}${opts.stars ? '&stars=1' : ''}`);
     if (opts.sky) s.level = 'sky';
@@ -194,6 +219,7 @@ export async function go(address, opts = {}) {
     state.sky = !!opts.sky;
     state.scene = s;
     if (!opts.keepLayer && changed) { state.layer = 'appearance'; state.flat = false; state.spin = true; }
+    if (changed) state.turn = null;
     const hash = link(address, opts);
     if (location.hash !== hash) history.pushState(null, '', hash);
     draw(s, !opts.keepView);
@@ -201,7 +227,7 @@ export async function go(address, opts = {}) {
   } catch (e) {
     tip(`${e.message}`);
   } finally {
-    $('busy').style.display = 'none';
+    busy('scenes', -1);
   }
 }
 
@@ -210,7 +236,8 @@ export function fromHash() {
   const p = new URLSearchParams(location.hash.slice(1));
   const at = p.get('at');
   const sky = p.get('sky')?.split(',').map(Number);
-  if (at) go(at, { stars: p.has('stars'), sky: sky && sky.length === 2 && sky.every(Number.isFinite) ? { lat: sky[0], lon: sky[1] } : null });
+  if (p.get('map')) { state.layer = p.get('map'); state.flat = p.has('flat'); }
+  if (at) go(at, { stars: p.has('stars'), keepLayer: p.has('map'), sky: sky && sky.length === 2 && sky.every(Number.isFinite) ? { lat: sky[0], lon: sky[1] } : null });
   else go(state.start.home);
 }
 
@@ -222,6 +249,7 @@ function crumbs() {
     return `${k ? '<span>›</span>' : ''}<a href="#" data-a="${esc(c.a)}" data-s="${c.stars ? 1 : ''}" class="${here ? 'here' : ''}" title="${esc(c.a)}">${esc(c.label)}</a>`;
   }).join('');
   for (const el of $('crumbs').querySelectorAll('a')) el.onclick = (ev) => { ev.preventDefault(); go(el.dataset.a, { stars: !!el.dataset.s }); };
+  $('crumbs').scrollLeft = $('crumbs').scrollWidth;
 }
 
 // Up a level: from a sky to its body, a body to its system, a system to the stars round it,
@@ -245,12 +273,19 @@ export function panel(s) {
   if (s === state.scene) views[s.level].panel(s);
 }
 
+// Keys: Escape goes up a level; each view may take others (`key(event, scene)`).
+window.addEventListener('keydown', (e) => {
+  if (e.target.closest?.('input, select, textarea') || e.ctrlKey || e.metaKey || e.altKey || !state.scene) return;
+  if (e.key === 'Escape') { e.preventDefault(); up(); return; }
+  if (views[state.scene.level]?.key?.(e, state.scene)) e.preventDefault();
+});
+
 // ---------------------------------------------------------------- picking, labels and the loop
 
 const ray = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
 let downAt = null;
-canvas.addEventListener('pointerdown', (e) => { downAt = [e.clientX, e.clientY]; state.spin = false; });
+canvas.addEventListener('pointerdown', (e) => { downAt = [e.clientX, e.clientY]; state.spin = false; $('spin')?.classList.remove('on'); });
 canvas.addEventListener('pointerup', (e) => {
   if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 6) return;
   const h = hit(e);
@@ -308,7 +343,7 @@ function loop(now) {
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
   if (controls.update()) dirty = true;
-  if (drawn.spinning && state.spin && !state.flat) { drawn.spinning.rotation.y += 0.05 * dt; dirty = true; }
+  if (drawn.spinning && state.spin && !state.flat) { drawn.spinning.rotation.y += 0.05 * dt; state.turn = drawn.spinning.rotation.y; dirty = true; }
   if (drawn.tick && drawn.tick(dt)) dirty = true;
   if (dirty) {
     dirty = false;

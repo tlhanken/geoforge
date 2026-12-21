@@ -28,3 +28,10 @@ title = "The day steps"
 manual = false
 design = "design/page.md#the-night-sky"
 ears = { type = "event", trigger = "the day steps forward or back", system = "geoforge-viewer", action = "show the system's stars, planets and moons where they are that day" }
+
+[[requirements]]
+id = "VIEWER-PAGE-NIGHT-005"
+title = "Keys set the hour and day"
+manual = false
+design = "design/page.md#the-night-sky"
+ears = { type = "event", trigger = "an arrow key or a bracket is pressed in the night sky", system = "geoforge-viewer", action = "step the hour by half an hour or the day by one" }

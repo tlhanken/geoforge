@@ -104,3 +104,31 @@ title = "Overlays over any map"
 manual = false
 design = "design/page.md#bodies"
 ears = { type = "ubiquitous", system = "geoforge-viewer", action = "lay coastlines, rivers and lakes, plate boundaries and a grid of latitude and longitude over any map of a generated body, on globe or map, kept as maps change" }
+
+[[requirements]]
+id = "VIEWER-PAGE-BODIES-012"
+title = "First facing the land"
+manual = false
+design = "design/page.md#bodies"
+ears = { type = "event", trigger = "a generated body is opened", system = "geoforge-viewer", action = "turn its globe to face the longitude with the most land" }
+
+[[requirements]]
+id = "VIEWER-PAGE-BODIES-013"
+title = "Keys step through maps"
+manual = false
+design = "design/page.md#bodies"
+ears = { type = "event", trigger = "an arrow key is pressed on a generated body", system = "geoforge-viewer", action = "show its next or previous map" }
+
+[[requirements]]
+id = "VIEWER-PAGE-BODIES-014"
+title = "Keys lay the map flat"
+manual = false
+design = "design/page.md#bodies"
+ears = { type = "event", trigger = "G or M is pressed on a body", system = "geoforge-viewer", action = "show it as a globe or as a flat map" }
+
+[[requirements]]
+id = "VIEWER-PAGE-BODIES-015"
+title = "Turning again"
+manual = false
+design = "design/page.md#bodies"
+ears = { type = "event", trigger = "the turn button or the space bar is pressed on a body", system = "geoforge-viewer", action = "start or stop the globe turning" }

@@ -23,6 +23,18 @@ export const link = (at: string, stars = false) => `/#at=${q(at)}${stars ? '&sta
 export const scene = (page: Page, at: string, stars = false) => api(page, `/api/scene?at=${q(at)}${stars ? '&stars=1' : ''}`);
 export const systemOf = (body: string) => body.slice(0, body.lastIndexOf('/'));
 
+/** The made body with a climate: the default world (another test makes a small body the
+ * focus). */
+export async function climateBody(page: Page) {
+  const s = await start(page);
+  const sys = await scene(page, systemOf(s.focus));
+  for (const b of sys.bodies.filter((x: any) => x.made)) {
+    const body = await scene(page, b.address);
+    if (body.layers.includes('koppen')) return body;
+  }
+  throw new Error('no made body with a climate');
+}
+
 /** The side panel's fact for `name` (its `dt`), as shown. */
 export function fact(page: Page, name: string) {
   return page.locator('#panel dt', { hasText: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`) }).locator('xpath=following-sibling::dd[1]');

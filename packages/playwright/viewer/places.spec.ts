@@ -1,17 +1,5 @@
 import { test } from '@playwright/test';
-import { expect, drawn, link, open, scene, start, systemOf } from './helpers';
-
-/** The made body with a climate: the default world (another test makes a small body the
- * focus). */
-async function climateBody(page: any) {
-  const s = await start(page);
-  const sys = await scene(page, systemOf(s.focus));
-  for (const b of sys.bodies.filter((x: any) => x.made)) {
-    const body = await scene(page, b.address);
-    if (body.layers.includes('koppen')) return body;
-  }
-  throw new Error('no made body with a climate');
-}
+import { climateBody, expect, drawn, link, open } from './helpers';
 
 test('maps are offered by caption under their layer', {
   tag: ['@bloomery:VIEWER-PAGE-BODIES-007'],

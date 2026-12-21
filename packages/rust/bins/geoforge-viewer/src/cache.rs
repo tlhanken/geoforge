@@ -205,8 +205,8 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
-    /// A made world's overlays are transparent pictures as wide as its grid, kept; one it
-    /// has no such overlay for is refused.
+    /// A made world's overlays are transparent pictures as wide as its grid (the coast twice
+    /// as wide), kept; one it has no such overlay for is refused.
     #[test]
     #[cfg_attr(any(), bloomery("VIEWER-SCENES-SERVER-016"))]
     fn overlays_are_served() {
@@ -214,13 +214,30 @@ mod tests {
         for name in geoforge_render::overlay::OVERLAYS {
             let d = v.overlay(&body, name).unwrap();
             let img = image::load_from_memory(&d.png).unwrap().to_rgba8();
-            assert_eq!((img.width(), img.height()), (64, 32), "{name}");
+            let k = if name == "coast" { 2 } else { 1 };
+            assert_eq!((img.width(), img.height()), (64 * k, 32 * k), "{name}");
             let clear = img.pixels().filter(|p| p[3] == 0).count();
             // A 64-cell world's rivers may all be too small to draw.
-            assert!(clear > 0 && (name == "rivers" || clear < 64 * 32), "{name}: drawn here and there");
+            assert!(clear > 0 && (name == "rivers" || clear < (64 * 32 * k * k) as usize), "{name}: drawn here and there");
             assert!(Arc::ptr_eq(&d, &v.overlay(&body, name).unwrap()), "kept");
         }
         assert!(v.overlay(&body, "roads").is_err());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// A generated world's scene tells the longitude that shows its most land; a body not
+    /// generated tells none.
+    #[test]
+    #[cfg_attr(any(), bloomery("VIEWER-SCENES-SERVER-018"))]
+    fn a_generated_world_faces_its_land() {
+        let (dir, v, body) = generated("facing");
+        let facing = |a: &Address| match v.scene(a, false).unwrap() {
+            crate::scene::Scene::Body(b) => b.facing,
+            _ => unreachable!(),
+        };
+        let at = facing(&body).expect("a generated world faces its land");
+        assert!((-180.0..180.0).contains(&at));
+        assert_eq!(facing(&body.up_to(geoforge_core::address::Level::System).body(geoforge_core::key::Key(3))), None);
         let _ = std::fs::remove_dir_all(&dir);
     }
 

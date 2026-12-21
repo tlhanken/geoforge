@@ -1,16 +1,5 @@
 import { test } from '@playwright/test';
-import { expect, link, open, scene, start, systemOf } from './helpers';
-
-/** The made body with a climate (another test makes a small body the focus). */
-async function climateBody(page: any) {
-  const s = await start(page);
-  const sys = await scene(page, systemOf(s.focus));
-  for (const b of sys.bodies.filter((x: any) => x.made)) {
-    const body = await scene(page, b.address);
-    if (body.layers.includes('koppen')) return body;
-  }
-  throw new Error('no made body with a climate');
-}
+import { climateBody, expect, link, open } from './helpers';
 
 /** The sky's state on the page. */
 const sky = (page: any) => page.evaluate(() => {
@@ -101,4 +90,21 @@ test('the day steps', {
   const after = await page.evaluate(() => (window as any).geoforge.sky.chart.bodies.map((b: any) => b.ra_deg));
   expect(after).not.toEqual(before);
   await expect(page.locator('#panel dd').first()).toContainText('year 0, day');
+});
+
+test('keys set the hour and the day', {
+  tag: ['@bloomery:VIEWER-PAGE-NIGHT-005'],
+}, async ({ page }) => {
+  test.setTimeout(120000);
+  await openSky(page);
+  await page.locator('#hour').fill('20');
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(() => page.evaluate(() => (window as any).geoforge.sky.hour)).toBe(20.5);
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('ArrowLeft');
+  await expect.poll(() => page.evaluate(() => (window as any).geoforge.sky.hour)).toBe(19.5);
+  await page.keyboard.press(']');
+  await expect.poll(async () => (await sky(page)).chartDay).toBe(1);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#layer')).toBeVisible();
 });

@@ -48,7 +48,8 @@ under.
 ## Overlays
 
 A made world's coastlines, rivers and lakes, and plate boundaries are served as transparent
-pictures to lay over any of its maps, kept as its maps are.
+pictures to lay over any of its maps, kept as its maps are. A generated world tells the
+longitude to face to show the most land.
 
 ## Skies
 

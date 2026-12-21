@@ -1,7 +1,7 @@
 // A body: a turning globe or a flat map of any of its layers with the map's key, its
 // fictional deposits pinned, what every layer holds at a place picked on it, and making and
 // generating it.
-import { THREE, $, api, aim, camera, controls, drawn, esc, fresh, go, panel, q, renderer, sprite, state, texture, tip, views, DIAMOND, DOT } from '/core.js';
+import { THREE, $, api, aim, camera, controls, drawn, esc, fresh, go, panel, q, relink, renderer, side, sprite, state, texture, tip, views, DIAMOND, DOT } from '/core.js';
 import { addRing, facts, head } from '/levels.js';
 
 // Where latitude and longitude lie on the globe (radius `r`) and on the map (4 by 2), and back.
@@ -35,11 +35,16 @@ function drawBody(s, reframe) {
     scene.add(surface);
     for (const d of s.deposits) sprite(DIAMOND, d.colour, 0.03, onMap(d.lat, d.lon));
     controls.enableRotate = false;
-    if (reframe) { camera.position.set(0, 0, 3.2); controls.target.set(0, 0, 0); controls.update(); }
+    // Far enough off that the map fits the room the panel leaves.
+    const room = (window.innerWidth - side()) / window.innerHeight;
+    if (reframe) { camera.position.set(0, 0, Math.max(2.4, 4 / (0.92 * room) / (2 * Math.tan(camera.fov * Math.PI / 360)))); controls.target.set(0, 0, 0); controls.update(); }
   } else {
     surface = new THREE.Mesh(new THREE.SphereGeometry(1, 128, 64), new THREE.MeshStandardMaterial({ map, roughness: 1, metalness: 0 }));
     scene.add(surface);
     drawn.spinning = surface;
+    // First facing its land: the longitude L faces the camera when turned by −90° − L.
+    if (state.turn === null) state.turn = s.facing === null || s.facing === undefined ? 0 : (-90 - s.facing) * Math.PI / 180;
+    surface.rotation.y = state.turn;
     // Fictional deposits, pinned where they are (they turn with the globe).
     for (const d of s.deposits) sprite(DIAMOND, d.colour, 0.03, onGlobe(d.lat, d.lon, 1.01), { parent: surface });
     if (s.ring) addRing(s.ring, 1, new THREE.Vector3());
@@ -159,20 +164,17 @@ function bodyPanel(s) {
     : `<button id="make">Make this world</button><button id="gen">Make and generate</button>`;
   const note = s.job && s.job !== 'done' ? `Generating: ${esc(s.job)}` : s.made ? (s.layers.length > 1 ? 'Generated here: every layer can be shown.' : 'Made, not generated yet: true colour is drawn from what it is.') : 'Not made: true colour is drawn from what it is.';
   p.innerHTML = head(s.name, s.address) +
-    `<div class="row">${layerPicker(s)}<button id="sphere" class="${state.flat ? '' : 'on'}">Globe</button><button id="flat" class="${state.flat ? 'on' : ''}">Map</button>${s.made && !s.here ? '<button id="sky" title="The night sky from 30°N, 0°E: pick a place for its own">Sky</button>' : ''}</div>` +
+    `<div class="row">${layerPicker(s)}<button id="sphere" class="${state.flat ? '' : 'on'}" title="Globe (G)">Globe</button><button id="flat" class="${state.flat ? 'on' : ''}" title="Map (M)">Map</button>${state.flat ? '' : `<button id="spin" class="${state.spin ? 'on' : ''}" title="Turn the globe (space)">Turn</button>`}${s.made && !s.here ? '<button id="sky" title="The night sky from 30°N, 0°E: pick a place for its own">Sky</button>' : ''}</div>` +
     (s.made && s.layers.length > 1 ? `<div class="row" id="overlays">${OVERLAYS.map(([n, label]) => `<button data-overlay="${n}" class="${state.overlays.has(n) ? 'on' : ''}">${label}</button>`).join('')}</div>` : '') +
     (s.here ? herePanel(s) : '') +
-    `<details id="facts" ${s.here ? '' : 'open'}><summary>About ${esc(s.name)}</summary>${facts(s.facts)}</details>` +
+    `<details id="facts" ${s.here || window.innerWidth <= 640 ? '' : 'open'}><summary>About ${esc(s.name)}</summary>${facts(s.facts)}</details>` +
     (make ? `<div class="row">${make}</div>` : '') +
-    `<div class="note">${note}</div>`;
-  $('layer').onchange = (e) => {
-    state.layer = e.target.value;
-    views.body.draw(s, false);
-    panel(s);
-    if (s.here) pickPlace(s, s.here.picked || s.here);
-  };
-  $('sphere').onclick = () => { state.flat = false; views.body.draw(s, true); panel(s); };
-  $('flat').onclick = () => { state.flat = true; views.body.draw(s, true); panel(s); };
+    `<div class="note">${note}</div>` +
+    `<div class="hint">Keys: ${s.layers.length > 1 ? '← → maps, ' : ''}G globe, M map, space turns, Esc up.</div>`;
+  $('layer').onchange = (e) => show(s, e.target.value);
+  $('sphere').onclick = () => lay(s, false);
+  $('flat').onclick = () => lay(s, true);
+  if ($('spin')) $('spin').onclick = () => { state.spin = !state.spin; panel(s); };
   for (const b of p.querySelectorAll('[data-overlay]')) {
     b.onclick = () => {
       const n = b.dataset.overlay;
@@ -186,6 +188,34 @@ function bodyPanel(s) {
   if ($('unpin')) $('unpin').onclick = () => { s.here = null; views.body.draw(s, false); panel(s); };
   if ($('make')) $('make').onclick = () => act('make', s.address);
   if ($('gen')) $('gen').onclick = async () => { await act('generate', s.address); poll(s.address); };
+}
+
+// Show map `layer`, the place picked read again.
+function show(s, layer) {
+  state.layer = layer;
+  views.body.draw(s, false);
+  panel(s);
+  relink();
+  if (s.here) pickPlace(s, s.here.picked || s.here);
+}
+
+// Lay the map flat, or wrap it round the globe.
+function lay(s, flat) {
+  state.flat = flat;
+  views.body.draw(s, true);
+  panel(s);
+  relink();
+}
+
+// The body's keys: ← and → step through its maps, G and M choose globe or map, space turns it.
+function key(e, s) {
+  const names = (s.maps || []).map((m) => m.name);
+  const k = names.indexOf(state.layer);
+  if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && names.length > 1) show(s, names[(k + (e.key === 'ArrowRight' ? 1 : names.length - 1)) % names.length]);
+  else if (e.key === 'g' || e.key === 'm') lay(s, e.key === 'm');
+  else if (e.key === ' ') { state.spin = !state.spin; panel(s); }
+  else return false;
+  return true;
 }
 
 async function act(what, address) {
@@ -209,4 +239,4 @@ function poll(address) {
   }, 3000);
 }
 
-views.body = { draw: drawBody, panel: bodyPanel, leave: () => { $('key').hidden = true; } };
+views.body = { draw: drawBody, panel: bodyPanel, key, leave: () => { $('key').hidden = true; } };

@@ -4,7 +4,8 @@ A world's pulse at a glance, and how close a model is to what is observed.
 
 ## Report pages
 
-A report shows the world whole in true colour, its main maps by layer in pipeline order each
+A report shows the world whole in true colour, the globe facing the middle of its widest land,
+its main maps by layer in pipeline order each
 with a key, and its numbers against Earth's; the full report adds every other map.
 
 ## Comparisons

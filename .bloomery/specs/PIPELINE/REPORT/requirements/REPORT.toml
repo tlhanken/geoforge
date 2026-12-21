@@ -35,3 +35,10 @@ title = "Derived maps read at a place"
 manual = false
 design = "design/reports.md#readings"
 ears = { type = "ubiquitous", system = "geoforge-report", action = "read the derived maps it is given at a place: a class by code and name, a chance as a share, a quantity in its units" }
+
+[[requirements]]
+id = "PIPELINE-REPORT-REPORT-005"
+title = "The globe faces the land"
+manual = false
+design = "design/reports.md#report-pages"
+ears = { type = "ubiquitous", system = "geoforge-report", action = "face a world's globe to the middle of the 90 degrees of longitude holding the most land" }

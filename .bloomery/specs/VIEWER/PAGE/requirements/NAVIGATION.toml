@@ -70,3 +70,24 @@ type = "unwanted_behavior"
 trigger = "an address cannot be shown"
 system = "the viewer page"
 action = "say why in the tip and keep the scene shown"
+
+[[requirements]]
+id = "VIEWER-PAGE-NAVIGATION-007"
+title = "Links carry the map"
+manual = false
+design = "design/page.md#navigation"
+ears = { type = "ubiquitous", system = "geoforge-viewer", action = "keep the map shown of a body, and whether it is laid flat, in the link, and show it when the link is opened" }
+
+[[requirements]]
+id = "VIEWER-PAGE-NAVIGATION-008"
+title = "Escape goes up"
+manual = false
+design = "design/page.md#navigation"
+ears = { type = "event", trigger = "Escape is pressed outside a field", system = "geoforge-viewer", action = "show the scene one level up" }
+
+[[requirements]]
+id = "VIEWER-PAGE-NAVIGATION-009"
+title = "Saying it is loading"
+manual = false
+design = "design/page.md#navigation"
+ears = { type = "state", state = "a scene or a map is on its way", system = "geoforge-viewer", action = "say so" }

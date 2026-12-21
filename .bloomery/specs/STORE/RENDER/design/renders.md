@@ -14,6 +14,7 @@ lit from one side, its corners background.
 
 ## Overlays
 
-A world's coastlines (the land's edge), its rivers and lakes (rivers from the second order up,
-stronger as they grow) and its plate boundaries are drawn as transparent pictures, one pixel a
-cell, to lay over any of its maps.
+A world's coastlines (the land's edge, at twice the grid's width, traced on the heights
+smoothed between cells so it does not step), its rivers and lakes (rivers from the second
+order up, stronger as they grow) and its plate boundaries (one pixel a cell) are drawn as
+transparent pictures to lay over any of its maps.

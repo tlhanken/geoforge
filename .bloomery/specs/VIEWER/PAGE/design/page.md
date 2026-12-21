@@ -5,10 +5,11 @@ A universe directory seen in a browser.
 ## Navigation
 
 The page shows the scene at the address in its link (`#at=ADDRESS`, with `&stars=1` for the
-stars around a system), or the home galaxy when the link has none, and keeps the link in
-step with what it shows, so the browser's Back and Forward and shared links work.
-Breadcrumbs lead from the universe down to the scene shown. An address that cannot be shown
-is explained in the tip and the scene stays.
+stars around a system, `&map=NAME` and `&flat=1` for a body's map), or the home galaxy when
+the link has none, and keeps the link in step with what it shows, so the browser's Back and
+Forward and shared links work. Breadcrumbs lead from the universe down to the scene shown;
+Escape goes up one. An address that cannot be shown is explained in the tip and the scene
+stays. While a scene or a map is on its way the page says so.
 
 ## Search
 
@@ -41,9 +42,11 @@ its body.
 
 ## Bodies
 
-A body is a turning globe in true colour, made or not; the globe stops turning when touched. A
-generated body offers each of its maps by caption, grouped under its layer's heading, on the
-globe or laid flat as a map, with the map's key beside it; its coastlines, rivers and lakes,
+A body is a turning globe in true colour, made or not, a generated one first facing its
+widest land; the globe stops turning when touched, and a button or the space bar turns it
+again. A generated body offers each of its maps by caption, the arrow keys stepping through
+them, grouped under its layer's heading, on the
+globe or laid flat as a map (G and M), with the map's key beside it; its coastlines, rivers and lakes,
 plate boundaries and a grid of latitude and longitude can be laid over any map, on globe or
 map, and stay as maps change. Picking a place on a generated
 body pins it and tells what every layer holds there, the map shown marked; the place stays
@@ -68,5 +71,6 @@ From a place on a made body the sky stands over the place's horizon: its stars b
 and colour, its constellations named, the galaxy's glow, other galaxies, nebulae and
 clusters as faint patches, and the system's stars, planets and moons where they are that
 day, the ones up listed. The hour turns the sky about its pole as the world turns, played or
-set by hand, and the day steps forward or back; daylight washes the stars out and twilight
+set by hand (space plays, the arrow keys step half an hour), and the day steps forward or
+back (`[` and `]`); daylight washes the stars out and twilight
 brings them back. Dragging looks around and scrolling zooms; the sky leads back to the body.

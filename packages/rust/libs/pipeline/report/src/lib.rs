@@ -286,18 +286,23 @@ impl Maps<'_> {
     /// The world whole, as the viewer's globe shows it: centred on the longitude with the
     /// most land.
     fn globe(&self, width: u32) -> Result<Option<RgbImage>> {
-        Ok(self.map("appearance")?.map(|(flat, _)| {
-            let mut land = [0usize; 36];
-            for (c, sea) in self.sea_cells.iter().enumerate() {
-                if !sea {
-                    let lon = self.grid.center(c as geoforge_core::grid::Cell).to_lat_lon().lon_deg;
-                    land[((lon + 180.0) / 10.0).clamp(0.0, 35.0) as usize] += 1;
-                }
-            }
-            let best = (0..36).max_by_key(|&k| (0..9).map(|d| land[(k + d) % 36]).sum::<usize>()).unwrap_or(0);
-            render::render_globe(&flat, width.min(900), 18.0, best as f64 * 10.0 + 45.0 - 180.0, [15, 43, 51])
-        }))
+        Ok(self.map("appearance")?.map(|(flat, _)| render::render_globe(&flat, width.min(900), 18.0, landward(self.sea_cells, self.grid), [15, 43, 51])))
     }
+}
+
+/// The longitude a globe best faces to show the most land: the middle of the 90° of longitude
+/// holding most land cells.
+#[must_use]
+pub fn landward(sea_cells: &[bool], grid: &AnyGrid) -> f64 {
+    let mut land = [0usize; 36];
+    for (c, sea) in sea_cells.iter().enumerate() {
+        if !sea {
+            let lon = grid.center(c as geoforge_core::grid::Cell).to_lat_lon().lon_deg;
+            land[((lon + 180.0) / 10.0).clamp(0.0, 35.0) as usize] += 1;
+        }
+    }
+    let best = (0..36).max_by_key(|&k| (0..9).map(|d| land[(k + d) % 36]).sum::<usize>()).unwrap_or(0);
+    (best as f64 * 10.0 + 45.0) % 360.0 - 180.0
 }
 
 /// A map by name (a product or a view) and its key; `None` if the world lacks it.
