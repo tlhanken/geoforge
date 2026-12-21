@@ -97,3 +97,31 @@ title = "Making a body during parallel work"
 manual = false
 design = "design/server.md#parallel-work"
 ears = { type = "unwanted_behavior", trigger = "a body is made while many systems are being worked out", system = "geoforge-viewer", action = "finish both" }
+
+[[requirements]]
+id = "VIEWER-SCENES-SERVER-012"
+title = "What is at a place"
+manual = false
+design = "design/server.md#places-and-keys"
+ears = { type = "ubiquitous", system = "geoforge-viewer", action = "tell what a made world's layers hold at a place, with its Köppen climate, soil, fertility and timber and the derived map shown" }
+
+[[requirements]]
+id = "VIEWER-SCENES-SERVER-013"
+title = "A place on a body not made"
+manual = false
+design = "design/server.md#places-and-keys"
+ears = { type = "unwanted_behavior", trigger = "a place is asked about on a body not made", system = "geoforge-viewer", action = "say it is not made" }
+
+[[requirements]]
+id = "VIEWER-SCENES-SERVER-014"
+title = "Maps' keys"
+manual = false
+design = "design/server.md#places-and-keys"
+ears = { type = "ubiquitous", system = "geoforge-viewer", action = "serve each map's key, named swatches or a ramp of values with its units, and none for colours that only tell areas apart" }
+
+[[requirements]]
+id = "VIEWER-SCENES-SERVER-015"
+title = "Maps with captions and headings"
+manual = false
+design = "design/server.md#places-and-keys"
+ears = { type = "ubiquitous", system = "geoforge-viewer", action = "list a body's maps with their captions and the headings they are drawn under" }

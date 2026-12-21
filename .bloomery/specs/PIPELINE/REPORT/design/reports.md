@@ -19,3 +19,10 @@ model's copy of an observed input is not compared.
 An Earth-like world stands and drains like Earth: its share of land above 1000 m, its
 highest peak, its largest basin no more than twice Earth's largest share, and its endorheic
 share of land.
+
+## Readings
+
+A world's layers read at one place, in words: each stored layer's value at the place's cell
+(the plate and its motion, the crust, province and rock, heights, winds and currents, climate,
+river, lake, basin and biome), grouped under the headings its maps are drawn under, in the
+pipeline's order, with any derived maps given read there too.

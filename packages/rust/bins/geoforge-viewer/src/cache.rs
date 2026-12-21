@@ -1,19 +1,16 @@
 //! What the viewer keeps between requests: made worlds' stored layers, loaded once and kept
 //! while they stay the same, and their maps as served.
 //!
-//! A world's stamp names its stored layers as they are (a hash of its manifest's provenance,
-//! sources and layers that do not apply), so anything worked out from them is kept under it
-//! and a generated or edited world is loaded afresh. Maps are drawn no wider than the world
+//! A world's stamp names its stored layers as they are ([`geoforge_store::World::stamp`]), so
+//! anything worked out from them is kept under it and a generated or edited world is loaded
+//! afresh ([`Loaded`]). Maps are drawn no wider than the world
 //! (a browser magnifies as well as a resampler would) and kept, by body, map, width and
 //! stamp, until the cache's bytes run over.
 
 use crate::{Result, ViewError, Viewer};
-use geoforge_body::BodyContext;
 use geoforge_core::address::Address;
-use geoforge_core::grid::AnyGrid;
-use geoforge_products::Products;
+pub use geoforge_pipeline::loaded::Loaded;
 use geoforge_render::Legend;
-use geoforge_store::World;
 use std::collections::VecDeque;
 use std::sync::Arc;
 
@@ -21,15 +18,6 @@ use std::sync::Arc;
 const WORLDS_KEPT: usize = 2;
 /// The most bytes of maps kept.
 const MAP_BYTES: usize = 192 << 20;
-
-/// A made world's stored layers, loaded.
-pub struct Loaded {
-    pub stamp: String,
-    pub world: World,
-    pub products: Products,
-    pub grid: AnyGrid,
-    pub body: BodyContext,
-}
 
 /// A map as served: its picture and its key.
 pub struct Drawn {
@@ -48,14 +36,6 @@ pub struct Kept {
     bytes: usize,
 }
 
-/// The stamp of `world`'s stored layers.
-#[must_use]
-pub fn stamp(world: &World) -> String {
-    let m = &world.manifest;
-    let text = serde_json::to_string(&(&m.provenance, &m.sources, &m.not_applicable)).unwrap_or_default();
-    geoforge_store::hash_parts(&[text.as_bytes()]).to_string().chars().take(16).collect()
-}
-
 impl Viewer {
     /// The made world of body `address`, its layers loaded (once while they stay the same);
     /// `None` if the body is not made.
@@ -64,11 +44,11 @@ impl Viewer {
     /// On unreadable files.
     pub fn loaded(&self, address: &Address) -> Result<Option<Arc<Loaded>>> {
         let Some(world) = self.world(address)? else { return Ok(None) };
-        let now = stamp(&world);
+        let now = world.stamp();
         if let Some(l) = self.kept.lock().expect("kept").worlds.iter().find(|(a, l)| a == address && l.stamp == now).map(|(_, l)| Arc::clone(l)) {
             return Ok(Some(l));
         }
-        let loaded = Arc::new(Loaded { stamp: now, products: world.load_products()?, grid: world.manifest.grid.build()?, body: world.load_body()?, world });
+        let loaded = Arc::new(Loaded::load(world)?);
         let mut kept = self.kept.lock().expect("kept");
         kept.worlds.retain(|(a, _)| a != address);
         kept.worlds.push_back((*address, Arc::clone(&loaded)));
@@ -136,21 +116,11 @@ fn png(img: &image::RgbImage) -> Result<Vec<u8>> {
 #[cfg(test)]
 mod tests {
     use crate::Viewer;
+    use crate::testing::generated;
     use geoforge_core::address::Address;
     use geoforge_core::seed::Seed;
     use geoforge_store::UniverseDir;
     use std::sync::Arc;
-
-    /// Universe 7's default body made and generated on a 64-cell grid, and its viewer.
-    fn generated(name: &str) -> (std::path::PathBuf, Viewer, Address) {
-        let dir = std::env::temp_dir().join(format!("geoforge-viewer-{name}-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        let mut u = UniverseDir::create(&dir, Address::universe(Seed(7))).unwrap();
-        let mut w = geoforge_pipeline::create_at(&mut u, &Address::universe(Seed(7)), None, geoforge_core::grid::GridSpec::Equirect { width: 64, height: 32 }).unwrap();
-        geoforge_pipeline::generate(&mut w, &geoforge_pipeline::GenerateOptions::default(), |_| {}).unwrap();
-        let body = w.manifest.address.unwrap();
-        (dir.clone(), Viewer::open(&dir).unwrap(), body)
-    }
 
     /// A made world's map is drawn no wider than the world, however wide it is asked for,
     /// and kept: asked again, it is what was drawn.

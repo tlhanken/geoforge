@@ -69,3 +69,31 @@ type = "event"
 trigger = "generating is chosen"
 system = "the viewer page"
 action = "generate the world, saying so meanwhile, and then offer every layer"
+
+[[requirements]]
+id = "VIEWER-PAGE-BODIES-007"
+title = "Maps by caption under their layer"
+manual = false
+design = "design/page.md#bodies"
+ears = { type = "ubiquitous", system = "geoforge-viewer", action = "offer a generated body's maps by caption, grouped under their layer's heading" }
+
+[[requirements]]
+id = "VIEWER-PAGE-BODIES-008"
+title = "A map's key beside it"
+manual = false
+design = "design/page.md#bodies"
+ears = { type = "ubiquitous", system = "geoforge-viewer", action = "show the shown map's key beside it: a ramp with its values and units, or named swatches" }
+
+[[requirements]]
+id = "VIEWER-PAGE-BODIES-009"
+title = "A place picked tells every layer"
+manual = false
+design = "design/page.md#bodies"
+ears = { type = "event", trigger = "a place on a generated body is picked", system = "geoforge-viewer", action = "pin it and tell what every layer holds there, the map shown marked" }
+
+[[requirements]]
+id = "VIEWER-PAGE-BODIES-010"
+title = "A place stays as maps change"
+manual = false
+design = "design/page.md#bodies"
+ears = { type = "state", state = "a place is pinned", system = "geoforge-viewer", action = "keep it pinned and read as the map changes, until it is cleared" }

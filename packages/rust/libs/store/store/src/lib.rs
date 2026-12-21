@@ -492,6 +492,15 @@ impl World {
         Ok(Some(serde_json::from_str(&std::fs::read_to_string(p)?)?))
     }
 
+    /// A short name for the stored layers as they are now: a hash of the manifest's
+    /// provenance, sources and layers that do not apply, so it changes with any of them.
+    #[must_use]
+    pub fn stamp(&self) -> String {
+        let m = &self.manifest;
+        let text = serde_json::to_string(&(&m.provenance, &m.sources, &m.not_applicable)).unwrap_or_default();
+        hash_parts(&[text.as_bytes()]).to_string().chars().take(16).collect()
+    }
+
     /// Is a product stored?
     #[must_use]
     pub fn has_product(&self, p: ProductId) -> bool {

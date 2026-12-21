@@ -8,6 +8,7 @@
 //! the page in `web/` (three.js draws it); everything the page shows is worked out here.
 
 pub mod cache;
+pub mod here;
 pub mod nebulae;
 pub mod scene;
 pub mod search;
@@ -271,13 +272,17 @@ impl Viewer {
 
     /// Work out ahead what is slow the first time and likely asked for first: the home
     /// galaxy's view and nebulae, the stars around the focus and their habitability, and the
-    /// focus world's layers.
+    /// focus world's layers with the derived maps read at its places.
     pub fn warm(&self) {
         let home = self.home();
         let _ = self.scene(&home, false);
         let _ = self.nebulae(&home);
         if let (_, Some(focus)) = self.start() {
-            let _ = self.loaded(&focus);
+            if let Ok(Some(l)) = self.loaded(&focus) {
+                for v in here::READ_AT_PLACES {
+                    let _ = l.view(v);
+                }
+            }
             if let Ok(scene::Scene::Stars(st)) = self.scene(&focus, true) {
                 let around: Vec<Address> = st.stars.iter().filter_map(|s| s.address.parse().ok()).collect();
                 let _ = self.habitability(&around);
@@ -397,6 +402,23 @@ mod tests {
         assert_eq!(v.parse(&short).unwrap(), body);
         assert!(v.parse("8").is_err(), "another universe");
         let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+#[cfg(test)]
+pub(crate) mod testing {
+    use super::*;
+    use geoforge_core::seed::Seed;
+
+    /// Universe 7's default body made and generated on a 64-cell grid, and its viewer.
+    pub fn generated(name: &str) -> (std::path::PathBuf, Viewer, Address) {
+        let dir = std::env::temp_dir().join(format!("geoforge-viewer-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let mut u = UniverseDir::create(&dir, Address::universe(Seed(7))).unwrap();
+        let mut w = geoforge_pipeline::create_at(&mut u, &Address::universe(Seed(7)), None, geoforge_core::grid::GridSpec::Equirect { width: 64, height: 32 }).unwrap();
+        geoforge_pipeline::generate(&mut w, &geoforge_pipeline::GenerateOptions::default(), |_| {}).unwrap();
+        let body = w.manifest.address.unwrap();
+        (dir.clone(), Viewer::open(&dir).unwrap(), body)
     }
 }
 

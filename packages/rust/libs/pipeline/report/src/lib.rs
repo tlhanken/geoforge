@@ -8,6 +8,7 @@
 //! folder (`index.html`, `img/`).
 
 pub mod compare;
+pub mod readings;
 pub mod stats;
 
 use geoforge_pipeline::{PipelineError, Result, views};
@@ -68,13 +69,13 @@ pub const GROUPS: [(&str, &str, &[&str]); 11] = [
     ),
     ("erosion", "Erosion", &["elevation"]),
     ("hydrology", "Hydrology", &["rivers", "lakes", "floods", "dunes"]),
-    ("biomes", "Biomes and soils", &["biome", "soil", "fertility", "timber", "wildfire"]),
-    ("resources", "Resources", &["deposits", "iron", "copper", "gold", "coal", "salt"]),
+    ("biomes", "Biomes and soils", &["biome", "soil", "fertility", "timber", "wildfire", "landslides"]),
+    ("resources", "Resources", &["deposits", "iron", "copper", "tin", "lead_zinc_silver", "gold", "gemstones", "coal", "peat", "salt"]),
     ("space", "Space weather", &["auroras"]),
 ];
 
 /// Each map's caption, by name.
-const CAPTIONS: [(&str, &str); 47] = [
+const CAPTIONS: [(&str, &str); 54] = [
     ("appearance", "True colour from space, without clouds: seas by depth, sea ice, land by what covers it, snow"),
     ("rough_elevation", "Elevation from the plates, before erosion"),
     ("elevation", "Elevation after erosion"),
@@ -122,13 +123,20 @@ const CAPTIONS: [(&str, &str); 47] = [
     ("fog", "Days of thick fog"),
     ("lightning", "Lightning"),
     ("auroras", "Nights with auroras overhead"),
+    ("landslides", "Large landslides in 10 years"),
+    ("crust_type", "Continental and oceanic crust"),
+    ("crust_age", "Age of the ocean floor"),
+    ("drift_past", "The plates' past: rifts, collisions and sutures"),
+    ("past_events", "The world's past: events on today's map"),
+    ("precipitation_warm_share", "Share of the year's rain in the warm half"),
+    ("watersheds", "River basins"),
 ];
 
 /// A map's caption, by name (its name when it has none).
 #[must_use]
 pub fn caption(name: &str) -> String {
-    if matches!(name, "iron" | "copper" | "gold" | "coal" | "salt") {
-        return format!("{}: chance of a deposit per 10,000 km²", upper_first(name));
+    if matches!(name, "iron" | "copper" | "gold" | "coal" | "salt" | "tin" | "peat" | "gemstones" | "lead_zinc_silver") {
+        return format!("{}: chance of a deposit per 10,000 km²", upper_first(&name.replace("_zinc_", ", zinc and ")));
     }
     CAPTIONS.iter().find(|(n, _)| *n == name).map_or(name, |(_, c)| c).to_string()
 }
@@ -476,10 +484,12 @@ pub fn map_with_key(name: &str, products: &Products, grid: &AnyGrid, body: &Body
     map(name, products, grid, body, &source, &sea)
 }
 
-/// The heading of the layer map `name` is drawn under ([`GROUPS`]), if any.
+/// The heading of the layer map `name` is drawn under ([`GROUPS`]), or, for a product the
+/// report leaves out, its layer's; `None` for neither.
 #[must_use]
 pub fn heading(name: &str) -> Option<&'static str> {
-    GROUPS.iter().find(|(_, _, names)| names.contains(&name)).map(|(_, h, _)| *h)
+    let by_layer = || ProductId::from_name(name).and_then(|p| GROUPS.iter().find(|(anchor, _, _)| *anchor == p.layer().name()));
+    GROUPS.iter().find(|(_, _, names)| names.contains(&name)).or_else(by_layer).map(|(_, h, _)| *h)
 }
 
 /// The maps `world` can draw now ([`map_image`]): its stored products that are maps, and

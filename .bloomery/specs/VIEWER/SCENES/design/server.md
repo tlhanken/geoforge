@@ -36,3 +36,11 @@ focus and their habitability, and the focus world's layers.
 
 Work spread over many systems reads what it needs first and takes no lock while it runs, so a
 body being made, which holds the universe, never waits on it.
+
+## Places and keys
+
+A made world tells what its layers hold at a place: every stored layer and its Köppen climate,
+soil, fertility and timber, with the map shown if it is a derived one; derived maps are worked
+out once while the world is kept. Every map's key, swatches or a ramp with its units, is
+served beside it; a body lists its maps with their captions and the headings they are drawn
+under.

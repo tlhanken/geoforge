@@ -1,0 +1,78 @@
+import { test } from '@playwright/test';
+import { expect, drawn, link, open, scene, start, systemOf } from './helpers';
+
+/** The made body with a climate: the default world (another test makes a small body the
+ * focus). */
+async function climateBody(page: any) {
+  const s = await start(page);
+  const sys = await scene(page, systemOf(s.focus));
+  for (const b of sys.bodies.filter((x: any) => x.made)) {
+    const body = await scene(page, b.address);
+    if (body.layers.includes('koppen')) return body;
+  }
+  throw new Error('no made body with a climate');
+}
+
+test('maps are offered by caption under their layer', {
+  tag: ['@bloomery:VIEWER-PAGE-BODIES-007'],
+}, async ({ page }) => {
+  const body = await climateBody(page);
+  await open(page, link(body.address), body.name);
+  const koppen = body.maps.find((m: any) => m.name === 'koppen');
+  const group = page.locator(`#layer optgroup[label="${koppen.group}"]`);
+  await expect(group.locator('option[value="koppen"]')).toHaveText(koppen.title);
+  const groups = await page.locator('#layer optgroup').evaluateAll((gs) => gs.map((g) => g.getAttribute('label')));
+  expect(groups).toEqual([...new Set(body.maps.map((m: any) => m.group))]);
+});
+
+test('a map shows its key', {
+  tag: ['@bloomery:VIEWER-PAGE-BODIES-008'],
+}, async ({ page }) => {
+  const body = await climateBody(page);
+  await open(page, link(body.address), body.name);
+  await expect(page.locator('#key')).toBeHidden();
+  await page.locator('#layer').selectOption('elevation');
+  await expect(page.locator('#key .bar')).toBeVisible();
+  await expect(page.locator('#key .units')).toHaveText(/^m\b/);
+  await page.locator('#layer').selectOption('koppen');
+  await expect(page.locator('#key b')).toHaveText('Köppen–Geiger climates');
+  await expect.poll(() => page.locator('#key ul.swatches li').count()).toBeGreaterThan(2);
+});
+
+/** Pick the middle of the globe, once it is drawn and still. */
+async function pickMiddle(page: any) {
+  await expect.poll(async () => (await drawn(page)).globes.length).toBe(1);
+  const box = page.viewportSize();
+  await page.mouse.click(box.width * 0.4, box.height * 0.5);
+}
+
+test('a place picked tells every layer there', {
+  tag: ['@bloomery:VIEWER-PAGE-BODIES-009'],
+}, async ({ page }) => {
+  const body = await climateBody(page);
+  await open(page, link(body.address), body.name);
+  await page.locator('#layer').selectOption('temperature');
+  await pickMiddle(page);
+  await expect(page.locator('#panel h3')).toContainText('Here:');
+  await expect(page.locator('#here dt', { hasText: /^Plate$/ })).toBeVisible();
+  await expect(page.locator('#here h4', { hasText: 'Climate' })).toBeVisible();
+  await expect(page.locator('#here dd.shown')).toHaveText(/°C$/);
+  // A pin marks the place: a white dot round a coral one.
+  expect((await drawn(page)).sprites.filter((p) => p.rgb.join() === '255,90,60').length).toBe(1);
+});
+
+test('a place stays pinned as maps change, until cleared', {
+  tag: ['@bloomery:VIEWER-PAGE-BODIES-010'],
+}, async ({ page }) => {
+  const body = await climateBody(page);
+  await open(page, link(body.address), body.name);
+  await pickMiddle(page);
+  const where = await page.locator('#panel h3').textContent();
+  await expect(page.locator('#here dt', { hasText: /^Plate$/ })).toBeVisible();
+  await page.locator('#layer').selectOption('precipitation');
+  await expect(page.locator('#panel h3')).toHaveText(where!);
+  await expect(page.locator('#here dd.shown')).toHaveText(/mm a year$/);
+  await page.locator('#unpin').click();
+  await expect(page.locator('#here')).toHaveCount(0);
+  expect((await drawn(page)).sprites.filter((p) => p.rgb.join() === '255,90,60').length).toBe(0);
+});

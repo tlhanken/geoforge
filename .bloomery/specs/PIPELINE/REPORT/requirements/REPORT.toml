@@ -21,3 +21,17 @@ design = "design/reports.md#earth-like-statistics"
 type = "ubiquitous"
 system = "geoforge-report"
 action = "measure an Earth-like world's heights, basins and endorheic share within Earth's ranges"
+
+[[requirements]]
+id = "PIPELINE-REPORT-REPORT-003"
+title = "Every layer read at a place"
+manual = false
+design = "design/reports.md#readings"
+ears = { type = "ubiquitous", system = "geoforge-report", action = "tell each stored layer's value at a place's cell in words, under its map's heading in the pipeline's order" }
+
+[[requirements]]
+id = "PIPELINE-REPORT-REPORT-004"
+title = "Derived maps read at a place"
+manual = false
+design = "design/reports.md#readings"
+ears = { type = "ubiquitous", system = "geoforge-report", action = "read the derived maps it is given at a place: a class by code and name, a chance as a share, a quantity in its units" }

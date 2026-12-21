@@ -232,7 +232,10 @@ export function up() {
   if (k > 0) go(c[k - 1].address, { stars: c[k - 1].stars });
 }
 
+let shown = null;
 export function draw(s, reframe) {
+  if (shown && shown !== s.level) views[shown].leave?.();
+  shown = s.level;
   views[s.level].draw(s, reframe);
   panel(s);
 }

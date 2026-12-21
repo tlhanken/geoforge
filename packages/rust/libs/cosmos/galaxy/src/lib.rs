@@ -270,6 +270,13 @@ impl Imf {
     }
 }
 
+/// Starlight's colour by its age, Gyr: young stars blue-white, old ones gold (0–1 each).
+#[must_use]
+pub fn age_colour(age_gyr: f64) -> [f64; 3] {
+    let t = ((age_gyr.max(0.01).log10() + 2.0) / 3.1).clamp(0.0, 1.0);
+    [0.62 + 0.38 * t, 0.72 + 0.12 * t, 1.0 - 0.45 * t]
+}
+
 /// ∫ m^(−α) dm from `lo` to `hi`.
 pub fn power_integral(lo: f64, hi: f64, alpha: f64) -> f64 {
     if (alpha - 1.0).abs() < 1e-9 { (hi / lo).ln() } else { (hi.powf(1.0 - alpha) - lo.powf(1.0 - alpha)) / (1.0 - alpha) }

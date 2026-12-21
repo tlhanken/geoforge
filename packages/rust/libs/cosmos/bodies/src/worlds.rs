@@ -267,6 +267,34 @@ pub fn habitability(body: &BodyContext) -> Habitability {
     }
 }
 
+/// A body's facts at a glance, as named lines: its kind, size, gravity, day and year, the
+/// starlight on it, its air and seas, and (for one with a surface and air) its climate.
+#[must_use]
+pub fn facts(body: &BodyContext) -> Vec<[String; 2]> {
+    let i = &body.interior;
+    let mut out: Vec<[String; 2]> = [
+        ("Kind", body.exterior.class.label().to_string()),
+        ("Radius", format!("{:.0} km", body.exterior.radius_km)),
+        ("Gravity", format!("{:.2} g", body.gravity_m_s2() / 9.80665)),
+        ("Day", format!("{:.1} h", body.exterior.rotation_h)),
+        ("Year", format!("{:.1} days", body.irradiance.year_days)),
+        ("Starlight", format!("{:.2}× Earth's", body.irradiance.flux_w_m2 / 1361.0)),
+        ("Air", if i.has_atmosphere() { format!("{:.2} bar", i.surface_pressure_bar()) } else { "none".into() }),
+        ("Water", if i.has_surface_liquid_water() { format!("seas, {:.1} km deep if spread", i.surface_ocean_gel_km()) } else { "no seas".into() }),
+    ]
+    .map(|(k, v)| [k.to_string(), v])
+    .to_vec();
+    if let Some(c) = climate_estimate(body) {
+        let h = match habitability(body) {
+            Habitability::Temperate => "temperate",
+            Habitability::Habitable => "habitable",
+            Habitability::None => "no open water",
+        };
+        out.push(["Climate".into(), format!("~{:.0} °C, {:.0}% thawed: {h}", c.mean_c, (100.0 * c.thawed_share).max(0.0))]);
+    }
+    out
+}
+
 /// One line on what a body is: regime, air and water.
 #[must_use]
 pub fn describe(body: &BodyContext) -> String {

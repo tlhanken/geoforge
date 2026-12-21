@@ -192,6 +192,19 @@ pub enum BodyClass {
     SmallBody,
 }
 
+impl BodyClass {
+    /// Its name in a sentence: rocky, gas giant, ice giant or small body.
+    #[must_use]
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Terrestrial => "rocky",
+            Self::GasGiant => "gas giant",
+            Self::IceGiant => "ice giant",
+            Self::SmallBody => "small body",
+        }
+    }
+}
+
 /// What a parent knows about a body.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct BodyExterior {

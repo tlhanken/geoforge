@@ -12,11 +12,10 @@
 
 use crate::{Result, ViewError, Viewer, star_id};
 use geoforge_analysis::appearance::star_colour;
-use geoforge_bodies::worlds::{Habitability, climate_estimate, habitability};
-use geoforge_body::{BodyClass, NodeKind, SolarSystem, StellarStage};
+use geoforge_bodies::worlds::{Habitability, habitability};
+use geoforge_body::{NodeKind, SolarSystem, StellarStage};
 use geoforge_core::address::{Address, GalaxyRef, Level, StarRef};
 use geoforge_core::galactic::UniverseSite;
-use geoforge_galaxy::Morphology;
 use geoforge_stars::remnants::notes;
 use geoforge_universe::Universe;
 use serde::Serialize;
@@ -245,7 +244,7 @@ pub struct BodyScene {
     pub layers: Vec<String>,
     /// The same maps with their captions and the layer each is drawn under.
     pub maps: Vec<MapInfo>,
-    /// Its stored layers' stamp ([`crate::cache::stamp`]), empty if it is not made: maps
+    /// Its stored layers' stamp ([`geoforge_store::World::stamp`]), empty if it is not made: maps
     /// asked for with it may be kept by the browser.
     pub stamp: String,
     pub facts: Vec<[String; 2]>,
@@ -328,7 +327,7 @@ impl Viewer {
                         position_mpc: [0, 1, 2].map(|k| (g.position_mpc[k] - h.position_mpc[k]) as f32),
                         stellar_msun: g.stellar_msun,
                         radius_kpc: g.half_light_kpc * 2.0,
-                        colour: type_colour(g.morphology),
+                        colour: g.morphology.colour(),
                         home: g.id == h.id,
                         active: active(&g.nucleus()),
                     })
@@ -348,7 +347,7 @@ impl Viewer {
                     stars
                         .into_iter()
                         .flat_map(|(p, age)| {
-                            let c = age_colour(age);
+                            let c = geoforge_galaxy::age_colour(age);
                             [p[0] / 1000.0, p[1] / 1000.0, p[2] / 1000.0, c[0], c[1], c[2]].map(|v| v as f32)
                         })
                         .collect()
@@ -476,7 +475,7 @@ impl Viewer {
                         key: n.key.0,
                         address: a.to_string(),
                         name: n.name.clone(),
-                        class: class_name(b.class).into(),
+                        class: b.class.label().into(),
                         parent: n.parent.map(|p| p.0),
                         radius_km: b.radius_km,
                         position_au: where_is(n.key),
@@ -522,26 +521,9 @@ impl Viewer {
             layers.extend(geoforge_report::map_names(w).into_iter().filter(|n| *n != "appearance").map(str::to_string));
         }
         let maps = layers.iter().map(|n| MapInfo { name: n.clone(), title: geoforge_report::caption(n), group: geoforge_report::heading(n).unwrap_or("Other maps") }).collect();
-        let i = &body.interior;
-        let facts = [
-            ("Kind", class_name(body.exterior.class).to_string()),
-            ("Radius", format!("{:.0} km", body.exterior.radius_km)),
-            ("Gravity", format!("{:.2} g", body.gravity_m_s2() / 9.80665)),
-            ("Day", format!("{:.1} h", body.exterior.rotation_h)),
-            ("Year", format!("{:.1} days", body.irradiance.year_days)),
-            ("Starlight", format!("{:.2}× Earth's", body.irradiance.flux_w_m2 / 1361.0)),
-            ("Air", if i.has_atmosphere() { format!("{:.2} bar", i.surface_pressure_bar()) } else { "none".into() }),
-            ("Water", if i.has_surface_liquid_water() { format!("seas, {:.1} km deep if spread", i.surface_ocean_gel_km()) } else { "no seas".into() }),
-        ]
-        .map(|(k, v)| [k.to_string(), v])
-        .to_vec();
-        let mut facts = facts;
+        let mut facts = geoforge_bodies::worlds::facts(&body);
         if let Some(a) = geoforge_bodies::asteroids::of(&sys, body.key) {
             facts.extend(a.facts(body.exterior.mass_kg).into_iter().map(|(k, v)| [k.to_string(), v]));
-        }
-        if let Some(c) = climate_estimate(&body) {
-            let h = habitable_name(habitability(&body)).unwrap_or("no open water");
-            facts.push(["Climate".into(), format!("~{:.0} °C, {:.0}% thawed: {h}", c.mean_c, (100.0 * c.thawed_share).max(0.0))]);
         }
         let found = geoforge_universe::exotics::on_body(&self.exotics()?, &sys, body.key);
         let mut deposits = Vec::new();
@@ -554,12 +536,12 @@ impl Viewer {
         Ok(BodyScene {
             address: address.to_string(),
             name: body.name.clone(),
-            class: class_name(body.exterior.class).into(),
+            class: body.exterior.class.label().into(),
             system: address.up_to(Level::System).to_string(),
             made: world.is_some(),
             layers,
             maps,
-            stamp: world.as_ref().map_or_else(String::new, crate::cache::stamp),
+            stamp: world.as_ref().map_or_else(String::new, geoforge_store::World::stamp),
             facts,
             job: self.jobs.lock().expect("jobs").get(address).cloned(),
             ring: address.body.and_then(|k| ring_of(&sys, k)),
@@ -599,7 +581,7 @@ fn real_galaxies(universe: &Address) -> Vec<GalaxyDot> {
         position_mpc: [0.0; 3],
         stellar_msun: geoforge_galaxy::Galaxy::milky_way().mass_msun(),
         radius_kpc: 15.0,
-        colour: type_colour(geoforge_galaxy::Galaxy::milky_way().morphology),
+        colour: geoforge_galaxy::Galaxy::milky_way().morphology.colour(),
         home: true,
         active: None,
     }];
@@ -624,34 +606,6 @@ fn real_galaxies(universe: &Address) -> Vec<GalaxyDot> {
         }
     }
     out
-}
-
-/// A galaxy's colour by type: spirals blue-white, early types gold, dwarfs grey-blue.
-fn type_colour(m: Morphology) -> [u8; 3] {
-    match m {
-        Morphology::Spiral { .. } => [190, 205, 255],
-        Morphology::Starburst => [170, 190, 255],
-        Morphology::Lenticular => [240, 220, 180],
-        Morphology::Elliptical => [255, 210, 150],
-        Morphology::DwarfIrregular => [170, 190, 230],
-        Morphology::DwarfSpheroidal => [190, 180, 170],
-    }
-}
-
-/// Starlight's colour by its age: young stars blue-white, old ones gold, Gyr.
-fn age_colour(age_gyr: f64) -> [f64; 3] {
-    let t = (age_gyr.max(0.01).log10() + 2.0) / 3.1;
-    let t = t.clamp(0.0, 1.0);
-    [0.62 + 0.38 * t, 0.72 + 0.12 * t, 1.0 - 0.45 * t]
-}
-
-fn class_name(c: BodyClass) -> &'static str {
-    match c {
-        BodyClass::Terrestrial => "rocky",
-        BodyClass::GasGiant => "gas giant",
-        BodyClass::IceGiant => "ice giant",
-        BodyClass::SmallBody => "small body",
-    }
 }
 
 /// A nucleus's activity, if it is active.

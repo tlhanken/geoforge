@@ -59,7 +59,8 @@ test('a generated body shows each layer', {
   const s = await start(page);
   const body = await scene(page, s.focus);
   await open(page, link(s.focus), body.name);
-  await expect(page.locator('#layer option')).toHaveText(body.layers);
+  const offered = await page.locator('#layer option').evaluateAll((os) => os.map((o) => (o as HTMLOptionElement).value));
+  expect(offered.sort()).toEqual([...body.layers].sort());
   await page.locator('#layer').selectOption('elevation');
   await expect.poll(async () => (await drawn(page)).globes).toEqual([expect.stringContaining('layer=elevation')]);
 });

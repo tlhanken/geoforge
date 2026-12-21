@@ -1,14 +1,18 @@
-// A body: a turning globe or a flat map of any of its layers, its fictional deposits pinned,
-// and making and generating it.
-import { THREE, $, api, aim, camera, controls, drawn, esc, fresh, go, panel, q, renderer, sprite, state, texture, tip, views, DIAMOND } from '/core.js';
+// A body: a turning globe or a flat map of any of its layers with the map's key, its
+// fictional deposits pinned, what every layer holds at a place picked on it, and making and
+// generating it.
+import { THREE, $, api, aim, camera, controls, drawn, esc, fresh, go, panel, q, renderer, sprite, state, texture, tip, views, DIAMOND, DOT } from '/core.js';
 import { addRing, facts, head } from '/levels.js';
 
-// Where latitude and longitude lie on the globe (radius `r`) and on the map (4 by 2).
+// Where latitude and longitude lie on the globe (radius `r`) and on the map (4 by 2), and back.
 export const onGlobe = (lat, lon, r = 1) => {
   const a = lat * Math.PI / 180, b = lon * Math.PI / 180;
   return new THREE.Vector3(r * Math.cos(a) * Math.cos(b), r * Math.sin(a), -r * Math.cos(a) * Math.sin(b));
 };
 export const onMap = (lat, lon, z = 0.01) => new THREE.Vector3(lon / 90, lat / 90, z);
+const fromGlobe = (p) => ({ lat: Math.asin(Math.max(-1, Math.min(1, p.y / p.length()))) * 180 / Math.PI, lon: Math.atan2(-p.z, p.x) * 180 / Math.PI });
+const fromMap = (p) => ({ lat: Math.max(-90, Math.min(90, p.y * 90)), lon: Math.max(-180, Math.min(180, p.x * 90)) });
+export const degrees = (lat, lon) => `${Math.abs(lat).toFixed(1)}°${lat >= 0 ? 'N' : 'S'} ${Math.abs(lon).toFixed(1)}°${lon >= 0 ? 'E' : 'W'}`;
 
 // A map's link: no wider than the screen needs, named by the body's stamp so the browser may
 // keep it.
@@ -25,35 +29,124 @@ function drawBody(s, reframe) {
   sun.position.set(5, 2, 4);
   scene.add(sun);
   const map = texture(mapUrl(s, state.layer));
+  let surface;
   if (state.flat) {
-    scene.add(new THREE.Mesh(new THREE.PlaneGeometry(4, 2), new THREE.MeshBasicMaterial({ map })));
+    surface = new THREE.Mesh(new THREE.PlaneGeometry(4, 2), new THREE.MeshBasicMaterial({ map }));
+    scene.add(surface);
     for (const d of s.deposits) sprite(DIAMOND, d.colour, 0.03, onMap(d.lat, d.lon));
     controls.enableRotate = false;
     if (reframe) { camera.position.set(0, 0, 3.2); controls.target.set(0, 0, 0); controls.update(); }
   } else {
-    const m = new THREE.Mesh(new THREE.SphereGeometry(1, 128, 64), new THREE.MeshStandardMaterial({ map, roughness: 1, metalness: 0 }));
-    scene.add(m);
-    drawn.spinning = m;
+    surface = new THREE.Mesh(new THREE.SphereGeometry(1, 128, 64), new THREE.MeshStandardMaterial({ map, roughness: 1, metalness: 0 }));
+    scene.add(surface);
+    drawn.spinning = surface;
     // Fictional deposits, pinned where they are (they turn with the globe).
-    for (const d of s.deposits) sprite(DIAMOND, d.colour, 0.03, onGlobe(d.lat, d.lon, 1.01), { parent: m });
+    for (const d of s.deposits) sprite(DIAMOND, d.colour, 0.03, onGlobe(d.lat, d.lon, 1.01), { parent: surface });
     if (s.ring) addRing(s.ring, 1, new THREE.Vector3());
     if (reframe) aim(s.ring && s.ring.icy ? 2.2 : 1.1, [0.0, 0.25, 1.0]);
   }
+  // A place on the surface: named under the pointer, read when picked.
+  const place = (found) => (state.flat ? fromMap(found.point) : fromGlobe(surface.worldToLocal(found.point.clone())));
+  const readable = s.made && s.layers.length > 1;
+  drawn.pickables.push({ object: surface, pick: (i, found) => pickPlace(s, place(found)), label: (i, found) => { const p = place(found); return `${degrees(p.lat, p.lon)}${readable ? ' · pick to read every layer here' : ''}`; } });
+  if (s.here) pin(s, surface);
+  showKey(s);
+}
+
+// ---------------------------------------------------------------- a place
+
+// Mark the place picked: a pin that turns with the globe, or sits on the map.
+function pin(s, surface) {
+  const at = state.flat ? onMap(s.here.lat, s.here.lon, 0.02) : onGlobe(s.here.lat, s.here.lon, 1.012);
+  const parent = state.flat ? null : surface;
+  sprite(DOT, [255, 255, 255], 0.035, at, { parent });
+  sprite(DOT, [255, 90, 60], 0.02, at, { parent });
+}
+
+async function pickPlace(s, place) {
+  if (!s.made || s.layers.length < 2) { tip(`${degrees(place.lat, place.lon)}: generate this world to read its layers`); return; }
+  s.here = { lat: place.lat, lon: place.lon, readings: null };
+  views.body.draw(s, false);
+  panel(s);
+  try {
+    const h = await api(`/api/here?at=${q(s.address)}&lat=${place.lat}&lon=${place.lon}&layer=${q(state.layer)}`);
+    if (s.here && s.here.lat === place.lat && s.here.lon === place.lon) { s.here = { ...h, picked: place }; panel(s); }
+  } catch (e) { tip(e.message); }
+}
+
+function herePanel(s) {
+  const h = s.here;
+  if (!h.readings) return `<h3>Here: ${esc(degrees(h.lat, h.lon))}</h3><div class="note">reading every layer…</div>`;
+  const groups = [];
+  for (const r of h.readings) {
+    let g = groups.find((x) => x.name === r.group);
+    if (!g) groups.push((g = { name: r.group, rows: [] }));
+    g.rows.push(r);
+  }
+  return `<h3>Here: ${esc(degrees(h.lat, h.lon))}</h3><div id="here">${groups.map((g) => `<h4>${esc(g.name)}</h4><dl>${g.rows.map((r) => `<dt>${esc(r.name)}</dt><dd class="${r.map === state.layer ? 'shown' : ''}">${esc(r.value)}</dd>`).join('')}</dl>`).join('')}</div>` +
+    `<div class="row"><button id="unpin">Clear the place</button></div>`;
+}
+
+// ---------------------------------------------------------------- the map's key
+
+const hex = (c) => `#${c.map((x) => x.toString(16).padStart(2, '0')).join('')}`;
+const short = (v) => (Math.abs(v) >= 1000 ? `${(v / 1000).toFixed(Math.abs(v) % 1000 ? 1 : 0)}k` : Math.abs(v) >= 10 || v === Math.round(v) ? String(Math.round(v)) : v.toFixed(1)).replace('-', '−');
+
+async function showKey(s) {
+  const box = $('key');
+  const info = (s.maps || []).find((m) => m.name === state.layer);
+  if (!info || state.layer === 'appearance') { box.hidden = true; return; }
+  box.hidden = false;
+  box.innerHTML = `<b>${esc(info.title)}</b>`;
+  let key;
+  try { key = await api(mapUrl(s, state.layer, 'legend')); } catch (e) { return; }
+  if (state.scene !== s || state.layer !== info.name || state.sky) return;
+  if (!key) { box.innerHTML += '<div class="note">Colours tell areas apart.</div>'; return; }
+  if (key.kind === 'ramp') {
+    const n = key.stops.length;
+    const at = (i) => (100 * i / Math.max(1, n - 1)).toFixed(1);
+    const stops = key.stops.map(([, c], i) => `${hex(c)} ${at(i)}%`).join(', ');
+    const label = (v) => (key.units === 'chance' ? `${Math.round(100 * v)}%` : short(v));
+    box.innerHTML += `<div class="bar" style="background:linear-gradient(to right, ${stops})"></div><div class="ticks">${key.stops.map(([v], i) => `<span style="left:${at(i)}%">${n > 8 && i % 2 ? '' : esc(label(v))}</span>`).join('')}</div><div class="units">${esc(key.units)}</div>`;
+  } else {
+    box.innerHTML += `<ul class="swatches">${key.items.map(([name, c]) => `<li><i style="background:${hex(c)}"></i>${esc(name)}</li>`).join('')}</ul>`;
+  }
+}
+
+// ---------------------------------------------------------------- the panel
+
+function layerPicker(s) {
+  const groups = [];
+  for (const m of s.maps || s.layers.map((name) => ({ name, title: name, group: '' }))) {
+    let g = groups.find((x) => x.name === m.group);
+    if (!g) groups.push((g = { name: m.group, maps: [] }));
+    g.maps.push(m);
+  }
+  const option = (m) => `<option value="${esc(m.name)}" ${m.name === state.layer ? 'selected' : ''}>${esc(m.title)}</option>`;
+  return `<select id="layer" aria-label="Map">${groups.map((g) => (g.name ? `<optgroup label="${esc(g.name)}">${g.maps.map(option).join('')}</optgroup>` : g.maps.map(option).join(''))).join('')}</select>`;
 }
 
 function bodyPanel(s) {
   const p = $('panel');
-  const layerOpts = s.layers.map((l) => `<option ${l === state.layer ? 'selected' : ''}>${esc(l)}</option>`).join('');
   const make = s.made
     ? (s.layers.length > 1 ? '' : `<button id="gen">Generate its layers</button>`)
     : `<button id="make">Make this world</button><button id="gen">Make and generate</button>`;
-  p.innerHTML = head(s.name, s.address) + facts(s.facts) +
-    `<div class="row"><select id="layer">${layerOpts}</select><button id="sphere" class="${state.flat ? '' : 'on'}">Globe</button><button id="flat" class="${state.flat ? 'on' : ''}">Map</button></div>` +
-    `<div class="row">${make}</div>` +
-    `<div class="note">${s.job && s.job !== 'done' ? `Generating: ${esc(s.job)}` : s.made ? (s.layers.length > 1 ? 'Generated here: every layer can be shown.' : 'Made, not generated yet: true colour is drawn from what it is.') : 'Not made: true colour is drawn from what it is.'}</div>`;
-  $('layer').onchange = (e) => { state.layer = e.target.value; views.body.draw(s, false); panel(s); };
+  const note = s.job && s.job !== 'done' ? `Generating: ${esc(s.job)}` : s.made ? (s.layers.length > 1 ? 'Generated here: every layer can be shown.' : 'Made, not generated yet: true colour is drawn from what it is.') : 'Not made: true colour is drawn from what it is.';
+  p.innerHTML = head(s.name, s.address) +
+    `<div class="row">${layerPicker(s)}<button id="sphere" class="${state.flat ? '' : 'on'}">Globe</button><button id="flat" class="${state.flat ? 'on' : ''}">Map</button></div>` +
+    (s.here ? herePanel(s) : '') +
+    `<details id="facts" ${s.here ? '' : 'open'}><summary>About ${esc(s.name)}</summary>${facts(s.facts)}</details>` +
+    (make ? `<div class="row">${make}</div>` : '') +
+    `<div class="note">${note}</div>`;
+  $('layer').onchange = (e) => {
+    state.layer = e.target.value;
+    views.body.draw(s, false);
+    panel(s);
+    if (s.here) pickPlace(s, s.here.picked || s.here);
+  };
   $('sphere').onclick = () => { state.flat = false; views.body.draw(s, true); panel(s); };
   $('flat').onclick = () => { state.flat = true; views.body.draw(s, true); panel(s); };
+  if ($('unpin')) $('unpin').onclick = () => { s.here = null; views.body.draw(s, false); panel(s); };
   if ($('make')) $('make').onclick = () => act('make', s.address);
   if ($('gen')) $('gen').onclick = async () => { await act('generate', s.address); poll(s.address); };
 }
@@ -63,15 +156,20 @@ async function act(what, address) {
   go(address, { keepLayer: true, keepView: true });
 }
 
+// Ask how generation goes until it is done, then show what it made.
 function poll(address) {
   const t = setInterval(async () => {
     if (state.address !== address || state.sky) { clearInterval(t); return; }
     const s = await api(`/api/scene?at=${q(address)}`);
-    s.place = state.scene.place;
+    if (!s.job || s.job === 'done' || s.job.startsWith('failed')) {
+      clearInterval(t);
+      go(address, { keepLayer: true, keepView: true });
+      return;
+    }
+    s.crumbs = state.scene.crumbs;
     state.scene = s;
     panel(s);
-    if (!s.job || s.job === 'done' || s.job.startsWith('failed')) clearInterval(t);
   }, 3000);
 }
 
-views.body = { draw: drawBody, panel: bodyPanel };
+views.body = { draw: drawBody, panel: bodyPanel, leave: () => { $('key').hidden = true; } };

@@ -15,6 +15,8 @@
 //! GET  /api/texture?at=ADDRESS&layer=NAME&width=W[&v=STAMP]    a map as PNG (no wider than
 //!                                         its world); with the body's stamp the browser
 //!                                         may keep it
+//! GET  /api/legend?at=ADDRESS&layer=NAME&width=W[&v=STAMP]     its key (here::Key), or null
+//! GET  /api/here?at=ADDRESS&lat=D&lon=D[&layer=NAME]   what a made world holds there (here::Here)
 //! POST /api/make?at=ADDRESS                make the body's world (and focus it)
 //! POST /api/generate?at=ADDRESS            generate its layers, in the background
 //! ```
@@ -163,6 +165,15 @@ fn handle(viewer: &Arc<Viewer>, method: &str, url: &str) -> Answer {
             let width = arg("width").and_then(|w| w.parse().ok()).unwrap_or(1024);
             let lasting = arg("v").is_some_and(|v| !v.is_empty());
             viewer.texture(&a, &arg("layer").unwrap_or_else(|| "appearance".into()), width).map(|png| Answer { status: 200, kind: "image/png", body: png, lasting })
+        }),
+        ("GET", "/api/legend") => at(viewer, arg("at")).and_then(|a| {
+            let width = arg("width").and_then(|w| w.parse().ok()).unwrap_or(1024);
+            let lasting = arg("v").is_some_and(|v| !v.is_empty());
+            viewer.key(&a, &arg("layer").unwrap_or_else(|| "appearance".into()), width).map(|k| Answer { lasting, ..json(&k) })
+        }),
+        ("GET", "/api/here") => at(viewer, arg("at")).and_then(|a| {
+            let degrees = |k: &str| arg(k).and_then(|v| v.parse::<f64>().ok()).filter(|v| v.is_finite()).ok_or_else(|| ViewError(format!("give {k}=degrees")));
+            viewer.here(&a, degrees("lat")?, degrees("lon")?, arg("layer").as_deref()).map(|h| json(&h))
         }),
         ("POST", "/api/make") => at(viewer, arg("at")).and_then(|a| viewer.make(&a, MAKE_WIDTH)).map(|w| json(&serde_json::json!({ "address": w.manifest.address.map(|a| a.to_string()) }))),
         ("POST", "/api/generate") => at(viewer, arg("at")).map(|a| {

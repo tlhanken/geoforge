@@ -42,6 +42,19 @@ pub enum SpiralStage {
 }
 
 impl Morphology {
+    /// Its light's colour: spirals blue-white, early types gold, dwarfs grey-blue.
+    #[must_use]
+    pub fn colour(self) -> [u8; 3] {
+        match self {
+            Self::Spiral { .. } => [190, 205, 255],
+            Self::Starburst => [170, 190, 255],
+            Self::Lenticular => [240, 220, 180],
+            Self::Elliptical => [255, 210, 150],
+            Self::DwarfIrregular => [170, 190, 230],
+            Self::DwarfSpheroidal => [190, 180, 170],
+        }
+    }
+
     /// Its Hubble type: SBbc, Sa, S0, E, dSph, dIrr.
     #[must_use]
     pub fn label(self) -> String {
