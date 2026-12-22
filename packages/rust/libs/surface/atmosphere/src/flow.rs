@@ -18,10 +18,6 @@ pub enum Keep {
     /// The rest of a surface current's divergence is real, water sinking or welling up
     /// (Ekman pumping, coastal and equatorial upwelling, the overturning's sinking).
     Interior,
-    /// The divergence the same flow would have over a flat layer this deep, m: rising and
-    /// sinking set by the large-scale pattern stay, but the layer thinning over high ground
-    /// must be flowed around or squeezed through (air near the ground).
-    FlatLayer(f64),
 }
 
 /// Geometry of the grid's faces, m.
@@ -65,14 +61,7 @@ pub fn conserve(g: &AtmoGrid, radius_km: f64, open: &[bool], depth: &[f64], flow
     let f = Faces::of(g, radius_km);
     let n = g.len();
     let face_depth = |a: usize, b: usize| if open[a] && open[b] { depth[a].min(depth[b]).max(0.0) } else { 0.0 };
-    // Speeds on the faces, and their conductance (depth × length / gap). Stable air near the
-    // ground does not climb over a range: through a face thinned by high ground the speed
-    // falls with the layer's depth and resists change as much (it is blocked), so the solve
-    // carries the rest round.
-    let blocked = |a: usize, b: usize| match keep {
-        Keep::Nothing | Keep::Interior => 1.0,
-        Keep::FlatLayer(h) => (face_depth(a, b) / h).clamp(0.0, 1.0),
-    };
+    // Speeds on the faces, and their conductance (depth × length / gap).
     let mut ue = vec![0.0; n];
     let mut vn = vec![0.0; n];
     let mut ce = vec![0.0; n];
@@ -81,35 +70,34 @@ pub fn conserve(g: &AtmoGrid, radius_km: f64, open: &[bool], depth: &[f64], flow
         let y = i / g.w;
         let e = east_of(g, i);
         if open[i] && open[e] {
-            ue[i] = 0.5 * (flow[i].0 + flow[e].0) * blocked(i, e);
-            ce[i] = face_depth(i, e) * blocked(i, e) * f.east_len / f.east_gap[y];
+            ue[i] = 0.5 * (flow[i].0 + flow[e].0);
+            ce[i] = face_depth(i, e) * f.east_len / f.east_gap[y];
         }
         if let Some(nb) = north_of(g, i)
             && open[i]
             && open[nb]
         {
-            vn[i] = 0.5 * (flow[i].1 + flow[nb].1) * blocked(i, nb);
-            cn[i] = face_depth(i, nb) * blocked(i, nb) * f.north_len[y] / f.north_gap;
+            vn[i] = 0.5 * (flow[i].1 + flow[nb].1);
+            cn[i] = face_depth(i, nb) * f.north_len[y] / f.north_gap;
         }
     }
     // Net outflow of each cell, by transport (depth × speed × face length).
-    let outflow = |ue: &[f64], vn: &[f64], depth_of: &dyn Fn(usize, usize) -> f64| -> Vec<f64> {
+    let have = {
         let mut out = vec![0.0; n];
         for i in 0..n {
             let y = i / g.w;
             let e = east_of(g, i);
-            let q = depth_of(i, e) * ue[i] * f.east_len;
+            let q = face_depth(i, e) * ue[i] * f.east_len;
             out[i] += q;
             out[e] -= q;
             if let Some(nb) = north_of(g, i) {
-                let q = depth_of(i, nb) * vn[i] * f.north_len[y];
+                let q = face_depth(i, nb) * vn[i] * f.north_len[y];
                 out[i] += q;
                 out[nb] -= q;
             }
         }
         out
     };
-    let have = outflow(&ue, &vn, &face_depth);
     let want = match keep {
         Keep::Nothing => vec![0.0; n],
         Keep::Interior => {
@@ -131,25 +119,11 @@ pub fn conserve(g: &AtmoGrid, radius_km: f64, open: &[bool], depth: &[f64], flow
             }
             out
         }
-        Keep::FlatLayer(h) => {
-            // The unblocked flow over flat ground.
-            let flat = |a: usize, b: usize| if open[a] && open[b] { h } else { 0.0 };
-            let ue0: Vec<f64> = (0..n).map(|i| 0.5 * (flow[i].0 + flow[east_of(g, i)].0)).collect();
-            let vn0: Vec<f64> = (0..n).map(|i| north_of(g, i).map_or(0.0, |nb| 0.5 * (flow[i].1 + flow[nb].1))).collect();
-            // Over high ground only the layer that is left rises or sinks with the pattern:
-            // a plateau's thin layer cannot draw in or put out what a full column over the
-            // plains does, which had blasted air off the plateaus.
-            let mut out = outflow(&ue0, &vn0, &flat);
-            for (o, d) in out.iter_mut().zip(depth) {
-                *o *= (d / h).clamp(0.0, 1.0);
-            }
-            out
-        }
     };
     // Solve L φ = have − want, (L φ)_i = Σ c (φ_i − φ_j) over open faces; moving c (φ_j − φ_i)
     // across each face from i to j then leaves every cell the outflow wanted.
     let mut rhs: Vec<f64> = (0..n).map(|i| have[i] - want[i]).collect();
-    if matches!(keep, Keep::Interior | Keep::FlatLayer(_)) {
+    if matches!(keep, Keep::Interior) {
         // What ran into the coasts of a closed sea all told sinks evenly through it.
         balance(g, radius_km, &ce, &cn, open, &mut rhs);
     }
@@ -385,29 +359,6 @@ mod tests {
         let (edge, inner) = (fixed[y * g.w + 59].0, fixed[y * g.w + 40].0);
         assert!(edge.abs() <= 0.6 * inner.abs().max(1e-6) || edge.abs() < 0.02, "edge {edge} interior {inner}");
         assert!(fixed.iter().zip(&open).all(|(f, o)| *o || *f == (0.0, 0.0)));
-    }
-
-    /// Air flowing east over flat ground keeps going; a high block in its way is flowed round
-    /// (north and south of it the wind turns), while the large-scale divergence stays.
-    #[test]
-    #[cfg_attr(any(), bloomery("SURFACE-ATMOSPHERE-FLOW-002"))]
-    fn wind_goes_round_high_ground() {
-        let g = AtmoGrid::new(2.0);
-        let open = vec![true; g.len()];
-        let flow: Vec<(f64, f64)> = (0..g.len()).map(|_| (10.0, 0.0)).collect();
-        let flat = conserve(&g, 6371.0, &open, &vec![3000.0; g.len()], &flow, Keep::FlatLayer(3000.0));
-        assert!(flat.iter().all(|f| (f.0 - 10.0).abs() < 1e-6 && f.1.abs() < 1e-6), "flat ground changes nothing");
-        // A 2.6 km block, 20° by 20°, at 30–50°N 80–100°E; the layer above it is 400 m deep.
-        let block = |i: usize| (20..30).contains(&(i / g.w)) && (130..140).contains(&(i % g.w));
-        let depth: Vec<f64> = (0..g.len()).map(|i| if block(i) { 400.0 } else { 3000.0 }).collect();
-        let round = conserve(&g, 6371.0, &open, &depth, &flow, Keep::FlatLayer(3000.0));
-        let at = |lat: f64, lon: f64| round[g.index(lat, lon)];
-        // Upstream of the block the air splits: northward on its north half, southward on its south.
-        assert!(at(48.0, 78.0).1 > 0.5, "turns north {:?}", at(48.0, 78.0));
-        assert!(at(32.0, 78.0).1 < -0.5, "turns south {:?}", at(32.0, 78.0));
-        // Over the block the wind is slow; round its ends it is fast.
-        assert!(at(40.0, 90.0).0 < 5.0, "slow over the block {:?}", at(40.0, 90.0));
-        assert!(at(54.0, 90.0).0 > 10.5, "faster past its end {:?}", at(54.0, 90.0));
     }
 
     /// A gyre drawn from a streamfunction: what flows into every cell flows out, and nothing

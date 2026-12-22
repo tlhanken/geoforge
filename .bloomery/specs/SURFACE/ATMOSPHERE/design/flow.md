@@ -9,5 +9,10 @@ crosses a closed edge; a streamfunction gyre closes and keeps off coasts however
 
 ## High ground
 
-Air goes round high ground: flat ground changes nothing, a high block is flowed round while
-the large-scale divergence stays.
+The moist air near the ground is a layer that thins over high ground and is held back there by
+drag. The change this makes to the wind over flat ground is the layer's own steady, linear
+answer on a turning world: air piles up against the slopes, and the outflow it drives is turned
+by the rotation. Flat ground changes nothing, a high block is flowed round, and wind blowing at
+a high coast runs along it as a jet. The large-scale rising and sinking stay, in proportion to
+the layer left over the ground. It acts on whatever winds blow, on any body's size and
+rotation.

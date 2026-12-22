@@ -631,7 +631,7 @@ Labrador Sea is cold (−3 °C); on the A/B chain the SST error is 2.47 °C (2.5
 the anomaly correlation 0.49 (0.46).
 
 **Winds round ranges** (November 2026): the surface winds are a layer of stable air up to
-3.5 km above sea level, thinner over higher ground, projected (`Keep::FlatLayer`) so it goes
+3.5 km above sea level, thinner over higher ground, projected (since December 2026 solved, `atmosphere::terrain`) so it goes
 round the Rockies, the Alps and Tibet and keeps the flat-ground pattern's rising and
 sinking, scaled by the layer that is left (unscaled, a plateau's thin layer had to draw in a
 whole column's air and the air off it reached 25 m/s). Direction agreement with ERA-Interim

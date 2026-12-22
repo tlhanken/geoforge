@@ -1,0 +1,9 @@
+schema_version = 1
+group = "RING"
+
+[[requirements]]
+id = "SURFACE-COMMON-RING-001"
+title = "Ring systems are solved"
+manual = false
+design = "design/ring.md#solution"
+ears = { type = "ubiquitous", system = "geoforge-surface-common", action = "solve a system tying each grid cell to its eight neighbours, on rows that close round the world" }

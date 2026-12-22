@@ -21,3 +21,15 @@ design = "design/flow.md#high-ground"
 type = "ubiquitous"
 system = "geoforge-atmosphere"
 action = "turn wind round high ground while keeping the large-scale divergence"
+
+[[requirements]]
+id = "SURFACE-ATMOSPHERE-FLOW-003"
+title = "A jet runs along a high coast"
+manual = false
+design = "design/flow.md#high-ground"
+
+[requirements.ears]
+type = "event"
+system = "geoforge-atmosphere"
+trigger = "trade winds blow at high ground on a world that turns"
+action = "run a poleward jet along its windward side stronger than any in its lee"

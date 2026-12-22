@@ -30,6 +30,7 @@ use crate::{Baseline, ClimateParams};
 use geoforge_atmosphere::cells::jets_for;
 use geoforge_atmosphere::flow::{self, Keep};
 use geoforge_atmosphere::grid::is_sea;
+use geoforge_atmosphere::terrain::over_terrain;
 use geoforge_atmosphere::transport::semi_lagrangian;
 use geoforge_atmosphere::{Atmo, AtmoGrid, Radiation, Season, apply_land_drag, stationary_winds};
 use geoforge_body::BodyContext;
@@ -133,7 +134,7 @@ const MONSOON_LAND_DEG: f64 = 3.0;
 /// Surface winds of one season on the atmosphere grid, in units of [`WIND_REF_M_S`].
 #[must_use]
 pub fn season_winds(a: &Atmo, season: &Season, p: &CirculationParams) -> Vec<(f64, f64)> {
-    feel_terrain(a, &season_winds_flat(a, season, p))
+    over_terrain(a, &season_winds_flat(a, season, p), 6371.0, 24.0)
 }
 
 /// Surface winds of one season for `body`, optionally coupled to sea-surface temperature
@@ -142,7 +143,7 @@ pub fn season_winds(a: &Atmo, season: &Season, p: &CirculationParams) -> Vec<(f6
 pub fn season_winds_for_body(a: &Atmo, body: &BodyContext, sign: f64, sst: Option<&[f64]>, p: &CirculationParams) -> Vec<(f64, f64)> {
     let season = Season::for_body(a, body, sign, p.monsoon);
     let flat = season_winds_flat_with_sst(a, &season, body.exterior.radius_km, body.exterior.rotation_h, sst, p);
-    feel_terrain(a, &flat)
+    over_terrain(a, &flat, body.exterior.radius_km, body.exterior.rotation_h)
 }
 
 /// The season's winds as they would blow if the ground were flat: the cells, stationary
@@ -166,16 +167,6 @@ pub fn season_winds_flat_with_sst(a: &Atmo, season: &Season, radius_km: f64, rot
     let st = stationary_winds(a, season, radius_km, rotation_h, sst, p.monsoon, p.subtropical_highs);
     let combined: Vec<(f64, f64)> = base.iter().zip(&st.wind).map(|(c, s)| (c.0 + s.0, c.1 + s.1)).collect();
     apply_land_drag(a, &combined)
-}
-
-/// Winds near the ground going round high ranges rather than over them. The stable air near
-/// the ground is a layer up to ~3.5 km above sea level, thinning over ground higher than the
-/// lowlands; the rising and sinking the cells and monsoons set up over flat ground stay.
-#[must_use]
-pub fn feel_terrain(a: &Atmo, w: &[(f64, f64)]) -> Vec<(f64, f64)> {
-    let g = &a.g;
-    let depth: Vec<f64> = a.elev.iter().map(|&z| (AIR_LAYER_TOP_M - z).clamp(AIR_LAYER_MIN_SHARE * AIR_LAYER_M, AIR_LAYER_M)).collect();
-    flow::conserve(g, 6371.0, &vec![true; g.len()], &depth, w, Keep::FlatLayer(AIR_LAYER_M))
 }
 
 /// Ocean surface currents (m/s, east and north) on the atmosphere grid.
@@ -590,12 +581,6 @@ fn gyre_fronts(g: &AtmoGrid, tau: &[f64], jets: u32) -> [Vec<GyreFront>; 2] {
     [find(true), find(false)]
 }
 
-/// Depth of the air near the ground that high ranges block, m, and the least share of it
-/// left over the highest ground.
-const AIR_LAYER_M: f64 = 3000.0;
-/// Height of the top of that layer above sea level, m: ground up to ~500 m does not thin it.
-const AIR_LAYER_TOP_M: f64 = 3500.0;
-const AIR_LAYER_MIN_SHARE: f64 = 0.1;
 /// How far offshore coastal upwelling cools the sea, km (e-folding).
 const UPWELLING_KM: f64 = 400.0;
 /// Farthest a current carries water across the temperature gradient before it mixes with
@@ -604,6 +589,8 @@ const MAX_REACH_KM: f64 = 1500.0;
 /// Equatorward wind along the shore, averaged over the year's upwelling seasons, at which
 /// coastal upwelling and its jet are at full strength, in units of [`WIND_REF_M_S`] (3 m/s).
 const UPWELLING_WIND: f64 = 0.375;
+/// Reach of the sea winds that drive a cell's upwelling, degrees.
+const UPWELLING_WIND_DEG: f64 = 3.0;
 /// Speed of the equatorward jet along an upwelling shore (the California, Humboldt, Canary
 /// and Benguela Currents), m/s.
 const EASTERN_CURRENT_M_S: f64 = 0.2;
@@ -645,6 +632,17 @@ fn shore_upwelling(seasons: [(f64, f64); 2], lat: f64, width_km: f64, toward: f6
     (year / UPWELLING_WIND).min(1.0) * band * smoothstep(1000.0, 3000.0, width_km)
 }
 
+/// Mean winds over the sea within a few hundred kilometres of each cell: what drags the water
+/// of the whole upwelling zone, not the strip a coastal range shelters.
+fn over_open_sea(a: &Atmo, wind: &[(f64, f64)]) -> Vec<(f64, f64)> {
+    let g = &a.g;
+    let sea: Vec<f64> = a.land.iter().map(|l| 1.0 - l).collect();
+    let near = |f: Vec<f64>| g.smooth(&f, (UPWELLING_WIND_DEG / g.res).round().max(1.0) as usize);
+    let part = |of: &dyn Fn(&(f64, f64)) -> f64| near(wind.iter().zip(&sea).map(|(w, s)| of(w) * s).collect());
+    let (u, v, n) = (part(&|w| w.0), part(&|w| w.1), near(sea.clone()));
+    u.iter().zip(&v).zip(&n).map(|((u, v), n)| (u / n.max(1e-6), v / n.max(1e-6))).collect()
+}
+
 /// How hard the trades drive upwelling along the equator (0–1): annual mean easterly wind,
 /// near the equator, in an ocean wide enough for the trades to tilt its warm layer, growing
 /// toward the basin's east where that layer is thin (the cold tongues of the eastern Pacific
@@ -682,6 +680,7 @@ fn sst_anomaly(a: &Atmo, cur: &[(f64, f64)], overturning: &[f64], seasons: [&[(f
         *s = (s.0 + u, s.1 + v, s.2 + 1.0);
     }
     let drift_mean: Vec<(f64, f64)> = drift_sum.iter().map(|&(u, v, n)| if n > 0.0 { (u / n, v / n) } else { (0.0, 0.0) }).collect();
+    let offshore = seasons.map(|w| over_open_sea(a, w));
     // What the currents carry across the temperature gradient, and what the winds bring up.
     let (carried, upwelled): (Vec<f64>, Vec<f64>) = (0..g.len())
         .map(|i| {
@@ -711,7 +710,7 @@ fn sst_anomaly(a: &Atmo, cur: &[(f64, f64)], overturning: &[f64], seasons: [&[(f
             // equator under the trades.
             let mut up = 0.0;
             if !b.open_row[y] {
-                let (winds, width) = ([seasons[0][i], seasons[1][i]], b.west_km[i] + b.east_km[i]);
+                let (winds, width) = ([offshore[0][i], offshore[1][i]], b.west_km[i] + b.east_km[i]);
                 let annual = (0.5 * (winds[0].0 + winds[1].0), 0.5 * (winds[0].1 + winds[1].1));
                 up += upwelling_drive(winds, lat, width) * (-b.east_km[i] / UPWELLING_KM).exp();
                 up += WEST_SHORE_UPWELLING_SHARE * shore_upwelling(winds, lat, width, 1.0) * (-b.west_km[i] / UPWELLING_KM).exp();
@@ -802,7 +801,7 @@ pub struct Circulation;
 impl Generator for Circulation {
     type Params = CirculationParams;
     const NAME: &'static str = "circulation";
-    const VERSION: u32 = 16;
+    const VERSION: u32 = 17;
     const LAYER: LayerId = LayerId::Circulation;
 
     fn needs() -> &'static [ProductId] {

@@ -22,8 +22,8 @@ heights are frozen but for targeted fixes. The order agreed, one at a time:
    (22 Dec 2026, proposal 0010 stage 2): a closed water budget through the year in its own
    crate; land log10-rain RMSE 0.43 → 0.31, 0.25 on observed winds. Still open: the tropical
    winds, now the limit near the equator (East Africa: Nairobi 2450 mm, observed 870); the
-   central United States at half its rain; the north-eastern Sahara wet; deserts on generated
-   worlds small (BW 11.0%, BS 14.3%; Earth 16.2, 11.0).
+   central United States at half its rain; the north-eastern Sahara wet; steppe on
+   generated worlds too wide (BW 15.8%, BS 16.5%; Earth 16.2, 11.0).
 4. **Rivers and drainage** (item 11): breach the lowest pass instead of filling; land
    draining inland 8.7% (Earth 23.8%); the Great Basin drains to the sea; gorges block the
    Congo and the Yangtze on Earth's map.
@@ -264,8 +264,9 @@ Still needed, each an observed layer for the real world (sources in `REFERENCE_D
 
 ## 2. Winds that feel the terrain [8e] — first step done
 Done: the surface winds are a layer of stable air up to 3.5 km above sea level, thinning
-over higher ground. A Helmholtz projection (`atmosphere/flow.rs`, `Keep::FlatLayer`) sends
-the air round ranges and through gaps, keeping the rising and sinking the cells and monsoons
+over higher ground. A projection sent
+the air round ranges and through gaps (since 22 Dec 2026 the layer's own answer on a turning
+world does, `atmosphere/terrain.rs`: see item 5), keeping the rising and sinking the cells and monsoons
 set over flat ground. The highs' rising and sinking in the moisture model is read from the
 flat-ground winds. On the real-Earth chain, January direction agreement with ERA-Interim
 went from 78% to 80% of the ocean and from 72% to 75% of land below 1.5 km.
@@ -365,12 +366,16 @@ Still needed:
   → 0.663, station log-rain RMSE 1.19 → 1.01, land log10-rain RMSE 0.452 → 0.426; Niamey 20
   → 436 mm, Kano 310 → 693, Timbuktu 3 → 37; `known_cases::earth_climate` 197 → 199 of 253
   (Timbuktu's rain and the Sahel's savanna pass).
+- Done (22 Dec 2026), winds turned by high ground (`Circulation::VERSION` 17): the layer near
+  the ground answers high ground as a linear layer on a turning world does, so wind blowing at
+  a high coast runs along it as a jet. Winds coupled to the rain's heating (Matsuno–Gill) were
+  tried and rejected (`docs/V2_REALISM.md`).
 - Still open:
   - after the closed water budget (22 Dec 2026, `docs/V2_REALISM.md`): East Africa (Nairobi
     2450 mm, Mogadishu 3290 on the 1024 map; 1200 on observed winds), from the winds;
   - the central United States (Chicago 469 mm, observed 950), on observed winds too;
   - the north-eastern Sahara (Cairo 216 mm, observed 25) and Sudan (Khartoum 420, observed 170);
-  - deserts on generated worlds (6 seeds: BW 11.0%, BS 14.3%; Earth 16.2, 11.0).
+  - steppe on generated worlds too wide (6 seeds: BW 15.8%, BS 16.5%; Earth 16.2, 11.0).
 
 ## 6. An almanac for a place, with droughts [8d] — done
 - `geoforge almanac`: a year day by day at a place (sunrise and sunset, moons, weather,

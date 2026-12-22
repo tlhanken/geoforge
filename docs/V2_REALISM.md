@@ -93,6 +93,41 @@ What changed (all specified and tied in Bloomery; `Tectonics::VERSION` 13 → 14
   noise (`ab-drift` → new: land per-cell MAE 335.6 → 337.1 m, regional 220.1 → 221.2 m, bias
   −29.7 → −26.9 m; sea per-cell 587.5 → 586.8 m, regional 371.5 → 370.7 m).
 
+### Follow-up: winds turned by high ground (22 December 2026)
+
+Swapping observed winds into the rain model one ingredient at a time put all the rain that
+Geoforge's own winds cost in the east–west pattern of the winds within 22° of the equator, most
+of it over the western Indian Ocean: the July winds blew straight into East Africa where the
+Somali jet runs along it. The layer near the ground now answers high ground as a linear layer
+on a turning world does (`geoforge_atmosphere::terrain`), in place of a projection that sent the
+wind evenly round both sides. Its five constants were fitted on alternate 60° sectors; in the
+prototype, tropical wind error (squared, relative) on the others fell from 0.75 to 0.63. The rain's
+constants were not touched.
+
+| Earth, own winds (1024) | before | now | observed |
+|---|---|---|---|
+| land log10-rain RMSE (pattern) | 0.31 (0.77) | 0.30 (0.80) | |
+| 0–12° | 0.30 (0.25) | 0.29 (0.30) | |
+| 12–35° | 0.38 (0.76) | 0.36 (0.80) | |
+| 35–65° | 0.22 (0.60) | 0.21 (0.64) | |
+| wind error 0–25°, January / July, m/s | 2.80 / 3.75 | 2.57 / 3.50 | |
+| off Somalia in July (east, north), m/s | 4.5, 3.9 | 4.9, 6.1 | 12.7, 10.5 |
+| Köppen cell agreement | 0.732 | 0.736 | |
+| annual temperature RMSE, °C | 3.33 | 3.24 | |
+| SST departure correlation (60°S–60°N) | 0.52 | 0.52 | |
+| six generated worlds: BW / BS, % | 11.0 / 14.3 | 15.8 / 16.5 | 16.2 / 11.0 |
+| six generated worlds: land draining inland, % | 11.1 | 18.2 | 23.8 |
+
+**Known cases fell**: `earth_climate` 201 → 192 of 253. Four gaps closed (Buenos Aires's and
+Chicago's rain, Tibet, Ulaanbaatar) and thirteen cases were lost, recorded as gaps; five
+of those miss by under a tenth of their limit. The worst are Cape Town (6 °C warm), Perth's,
+Vancouver's and Lhasa's rain, and the Nile dying inland.
+
+**Tried and rejected.** Tropical winds driven by the rain's own heating (Matsuno–Gill, with and
+without mountains). Given observed rain it beat today's pattern, but fed Geoforge's rain in a
+closed loop it left the rain error where it was, and a joint fit turned the heating off. A refit
+of the rain's constants on the new winds gained nothing and narrowed generated deserts.
+
 ### Follow-up: rain as a closed water budget (22 December 2026)
 
 Rain is a crate of its own (`geoforge-rain`, proposal 0010 stage 2). The air's water is stepped

@@ -22,9 +22,11 @@ Owned by `packages/rust/libs/surface/common`.
 - [Preconditions](design/preconditions.md)
 - [Blurs](design/blur.md)
 - [Body scaling](design/scaling.md)
+- [Ring systems](design/ring.md)
 
 ## Requirement groups
 
 - `PRECONDITIONS`
 - `SCALING`
 - `BLUR`
+- `RING`
