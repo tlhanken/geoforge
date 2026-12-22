@@ -114,6 +114,30 @@ pub struct Atmo {
 }
 
 impl Atmo {
+    /// How far west each cell's land runs to the sea (0 over the sea), km: the land a westerly
+    /// has crossed.
+    #[must_use]
+    pub fn land_west_km(&self, radius_km: f64) -> Vec<f64> {
+        let g = &self.g;
+        let step = g.res.to_radians() * radius_km;
+        let mut out = vec![0.0; g.len()];
+        for y in 0..g.h {
+            let dx = step * g.lat(y).to_radians().cos().max(0.05);
+            let land = |x: usize| self.land[y * g.w + x % g.w] >= 0.5;
+            let Some(start) = (0..g.w).find(|&x| !land(x)) else {
+                out[y * g.w..(y + 1) * g.w].fill(1e9);
+                continue;
+            };
+            let mut run = 0.0;
+            for k in 1..=g.w {
+                let x = (start + k) % g.w;
+                run = if land(x) { run + dx } else { 0.0 };
+                out[y * g.w + x] = run;
+            }
+        }
+        out
+    }
+
     /// Aggregate a world-grid elevation onto an atmosphere grid.
     #[must_use]
     pub fn from_world(grid: &dyn Grid, elev: &[f32], res_deg: f64, wet: bool) -> Self {

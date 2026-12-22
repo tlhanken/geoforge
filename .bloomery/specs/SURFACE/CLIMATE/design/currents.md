@@ -7,7 +7,9 @@ Wind-driven gyres and overturning.
 Gyres follow the Sverdrup balance, integrated westward from each basin's eastern shore and
 closed by a fast poleward western boundary current with warm water beside it. Eastern legs
 run equatorward; poleward of where the western current leaves the coast a cold current runs;
-the equator upwells.
+the equator upwells. Winds that drag the water offshore upwell cold water along a coast:
+equatorward winds along an eastern shore, and the summer monsoon's poleward winds along a
+low-latitude western shore (Somalia, Oman), for the one season they blow.
 
 ## Stacked gyres
 

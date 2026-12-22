@@ -49,6 +49,10 @@ const SUMMER_HEAT_WIDTH: f64 = 12.0;
 const HEAT_SPREAD_DEG: f64 = 8.0;
 const HEAT_FULL: f64 = 0.8;
 
+/// Land over which a monsoon's westerlies lose the momentum they gained crossing the equator
+/// (e-folding), km.
+const MONSOON_FETCH_KM: f64 = 600.0;
+
 /// How much stronger a column's cross-equatorial cell blows per 10° its ITCZ is pulled
 /// beyond the zonal one.
 const MONSOON_GAIN: f64 = 1.0;
@@ -452,16 +456,21 @@ impl Season {
         }
     }
 
-    /// The wind in column `x` over ground with land fraction `land` (smoothed): a monsoon's
-    /// cross-equatorial flow gains its speed over open water, and friction holds it back
-    /// over land.
+    /// The wind in column `x` over ground with land fraction `land` (smoothed), `fetch_km`
+    /// of land west of it before the sea: a monsoon's cross-equatorial flow gains its speed
+    /// over open water and friction holds it back over land, and between the equator and the
+    /// ITCZ its westerlies lose the momentum they gained crossing the equator over the land
+    /// they have crossed since the sea (West Africa's, which come from the Atlantic, die
+    /// away; India's, fresh off the Arabian Sea, do not).
     #[must_use]
-    pub fn wind_over(&self, x: usize, lat: f64, land: f64) -> (f64, f64) {
+    pub fn wind_over(&self, x: usize, lat: f64, land: f64, fetch_km: f64) -> (f64, f64) {
         match &self.locked {
             Some(s) => s.wind(lat, self.lon[x]),
             None => {
                 let rain = self.rain[x] + land.clamp(0.0, 1.0) * (self.cells.itcz - self.rain[x]);
-                self.cells.wind_at(lat, self.itcz[x], rain)
+                let (u, v) = self.cells.wind_at(lat, self.itcz[x], rain);
+                let monsoon = lat * (self.itcz[x] - lat) > 0.0;
+                if monsoon && u > 0.0 { (u * (-fetch_km / MONSOON_FETCH_KM).exp(), v) } else { (u, v) }
             }
         }
     }
@@ -640,9 +649,31 @@ mod tests {
         let a = continents(&[(0.0, 60.0, 3500.0)]);
         let jul = Season::new(&a, 24.0, 6371.0, 23.4, 1.0, 0.7);
         let x = a.g.index(0.0, 30.0) % a.g.w;
-        let (sea, land) = (jul.wind_over(x, 10.0, 0.0), jul.wind_over(x, 10.0, 1.0));
+        let (sea, land) = (jul.wind_over(x, 10.0, 0.0, 0.0), jul.wind_over(x, 10.0, 1.0, 0.0));
         assert!(sea.0 > 1.3 * land.0, "over sea {:.2}, over land {:.2}", sea.0, land.0);
         assert_eq!(land, jul.cells.wind_at(10.0, jul.itcz[x], jul.cells.itcz));
+    }
+
+    /// Between the equator and the ITCZ a monsoon's westerlies die away over the land they
+    /// have crossed since the sea to the west, its southerlies do not, and the trades poleward
+    /// of the ITCZ are left alone.
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-ATMOSPHERE-CELLS-012"))]
+    fn monsoon_westerlies_fade_over_land() {
+        let a = continents(&[(0.0, 60.0, 0.0)]);
+        let jul = Season::new(&a, 24.0, 6371.0, 23.4, 1.0, 0.7);
+        let x = a.g.index(0.0, 30.0) % a.g.w;
+        let lat = 0.6 * jul.itcz[x];
+        let (fresh, far) = (jul.wind_over(x, lat, 1.0, 0.0), jul.wind_over(x, lat, 1.0, 1500.0));
+        assert!(fresh.0 > 0.0 && far.0 < 0.15 * fresh.0, "westerlies {:.2} → {:.2}", fresh.0, far.0);
+        assert_eq!(far.1, fresh.1);
+        let beyond = jul.itcz[x] + 5.0;
+        assert_eq!(jul.wind_over(x, beyond, 1.0, 1500.0), jul.wind_over(x, beyond, 1.0, 0.0));
+        // The land crossed: from the continent's western shore at 0°E.
+        let fetch = a.land_west_km(6371.0);
+        let across = 30.0_f64.to_radians() * 6371.0 * 21.0_f64.to_radians().cos();
+        assert!((fetch[a.g.index(21.0, 31.0)] - across).abs() < 0.1 * across, "{}", fetch[a.g.index(21.0, 31.0)]);
+        assert_eq!(fetch[a.g.index(21.0, 90.0)], 0.0);
     }
 
     /// A monsoon's rain belt pulled over land brings air down west of it, poleward of the

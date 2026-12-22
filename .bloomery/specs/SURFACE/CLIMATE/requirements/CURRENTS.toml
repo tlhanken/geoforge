@@ -67,3 +67,10 @@ type = "state"
 state = "a world with an ocean is locked to its star"
 system = "geoforge-climate"
 action = "carry the day side's heat across the terminators onto the night side"
+
+[[requirements]]
+id = "SURFACE-CLIMATE-CURRENTS-007"
+title = "Monsoons upwell along western shores"
+manual = false
+design = "design/currents.md#gyres"
+ears = { type = "ubiquitous", system = "geoforge-climate", action = "upwell cold water along a low-latitude western shore under the summer monsoon's poleward winds" }

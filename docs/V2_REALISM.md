@@ -93,6 +93,28 @@ What changed (all specified and tied in Bloomery; `Tectonics::VERSION` 13 → 14
   noise (`ab-drift` → new: land per-cell MAE 335.6 → 337.1 m, regional 220.1 → 221.2 m, bias
   −29.7 → −26.9 m; sea per-cell 587.5 → 586.8 m, regional 371.5 → 370.7 m).
 
+### Follow-up: monsoons, round 2 (21 December 2026)
+
+Between the equator and the ITCZ a monsoon's westerlies die away over the land they cross
+from the sea to the west (600 km e-folding), so West Africa's monsoon blows from the Gulf
+of Guinea, not off the Atlantic; the summer monsoon's poleward winds upwell cold water along
+low-latitude western shores (Somalia, Oman).
+
+| Earth, model winds (1024) | round 1 | round 2 | observed |
+|---|---|---|---|
+| Köppen cell agreement (A/B) | 0.659 | 0.663 | |
+| station log-rain RMSE (A/B) | 1.19 | 1.01 | |
+| land log10-rain RMSE | 0.452 | 0.426 | |
+| West Africa / Sudan–Chad log10-rain RMSE | 0.95 / 0.88 | 0.77 / 0.86 | |
+| Timbuktu / Niamey / Kano, mm | 3 / 20 / 310 | 37 / 436 / 693 | 219 / 539 / 820 |
+| Khartoum, mm | 695 | 586 | 170 |
+| SST departure correlation (sea, 60°S–60°N) | 0.512 | 0.516 | |
+| BW share of land, A/B classes, % | 15.0 | 13.9 | 17.4 |
+
+`known_cases::earth_climate`: 197 → 199 of 253 (Timbuktu's rain and the Sahel's savanna).
+The southern Sahara and Sudan stay too wet and East Africa too wet even on observed winds;
+six generated worlds: BW 14.2 → 13.6%, BS 14.4 → 14.5%.
+
 ### Follow-up: monsoons, round 1 (21 December 2026)
 
 The summer ITCZ now follows the strongest summer heating of the land near each column, the

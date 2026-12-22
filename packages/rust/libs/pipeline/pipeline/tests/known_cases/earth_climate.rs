@@ -92,7 +92,6 @@ const SIBERIA: &str = "Siberian winters too mild: Yakutsk's range is 39 °C (obs
 const MONGOLIA: &str =
     "Ulaanbaatar sits at the edge of its ranges (520 mm, observed 270; 3.0 °C, observed −0.4): with the low winds turned round the Altai and the Tibetan plateau, Mongolia's air comes off the Gobi";
 const SOUTHWEST: &str = "the interior Southwest is drenched by winter storms (Great Basin 1600 mm at 40°N 117°W, observed ~250)";
-const WEST_AFRICA: &str = "the West African monsoon falls short of the Sahel (Timbuktu 10 mm, observed 200): its westerlies come off a dry eastern Atlantic and little Guinea air reaches 15°N";
 const ARABIA: &str = "Arabia lies under the sinking west of the Asian monsoon and gets too little of the winter storms (Riyadh 31 mm, observed 100)";
 const PAMPAS: &str = "the Pampas are too dry (170 mm at 35°S 62°W, Buenos Aires 140 mm; observed ~800 and 1200): with the low winds turned along the Andes little Amazon air reaches them, and the Brazil Current offshore is no longer 8 °C too warm";
 const SOUTH_ATLANTIC: &str = "the modelled tropical South Atlantic is warm enough for storms (26.7 °C at 15°S 25°W, observed ~26), and the wind shear that stops real storms there is not modelled";
@@ -116,7 +115,6 @@ const TEMPERATURE_GAPS: &[(&str, &str)] = &[
 const RANGE_GAPS: &[(&str, &str)] = &[("Manaus", "Manaus's annual range is 4.25 °C (expect 0–4 °C) with the seasonal ITCZ shift on the stationary-wave winds")];
 const RAIN_GAPS: &[(&str, &str)] = &[
     ("Buenos Aires", PAMPAS),
-    ("Timbuktu", WEST_AFRICA),
     ("Astana", KAZAKHSTAN),
     ("Mumbai", "the Western Ghats wring out the monsoon westerlies on this grid: Mumbai gets 4570 mm (observed 2200; about 2000 on the 1024-wide map)"),
     (
@@ -131,7 +129,6 @@ const RAIN_GAPS: &[(&str, &str)] = &[
 const PLACE_GAPS: &[(&str, &str)] = &[
     ("Amazon", "every one-degree lowland cell on a big river turns wetland: the wetland rule keys on discharge, not on how much of the cell floods"),
     ("Pampas", PAMPAS),
-    ("Sahel", WEST_AFRICA),
     ("Kazakh steppe", KAZAKHSTAN),
     ("Eastern US", "drier inland air turns the Eastern US cell to temperate grassland under the new stationary-wave winds and rainout"),
     ("California", "California's dry interior cell reads as hot desert under stronger subtropical subsidence"),

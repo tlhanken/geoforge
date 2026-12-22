@@ -158,7 +158,8 @@ pub fn season_winds_flat(a: &Atmo, season: &Season, p: &CirculationParams) -> Ve
 pub fn season_winds_flat_with_sst(a: &Atmo, season: &Season, radius_km: f64, rotation_h: f64, sst: Option<&[f64]>, p: &CirculationParams) -> Vec<(f64, f64)> {
     let g = &a.g;
     let land = g.smooth(&a.land, (MONSOON_LAND_DEG / g.res).round().max(1.0) as usize);
-    let base: Vec<(f64, f64)> = (0..g.len()).map(|i| season.wind_over(i % g.w, g.lat(i / g.w), land[i])).collect();
+    let fetch = a.land_west_km(radius_km);
+    let base: Vec<(f64, f64)> = (0..g.len()).map(|i| season.wind_over(i % g.w, g.lat(i / g.w), land[i], fetch[i])).collect();
     if season.locked.is_some() {
         return apply_land_drag(a, &base);
     }
@@ -619,6 +620,9 @@ const SEPARATION_SHARE: f64 = 0.5;
 const JET_RISE_SHARE: f64 = 0.5;
 /// Half-width of the band where the trades upwell cold water along the equator, degrees.
 const EQUATORIAL_UPWELLING_DEG: f64 = 4.0;
+/// Upwelling along a low-latitude western shore under the summer monsoon's poleward winds,
+/// as a share of an eastern shore's (it upwells one season of the two).
+const WEST_SHORE_UPWELLING_SHARE: f64 = 0.5;
 /// Equatorial upwelling's cooling as a share of a coast's.
 const EQUATORIAL_UPWELLING_SHARE: f64 = 0.5;
 
@@ -628,8 +632,15 @@ const EQUATORIAL_UPWELLING_SHARE: f64 = 0.5;
 /// Each season upwells on its own and the opposite wind does not undo it, so a summer of
 /// upwelling chills a coast all year (California, Iberia).
 fn upwelling_drive(seasons: [(f64, f64); 2], lat: f64, width_km: f64) -> f64 {
-    let equatorward = |w: (f64, f64)| (-w.1 * lat.signum()).max(0.0);
-    let band = smoothstep(4.0, 8.0, lat.abs()) * (1.0 - smoothstep(40.0, 48.0, lat.abs()));
+    shore_upwelling(seasons, lat, width_km, -1.0)
+}
+
+/// Upwelling along a shore whose sea lies east (`toward` = −1: the eastern shore of an ocean,
+/// under equatorward winds) or west of it (+1: the western shore, under poleward winds, as off
+/// Somalia and Oman in the summer monsoon): either wind drags the water offshore.
+fn shore_upwelling(seasons: [(f64, f64); 2], lat: f64, width_km: f64, toward: f64) -> f64 {
+    let equatorward = |w: (f64, f64)| (toward * w.1 * lat.signum()).max(0.0);
+    let band = if toward < 0.0 { smoothstep(4.0, 8.0, lat.abs()) * (1.0 - smoothstep(40.0, 48.0, lat.abs())) } else { smoothstep(1.0, 4.0, lat.abs()) * (1.0 - smoothstep(20.0, 28.0, lat.abs())) };
     let year = 0.5 * (equatorward(seasons[0]) + equatorward(seasons[1]));
     (year / UPWELLING_WIND).min(1.0) * band * smoothstep(1000.0, 3000.0, width_km)
 }
@@ -703,6 +714,7 @@ fn sst_anomaly(a: &Atmo, cur: &[(f64, f64)], overturning: &[f64], seasons: [&[(f
                 let (winds, width) = ([seasons[0][i], seasons[1][i]], b.west_km[i] + b.east_km[i]);
                 let annual = (0.5 * (winds[0].0 + winds[1].0), 0.5 * (winds[0].1 + winds[1].1));
                 up += upwelling_drive(winds, lat, width) * (-b.east_km[i] / UPWELLING_KM).exp();
+                up += WEST_SHORE_UPWELLING_SHARE * shore_upwelling(winds, lat, width, 1.0) * (-b.west_km[i] / UPWELLING_KM).exp();
                 up += EQUATORIAL_UPWELLING_SHARE * equatorial_drive(annual, lat, b.west_km[i], b.east_km[i]);
             }
             // The overturning's branch is deep warm water that keeps giving up heat as it goes
@@ -790,7 +802,7 @@ pub struct Circulation;
 impl Generator for Circulation {
     type Params = CirculationParams;
     const NAME: &'static str = "circulation";
-    const VERSION: u32 = 15;
+    const VERSION: u32 = 16;
     const LAYER: LayerId = LayerId::Circulation;
 
     fn needs() -> &'static [ProductId] {
@@ -927,6 +939,20 @@ mod tests {
         let earth = geoforge_body::Archetype::Earth.context(geoforge_core::key::Key(1), "Earth");
         let (tz, _) = Radiation::for_body(&earth, 3.2, 0.0).zonal_temperature(&lats);
         sst_anomaly(a, cur, overturning, [annual, annual], &Baseline::new(&a.g, &lats, &tz, None), 6371.0, p)
+    }
+
+    /// The summer monsoon's poleward winds upwell cold water along a low-latitude western
+    /// shore (Somalia, Oman), as equatorward winds do along an eastern one; equatorward winds
+    /// do not, nor do poleward ones off a western boundary current's shore in mid-latitudes.
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-CLIMATE-CURRENTS-007"))]
+    fn monsoons_upwell_along_western_shores() {
+        let (summer, winter) = ((0.0, 1.0), (0.0, -0.3));
+        let west = |lat: f64, w: [(f64, f64); 2]| shore_upwelling(w, lat, 4000.0, 1.0);
+        assert!(west(9.0, [summer, winter]) > 0.3, "Somalia in the monsoon");
+        assert_eq!(west(9.0, [winter, winter]), 0.0, "no poleward wind");
+        assert_eq!(west(35.0, [summer, winter]), 0.0, "mid-latitudes");
+        assert!((upwelling_drive([winter, summer], 25.0, 4000.0) - shore_upwelling([winter, summer], 25.0, 4000.0, -1.0)).abs() < 1e-12);
     }
 
     /// A locked ocean world turning once in ten days: its currents carry the day side's warmth

@@ -16,9 +16,13 @@ heights are frozen but for targeted fixes. The order agreed, one at a time:
    follows the strongest summer heating, the rain belt follows deep (high-ground) heating,
    the cross-equatorial flow strengthens with the pull over open water, and air comes down
    west of each monsoon. India and southern China rain again; the Arabian Sea's July
-   westerlies are right. Still open: the West African Sahel is dry (Timbuktu 3 mm), East
-   Africa wet (Nairobi 2000 mm), the Pampas and Chaco dry, Australia's interior wet, and
-   steppe on generated worlds (BS 14.4%, Earth 10.9%).
+   westerlies are right. Round 2 (21 Dec 2026): monsoon westerlies die away over the land
+   they cross from the sea, and the summer monsoon upwells cold water along low-latitude
+   western shores; the West African Sahel rains again (Niamey 436 mm, Kano 693). Still open:
+   the southern Sahara and Sudan too wet (Khartoum 586 mm, observed 170) and East Africa
+   (Nairobi 2000 mm), both needing the equinox seasons and a seasonal SST; the Pampas and
+   Chaco dry; Australia's interior wet; deserts on generated worlds (BW 13.6%, BS 14.5%;
+   Earth 16.2, 10.9).
 4. **Rivers and drainage** (item 11): breach the lowest pass instead of filling; land
    draining inland 8.7% (Earth 23.8%); the Great Basin drains to the sea; gorges block the
    Congo and the Yangtze on Earth's map.
@@ -352,12 +356,23 @@ Still needed:
   Indian Ocean wind (5.6, 0.8) → (12.7, 3.8) m/s, ERA (12.6, 2.9); Mumbai 211 → 2031 mm, Delhi
   0 → 377, Dhaka 0 → 1015, Guangzhou 663 → 2505, Beijing 313 → 452. `known_cases::earth_climate`
   193 → 197 of 253; Nairobi and the Mediterranean woodland share become gaps.
+- Done (21 Dec 2026), monsoons round 2 (`Circulation::VERSION` 16): between the equator and
+  the ITCZ a monsoon's westerlies die away over the land they cross from the sea to the west
+  (e-folding 600 km: West Africa's, off the Atlantic, but not India's, off the Arabian Sea);
+  the summer monsoon's poleward winds upwell cold water along low-latitude western shores
+  (Somalia, Oman; half an eastern shore's). Earth, model winds: Köppen cell agreement 0.659
+  → 0.663, station log-rain RMSE 1.19 → 1.01, land log10-rain RMSE 0.452 → 0.426; Niamey 20
+  → 436 mm, Kano 310 → 693, Timbuktu 3 → 37; `known_cases::earth_climate` 197 → 199 of 253
+  (Timbuktu's rain and the Sahel's savanna pass).
 - Still open:
-  - the West African Sahel (Timbuktu 3 mm, Niamey 20; observed 219, 539): its westerlies
-    come off a dry eastern Atlantic; East Africa too wet (Nairobi 2000 mm, Mogadishu 4300);
+  - the southern Sahara and Sudan too wet (Khartoum 586 mm, observed 170: the rain belt
+    spreads 10° over land) and East Africa (Nairobi 2000 mm, Mogadishu 4300) even on
+    observed winds: equatorial East Africa's dry solstices and the Somali coast's summer
+    upwelling need the equinox seasons and a seasonal SST;
   - the Pampas and Chaco (Asuncion 443 mm, observed 1536); Australia's interior (Alice
     Springs 615 mm on the 1024 map, observed 281);
-  - steppe on generated worlds (6 seeds: BW 16.9 → 14.2%, BS 13.8 → 14.4%; Earth 16.2, 10.9);
+  - deserts on generated worlds (6 seeds: BW 16.9 → 13.6%, BS 13.8 → 14.5%; Earth 16.2,
+    10.9; the deserts' rare-storm rain accounts for about 1 point of BW);
   - the winter storm track over dry subtropical land.
 
 ## 6. An almanac for a place, with droughts [8d] — done

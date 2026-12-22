@@ -49,7 +49,8 @@ most of its pull (West Africa's rain lies far south of the Saharan heat low).
 The further a column's rain belt is pulled from the equator, the stronger its cross-equatorial
 cell: over open water its flow crosses the equator faster and turns into stronger monsoon
 westerlies (the Somali jet, the Arabian Sea's westerlies); friction holds it to the zonal
-strength over land.
+strength over land, and the westerlies die away over the land they cross from the sea to the
+west (West Africa's, which come off the Atlantic, but not India's, fresh off the Arabian Sea).
 
 West of each monsoon the Rossby wave its heating sends out brings air down, poleward of its
 rain belt, fading over a few thousand kilometres (Rodwell & Hoskins 1996): the Sahara, Arabia

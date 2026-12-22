@@ -89,3 +89,10 @@ title = "Air comes down west of a monsoon"
 manual = false
 design = "design/circulation.md#monsoons"
 ears = { type = "ubiquitous", system = "geoforge-atmosphere", action = "bring air down west of a rain belt pulled over land, poleward of the belt, and none at an equinox" }
+
+[[requirements]]
+id = "SURFACE-ATMOSPHERE-CELLS-012"
+title = "Monsoon westerlies fade over land"
+manual = false
+design = "design/circulation.md#monsoons"
+ears = { type = "ubiquitous", system = "geoforge-atmosphere", action = "weaken a monsoon's westerlies between the equator and the ITCZ with the land they have crossed since the sea to the west" }
