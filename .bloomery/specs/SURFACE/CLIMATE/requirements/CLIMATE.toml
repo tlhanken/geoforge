@@ -35,68 +35,9 @@ system = "geoforge-climate"
 action = "give summer and winter the same temperature"
 
 [[requirements]]
-id = "SURFACE-CLIMATE-CLIMATE-004"
-title = "Land evaporates by Budyko"
-manual = false
-design = "design/climate.md#evaporation"
-
-[requirements.ears]
-type = "ubiquitous"
-system = "geoforge-climate"
-action = "evaporate from land the Budyko share of rain and demand, spread over the seasons by their demand"
-
-[[requirements]]
-id = "SURFACE-CLIMATE-CLIMATE-005"
-title = "Storms fade inland"
-manual = false
-design = "design/climate.md#storm-tracks"
-ears = { type = "ubiquitous", system = "geoforge-climate", action = "rain out less from a storm track deep inland than on the coast its wind blows ashore at the same latitude" }
-
-[[requirements]]
-id = "SURFACE-CLIMATE-CLIMATE-006"
-title = "Fronts stay over land"
-manual = false
-design = "design/climate.md#storm-tracks"
-ears = { type = "ubiquitous", system = "geoforge-climate", action = "keep the frontal weather poleward of the storm tracks over continental interiors" }
-
-[[requirements]]
-id = "SURFACE-CLIMATE-CLIMATE-007"
-title = "Lee seas keep their storms"
-manual = false
-design = "design/climate.md#storm-tracks"
-ears = { type = "ubiquitous", system = "geoforge-climate", action = "give a sea downwind of a continent the storm track of the open sea at its latitude" }
-
-[[requirements]]
-id = "SURFACE-CLIMATE-CLIMATE-008"
-title = "Moisture flux convergence"
-manual = false
-design = "design/climate.md#moisture-flux-convergence"
-ears = { type = "ubiquitous", system = "geoforge-climate", action = "concentrate vapour and rainfall under synoptic horizontal wind convergence and dry the column under divergence while tapering the divergence term over high terrain" }
-
-[[requirements]]
 id = "SURFACE-CLIMATE-CLIMATE-009"
 title = "Coupled Walker SST feedback"
 manual = false
 design = "design/climate.md#coupled-walker-feedback"
 ears = { type = "ubiquitous", system = "geoforge-climate", action = "feed the first-pass sea-surface temperature anomalies back into the seasonal winds so the Walker circulation and subtropical highs respond to SST contrast" }
 
-[[requirements]]
-id = "SURFACE-CLIMATE-CLIMATE-010"
-title = "Poleward flow rises over land"
-manual = false
-design = "design/climate.md#monsoon-rain"
-ears = { type = "ubiquitous", system = "geoforge-climate", action = "rain out more where low-level air flows poleward over land and less where it flows toward the equator" }
-
-[[requirements]]
-id = "SURFACE-CLIMATE-CLIMATE-011"
-title = "Dry columns rain a little"
-manual = false
-design = "design/climate.md#monsoon-rain"
-ears = { type = "ubiquitous", system = "geoforge-climate", action = "rain a little from a column drier than the rain threshold, far less than from one above it" }
-
-[[requirements]]
-id = "SURFACE-CLIMATE-CLIMATE-012"
-title = "Sinking west of a monsoon dries"
-manual = false
-design = "design/climate.md#monsoon-rain"
-ears = { type = "ubiquitous", system = "geoforge-climate", action = "cut the rain-out where air comes down west of a monsoon" }

@@ -363,6 +363,7 @@ dependencies = [
  "geoforge-core",
  "geoforge-physics",
  "geoforge-products",
+ "geoforge-rain",
  "geoforge-surface-common",
  "rayon",
  "serde",
@@ -584,6 +585,15 @@ dependencies = [
  "geoforge-body",
  "geoforge-core",
  "serde",
+]
+
+[[package]]
+name = "geoforge-rain"
+version = "0.2.0"
+dependencies = [
+ "geoforge-atmosphere",
+ "geoforge-surface-common",
+ "rayon",
 ]
 
 [[package]]

@@ -26,6 +26,7 @@ and the world seed.
 - [Elevation](ELEVATION/README.md): The rough heightmap from provinces, plates and crust age.
 - [Atmosphere Model](ATMOSPHERE/README.md): The coarse grid, transport, circulation cells and mass-conserving flows.
 - [Circulation and Climate](CLIMATE/README.md): Winds, ocean currents and the climate layer: temperature and rain.
+- [Rain](RAIN/README.md): The air's water as a closed budget through the year.
 - [Hydrology and Erosion](HYDROLOGY/README.md): Runoff, rivers, lakes and drainage, erosion, and the methane cycle of cold worlds.
 - [Biomes](BIOMES/README.md): The biome of each cell from its climate and terrain.
 - [Giant Bands](BANDS/README.md): The cloud bands, zonal jets, storms and polar patterns of gas and ice giants.

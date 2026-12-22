@@ -212,6 +212,9 @@ features = ["SURFACE/LID"] # Feature identifiers owned by this crate.
 [checks.specifications.crates."packages/rust/libs/surface/lithology/Cargo.toml"]
 features = ["SURFACE/LITHOLOGY"] # Feature identifiers owned by this crate.
 
+[checks.specifications.crates."packages/rust/libs/surface/rain/Cargo.toml"]
+features = ["SURFACE/RAIN"] # Feature identifiers owned by this crate.
+
 [checks.specifications.crates."packages/rust/libs/surface/tectonics/Cargo.toml"]
 features = ["SURFACE/TECTONICS"] # Feature identifiers owned by this crate.
 

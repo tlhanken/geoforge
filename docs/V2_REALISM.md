@@ -93,6 +93,44 @@ What changed (all specified and tied in Bloomery; `Tectonics::VERSION` 13 → 14
   noise (`ab-drift` → new: land per-cell MAE 335.6 → 337.1 m, regional 220.1 → 221.2 m, bias
   −29.7 → −26.9 m; sea per-cell 587.5 → 586.8 m, regional 371.5 → 370.7 m).
 
+### Follow-up: rain as a closed water budget (22 December 2026)
+
+Rain is a crate of its own (`geoforge-rain`, proposal 0010 stage 2). The air's water is stepped
+through a full year in flux form, so none is lost on the way and no total is imposed; the old
+transport lost 6–15% of it and a rescaling hid that. Storms mix vapour along and across
+latitudes with no stability cap, broad uplands lift the moist layer with them (a 3.7 km scale
+height over ground, 2.2 km in still air), and rain falling through dry air evaporates.
+
+Land rain against GPCP, 1024 × 512: RMSE of log10 rain, pattern correlation in brackets
+(`scripts/real-earth/rain_score.py`):
+
+| | all | 0–12° | 12–35° | 35–65° | warm half | cold half |
+|---|---|---|---|---|---|---|
+| each latitude's observed mean | 0.43 (0.53) | 0.22 (0.39) | 0.59 (0.37) | 0.27 (0.28) | 0.42 (0.70) | 0.41 (0.68) |
+| own winds, before | 0.43 (0.65) | 0.32 (0.16) | 0.58 (0.58) | 0.26 (0.58) | 0.50 (0.68) | 0.59 (0.67) |
+| own winds, now | 0.31 (0.77) | 0.30 (0.25) | 0.38 (0.76) | 0.22 (0.60) | 0.36 (0.80) | 0.38 (0.75) |
+| observed winds, before | 0.44 (0.74) | 0.34 (0.33) | 0.50 (0.76) | 0.41 (0.51) | 0.48 (0.80) | 0.74 (0.65) |
+| observed winds, now | 0.25 (0.86) | 0.21 (0.64) | 0.27 (0.89) | 0.25 (0.54) | 0.31 (0.86) | 0.29 (0.86) |
+
+**Overfitting.** The constants were first fitted on alternate 60° sectors of longitude and
+scored on the others. On the sectors it had not seen, the loss fell from 0.655 to 0.557 on own
+winds and from 0.682 to 0.421 on observed winds. The constants kept are a second fit on all
+sectors, so the table above is not a held-out score; and the form of the model was chosen with the
+whole globe in view.
+
+Köppen agreement 0.704 → 0.732, annual temperature RMSE 3.45 → 3.33 °C.
+`known_cases::earth_climate`: 199 → 201 of 253; twelve recorded gaps closed (the Eastern US,
+the Kazakh steppe, California, Riyadh, Mumbai, Lhasa, Los Angeles, Astana, Summit, the Nile,
+Beijing's and Cape Town's means) and ten cases lost, recorded as gaps.
+
+Six generated worlds: BW 13.6 → 11.0%, BS 14.5 → 14.3% (Earth 16.2, 11.0), land draining inland
+8.8 → 11.1%; deserts lie on the western sides of the subtropics and grade into wet east coasts.
+
+Still open: East Africa too wet (Nairobi 2450 mm, observed 870), and near the equator own winds
+place rain much worse than observed ones (0.25 against 0.64), so the tropical winds are now the
+limit there; the central United States gets half its rain on either; the north-eastern Sahara
+gets some 200 mm; deserts on generated worlds are too small.
+
 ### Follow-up: monsoons, round 2 (21 December 2026)
 
 Between the equator and the ITCZ a monsoon's westerlies die away over the land they cross

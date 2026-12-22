@@ -18,12 +18,12 @@ heights are frozen but for targeted fixes. The order agreed, one at a time:
    west of each monsoon. India and southern China rain again; the Arabian Sea's July
    westerlies are right. Round 2 (21 Dec 2026): monsoon westerlies die away over the land
    they cross from the sea, and the summer monsoon upwells cold water along low-latitude
-   western shores; the West African Sahel rains again (Niamey 436 mm, Kano 693). Still open:
-   the southern Sahara and Sudan too wet (Khartoum 586 mm, observed 170) and East Africa
-   (Nairobi 2000 mm at 1°, about 3500 at 1024 wide); the Pampas and
-   Chaco dry; Australia's interior wet; deserts on generated worlds (BW 13.6%, BS 14.5%;
-   Earth 16.2, 10.9). A review of the layer (draft proposal 0010) found the rain model, not
-   the winds or the two seasons, to be the limit; decide on it before another round.
+   western shores; the West African Sahel rains again (Niamey 436 mm, Kano 693). Rain itself
+   (22 Dec 2026, proposal 0010 stage 2): a closed water budget through the year in its own
+   crate; land log10-rain RMSE 0.43 → 0.31, 0.25 on observed winds. Still open: the tropical
+   winds, now the limit near the equator (East Africa: Nairobi 2450 mm, observed 870); the
+   central United States at half its rain; the north-eastern Sahara wet; deserts on generated
+   worlds small (BW 11.0%, BS 14.3%; Earth 16.2, 11.0).
 4. **Rivers and drainage** (item 11): breach the lowest pass instead of filling; land
    draining inland 8.7% (Earth 23.8%); the Great Basin drains to the sea; gorges block the
    Congo and the Yangtze on Earth's map.
@@ -366,15 +366,11 @@ Still needed:
   → 436 mm, Kano 310 → 693, Timbuktu 3 → 37; `known_cases::earth_climate` 197 → 199 of 253
   (Timbuktu's rain and the Sahel's savanna pass).
 - Still open:
-  - the southern Sahara and Sudan too wet (Khartoum 586 mm, observed 170: the rain belt
-    spreads 10° over land) and East Africa (Nairobi 2000 mm, Mogadishu 4300) even on
-    observed winds. Not the missing equinox seasons: GPCP's solstice seasons alone give
-    Nairobi 664 mm (proposal 0010);
-  - the Pampas and Chaco (Asuncion 443 mm, observed 1536); Australia's interior (Alice
-    Springs 615 mm on the 1024 map, observed 281);
-  - deserts on generated worlds (6 seeds: BW 16.9 → 13.6%, BS 13.8 → 14.5%; Earth 16.2,
-    10.9; the deserts' rare-storm rain accounts for about 1 point of BW);
-  - the winter storm track over dry subtropical land.
+  - after the closed water budget (22 Dec 2026, `docs/V2_REALISM.md`): East Africa (Nairobi
+    2450 mm, Mogadishu 3290 on the 1024 map; 1200 on observed winds), from the winds;
+  - the central United States (Chicago 469 mm, observed 950), on observed winds too;
+  - the north-eastern Sahara (Cairo 216 mm, observed 25) and Sudan (Khartoum 420, observed 170);
+  - deserts on generated worlds (6 seeds: BW 11.0%, BS 14.3%; Earth 16.2, 11.0).
 
 ## 6. An almanac for a place, with droughts [8d] — done
 - `geoforge almanac`: a year day by day at a place (sunrise and sunset, moons, weather,

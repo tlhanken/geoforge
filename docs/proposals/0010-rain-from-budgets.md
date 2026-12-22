@@ -2,7 +2,7 @@
 
 - Proposal #: 0010
 - Start Date: 2026-12-21
-- Status: draft
+- Status: draft (stages 1 and 2 implemented, stage 3 tried and rejected)
 - Origin: review of the climate layer after monsoon rounds 1 and 2
 
 ## Summary
@@ -67,6 +67,17 @@ A throwaway prototype at 2° with observed sea temperatures and a land bucket:
 - It takes about 100 s for two model years on one core, too slow as it stands.
 
 It places tropical rain better and is not close to a replacement.
+
+### Results (22 December 2026)
+
+- **Stage 1**: `scripts/real-earth/rain_score.py`.
+- **Stage 2**: `geoforge-rain`. Land error 0.43 → 0.31 on own winds and 0.44 → 0.25 on observed
+  ones; the table and the held-out scores are in `docs/V2_REALISM.md`.
+- **Stage 3**: rejected. The energy-budget circulation, alone and coupled to the water budget,
+  scored 0.60 where it was fitted and 0.77 on regions held back, against 0.67 for the model it
+  was to replace, and the fit kept turning it down to nothing. By the rule under Open
+  Questions, stage 2 stands.
+- **Stage 4**: the budget already steps through the whole year between the two solstices.
 
 ## Alternatives Considered
 

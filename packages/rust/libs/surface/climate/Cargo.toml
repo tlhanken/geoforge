@@ -4,6 +4,7 @@ geoforge-body = { workspace = true }
 geoforge-core = { workspace = true }
 geoforge-physics = { workspace = true }
 geoforge-products = { workspace = true }
+geoforge-rain = { workspace = true }
 geoforge-surface-common = { workspace = true }
 rayon = { workspace = true }
 serde = { workspace = true }

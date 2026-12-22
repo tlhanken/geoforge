@@ -66,3 +66,5 @@ extra observations come from NCAR GeoCAT's data files (raw.githubusercontent.com
 geocat-datafiles/main/netcdf_files/): `V22_GPCP.1979-2010.nc` and
 `T2M_ERAINT_rectilinear_grid_2D.nc`, in OBS_DIR.
 
+`rain_score.py OUT/real LABEL=OUT/chain …` scores land rain against GPCP by latitude band and
+half-year, beside a line that gives each latitude its observed mean and nothing else.

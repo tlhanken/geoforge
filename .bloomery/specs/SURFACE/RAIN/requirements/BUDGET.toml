@@ -1,0 +1,71 @@
+group = "BUDGET"
+
+[[requirements]]
+id = "SURFACE-RAIN-BUDGET-001"
+title = "Land evaporates from its soil water"
+manual = false
+design = "design/budget.md#evaporation"
+ears= { type = "ubiquitous", system = "geoforge-rain", action = "evaporate from land all the demand while its soil is wet, less as it dries, and never more than it holds" }
+
+[[requirements]]
+id = "SURFACE-RAIN-BUDGET-002"
+title = "Storms fade inland"
+manual = false
+design = "design/budget.md#storm-tracks"
+ears = { type = "ubiquitous", system = "geoforge-rain", action = "rain out less from a storm track deep inland than on the coast its wind blows ashore at the same latitude" }
+
+[[requirements]]
+id = "SURFACE-RAIN-BUDGET-003"
+title = "Fronts stay over land"
+manual = false
+design = "design/budget.md#storm-tracks"
+ears = { type = "ubiquitous", system = "geoforge-rain", action = "keep the frontal weather poleward of the storm tracks over continental interiors" }
+
+[[requirements]]
+id = "SURFACE-RAIN-BUDGET-004"
+title = "Lee seas keep their storms"
+manual = false
+design = "design/budget.md#storm-tracks"
+ears = { type = "ubiquitous", system = "geoforge-rain", action = "give a sea downwind of a continent the storm track of the open sea at its latitude" }
+
+[[requirements]]
+id = "SURFACE-RAIN-BUDGET-005"
+title = "Converging winds rain"
+manual = false
+design = "design/budget.md#the-water-budget"
+ears = { type = "ubiquitous", system = "geoforge-rain", action = "concentrate rain where the winds bring air together and dry the air where they spread it out" }
+
+[[requirements]]
+id = "SURFACE-RAIN-BUDGET-006"
+title = "Dry columns rain a little"
+manual = false
+design = "design/budget.md#the-water-budget"
+ears = { type = "ubiquitous", system = "geoforge-rain", action = "rain a little from a column drier than the rain threshold, far less than from one above it" }
+
+[[requirements]]
+id = "SURFACE-RAIN-BUDGET-007"
+title = "Sinking west of a monsoon dries"
+manual = false
+design = "design/budget.md#the-water-budget"
+ears = { type = "ubiquitous", system = "geoforge-rain", action = "cut the rain-out where air comes down west of a monsoon" }
+
+[[requirements]]
+id = "SURFACE-RAIN-BUDGET-008"
+title = "Water is conserved"
+manual = false
+design = "design/budget.md#the-water-budget"
+ears = { type = "ubiquitous", system = "geoforge-rain", action = "neither make nor lose water while the winds and storms move it" }
+
+[[requirements]]
+id = "SURFACE-RAIN-BUDGET-009"
+title = "Ranges cast rain shadows"
+manual = false
+design = "design/budget.md#the-water-budget"
+ears = { type = "ubiquitous", system = "geoforge-rain", action = "rain more on the side of a range the wind climbs than behind it" }
+
+[[requirements]]
+id = "SURFACE-RAIN-BUDGET-010"
+title = "Other years and sizes settle"
+manual = false
+design = "design/budget.md#the-water-budget"
+ears = { type = "ubiquitous", system = "geoforge-rain", action = "settle to finite rain for short and long years and small and large worlds" }

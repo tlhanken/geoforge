@@ -15,16 +15,12 @@
 //!    circulated around its substellar point instead, without seasons.
 //! 4. **Continentality**: a maritime-air tracer carried by the winds, so west coasts in the
 //!    westerlies are mild and continental interiors have large seasonal swings.
-//! 5. **Moisture**: water vapour carried along the winds on a coarse atmosphere grid and
-//!    mixed by the storm tracks' eddies; the sea evaporates into it by the bulk formula, it
-//!    rains out where air rises (convergence zones, windward slopes) or cools, and not where
-//!    it sinks or warms (the Hadley cells' sinking belts, the eastern flanks of the subtropical
-//!    highs, the poleward side of summer heat lows, air off cold water, rain shadows). Sinking
-//!    air needs to be more humid before it rains, and summer land under it bakes. Land
-//!    evaporates what its soil water gives (the Budyko curve on the year's rain, spread over
-//!    the seasons by their demand), so the seasons are run again on the rain they made.
-//!    The global total is set by a water budget scaled with temperature and ocean area.
-//!    Worlds without surface water get none.
+//! 5. **Moisture**: a closed budget of the air's water, stepped through the year on a coarse
+//!    atmosphere grid: carried along the winds and mixed by the storm tracks' eddies, fed by
+//!    the sea's evaporation and by the soil's water on land, and rained out where the winds
+//!    bring it together, where air rises or cools and on windward slopes. Sinking air needs to
+//!    be more humid before it rains, and summer land under it bakes. Worlds without surface
+//!    water get none.
 //! 6. **Downscaling** to the world grid: lapse rate on the cell's own elevation (less on
 //!    broad plateaus, which heat the air above them), coast distance on the fine grid, local
 //!    orographic enhancement.
@@ -36,9 +32,7 @@ pub mod circulation;
 
 pub use circulation::Circulation;
 
-mod moisture;
-
-pub use moisture::w_sat;
+pub use geoforge_rain::w_sat;
 
 use geoforge_atmosphere::grid::{ground_m, is_sea};
 use geoforge_atmosphere::transport::carry;
@@ -64,13 +58,11 @@ pub struct ClimateParams {
     pub greenhouse_offset_c: f64,
     /// Earth's poleward heat transport coefficient C, W/m²/K; scaled with the air column.
     pub heat_transport: f64,
-    /// Global mean precipitation, mm/yr. `None` = from temperature and ocean area.
+    /// Global mean precipitation, mm/yr. `None` = what the water budget gives.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub global_precip_mm: Option<f64>,
     /// How far maritime air reaches inland, km.
     pub maritime_reach_km: f64,
-    /// Rain-out rate per atmosphere step (sets how fast air dries inland).
-    pub rainout: f64,
 }
 
 impl Default for ClimateParams {
@@ -82,7 +74,6 @@ impl Default for ClimateParams {
             heat_transport: geoforge_physics::energy_balance::EARTH_HEAT_TRANSPORT,
             global_precip_mm: None,
             maritime_reach_km: 2500.0,
-            rainout: 0.054,
         }
     }
 }
@@ -111,7 +102,7 @@ pub struct Coarse {
     pub maritime_summer: Vec<f64>,
     pub maritime_winter: Vec<f64>,
     pub precip: Vec<f64>,
-    /// Precipitation of the northern-summer (July) and northern-winter (January) seasons.
+    /// Precipitation at the rates of the northern-summer and northern-winter half-years.
     pub precip_jul: Vec<f64>,
     pub precip_jan: Vec<f64>,
     pub elev: Vec<f64>,
@@ -128,12 +119,6 @@ const PLATEAU_WARMING_C_PER_KM: f64 = 2.0;
 fn plateau_warming(t_sea_level: f64, broad_elevation_m: f64) -> f64 {
     PLATEAU_WARMING_C_PER_KM * ((t_sea_level + 5.0) / 15.0).clamp(0.0, 1.0) * broad_elevation_m.max(0.0) / 1000.0
 }
-
-/// Steps of the moisture model's first run of each season, and of each later run on the soil
-/// water the previous runs' rain left (started from their vapour, so they settle sooner).
-const FIRST_RUN_STEPS: usize = 260;
-const SOIL_PASSES: usize = 2;
-const SOIL_PASS_STEPS: usize = 100;
 
 /// Freezing point of seawater, °C.
 const SEA_FREEZE_C: f64 = -1.8;
@@ -230,28 +215,23 @@ impl Climate {
         }
         .temperatures();
 
-        // 5. Moisture, two solstice seasons; nothing to rain without surface water.
-        let mut seasons: Vec<Vec<f64>> = vec![vec![0.0; g.len()]; 2];
-        if wet {
-            let air: Vec<moisture::SeasonAir<'_>> = seasons_def
-                .iter()
-                .enumerate()
-                .map(|(k, season)| moisture::SeasonAir {
-                    atmo: &atmo,
-                    wind: &season_winds[k],
-                    season,
-                    temp: &temps.season[k],
-                    temp_mean: &temps.mean_here,
-                    sst_air: &sst_air,
-                    rainout: p.rainout,
-                    radius_km: r,
-                })
-                .collect();
-            seasons = rain(&air, &temps.season, &g, r);
-        }
-        let precip: Vec<f64> = seasons[0].iter().zip(&seasons[1]).map(|(a, b)| 0.5 * (a + b)).collect();
-        let precip_jan = seasons.pop().expect("two seasons");
-        let precip_jul = seasons.pop().expect("two seasons");
+        // 5. Water through the year; nothing to rain without surface water.
+        let [precip_jul, precip_jan] = if wet {
+            let air = geoforge_rain::YearAir {
+                atmo: &atmo,
+                wind: [&season_winds[0], &season_winds[1]],
+                seasons: &seasons_def,
+                temp: [&temps.season[0], &temps.season[1]],
+                sst_air: &sst_air,
+                lapse: p.lapse_rate(body),
+                radius_km: r,
+                year_days: body.irradiance.year_days,
+            };
+            geoforge_rain::year(&air).rain
+        } else {
+            [vec![0.0; g.len()], vec![0.0; g.len()]]
+        };
+        let precip: Vec<f64> = precip_jul.iter().zip(&precip_jan).map(|(a, b)| 0.5 * (a + b)).collect();
         Coarse {
             grid: g,
             t_sl: temps.sea_level,
@@ -389,27 +369,10 @@ impl Thermal<'_> {
     }
 }
 
-/// Each solstice season's rain. Land evaporates from its soil water, which the year's rain
-/// sets: the seasons are run again on the rain they made. The first run starts wet, as if each
-/// place's rain met its evaporative demand, so land that can keep itself wet finds out.
-fn rain(air: &[moisture::SeasonAir<'_>], t_season: &[Vec<f64>; 2], g: &AtmoGrid, r: f64) -> Vec<Vec<f64>> {
-    let per_year = moisture::steps_per_year(g.res, r);
-    let pet: Vec<[f64; 2]> = (0..g.len()).map(|i| [pet_mm(t_season[0][i]), pet_mm(t_season[1][i])]).collect();
-    let wet_start: Vec<f64> = pet.iter().map(|d| 0.5 * (d[0] + d[1])).collect();
-    let soil = moisture::soil_evaporation(&wet_start, &pet, per_year);
-    let mut runs: Vec<moisture::Run> = air.iter().zip(&soil).map(|(a, e)| moisture::moisture(a, e, None, FIRST_RUN_STEPS)).collect();
-    for _ in 0..SOIL_PASSES {
-        let annual: Vec<f64> = (0..g.len()).map(|i| 0.5 * (runs[0].rain[i] + runs[1].rain[i]) * per_year).collect();
-        let soil = moisture::soil_evaporation(&annual, &pet, per_year);
-        runs = air.iter().zip(&soil).zip(&runs).map(|((a, e), run)| moisture::moisture(a, e, Some(&run.vapour), SOIL_PASS_STEPS)).collect();
-    }
-    runs.into_iter().map(|run| run.rain).collect()
-}
-
 impl Generator for Climate {
     type Params = ClimateParams;
     const NAME: &'static str = "climate";
-    const VERSION: u32 = 17;
+    const VERSION: u32 = 18;
     const LAYER: LayerId = LayerId::Climate;
 
     fn needs() -> &'static [ProductId] {
@@ -468,7 +431,7 @@ impl Generator for Climate {
                 // Plateau warming needs the ground itself to be high, not just nearby ranges.
                 let broad = g.sample(&co.broad_elev, ll.lat_deg, ll.lon_deg).min(e);
                 let t = t_sl - lapse * ground_m(wet, e) / 1000.0 + if is_land { plateau_warming(t_sl, broad) } else { 0.0 };
-                let mut pr = g.sample(&co.precip, ll.lat_deg, ll.lon_deg).max(0.0) * (0.8 * wave_p.fbm(pt, 4.0, 3)).exp();
+                let mut pr = g.sample(&co.precip, ll.lat_deg, ll.lon_deg).max(0.0) * (0.25 * wave_p.fbm(pt, 4.0, 3)).exp();
                 if is_land {
                     // Local relief above the atmosphere grid's smooth surface catches more rain,
                     // up to half as much again (a plateau's top behind its rim is not wetter
@@ -483,13 +446,11 @@ impl Generator for Climate {
         // larger swings in deserts. Uses the normalised precipitation below.
         let arid = |pr_mm: f64| (1.0 - pr_mm / 900.0).clamp(0.0, 1.0);
 
-        // Water budget: global mean precipitation from temperature and ocean area.
+        // The water budget sets the world's rain, unless the parameters give its mean.
         let area: Vec<f64> = (0..n).map(|i| grid.area_sr(i as Cell)).collect();
         let total_a: f64 = area.iter().sum();
-        let ocean_frac = (0..n).filter(|&i| sea(i)).map(|i| area[i]).sum::<f64>() / total_a;
         let raw_mean = fine.iter().zip(&area).map(|(f, a)| f64::from(f.2) * a).sum::<f64>() / total_a;
-        let target = p.global_precip_mm.unwrap_or_else(|| 1000.0 * 1.03f64.powf(co.global_mean_t - 14.5) * (ocean_frac / 0.71).max(0.0).powf(0.6));
-        let k = if raw_mean > 0.0 { target / raw_mean } else { 0.0 };
+        let k = p.global_precip_mm.map_or(1.0, |target| if raw_mean > 0.0 { target / raw_mean } else { 0.0 });
 
         let spec = grid.spec();
         let dry_warm = |i: usize| -> (f32, f32) {

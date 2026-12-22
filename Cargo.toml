@@ -52,6 +52,7 @@ geoforge-names = { default-features = false, path = "packages/rust/libs/names/na
 geoforge-physics = { default-features = false, path = "packages/rust/libs/core/physics" }
 geoforge-pipeline = { default-features = false, path = "packages/rust/libs/pipeline/pipeline" }
 geoforge-products = { default-features = false, path = "packages/rust/libs/core/products" }
+geoforge-rain = { default-features = false, path = "packages/rust/libs/surface/rain" }
 geoforge-render = { default-features = false, path = "packages/rust/libs/store/render" }
 geoforge-report = { default-features = false, path = "packages/rust/libs/pipeline/report" }
 geoforge-starfield = { default-features = false, path = "packages/rust/libs/cosmos/starfield" }
