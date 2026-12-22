@@ -27,11 +27,7 @@ id = "SURFACE-ATMOSPHERE-CELLS-003"
 title = "The ITCZ follows land"
 manual = false
 design = "design/circulation.md#monsoons"
-
-[requirements.ears]
-type = "ubiquitous"
-system = "geoforge-atmosphere"
-action = "pull the summer ITCZ over large heated land with westerly cross-equatorial monsoon flow"
+ears= { type = "ubiquitous", system = "geoforge-atmosphere", action = "pull the summer ITCZ over large heated land with westerly cross-equatorial monsoon flow" }
 
 [[requirements]]
 id = "SURFACE-ATMOSPHERE-CELLS-004"
@@ -65,3 +61,31 @@ title = "Equatorial Walker circulation"
 manual = false
 design = "design/circulation.md#walker-circulation"
 ears = { type = "state", state = "a wet world is not tidally locked", system = "geoforge-atmosphere", action = "drive a zonal equatorial overturning wind that converges over warm pools and lowlands and diverges over cold tongues and high equatorial plateaus" }
+
+[[requirements]]
+id = "SURFACE-ATMOSPHERE-CELLS-008"
+title = "The ITCZ follows the strongest heating"
+manual = false
+design = "design/circulation.md#monsoons"
+ears = { type = "ubiquitous", system = "geoforge-atmosphere", action = "move each column's summer ITCZ toward the latitude of the strongest summer heating of the land near it, over the seas beside a large land but not over open ocean" }
+
+[[requirements]]
+id = "SURFACE-ATMOSPHERE-CELLS-009"
+title = "Rain follows deep heating"
+manual = false
+design = "design/circulation.md#monsoons"
+ears = { type = "ubiquitous", system = "geoforge-atmosphere", action = "place a column's rain belt near its ITCZ where high ground heats the air, and well on the equatorward side of a lowland heat low's ITCZ" }
+
+[[requirements]]
+id = "SURFACE-ATMOSPHERE-CELLS-010"
+title = "Monsoon flow strengthens with the pull"
+manual = false
+design = "design/circulation.md#monsoons"
+ears = { type = "ubiquitous", system = "geoforge-atmosphere", action = "blow a column's cross-equatorial flow and its monsoon westerlies faster over open water the further its rain belt is pulled from the zonal ITCZ, and at the zonal strength over land" }
+
+[[requirements]]
+id = "SURFACE-ATMOSPHERE-CELLS-011"
+title = "Air comes down west of a monsoon"
+manual = false
+design = "design/circulation.md#monsoons"
+ears = { type = "ubiquitous", system = "geoforge-atmosphere", action = "bring air down west of a rain belt pulled over land, poleward of the belt, and none at an equinox" }

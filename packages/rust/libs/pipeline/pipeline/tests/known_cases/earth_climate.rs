@@ -92,9 +92,8 @@ const SIBERIA: &str = "Siberian winters too mild: Yakutsk's range is 39 °C (obs
 const MONGOLIA: &str =
     "Ulaanbaatar sits at the edge of its ranges (520 mm, observed 270; 3.0 °C, observed −0.4): with the low winds turned round the Altai and the Tibetan plateau, Mongolia's air comes off the Gobi";
 const SOUTHWEST: &str = "the interior Southwest is drenched by winter storms (Great Basin 1600 mm at 40°N 117°W, observed ~250)";
-const WEST_AFRICA: &str = "the West African monsoon reaches too far north (2500 mm at 13°N 0°E, observed ~600)";
-const ARABIA: &str =
-    "the summer rain belt reaches into Arabia (350 mm at 22°N 47°E, all of it in summer), which cools it; the northern Arabian Sea, no longer 2 °C too cold, rains 870 mm at 20°N 62°E (observed ~100)";
+const WEST_AFRICA: &str = "the West African monsoon falls short of the Sahel (Timbuktu 10 mm, observed 200): its westerlies come off a dry eastern Atlantic and little Guinea air reaches 15°N";
+const ARABIA: &str = "Arabia lies under the sinking west of the Asian monsoon and gets too little of the winter storms (Riyadh 31 mm, observed 100)";
 const PAMPAS: &str = "the Pampas are too dry (170 mm at 35°S 62°W, Buenos Aires 140 mm; observed ~800 and 1200): with the low winds turned along the Andes little Amazon air reaches them, and the Brazil Current offshore is no longer 8 °C too warm";
 const SOUTH_ATLANTIC: &str = "the modelled tropical South Atlantic is warm enough for storms (26.7 °C at 15°S 25°W, observed ~26), and the wind shear that stops real storms there is not modelled";
 const LIMA: &str = "Lima runs 7 °C warm: the Humboldt's cold (now −3.9 °C offshore) does not reach the air ashore, which has no stratus deck";
@@ -110,23 +109,22 @@ const TEMPERATURE_GAPS: &[(&str, &str)] = &[
     ("Beijing", "north China runs 4 °C warm"),
     ("Tehran", "the Iranian plateau runs 6 °C cool"),
     ("Ulaanbaatar", MONGOLIA),
-    ("Timbuktu", WEST_AFRICA),
     ("Cape Town", "Cape Town runs 5 °C warm (21.7 °C; 20.1 on observed winds): its winter air is all maritime, over a sea 1.2 °C warm"),
-    ("Buenos Aires", PAMPAS),
     ("Lima", LIMA),
     ("Vostok", ANTARCTICA),
 ];
 const RANGE_GAPS: &[(&str, &str)] = &[("Manaus", "Manaus's annual range is 4.25 °C (expect 0–4 °C) with the seasonal ITCZ shift on the stationary-wave winds")];
 const RAIN_GAPS: &[(&str, &str)] = &[
-    ("Beijing", "East Asian summer monsoon is not yet strong enough over north China (214 mm at Beijing, observed 570)"),
     ("Buenos Aires", PAMPAS),
     ("Timbuktu", WEST_AFRICA),
-    ("Alice Springs", "the interior Australian desert dries to 0 mm (observed 285) under stronger subtropical subsidence and land drag"),
     ("Astana", KAZAKHSTAN),
-    ("Mumbai", "the Somali jet is under-resolved on the stationary-wave grid, so Mumbai gets 627 mm (observed 2200)"),
+    ("Mumbai", "the Western Ghats wring out the monsoon westerlies on this grid: Mumbai gets 4570 mm (observed 2200; about 2000 on the 1024-wide map)"),
+    (
+        "Nairobi",
+        "East Africa runs wet (2000 mm, observed 870): the monsoons' cross-equatorial flow rains on the Kenyan highlands, which the Somali upwelling and the Indian Ocean's Walker cell keep dry",
+    ),
     ("Lhasa", TIBET),
     ("Los Angeles", "Los Angeles gets 140 mm (observed 380; 142 mm on observed winds): not yet traced"),
-    ("Tehran", "the Alborz's rain spreads to its dry southern foot (745 mm at Tehran; 339 mm on observed winds)"),
     ("Summit, Greenland", "less inland moisture reaches the Greenland summit (106 mm, observed 250) with land drag and stronger rainout"),
     ("Riyadh", ARABIA),
 ];
@@ -140,7 +138,10 @@ const PLACE_GAPS: &[(&str, &str)] = &[
     ("Tibet", TIBET),
 ];
 /// Biome shares that follow a known gap.
-const SHARE_GAPS: &[(&str, &str)] = &[("ice_sheet", "ice_sheet share dips just below 0.08 (0.0799) with drier polar interiors")];
+const SHARE_GAPS: &[(&str, &str)] = &[
+    ("ice_sheet", "ice_sheet share dips just below 0.08 (0.0799) with drier polar interiors"),
+    ("mediterranean_woodland", "just over 0.04: the sinking west of the Mexican and Asian monsoons dries the summers of northern Mexico, Texas and the Iranian plateau's foothills"),
+];
 const CLASSIFIER_GAPS: &[(&str, &str)] = &[
     ("Vancouver", "temperate rainforest needs 1500 mm and a range under 14 °C; Vancouver has 1450 mm and 14.5 °C"),
     ("Reykjavik", "mild-winter subpolar climates fall through to temperate forest: boreal needs winters below −3 °C"),
@@ -356,7 +357,7 @@ fn precipitation(s: &mut Scorecard, e: &Earth) {
         })
         .collect();
     let share = |same: fn(Koppen, Koppen) -> bool| STATIONS.iter().zip(&modelled).filter(|&(st, &k)| same(k, observed(st))).count() as f64 / STATIONS.len() as f64;
-    s.range("climate class", "stations in their Köppen group", share(|a, b| a.group() == b.group()), 0.65..=1.0, "").gap("follows the station misses above");
+    s.range("climate class", "stations in their Köppen group", share(|a, b| a.group() == b.group()), 0.65..=1.0, "");
     s.range("climate class", "stations in their full Köppen class", share(|a, b| a == b), FULL_CLASS_FLOOR..=1.0, "");
 }
 

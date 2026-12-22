@@ -93,6 +93,30 @@ What changed (all specified and tied in Bloomery; `Tectonics::VERSION` 13 → 14
   noise (`ab-drift` → new: land per-cell MAE 335.6 → 337.1 m, regional 220.1 → 221.2 m, bias
   −29.7 → −26.9 m; sea per-cell 587.5 → 586.8 m, regional 371.5 → 370.7 m).
 
+### Follow-up: monsoons, round 1 (21 December 2026)
+
+The summer ITCZ now follows the strongest summer heating of the land near each column, the
+rain belt follows deep (high-ground) heating, a pulled rain belt strengthens its
+cross-equatorial cell over open water, and air comes down west of each monsoon (Rodwell &
+Hoskins). Over land, poleward flow counts as rising air, and dry columns rain a little.
+
+| Earth, model winds (1024) | before | round 1 | observed |
+|---|---|---|---|
+| Köppen cell agreement (A/B) | 0.635 | 0.659 | |
+| temperature / range RMSE, °C | 3.89 / 6.60 | 3.83 / 6.35 | |
+| land log10-rain RMSE | 0.557 | 0.452 | |
+| July wind, northern Indian Ocean, m/s | (5.6, 0.8) | (12.7, 3.8) | (12.6, 2.9) |
+| BW / BS share of land, % | 18.2 / 12.2 | 16.5 / 11.7 | 16.2 / 11.0 |
+| Mumbai / Delhi / Dhaka, mm | 211 / 0 / 0 | 2031 / 377 / 1015 | 1217 / 707 / 2411 (GPCP) |
+| Wuhan / Beijing, mm | 255 / 313 | 590 / 452 | 1247 / 509 |
+| Timbuktu / Niamey, mm | 361 / 307 | 3 / 20 | 219 / 539 |
+| Tamanrasset / Khartoum, mm | 476 / 675 | 201 / 695 | 60 / 170 |
+
+`known_cases::earth_climate`: 193 → 197 of 253 (Alice Springs, Beijing, Tehran rain,
+Timbuktu and Buenos Aires temperature, stations in their Köppen group now pass); Nairobi
+(2000 mm, observed 870) and the Mediterranean woodland share (just over 0.04) become gaps.
+Six generated worlds: BW 16.9 → 14.2%, BS 13.8 → 14.4%.
+
 ### Follow-up: stationary circulation, Walker cell, and moisture flux convergence (20 December 2026)
 
 Upgraded `geoforge-atmosphere` (`stationary.rs`, Lindzen–Hou Hadley asymmetry, weak Ferrel/polar

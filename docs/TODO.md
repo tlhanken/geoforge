@@ -12,9 +12,13 @@ heights are frozen but for targeted fixes. The order agreed, one at a time:
 1. **Merge and freeze heights** — done.
 2. **The viewer** (item 17): a cell inspector (every layer's value at a place), legends and
    overlays, then an interactive night sky from the sky data the `sky` command writes.
-3. **Monsoons** (items 5, 7): the Somali jet and the East Asian summer monsoon; India and
-   southern China read as hot desert (Köppen agreement 0.635, log-rain RMSE 1.16), and
-   steppe runs high (BS 13.5% of land, Earth 10.9%).
+3. **Monsoons** (items 5, 7): round 1 done (21 Dec 2026, item 5): each column's ITCZ
+   follows the strongest summer heating, the rain belt follows deep (high-ground) heating,
+   the cross-equatorial flow strengthens with the pull over open water, and air comes down
+   west of each monsoon. India and southern China rain again; the Arabian Sea's July
+   westerlies are right. Still open: the West African Sahel is dry (Timbuktu 3 mm), East
+   Africa wet (Nairobi 2000 mm), the Pampas and Chaco dry, Australia's interior wet, and
+   steppe on generated worlds (BS 14.4%, Earth 10.9%).
 4. **Rivers and drainage** (item 11): breach the lowest pass instead of filling; land
    draining inland 8.7% (Earth 23.8%); the Great Basin drains to the sea; gorges block the
    Congo and the Yangtze on Earth's map.
@@ -332,10 +336,29 @@ Still needed:
   smooth quadratic 6° land drag. Against ERA 850 hPa: 3° div RMS 2.09× → 0.86× (Jan) and
   1.83× → 0.71× (Jul); speed L/S 0.97 → 0.82 / 0.99 → 0.64 (obs 0.70 / 0.61); sea direction
   83.8 → 88.4% / 89.6%.
+- Done (21 Dec 2026), monsoons round 1 (`Circulation::VERSION` 15, `Climate::VERSION` 17):
+  - each column's ITCZ moves toward the latitude of its strongest summer land heating
+    (subtropical, more over high ground, spread over ~8° so it reaches the seas beside a
+    large land but not open ocean), all the way for a large land's heating;
+  - the rain belt follows deep heating (ground above 1.5–4 km, as Tibet) to the ITCZ and lags
+    a lowland heat low by 0.7 of its pull (West Africa);
+  - the cross-equatorial cell blows faster over open water the further the rain belt is
+    pulled (up to 2.5×), at the zonal strength over land;
+  - air comes down west of each monsoon, poleward of its rain belt (Rodwell & Hoskins);
+  - poleward low-level flow over land counts as rising air, as over the sea;
+  - a column below the rain threshold still rains a little (a 6% sub-grid humidity spread).
+  On Earth's map with the model's winds: Köppen cell agreement 0.635 → 0.659, temperature
+  RMSE 3.89 → 3.83 °C, range 6.60 → 6.35 °C, land log10-rain RMSE 0.557 → 0.452; July northern
+  Indian Ocean wind (5.6, 0.8) → (12.7, 3.8) m/s, ERA (12.6, 2.9); Mumbai 211 → 2031 mm, Delhi
+  0 → 377, Dhaka 0 → 1015, Guangzhou 663 → 2505, Beijing 313 → 452. `known_cases::earth_climate`
+  193 → 197 of 253; Nairobi and the Mediterranean woodland share become gaps.
 - Still open:
-  - the Somali jet (Mumbai 627 mm, observed 2200) and the East Asian summer monsoon (Beijing
-    214 mm, observed 570).
-  - the winter storm track over dry subtropical land (still being traced alongside steppe share).
+  - the West African Sahel (Timbuktu 3 mm, Niamey 20; observed 219, 539): its westerlies
+    come off a dry eastern Atlantic; East Africa too wet (Nairobi 2000 mm, Mogadishu 4300);
+  - the Pampas and Chaco (Asuncion 443 mm, observed 1536); Australia's interior (Alice
+    Springs 615 mm on the 1024 map, observed 281);
+  - steppe on generated worlds (6 seeds: BW 16.9 → 14.2%, BS 13.8 → 14.4%; Earth 16.2, 10.9);
+  - the winter storm track over dry subtropical land.
 
 ## 6. An almanac for a place, with droughts [8d] — done
 - `geoforge almanac`: a year day by day at a place (sunrise and sunset, moons, weather,

@@ -79,3 +79,24 @@ title = "Coupled Walker SST feedback"
 manual = false
 design = "design/climate.md#coupled-walker-feedback"
 ears = { type = "ubiquitous", system = "geoforge-climate", action = "feed the first-pass sea-surface temperature anomalies back into the seasonal winds so the Walker circulation and subtropical highs respond to SST contrast" }
+
+[[requirements]]
+id = "SURFACE-CLIMATE-CLIMATE-010"
+title = "Poleward flow rises over land"
+manual = false
+design = "design/climate.md#monsoon-rain"
+ears = { type = "ubiquitous", system = "geoforge-climate", action = "rain out more where low-level air flows poleward over land and less where it flows toward the equator" }
+
+[[requirements]]
+id = "SURFACE-CLIMATE-CLIMATE-011"
+title = "Dry columns rain a little"
+manual = false
+design = "design/climate.md#monsoon-rain"
+ears = { type = "ubiquitous", system = "geoforge-climate", action = "rain a little from a column drier than the rain threshold, far less than from one above it" }
+
+[[requirements]]
+id = "SURFACE-CLIMATE-CLIMATE-012"
+title = "Sinking west of a monsoon dries"
+manual = false
+design = "design/climate.md#monsoon-rain"
+ears = { type = "ubiquitous", system = "geoforge-climate", action = "cut the rain-out where air comes down west of a monsoon" }

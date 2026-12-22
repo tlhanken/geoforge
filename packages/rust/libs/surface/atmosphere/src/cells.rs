@@ -26,17 +26,32 @@ use super::grid::Atmo;
 use geoforge_body::BodyContext;
 use std::f64::consts::PI;
 
-/// How far the ITCZ moves over land, as a share of the obliquity per unit of summer-side
-/// land fraction (on top of the zonal 0.3 × obliquity). Fitted to Earth's July monsoon
-/// trough over India and Africa (~18–20°N) and January's over Australia and Africa.
-const LAND_ITCZ_SHIFT: f64 = 0.5;
 /// Rain falls on the equatorward side of an ITCZ pulled over land: the West African rain
 /// belt peaks ~8° south of the surface convergence, the Amazon's stays near the equator
 /// while January's convergence reaches the Chaco.
 const RAIN_LAG: f64 = 0.7;
 
-/// Extra pull of a summer heat low per km of ground height.
-const ELEVATED_HEATING: f64 = 0.4;
+/// Ground from which a summer heat low's heating counts as deep (heating the free air aloft
+/// and feeding moist convection, as over Tibet), metres, reaching full depth over the ramp.
+const DEEP_HEATING_FROM_M: f64 = 1500.0;
+const DEEP_HEATING_RAMP_M: f64 = 2500.0;
+
+/// How much more land's summer heating counts per km of ground (heating the free air higher
+/// up), at most.
+const LAND_HEAT_PER_KM: f64 = 0.5;
+const LAND_HEAT_MAX: f64 = 3.0;
+/// Where land's summer heating peaks, and its spread in latitude, degrees (on a world with
+/// Earth's 30° Hadley cells).
+const SUMMER_HEAT_LAT: f64 = 24.0;
+const SUMMER_HEAT_WIDTH: f64 = 12.0;
+/// How far the heating is spread around (σ, degrees), and the spread heating that pulls a
+/// column's ITCZ all the way to its peak.
+const HEAT_SPREAD_DEG: f64 = 8.0;
+const HEAT_FULL: f64 = 0.8;
+
+/// How much stronger a column's cross-equatorial cell blows per 10° its ITCZ is pulled
+/// beyond the zonal one.
+const MONSOON_GAIN: f64 = 1.0;
 
 /// Hadley, Ferrel and polar cells of one season.
 #[derive(Debug, Clone, Copy)]
@@ -130,12 +145,12 @@ impl Cells {
     /// Surface wind (east, north), in units of a typical trade wind, of the zonal pattern.
     #[must_use]
     pub fn wind(&self, lat: f64) -> (f64, f64) {
-        self.wind_at(lat, self.itcz)
+        self.wind_at(lat, self.itcz, self.itcz)
     }
 
-    /// Surface wind where the column's ITCZ lies at `itcz`.
+    /// Surface wind where the column's ITCZ lies at `itcz` and its rain belt at `rain`.
     #[must_use]
-    pub fn wind_at(&self, lat: f64, itcz: f64) -> (f64, f64) {
+    pub fn wind_at(&self, lat: f64, itcz: f64, rain: f64) -> (f64, f64) {
         let shift = 0.35 * self.itcz;
         let (north, south) = (shift + self.hadley, shift - self.hadley);
         let itcz = itcz.clamp(south + 5.0, north - 5.0);
@@ -148,16 +163,23 @@ impl Cells {
             // Lindzen–Hou winter/summer Hadley asymmetry: the winter cross-equatorial cell is
             // strong while the summer cell is weak; symmetric at equinox.
             let winter_bias = (-side * self.itcz / 7.0).clamp(-1.0, 1.0);
-            let v_amp = 0.22 + 0.11 * winter_bias;
+            // A column whose rain belt (its deep convective heating) is pulled off the equator
+            // over land drives a stronger cross-equatorial cell than the zonal one: its flow
+            // crosses the equator faster and turns into stronger monsoon westerlies (angular
+            // momentum gained on the way). A dry heat low's inflow is shallow and adds little.
+            let cross = side * itcz < 0.0;
+            let gain = if cross { 1.0 + MONSOON_GAIN * ((rain - self.itcz).abs() / 10.0).min(1.5) } else { 1.0 };
+            let v_amp = (0.22 + 0.11 * winter_bias) * gain;
             // Trades blow toward the ITCZ, turned west where they flow toward the equator; once
             // across it, toward an ITCZ in the summer hemisphere, they turn east over ~10°.
             let poleward = lat * side < 0.0;
-            let u = if poleward {
-                let q = (lat.abs() / 10.0).min(1.0);
-                s * (0.75 * q - 0.85 * (1.0 - q))
-            } else {
-                -(0.76 + 0.14 * winter_bias) * s * (lat.abs() / 5.0).min(1.0)
-            };
+            let u = gain
+                * if poleward {
+                    let q = (lat.abs() / 10.0).min(1.0);
+                    s * (0.75 * q - 0.85 * (1.0 - q))
+                } else {
+                    -(0.76 + 0.14 * winter_bias) * s * (lat.abs() / 5.0).min(1.0)
+                };
             return (u, -v_amp * s * side);
         }
         if self.jets > 1 {
@@ -209,14 +231,21 @@ impl Cells {
         self.convergence_at(lat, self.itcz, 0.0, 0.0)
     }
 
-    /// Rain-out multiplier from large-scale vertical motion where the column's ITCZ lies at
-    /// `itcz`, over ground with land fraction `land` (heated land spreads the tropical rain
-    /// belt wider than over the sea), `inland` (0–1) of it beyond the reach of the storms
-    /// coming off the sea: their tracks fade there, the frontal weather poleward of them does
-    /// not.
+    /// Where the rain falls under a column ITCZ at `itcz`: the rain belt lags a dry lowland
+    /// heat low by [`RAIN_LAG`] of its pull, and follows one heated from high ground
+    /// (`deep`, 0–1, of the pull) all the way.
     #[must_use]
-    pub fn convergence_at(&self, lat: f64, itcz: f64, land: f64, inland: f64) -> f64 {
-        let rain_belt = itcz - RAIN_LAG * (itcz - self.itcz);
+    pub fn rain_belt(&self, itcz: f64, deep: f64) -> f64 {
+        itcz - RAIN_LAG * (1.0 - deep.clamp(0.0, 1.0)) * (itcz - self.itcz)
+    }
+
+    /// Rain-out multiplier from large-scale vertical motion where the column's rain belt
+    /// lies at `rain_belt`, over ground with land fraction `land` (heated land spreads the
+    /// tropical rain belt wider than over the sea), `inland` (0–1) of it beyond the reach of
+    /// the storms coming off the sea: their tracks fade there, the frontal weather poleward
+    /// of them does not.
+    #[must_use]
+    pub fn convergence_at(&self, lat: f64, rain_belt: f64, land: f64, inland: f64) -> f64 {
         let rel = (lat - rain_belt).abs();
         let ascent = 0.9 * (-(rel / (7.0 + 3.0 * land)).powi(2)).exp();
         // The sinking branch of each Hadley cell: a broad belt inside its subtropical edge,
@@ -334,6 +363,13 @@ pub struct Season {
     pub sign: f64,
     /// ITCZ latitude in each grid column, degrees.
     pub itcz: Vec<f64>,
+    /// The rain belt's latitude in each grid column, degrees.
+    pub rain: Vec<f64>,
+    /// Sinking west of the monsoons, per cell (0 = none): a rain belt pulled over land heats
+    /// the air aloft, and the Rossby wave it sends west brings air down over the lands and
+    /// seas there (Rodwell & Hoskins 1996: the Sahara and the Mediterranean west of the Asian
+    /// monsoon, California west of the Mexican one).
+    pub descent: Vec<f64>,
     /// A tidally locked world's pattern, which replaces the cells.
     pub locked: Option<Substellar>,
     /// Longitude of each grid column, degrees (used when locked).
@@ -347,59 +383,86 @@ impl Season {
     pub fn for_body(a: &Atmo, body: &BodyContext, sign: f64, monsoon: f64) -> Self {
         let (rot, r, obl) = (body.exterior.rotation_h, body.exterior.radius_km, body.irradiance.obliquity_deg);
         match Substellar::for_body(body) {
-            Some(s) => Self { cells: Cells::for_body(rot, r, 0.0, 0.0), sign: 0.0, itcz: vec![0.0; a.g.w], locked: Some(s), lon: (0..a.g.w).map(|x| a.g.lon(x)).collect() },
+            Some(s) => Self {
+                cells: Cells::for_body(rot, r, 0.0, 0.0),
+                sign: 0.0,
+                itcz: vec![0.0; a.g.w],
+                rain: vec![0.0; a.g.w],
+                descent: vec![0.0; a.g.len()],
+                locked: Some(s),
+                lon: (0..a.g.w).map(|x| a.g.lon(x)).collect(),
+            },
             None => Self::new(a, rot, r, obl, sign, monsoon),
         }
     }
 
-    /// The ITCZ sits at the zonal latitude over open ocean and moves into the summer
-    /// hemisphere over land, in proportion to the land (high land counts more: it heats the
-    /// air higher up) on the summer side of the tropics. `monsoon` scales the shift
-    /// (0 = zonal everywhere; 0.7 = Earth).
+    /// The ITCZ sits at the zonal latitude over open ocean and moves toward the strongest
+    /// summer heating of the land near each column: the land heats most in the subtropics,
+    /// and high land more (it heats the air higher up). The heating is spread over a few
+    /// hundred kilometres, so a monsoon's trough reaches over the seas beside its land (the
+    /// Arabian Sea, the Bay of Bengal) but not over open ocean. A column moves all the way
+    /// only when the heating is a large land's; `monsoon` scales the pull (0 = zonal
+    /// everywhere; 0.7 = Earth).
     #[must_use]
     pub fn new(a: &Atmo, rotation_h: f64, radius_km: f64, obliquity: f64, sign: f64, monsoon: f64) -> Self {
         let cells = Cells::for_body(rotation_h, radius_km, obliquity, sign);
         let g = &a.g;
-        let (lo, hi) = (8.0 * cells.hadley / 30.0, 35.0 * cells.hadley / 30.0);
-        let heat: Vec<f64> = (0..g.w)
-            .map(|x| {
-                let (mut s, mut w) = (0.0, 0.0);
-                for y in 0..g.h {
-                    let lat = g.lat(y) * sign;
-                    if sign != 0.0 && lat >= lo && lat <= hi {
-                        let i = y * g.w + x;
-                        let c = g.lat(y).to_radians().cos();
-                        s += c * a.land[i] * (1.0 + 0.25 * a.elev[i].max(0.0) / 1000.0).min(2.0);
-                        w += c;
-                    }
-                }
-                if w > 0.0 { (s / w).min(1.2) } else { 0.0 }
+        if sign == 0.0 || monsoon <= 0.0 {
+            return Self::zonal(cells, sign, g.w);
+        }
+        let (peak, width) = (SUMMER_HEAT_LAT * cells.hadley / 30.0, SUMMER_HEAT_WIDTH * cells.hadley / 30.0);
+        let deep_share = |z: f64| ((z - DEEP_HEATING_FROM_M) / DEEP_HEATING_RAMP_M).clamp(0.0, 1.0);
+        let (heat_raw, deep_raw): (Vec<f64>, Vec<f64>) = (0..g.len())
+            .map(|i| {
+                let lat = g.lat(i / g.w) * sign;
+                let w = (-((lat - peak) / width).powi(2)).exp() * ((lat + 5.0) / 10.0).clamp(0.0, 1.0);
+                let h = a.land[i] * w * (1.0 + LAND_HEAT_PER_KM * a.elev[i].max(0.0) / 1000.0).min(LAND_HEAT_MAX);
+                (h, h * deep_share(a.elev[i]))
             })
-            .collect();
-        // Smooth a little along the latitude circle; wider, and the trough would cross onto
-        // the oceans beside a continent (off Peru, the trades blow all year).
-        let r = (5.0 / g.res).round().max(1.0) as i64;
-        let shift = LAND_ITCZ_SHIFT * obliquity.min(45.0) * (monsoon / 0.7).clamp(0.0, 2.0);
-        let itcz = (0..g.w as i64)
-            .map(|x| {
-                let l: f64 = (-r..=r).map(|k| heat[(x + k).rem_euclid(g.w as i64) as usize]).sum::<f64>() / (2 * r + 1) as f64;
-                cells.itcz + sign * shift * l
-            })
-            .collect();
-        Self { cells, sign, itcz, locked: None, lon: Vec::new() }
+            .unzip();
+        let r = (HEAT_SPREAD_DEG / g.res).round().max(1.0) as usize;
+        let spread = |f: &[f64]| g.blur(&g.blur(&g.blur(f, r), r), r);
+        let (heat, deep) = (spread(&heat_raw), spread(&deep_raw));
+        let strength = (monsoon / 0.7).clamp(0.0, 2.0);
+        let (mut itcz, mut rain) = (vec![cells.itcz; g.w], vec![cells.itcz; g.w]);
+        for x in 0..g.w {
+            let best = (0..g.h).filter(|&y| g.lat(y) * sign >= 0.0).max_by(|&p, &q| heat[p * g.w + x].total_cmp(&heat[q * g.w + x]));
+            if let Some(y) = best {
+                let i = y * g.w + x;
+                let pull = (strength * heat[i] / HEAT_FULL).clamp(0.0, 1.0);
+                itcz[x] = cells.itcz + pull * (g.lat(y) - cells.itcz);
+                rain[x] = cells.rain_belt(itcz[x], if heat[i] > 0.0 { deep[i] / heat[i] } else { 0.0 });
+            }
+        }
+        let descent = monsoon_descent(a, &cells, sign, &rain);
+        Self { cells, sign, itcz, rain, descent, locked: None, lon: Vec::new() }
     }
 
     /// The zonal pattern alone (no land): for winds without a surface, and tests.
     #[must_use]
     pub fn zonal(cells: Cells, sign: f64, columns: usize) -> Self {
-        Self { cells, sign, itcz: vec![cells.itcz; columns], locked: None, lon: Vec::new() }
+        Self { cells, sign, itcz: vec![cells.itcz; columns], rain: vec![cells.itcz; columns], descent: Vec::new(), locked: None, lon: Vec::new() }
     }
 
     #[must_use]
     pub fn wind(&self, x: usize, lat: f64) -> (f64, f64) {
         match &self.locked {
             Some(s) => s.wind(lat, self.lon[x]),
-            None => self.cells.wind_at(lat, self.itcz[x]),
+            None => self.cells.wind_at(lat, self.itcz[x], self.rain[x]),
+        }
+    }
+
+    /// The wind in column `x` over ground with land fraction `land` (smoothed): a monsoon's
+    /// cross-equatorial flow gains its speed over open water, and friction holds it back
+    /// over land.
+    #[must_use]
+    pub fn wind_over(&self, x: usize, lat: f64, land: f64) -> (f64, f64) {
+        match &self.locked {
+            Some(s) => s.wind(lat, self.lon[x]),
+            None => {
+                let rain = self.rain[x] + land.clamp(0.0, 1.0) * (self.cells.itcz - self.rain[x]);
+                self.cells.wind_at(lat, self.itcz[x], rain)
+            }
         }
     }
 
@@ -408,96 +471,45 @@ impl Season {
     pub fn convergence(&self, x: usize, lat: f64, land: f64, inland: f64) -> f64 {
         match &self.locked {
             Some(s) => s.convergence(lat, self.lon[x]),
-            None => self.cells.convergence_at(lat, self.itcz[x], land, inland),
+            None => self.cells.convergence_at(lat, self.rain[x], land, inland),
         }
     }
 }
 
-/// How much of a low-level flow starting at (`lat`, `lon`) in direction (`du`, `dv`) gets
-/// past the terrain ahead (~600 km): 1 over open ground, 0 against a range ≥ 2.3 km higher.
-fn blocked_by_terrain(a: &Atmo, lat: f64, lon: f64, du: f64, dv: f64) -> f64 {
-    let g = &a.g;
-    let here = g.sample(&a.elev, lat, lon);
-    let c = lat.to_radians().cos().max(0.15);
-    let rise = (1..=6)
-        .map(|k| {
-            let d = k as f64 * g.res.max(1.0);
-            g.sample(&a.elev, (lat + dv * d).clamp(-89.9, 89.9), lon + du * d / c) - here
-        })
-        .fold(0.0, f64::max);
-    (1.0 - (rise - 800.0) / 1500.0).clamp(0.0, 1.0)
-}
+/// How far west of a monsoon's heating its sinking reaches (e-folding), how far from the
+/// heating it starts, and how far poleward of the rain belt it lies, degrees.
+const DESCENT_WEST_DEG: f64 = 35.0;
+const DESCENT_START_DEG: f64 = 15.0;
+const DESCENT_POLEWARD_DEG: f64 = 10.0;
 
-/// Winds for one season: the cells, plus monsoon flow into the summer heat lows over land
-/// (strongest over the subtropics, which heat most) and out of the winter highs, turned by
-/// the Coriolis force (cyclonically into a low, anticyclonically out of a high).
-pub fn winds(a: &Atmo, season: &Season, monsoon: f64) -> Vec<(f64, f64)> {
+/// The sinking west of each monsoon ([`Season::descent`]): each column's rain belt, as far as
+/// it is pulled beyond the zonal one (per 10°), sends sinking west along its latitude circle,
+/// starting a little way west and fading over [`DESCENT_WEST_DEG`], poleward of the belt.
+fn monsoon_descent(a: &Atmo, cells: &Cells, sign: f64, rain: &[f64]) -> Vec<f64> {
     let g = &a.g;
-    let cells: Vec<(f64, f64)> = (0..g.len()).map(|i| season.wind(i % g.w, g.lat(i / g.w))).collect();
-    let m = monsoon_flow(a, season, monsoon);
-    cells.iter().zip(&m).map(|(c, m)| (c.0 + m.0, c.1 + m.1)).collect()
-}
-
-/// Half-width of the band about the equator where the summer inflow and the winter outflow
-/// blend, degrees.
-const MONSOON_SEAM_DEG: f64 = 5.0;
-
-/// The monsoon part of [`winds`].
-pub fn monsoon_flow(a: &Atmo, season: &Season, monsoon: f64) -> Vec<(f64, f64)> {
-    let g = &a.g;
-    // No monsoon without a summer and a winter (an equinox, or a tidally locked world).
-    if monsoon <= 0.0 || season.sign == 0.0 {
-        return vec![(0.0, 0.0); g.len()];
-    }
-    let rad = (12.0 / g.res).round().max(1.0) as usize;
-    // High ground heats the air higher up, so summer lows sit over plateaus and high deserts
-    // (Tibet, the Mexican and Colorado plateaus, Iran), not over the middle of a continent.
-    let heated: Vec<f64> = (0..g.len())
-        .map(|i| {
-            let lat = g.lat(i / g.w) * season.sign;
-            let lift = 1.0 + ELEVATED_HEATING * (a.elev[i].max(0.0) / 1000.0).min(4.0);
-            a.land[i] * (0.35 + 0.65 * (-((lat - 25.0) / 15.0).powi(2)).exp()) * lift
-        })
-        .collect();
-    let summer_low = g.smooth(&heated, rad);
-    let winter_high = g.smooth(&a.land, rad);
-    // The flow down one field's slope at (x, y): into the summer low (`toward` 1) or out of
-    // the winter high (−0.4).
-    let pull = |ls: &[f64], toward: f64, x: usize, y: usize| -> (f64, f64) {
-        let lat = g.lat(y);
-        let c = lat.to_radians().cos().max(0.1);
-        let dx = (ls[y * g.w + (x + 1) % g.w] - ls[y * g.w + (x + g.w - 1) % g.w]) / (2.0 * g.res * c);
-        let (yn, ys) = (y.saturating_sub(1), (y + 1).min(g.h - 1));
-        let dy = (ls[yn * g.w + x] - ls[ys * g.w + x]) / ((ys - yn).max(1) as f64 * g.res);
-        let mag = (dx * dx + dy * dy).sqrt();
-        if mag <= 1e-9 {
-            return (0.0, 0.0);
+    let mut src = vec![0.0; g.len()];
+    for x in 0..g.w {
+        let pull = ((rain[x] - cells.itcz) * sign).max(0.0) / 10.0;
+        if pull <= 0.0 {
+            continue;
         }
-        let taper = 1.0 - ((lat.abs() - 25.0) / 20.0).clamp(0.0, 1.0);
-        // As strong as the pull, easing off as it saturates rather than at a hard cap.
-        let strength = monsoon * taper * (mag / 0.02).tanh() * toward;
-        let (u, v) = (strength * dx / mag, strength * dy / mag);
-        // High ranges stand in the way: the Andes keep Amazonian heat from pulling the
-        // Pacific ashore at Peru.
-        let ahead = blocked_by_terrain(a, lat, g.lon(x), u / strength.abs(), v / strength.abs());
-        (u * ahead, v * ahead)
-    };
-    (0..g.len())
-        .map(|i| {
-            let (x, y) = (i % g.w, i / g.w);
-            let lat = g.lat(y);
-            // The summer hemisphere's inflow and the winter one's outflow meet across the
-            // equator as one stream (the Somali jet's way), not at a seam.
-            let summer = geoforge_surface_common::easing::smoothstep(-MONSOON_SEAM_DEG, MONSOON_SEAM_DEG, lat * season.sign);
-            let (su, sv) = if summer > 0.0 { pull(&summer_low, 1.0, x, y) } else { (0.0, 0.0) };
-            let (wu, wv) = if summer < 1.0 { pull(&winter_high, -0.4, x, y) } else { (0.0, 0.0) };
-            let (u, v) = (summer * su + (1.0 - summer) * wu, summer * sv + (1.0 - summer) * wv);
-            // Turned right of the pressure gradient in the north, left in the south, little
-            // near the equator.
-            let turn = -50f64.to_radians() * (lat / 15.0).clamp(-1.0, 1.0);
-            (u * turn.cos() - v * turn.sin(), u * turn.sin() + v * turn.cos())
-        })
-        .collect()
+        let centre = rain[x] + sign * DESCENT_POLEWARD_DEG;
+        for y in 0..g.h {
+            src[y * g.w + x] = pull * (-((g.lat(y) - centre) / 8.0).powi(2)).exp();
+        }
+    }
+    let reach = (3.0 * DESCENT_WEST_DEG / g.res).ceil() as usize;
+    let start = DESCENT_START_DEG / g.res;
+    let kernel: Vec<f64> = (0..=reach).map(|k| (k as f64 / start).min(1.0) * (-(k as f64) * g.res / DESCENT_WEST_DEG).exp()).collect();
+    let norm = g.res / DESCENT_WEST_DEG;
+    let mut out = vec![0.0; g.len()];
+    for y in 0..g.h {
+        for x in 0..g.w {
+            // Sinking here from the heating east of here.
+            out[y * g.w + x] = norm * kernel.iter().enumerate().map(|(k, w)| w * src[y * g.w + (x + k) % g.w]).sum::<f64>();
+        }
+    }
+    g.blur(&out, (4.0 / g.res).round().max(1.0) as usize)
 }
 
 #[cfg(test)]
@@ -572,6 +584,82 @@ mod tests {
         assert!(u > 0.2 && v > 0.0, "monsoon westerlies {u} {v}");
         let jan = Season::new(&a, 24.0, 6371.0, 23.4, -1.0, 0.7);
         assert!((jan.itcz[g.w / 4] + 7.0).abs() < 0.5, "no southern land, zonal ITCZ in January");
+    }
+
+    /// A world with land at 10–40°N in the given longitudes, `elev` metres high.
+    fn continents(spans: &[(f64, f64, f64)]) -> Atmo {
+        let g = AtmoGrid::new(2.0);
+        let at = |i: usize| {
+            let (lat, lon) = (g.lat(i / g.w), g.lon(i % g.w));
+            spans.iter().find(|(w, e, _)| (10.0..40.0).contains(&lat) && (*w..*e).contains(&lon)).map(|s| s.2)
+        };
+        Atmo { g, wet: true, land: (0..g.len()).map(|i| f64::from(u8::from(at(i).is_some()))).collect(), elev: (0..g.len()).map(|i| at(i).unwrap_or(0.0)).collect() }
+    }
+
+    /// July's ITCZ moves toward the land's strongest summer heating: far north over a
+    /// subtropical continent, part way over the sea beside it, and not at all over open ocean.
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-ATMOSPHERE-CELLS-008"))]
+    fn itcz_follows_the_strongest_heating() {
+        let a = continents(&[(0.0, 60.0, 0.0)]);
+        let jul = Season::new(&a, 24.0, 6371.0, 23.4, 1.0, 0.7);
+        let col = |lon: f64| jul.itcz[a.g.index(0.0, lon) % a.g.w];
+        let (inland, beside, open) = (col(30.0), col(66.0), col(-120.0));
+        assert!(inland > 18.0, "over the continent {inland:.1}");
+        assert!(beside > jul.cells.itcz + 2.0 && beside < inland - 4.0, "beside it {beside:.1}");
+        assert!((open - jul.cells.itcz).abs() < 0.1, "open ocean {open:.1}");
+    }
+
+    /// The rain belt keeps to the equatorward side of a lowland heat low's ITCZ, but follows
+    /// one heated from high ground (a plateau) nearly all the way.
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-ATMOSPHERE-CELLS-009"))]
+    fn rain_follows_deep_heating() {
+        let a = continents(&[(0.0, 60.0, 0.0), (120.0, 180.0, 3500.0)]);
+        let jul = Season::new(&a, 24.0, 6371.0, 23.4, 1.0, 0.7);
+        let lag = |lon: f64| {
+            let x = a.g.index(0.0, lon) % a.g.w;
+            (jul.itcz[x] - jul.rain[x]) / (jul.itcz[x] - jul.cells.itcz)
+        };
+        let (lowland, plateau) = (lag(30.0), lag(150.0));
+        assert!(lowland > 0.6, "lowland rain lags by {lowland:.2} of the pull");
+        assert!(plateau < 0.25, "plateau rain lags by {plateau:.2} of the pull");
+    }
+
+    /// A column whose rain belt is pulled far off the equator blows its cross-equatorial flow
+    /// faster over open water, and turns it into stronger westerlies, than the zonal cell;
+    /// over land friction holds it to the zonal strength.
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-ATMOSPHERE-CELLS-010"))]
+    fn monsoon_flow_strengthens_with_the_pull() {
+        let c = Cells::for_body(24.0, 6371.0, 23.4, 1.0);
+        let (zonal, pulled) = (c.wind_at(10.0, 20.0, c.itcz), c.wind_at(10.0, 20.0, 20.0));
+        assert!(zonal.0 > 0.0 && pulled.0 > 1.5 * zonal.0, "westerlies {:.2} → {:.2}", zonal.0, pulled.0);
+        let (across, faster) = (c.wind_at(0.0, 20.0, c.itcz).1, c.wind_at(0.0, 20.0, 20.0).1);
+        assert!(across > 0.0 && faster > 1.5 * across, "across the equator {across:.2} → {faster:.2}");
+        let a = continents(&[(0.0, 60.0, 3500.0)]);
+        let jul = Season::new(&a, 24.0, 6371.0, 23.4, 1.0, 0.7);
+        let x = a.g.index(0.0, 30.0) % a.g.w;
+        let (sea, land) = (jul.wind_over(x, 10.0, 0.0), jul.wind_over(x, 10.0, 1.0));
+        assert!(sea.0 > 1.3 * land.0, "over sea {:.2}, over land {:.2}", sea.0, land.0);
+        assert_eq!(land, jul.cells.wind_at(10.0, jul.itcz[x], jul.cells.itcz));
+    }
+
+    /// A monsoon's rain belt pulled over land brings air down west of it, poleward of the
+    /// belt, and not east of it; nothing comes down at an equinox.
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-ATMOSPHERE-CELLS-011"))]
+    fn monsoons_bring_air_down_west_of_them() {
+        let a = continents(&[(60.0, 120.0, 3500.0)]);
+        let jul = Season::new(&a, 24.0, 6371.0, 23.4, 1.0, 0.7);
+        let x = a.g.index(0.0, 90.0) % a.g.w;
+        let lat = jul.rain[x] + 10.0;
+        let d = |lat: f64, lon: f64| jul.descent[a.g.index(lat, lon)];
+        let (west, east) = (d(lat, 40.0), d(lat, 160.0));
+        assert!(west > 0.3 && west > 10.0 * east, "west {west:.3}, east {east:.3}");
+        assert!(d(lat, 40.0) > 3.0 * d(-lat, 40.0), "poleward of the belt");
+        let equinox = Season::new(&a, 24.0, 6371.0, 23.4, 0.0, 0.7);
+        assert!(equinox.descent.iter().all(|v| *v == 0.0));
     }
 
     /// At northern summer solstice the winter (southern) cross-equatorial Hadley cell drives

@@ -409,7 +409,7 @@ fn rain(air: &[moisture::SeasonAir<'_>], t_season: &[Vec<f64>; 2], g: &AtmoGrid,
 impl Generator for Climate {
     type Params = ClimateParams;
     const NAME: &'static str = "climate";
-    const VERSION: u32 = 16;
+    const VERSION: u32 = 17;
     const LAYER: LayerId = LayerId::Climate;
 
     fn needs() -> &'static [ProductId] {

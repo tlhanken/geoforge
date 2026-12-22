@@ -15,7 +15,7 @@ pub mod radiation;
 pub mod stationary;
 pub mod transport;
 
-pub use cells::{Cells, Season, Substellar, monsoon_flow, winds};
+pub use cells::{Cells, Season, Substellar};
 pub use grid::{Atmo, AtmoGrid};
 pub use radiation::Radiation;
 pub use stationary::{Stationary, TRADE_WIND_M_S, apply_land_drag, stationary_winds};

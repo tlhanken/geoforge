@@ -32,6 +32,15 @@ horizontal convergence. Land retains its slightly lower convective humidity thre
 tropical warm sea-surface anomalies enhance convective rain-out while cold water stabilizes the
 column.
 
+## Monsoon rain
+
+Air flowing poleward at low levels rises and air flowing toward the equator sinks, over land
+as over the sea (the vorticity balance of the subtropical highs and the monsoons): the monsoon
+lands, whose summer winds blow poleward, rain out more. Where air comes down west of a
+monsoon (the circulation's monsoon descent) the rain-out falls. A column's humidity varies
+within a cell and from day to day, so a column drier than the rain threshold still rains a
+little (a desert's rare storms), far less than one above it.
+
 ## Coupled Walker feedback
 
 The circulation layer runs in two passes: an initial pass builds currents and sea-surface

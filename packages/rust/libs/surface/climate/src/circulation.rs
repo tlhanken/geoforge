@@ -127,6 +127,9 @@ fn basins(a: &Atmo, radius_km: f64) -> Basins {
     Basins { west_km, east_km, open_row }
 }
 
+/// Spread of the land that holds back a monsoon's cross-equatorial flow, degrees.
+const MONSOON_LAND_DEG: f64 = 3.0;
+
 /// Surface winds of one season on the atmosphere grid, in units of [`WIND_REF_M_S`].
 #[must_use]
 pub fn season_winds(a: &Atmo, season: &Season, p: &CirculationParams) -> Vec<(f64, f64)> {
@@ -154,7 +157,8 @@ pub fn season_winds_flat(a: &Atmo, season: &Season, p: &CirculationParams) -> Ve
 #[must_use]
 pub fn season_winds_flat_with_sst(a: &Atmo, season: &Season, radius_km: f64, rotation_h: f64, sst: Option<&[f64]>, p: &CirculationParams) -> Vec<(f64, f64)> {
     let g = &a.g;
-    let base: Vec<(f64, f64)> = (0..g.len()).map(|i| season.wind(i % g.w, g.lat(i / g.w))).collect();
+    let land = g.smooth(&a.land, (MONSOON_LAND_DEG / g.res).round().max(1.0) as usize);
+    let base: Vec<(f64, f64)> = (0..g.len()).map(|i| season.wind_over(i % g.w, g.lat(i / g.w), land[i])).collect();
     if season.locked.is_some() {
         return apply_land_drag(a, &base);
     }
@@ -786,7 +790,7 @@ pub struct Circulation;
 impl Generator for Circulation {
     type Params = CirculationParams;
     const NAME: &'static str = "circulation";
-    const VERSION: u32 = 14;
+    const VERSION: u32 = 15;
     const LAYER: LayerId = LayerId::Circulation;
 
     fn needs() -> &'static [ProductId] {

@@ -41,6 +41,11 @@ const SUBSIDENCE_DRYING_S: f64 = 2.0e-7;
 const DIV_WEIGHT: f64 = 0.50;
 /// Ceiling on smoothed synoptic divergence magnitude, s⁻¹.
 const DIV_CLAMP_S: f64 = 6.0e-6;
+/// Spread of the column's humidity within a cell and over the days, as a share of
+/// saturation: the rain threshold is met that far below it now and then.
+const SUBGRID_HUMIDITY: f64 = 0.06;
+/// How strongly the sinking west of a monsoon ([`Season::descent`]) cuts the rain-out.
+const MONSOON_DESCENT: f64 = 1.5;
 /// Extra frontal rain-out over subpolar oceans poleward of the storm track.
 const SUBPOLAR_SEA_FRONTS: f64 = 0.15;
 /// Minimum advection wind speed in trade-wind units (low enough for calm subtropical interiors).
@@ -105,7 +110,8 @@ fn ascent(a: &Atmo, wind: &[(f64, f64)], season: &Season, sst_air: &[f64], radiu
     (0..g.len())
         .map(|i| {
             let (x, lat) = (i % g.w, g.lat(i / g.w));
-            let sverdrup = (highs[i] + 0.5 * (highs_raw[i] * a.land[i]).min(0.0)).clamp(-1.4, 0.7).exp();
+            let own = highs_raw[i] * a.land[i];
+            let sverdrup = (highs[i] + if own < 0.0 { 0.5 * own } else { 0.7 * own }).clamp(-1.4, 0.7).exp();
             let trop = (-(lat / 25.0).powi(2)).exp();
             let sst_conv = ((sst_air[i] / 3.5).clamp(-1.0, 0.5) * trop).exp() * (sst_air[i].min(0.0) / 2.5).exp();
             let inland = a.land[i] * (1.0 - ashore[i]).max(0.0);
@@ -120,7 +126,8 @@ fn ascent(a: &Atmo, wind: &[(f64, f64)], season: &Season, sst_air: &[f64], radiu
             } else {
                 0.0
             };
-            (adj_base + subpolar_boost).max(0.2) * sverdrup * sst_conv
+            let sinking = season.descent.get(i).map_or(1.0, |d| (-MONSOON_DESCENT * d).exp());
+            (adj_base + subpolar_boost).max(0.2) * sverdrup * sst_conv * sinking
         })
         .collect()
 }
@@ -189,7 +196,12 @@ pub(super) fn moisture(air: &SeasonAir<'_>, soil: &[f64], start: Option<&[f64]>,
                 // Rain needs humid air: rising air rains from ~30% of saturation, sinking air
                 // only above ~70%; land triggers convection slightly earlier.
                 let humid = (0.55 - 0.22 * (conv[i] - 1.0)).clamp(0.28, 0.72) - 0.03 * l;
-                let mut pi = rate * (wi - humid * s_rain[i]).max(0.0);
+                // The column's humidity varies within a cell and from day to day, so some of it
+                // rains a little below the threshold too (deserts get their rare storms): the
+                // excess is taken smoothly over a spread of SUBGRID_HUMIDITY of saturation.
+                let spread = SUBGRID_HUMIDITY * s_rain[i];
+                let excess = wi - humid * s_rain[i];
+                let mut pi = rate * if excess > 4.0 * spread { excess } else { spread * (excess / spread).exp().ln_1p() };
                 wi -= pi;
                 // Air arriving over colder (or higher) ground than it left condenses its excess
                 // over a few steps, not at once: the ground warms the air as it cools it.
@@ -301,6 +313,59 @@ mod tests {
         let conv = july_ascent();
         let (lee, open) = (conv(51.5, 64.5), conv(51.5, -120.5));
         assert!((lee - open).abs() < 0.02, "lee {lee:.3}, open sea {open:.3}");
+    }
+
+    /// A strip of land at 20–30°N with the low-level flow blowing over it, and its season.
+    fn strip(v: f64) -> (Atmo, Vec<(f64, f64)>, Season) {
+        let g = AtmoGrid::new(2.0);
+        let on = |i: usize| (20.0..30.0).contains(&g.lat(i / g.w)) && (0.0..60.0).contains(&g.lon(i % g.w));
+        let land: Vec<f64> = (0..g.len()).map(|i| f64::from(u8::from(on(i)))).collect();
+        let wind = (0..g.len()).map(|i| if on(i) { (0.0, v) } else { (0.0, 0.0) }).collect();
+        let a = Atmo { g, wet: true, land, elev: vec![0.0; g.len()] };
+        let season = Season::zonal(geoforge_atmosphere::Cells::for_body(24.0, 6371.0, 23.4, 1.0), 1.0, g.w);
+        (a, wind, season)
+    }
+
+    /// Air flowing poleward over land rises, as over the sea (the vorticity balance): the
+    /// monsoon lands rain out more under it than under air flowing toward the equator.
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-CLIMATE-CLIMATE-010"))]
+    fn poleward_flow_rises_over_land() {
+        let at = |v: f64| {
+            let (a, wind, season) = strip(v);
+            let i = a.g.index(25.0, 30.0);
+            ascent(&a, &wind, &season, &vec![0.0; a.g.len()], 6371.0)[i]
+        };
+        let (still, poleward, equatorward) = (at(0.0), at(0.5), at(-0.5));
+        assert!(poleward > 1.2 * still && equatorward < still, "still {still:.2}, poleward {poleward:.2}, equatorward {equatorward:.2}");
+    }
+
+    /// Where air comes down west of a monsoon the rain-out falls.
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-CLIMATE-CLIMATE-012"))]
+    fn sinking_west_of_a_monsoon_dries() {
+        let (a, wind, mut season) = strip(0.0);
+        let i = a.g.index(25.0, 30.0);
+        let open = ascent(&a, &wind, &season, &vec![0.0; a.g.len()], 6371.0)[i];
+        season.descent = vec![0.0; a.g.len()];
+        season.descent[i] = 0.5;
+        let sunk = ascent(&a, &wind, &season, &vec![0.0; a.g.len()], 6371.0)[i];
+        assert!(sunk < 0.6 * open, "{open:.2} → {sunk:.2}");
+    }
+
+    /// A column drier than the rain threshold still rains a little (a desert's rare storms),
+    /// far less than one above it.
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-CLIMATE-CLIMATE-011"))]
+    fn dry_columns_rain_a_little() {
+        let (a, wind, season) = strip(0.0);
+        let n = a.g.len();
+        let (temp, sst) = (vec![30.0; n], vec![0.0; n]);
+        let air = SeasonAir { atmo: &a, wind: &wind, season: &season, temp: &temp, temp_mean: &temp, sst_air: &sst, rainout: 0.054, radius_km: 6371.0 };
+        let i = a.g.index(25.0, 30.0);
+        let rain = |share: f64| moisture(&air, &vec![0.0; n], Some(&vec![share * w_sat(30.0); n]), 1).rain[i];
+        let (dry, humid) = (rain(0.25), rain(0.9));
+        assert!(dry > 0.0 && dry < 0.02 * humid, "dry {dry:.4}, humid {humid:.3}");
     }
 
     /// Dry land gives back nearly all its rain, wet land nearly its demand, and neither more.

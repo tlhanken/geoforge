@@ -36,8 +36,25 @@ warm pools, and diverging over cold tongues and high equatorial plateaus.
 
 ## Monsoons
 
-Large heated land pulls the ITCZ over it in summer and the trades that cross the equator to
-reach it blow from the west.
+Land heats most in summer in the subtropics, and high ground more, since it heats the air
+higher up. Spread over a few hundred kilometres, that heating reaches over the seas beside a
+large land (the Arabian Sea, the Bay of Bengal) but not over open ocean. Each column's ITCZ
+moves toward the latitude of its strongest summer heating, all the way when the heating is a
+large land's, and the trades that cross the equator to reach it blow from the west.
+
+The rain belt follows heating from high ground (deep heating, which feeds moist convection, as
+over Tibet) to the ITCZ, and stays on the equatorward side of a lowland heat low's trough by
+most of its pull (West Africa's rain lies far south of the Saharan heat low).
+
+The further a column's rain belt is pulled from the equator, the stronger its cross-equatorial
+cell: over open water its flow crosses the equator faster and turns into stronger monsoon
+westerlies (the Somali jet, the Arabian Sea's westerlies); friction holds it to the zonal
+strength over land.
+
+West of each monsoon the Rossby wave its heating sends out brings air down, poleward of its
+rain belt, fading over a few thousand kilometres (Rodwell & Hoskins 1996): the Sahara, Arabia
+and the Mediterranean in July, west of the Asian monsoon; the eastern Pacific off California,
+west of the Mexican one.
 
 ## Locked worlds
 
