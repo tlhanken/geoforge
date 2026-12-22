@@ -20,9 +20,10 @@ heights are frozen but for targeted fixes. The order agreed, one at a time:
    they cross from the sea, and the summer monsoon upwells cold water along low-latitude
    western shores; the West African Sahel rains again (Niamey 436 mm, Kano 693). Still open:
    the southern Sahara and Sudan too wet (Khartoum 586 mm, observed 170) and East Africa
-   (Nairobi 2000 mm), both needing the equinox seasons and a seasonal SST; the Pampas and
+   (Nairobi 2000 mm at 1°, about 3500 at 1024 wide); the Pampas and
    Chaco dry; Australia's interior wet; deserts on generated worlds (BW 13.6%, BS 14.5%;
-   Earth 16.2, 10.9).
+   Earth 16.2, 10.9). A review of the layer (draft proposal 0010) found the rain model, not
+   the winds or the two seasons, to be the limit; decide on it before another round.
 4. **Rivers and drainage** (item 11): breach the lowest pass instead of filling; land
    draining inland 8.7% (Earth 23.8%); the Great Basin drains to the sea; gorges block the
    Congo and the Yangtze on Earth's map.
@@ -367,8 +368,8 @@ Still needed:
 - Still open:
   - the southern Sahara and Sudan too wet (Khartoum 586 mm, observed 170: the rain belt
     spreads 10° over land) and East Africa (Nairobi 2000 mm, Mogadishu 4300) even on
-    observed winds: equatorial East Africa's dry solstices and the Somali coast's summer
-    upwelling need the equinox seasons and a seasonal SST;
+    observed winds. Not the missing equinox seasons: GPCP's solstice seasons alone give
+    Nairobi 664 mm (proposal 0010);
   - the Pampas and Chaco (Asuncion 443 mm, observed 1536); Australia's interior (Alice
     Springs 615 mm on the 1024 map, observed 281);
   - deserts on generated worlds (6 seeds: BW 16.9 → 13.6%, BS 13.8 → 14.5%; Earth 16.2,
