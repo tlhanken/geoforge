@@ -84,6 +84,7 @@ fn fluid(data: &ProductData, at: UnitVec3, cell: Cell) -> Option<(String, String
     let caption = || crate::caption(data.id().name());
     Some(match data {
         ProductData::RoughElevation(f) | ProductData::Elevation(f) => (caption(), height(f.values[c])),
+        ProductData::Relief(f) => ("Relief within 20 km".into(), format!("{} m", num(f64::from(f.values[c])))),
         ProductData::WindJan(f) | ProductData::WindJul(f) => {
             let (speed, bearing) = along(at, east_north(at, f.values[c]));
             (caption(), format!("{speed:.1} m/s from the {}", compass(bearing + 180.0)))

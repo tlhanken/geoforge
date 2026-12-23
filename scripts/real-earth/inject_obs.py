@@ -1,6 +1,6 @@
 """Write observed Earth fields into a world's edit views, so a layer can run on real inputs.
 
-usage: python3 -I inject_obs.py WORLD_DIR DATA_DIR OBS_DIR air|climate
+usage: python3 -I inject_obs.py WORLD_DIR DATA_DIR OBS_DIR air|climate|relief
 (after: geoforge export WORLD_DIR <products>; then: geoforge import WORLD_DIR <product> --authored)
 
 air      wind_jan, wind_jul    ERA-Interim 850 hPa winds, January and July (DATA_DIR/eraint_uvz.nc)
@@ -10,6 +10,8 @@ climate  temperature           ERA-Interim 2 m temperature, 2005 annual mean (OB
          precipitation         GPCP v2.2, 1979–2010 annual mean (OBS_DIR/V22_GPCP.1979-2010.nc)
          precipitation_warm_share  GPCP's share in the summer half-year (April–September north,
                                October–March south)
+
+relief   relief                ETOPO1's at 1′, within 20 km (the known cases' half-degree fixture)
 
 OBS_DIR files come from NCAR's GeoCAT data files (github.com/NCAR/geocat-datafiles).
 """
@@ -90,6 +92,17 @@ def climate(w, obs):
     print(f"climate: mean {np.average(months.mean(0), weights=w.area):.1f} °C, rain {np.average(annual, weights=w.area):.0f} mm a year")
 
 
+def relief(w):
+    fixture = Path(__file__).parents[2] / "packages/rust/libs/pipeline/pipeline/tests/fixtures/earth_relief_720x360.png"
+    px = np.asarray(Image.open(fixture)).astype(float)
+    h, width = px.shape
+    rows = np.clip(((90 - w.lat) / 180 * h).astype(int), 0, h - 1)
+    columns = ((w.lon + 180) / 360 * width).astype(int) % width
+    seen = px[rows][:, columns]
+    write_gray(w, "relief", np.where(seen > 0, np.exp(seen / 28), 0))
+    print(f"relief: median on land {np.median(np.exp(seen[seen > 0] / 28)):.0f} m")
+
+
 def main():
     world, data, obs, which = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3]), sys.argv[4]
     w = World(world)
@@ -97,8 +110,10 @@ def main():
         air(w, data)
     elif which == "climate":
         climate(w, obs)
+    elif which == "relief":
+        relief(w)
     else:
-        sys.exit("air or climate")
+        sys.exit("air, climate or relief")
 
 
 if __name__ == "__main__":

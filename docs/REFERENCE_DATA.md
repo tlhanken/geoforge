@@ -14,6 +14,7 @@ is Rust.
 | Layer | Source | File in `real-earth-data/` |
 |---|---|---|
 | Elevation | ETOPO1 / ETOPO 2022, 10′ | `earth-topography-10arcmin.nc` |
+| Relief within 20 km | ETOPO1, 1′ (GeoTIFF, github.com/AdianKozlica/world-heightmap-files, by Git LFS, 467 MB) | half-degree fixture `earth_relief_720x360.png` (`scripts/known-cases/make_relief.py`) |
 | Winds, pressure | ERA-Interim 850 hPa monthly means | `eraint_uvz.nc` |
 | Sea surface temperature | NOAA ERSST v5 | `ersstv5.nc` |
 | Köppen–Geiger | Beck et al. 2018 (via `kgcpy`) | `kgcpy/` |

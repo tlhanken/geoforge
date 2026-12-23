@@ -67,7 +67,7 @@ pub const GROUPS: [(&str, &str, &[&str]); 11] = [
         "Climate",
         &["temperature", "temperature_range", "precipitation", "koppen", "sea_ice", "reefs", "productivity", "cyclones", "tornadoes", "blizzards", "dust_storms", "fog", "lightning"],
     ),
-    ("erosion", "Erosion", &["elevation"]),
+    ("erosion", "Erosion", &["elevation", "relief"]),
     ("hydrology", "Hydrology", &["rivers", "lakes", "floods", "dunes"]),
     ("biomes", "Biomes and soils", &["biome", "soil", "fertility", "timber", "wildfire", "landslides"]),
     ("resources", "Resources", &["deposits", "iron", "copper", "tin", "lead_zinc_silver", "gold", "gemstones", "coal", "peat", "salt"]),
@@ -75,7 +75,7 @@ pub const GROUPS: [(&str, &str, &[&str]); 11] = [
 ];
 
 /// Each map's caption, by name.
-const CAPTIONS: [(&str, &str); 54] = [
+const CAPTIONS: [(&str, &str); 55] = [
     ("appearance", "True colour from space, without clouds: seas by depth, sea ice, land by what covers it, snow"),
     ("rough_elevation", "Elevation from the plates, before erosion"),
     ("elevation", "Elevation after erosion"),
@@ -128,6 +128,7 @@ const CAPTIONS: [(&str, &str); 54] = [
     ("crust_age", "Age of the ocean floor"),
     ("drift_past", "The plates' past: rifts, collisions and sutures"),
     ("past_events", "The world's past: events on today's map"),
+    ("relief", "Relief: from valley floor to peak within 20 km"),
     ("precipitation_warm_share", "Share of the year's rain in the warm half"),
     ("watersheds", "River basins"),
 ];

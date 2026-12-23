@@ -525,6 +525,7 @@ dependencies = [
  "geoforge-lithology",
  "geoforge-products",
  "geoforge-surface-common",
+ "rayon",
  "serde",
 ]
 

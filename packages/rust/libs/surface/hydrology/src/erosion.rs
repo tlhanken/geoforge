@@ -21,6 +21,7 @@
 //! Erodibility `K` scales with lithology (soft sediment wears fastest, cratonic basement and
 //! granite slowest). Sea cells are base level and do not change.
 
+use crate::relief::{ReliefParams, Warmth, relief};
 use crate::{Budget, HydrologyParams, NONE, drain_to};
 use geoforge_body::BodyContext;
 use geoforge_core::Error;
@@ -73,6 +74,8 @@ pub struct ErosionParams {
     /// 0 for no limit. Ranges rising while they erode would otherwise stand 10–11.5 km high:
     /// Earth's tallest is 8.85 km, Venus's 10.8 km at 0.9 g.
     pub peak_limit_m: f64,
+    /// The relief map's.
+    pub relief: ReliefParams,
 }
 
 impl Default for ErosionParams {
@@ -91,6 +94,7 @@ impl Default for ErosionParams {
             peak_limit_m: 9000.0,
             rebound: 1.0,
             rebound_km: 150.0,
+            relief: ReliefParams::default(),
         }
     }
 }
@@ -321,14 +325,17 @@ pub struct Erosion;
 impl Generator for Erosion {
     type Params = ErosionParams;
     const NAME: &'static str = "erosion";
-    const VERSION: u32 = 11;
+    const VERSION: u32 = 12;
     const LAYER: LayerId = LayerId::Erosion;
 
     fn needs() -> &'static [ProductId] {
         &[ProductId::RoughElevation]
     }
     fn wants() -> &'static [ProductId] {
-        &[ProductId::Precipitation, ProductId::Temperature, ProductId::Lithology, ProductId::Provinces]
+        &[ProductId::Precipitation, ProductId::Temperature, ProductId::TemperatureRange, ProductId::Lithology, ProductId::Provinces]
+    }
+    fn edit_order() -> &'static [ProductId] {
+        &[ProductId::Elevation]
     }
     fn applies(body: &BodyContext) -> Result<(), Precondition> {
         // Ice shells too: without surface water the heightmap passes through unchanged.
@@ -337,76 +344,83 @@ impl Generator for Erosion {
 
     fn run(ctx: &RunContext<'_>, inputs: &Products, p: &ErosionParams) -> Result<Products, Error> {
         let mut out = Products::new();
-        if inputs.elevation().is_some() {
-            return Ok(out);
+        if inputs.elevation().is_none() {
+            out.insert(ProductData::Elevation(eroded(ctx, inputs, p)?));
         }
-        let rough = inputs.rough_elevation().ok_or(Error::MissingInput(ProductId::RoughElevation))?;
-        let mut field = rough.values.clone();
-        if ctx.body.interior.has_surface_liquid_water() && p.k > 0.0 {
-            let grid = ctx.grid;
-            let n = grid.len();
-            let mut erodibility = inputs.lithology().map_or_else(|| vec![0.6; n], geoforge_lithology::erodibility);
-            let mut active = vec![0.0; n];
-            let mut dry = vec![false; n];
-            if let Some(provinces) = inputs.provinces() {
-                let interior = geoforge_elevation::plateau_interior_km(grid, provinces, ctx.radius_km());
-                for (i, (k, a)) in erodibility.iter_mut().zip(active.iter_mut()).enumerate() {
-                    let c = i as Cell;
-                    let kind = provinces.row_at(c).map(|pr| pr.kind);
-                    // Plateau interiors sit in their front range's rain shadow and drain into
-                    // their own basins: no river crosses Tibet's interior to the sea.
-                    let deep = interior.get(&c).is_some_and(|&d| d >= geoforge_elevation::PLATEAU_INTERIOR_KM);
-                    if kind == Some(G::OrogenicPlateau) && deep {
-                        *k = 0.0;
-                        dry[i] = true;
-                    }
-                    // Active belts keep rising while they erode, a plateau's rim among them
-                    // (the Kunlun stands sheer above the Tarim), and arcs, whose magma
-                    // rebuilds what wears away.
-                    let belt = match kind {
-                        Some(G::CollisionOrogen | G::VolcanicArc) => 1.0,
-                        Some(G::OrogenicPlateau) if !deep => 1.0,
-                        Some(G::ContinentalRift | G::ContinentalHotspotTrack) => 0.4,
-                        _ => 0.0,
-                    };
-                    *a = belt;
-                }
-            }
-            // The climate's water: what it runs off, as a weight on drainage area.
-            let budget = inputs.precipitation().zip(inputs.temperature()).map(|(rain, temp)| {
-                let rain: Vec<f64> = rain.values.iter().map(|&r| f64::from(r)).collect();
-                let pet: Vec<f64> = temp.values.iter().map(|&t| geoforge_climate::pet_mm(f64::from(t))).collect();
-                (Budget::new(grid, ctx.radius_km(), (&rain, &pet), &HydrologyParams { budyko_w: p.budyko_w, ..Default::default() }), &temp.values[..])
-            });
-            let water: Option<Vec<f64>> = budget.as_ref().map(|(b, _)| b.runoff.iter().map(|r| (r / p.reference_runoff_mm).powf(p.runoff_exponent).min(10.0)).collect());
-            // Their water stays in their basins, so no river gathers a whole plateau and
-            // cuts its rim through.
-            let water = if dry.contains(&true) {
-                let mut w = water.unwrap_or_else(|| vec![1.0; n]);
-                w.iter_mut().zip(&dry).filter(|(_, d)| **d).for_each(|(w, _)| *w = 0.0);
-                Some(w)
-            } else {
-                water
-            };
-            let jitter = crate::flat_jitter(grid, ctx.seed(ProductId::Elevation).value() ^ 0xE205);
-            erode(
-                grid,
-                &mut field,
-                &Terrain { erodibility: &erodibility, active: &active, water: water.as_deref(), jitter: &jitter, budget: budget.as_ref().map(|(b, t)| (b, *t)) },
-                ctx.radius_km(),
-                p,
-            );
-            let limit = p.peak_limit_m * geoforge_surface_common::relief::relief_scale(ctx.body);
-            for h in &mut field {
-                *h = hold_peak(f64::from(*h), limit) as f32;
-            }
-            if p.sediment_fill_m > 0.0 {
-                sediment_fill(grid, &mut field, inputs.provinces(), p.sediment_fill_m);
-            }
+        if inputs.relief().is_none()
+            && let Some(heights) = inputs.elevation().or(out.elevation())
+        {
+            let wet = ctx.body.interior.has_surface_liquid_water();
+            let year = inputs.temperature().zip(inputs.temperature_range()).filter(|_| wet);
+            let warmth = year.map(|(mean, range)| |i: usize| Warmth { mean: f64::from(mean.values[i]), warmest: f64::from(mean.values[i] + 0.5 * range.values[i]) });
+            let map = relief(ctx.grid, ctx.radius_km(), &heights.values, wet, warmth.as_ref().map(|w| w as _), &p.relief);
+            out.insert(ProductData::Relief(Field::from_values(heights.grid, map)));
         }
-        out.insert(ProductData::Elevation(Field::from_values(rough.grid, field)));
         Ok(out)
     }
+}
+
+/// The rough heightmap with its valleys cut.
+fn eroded(ctx: &RunContext<'_>, inputs: &Products, p: &ErosionParams) -> Result<Field<f32>, Error> {
+    let rough = inputs.rough_elevation().ok_or(Error::MissingInput(ProductId::RoughElevation))?;
+    let mut field = rough.values.clone();
+    if ctx.body.interior.has_surface_liquid_water() && p.k > 0.0 {
+        let grid = ctx.grid;
+        let n = grid.len();
+        let mut erodibility = inputs.lithology().map_or_else(|| vec![0.6; n], geoforge_lithology::erodibility);
+        let mut active = vec![0.0; n];
+        let mut dry = vec![false; n];
+        if let Some(provinces) = inputs.provinces() {
+            let interior = geoforge_elevation::plateau_interior_km(grid, provinces, ctx.radius_km());
+            for (i, (k, a)) in erodibility.iter_mut().zip(active.iter_mut()).enumerate() {
+                let c = i as Cell;
+                let kind = provinces.row_at(c).map(|pr| pr.kind);
+                // Plateau interiors sit in their front range's rain shadow and drain into
+                // their own basins: no river crosses Tibet's interior to the sea.
+                let deep = interior.get(&c).is_some_and(|&d| d >= geoforge_elevation::PLATEAU_INTERIOR_KM);
+                if kind == Some(G::OrogenicPlateau) && deep {
+                    *k = 0.0;
+                    dry[i] = true;
+                }
+                // Active belts keep rising while they erode, a plateau's rim among them
+                // (the Kunlun stands sheer above the Tarim), and arcs, whose magma
+                // rebuilds what wears away.
+                let belt = match kind {
+                    Some(G::CollisionOrogen | G::VolcanicArc) => 1.0,
+                    Some(G::OrogenicPlateau) if !deep => 1.0,
+                    Some(G::ContinentalRift | G::ContinentalHotspotTrack) => 0.4,
+                    _ => 0.0,
+                };
+                *a = belt;
+            }
+        }
+        // The climate's water: what it runs off, as a weight on drainage area.
+        let budget = inputs.precipitation().zip(inputs.temperature()).map(|(rain, temp)| {
+            let rain: Vec<f64> = rain.values.iter().map(|&r| f64::from(r)).collect();
+            let pet: Vec<f64> = temp.values.iter().map(|&t| geoforge_climate::pet_mm(f64::from(t))).collect();
+            (Budget::new(grid, ctx.radius_km(), (&rain, &pet), &HydrologyParams { budyko_w: p.budyko_w, ..Default::default() }), &temp.values[..])
+        });
+        let water: Option<Vec<f64>> = budget.as_ref().map(|(b, _)| b.runoff.iter().map(|r| (r / p.reference_runoff_mm).powf(p.runoff_exponent).min(10.0)).collect());
+        // Their water stays in their basins, so no river gathers a whole plateau and
+        // cuts its rim through.
+        let water = if dry.contains(&true) {
+            let mut w = water.unwrap_or_else(|| vec![1.0; n]);
+            w.iter_mut().zip(&dry).filter(|(_, d)| **d).for_each(|(w, _)| *w = 0.0);
+            Some(w)
+        } else {
+            water
+        };
+        let jitter = crate::flat_jitter(grid, ctx.seed(ProductId::Elevation).value() ^ 0xE205);
+        erode(grid, &mut field, &Terrain { erodibility: &erodibility, active: &active, water: water.as_deref(), jitter: &jitter, budget: budget.as_ref().map(|(b, t)| (b, *t)) }, ctx.radius_km(), p);
+        let limit = p.peak_limit_m * geoforge_surface_common::relief::relief_scale(ctx.body);
+        for h in &mut field {
+            *h = hold_peak(f64::from(*h), limit) as f32;
+        }
+        if p.sediment_fill_m > 0.0 {
+            sediment_fill(grid, &mut field, inputs.provinces(), p.sediment_fill_m);
+        }
+    }
+    Ok(Field::from_values(rough.grid, field))
 }
 
 /// Closed land basins fill up (or their sills are cut) by up to `fill` m, except in active

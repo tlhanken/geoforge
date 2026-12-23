@@ -106,6 +106,7 @@ pub enum ProductId {
     Precipitation,
     PrecipitationWarmShare,
     Elevation,
+    Relief,
     Rivers,
     Lakes,
     Watersheds,
@@ -116,7 +117,7 @@ pub enum ProductId {
 }
 
 impl ProductId {
-    pub const ALL: [ProductId; 34] = [
+    pub const ALL: [ProductId; 35] = [
         ProductId::Plates,
         ProductId::CrustType,
         ProductId::CrustAge,
@@ -144,6 +145,7 @@ impl ProductId {
         ProductId::Precipitation,
         ProductId::PrecipitationWarmShare,
         ProductId::Elevation,
+        ProductId::Relief,
         ProductId::Rivers,
         ProductId::Lakes,
         ProductId::Watersheds,
@@ -176,6 +178,7 @@ impl ProductId {
             ProductId::BoundaryAge => "boundary_age",
             ProductId::RoughElevation => "rough_elevation",
             ProductId::Elevation => "elevation",
+            ProductId::Relief => "relief",
             ProductId::WindJan => "wind_jan",
             ProductId::WindJul => "wind_jul",
             ProductId::OceanCurrents => "ocean_currents",
@@ -216,7 +219,7 @@ impl ProductId {
             | ProductId::Upwellings
             | ProductId::BoundaryAge => LayerId::Geology,
             ProductId::RoughElevation => LayerId::Elevation,
-            ProductId::Elevation => LayerId::Erosion,
+            ProductId::Elevation | ProductId::Relief => LayerId::Erosion,
             ProductId::WindJan | ProductId::WindJul | ProductId::OceanCurrents | ProductId::SstAnomaly => LayerId::Circulation,
             ProductId::Temperature | ProductId::TemperatureRange | ProductId::Precipitation | ProductId::PrecipitationWarmShare => LayerId::Climate,
             ProductId::Rivers | ProductId::Lakes | ProductId::Watersheds => LayerId::Hydrology,
@@ -241,6 +244,7 @@ impl ProductId {
             | ProductId::BoundaryAge
             | ProductId::RoughElevation
             | ProductId::Elevation
+            | ProductId::Relief
             | ProductId::WindJan
             | ProductId::WindJul
             | ProductId::OceanCurrents
@@ -302,7 +306,7 @@ impl ProductId {
     pub fn unit(self) -> &'static str {
         match self {
             ProductId::CrustAge | ProductId::RockAge | ProductId::BoundaryAge | ProductId::ThermotectonicAge => "Ma",
-            ProductId::RoughElevation | ProductId::Elevation => "m",
+            ProductId::RoughElevation | ProductId::Elevation | ProductId::Relief => "m",
             ProductId::CrustThickness => "km",
             ProductId::WindJan | ProductId::WindJul | ProductId::OceanCurrents => "m/s",
             ProductId::Temperature | ProductId::TemperatureRange | ProductId::SstAnomaly => "degC",

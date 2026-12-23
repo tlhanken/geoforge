@@ -22,7 +22,7 @@ mkdir -p "$OUT"
 SOURCES=(
 	--source "rough_elevation=ETOPO1, 10′" --source "wind_jan=ERA-Interim, 850 hPa (above the friction layer)" --source "wind_jul=ERA-Interim, 850 hPa (above the friction layer)"
 	--source "sst_anomaly=ERSST v5, departure from each latitude's mean" --source "temperature=ERA-Interim 2 m, 2005"
-	--source "temperature_range=ERA-Interim 2 m, 2005" --source "precipitation=GPCP v2.2, 1979–2010"
+	--source "relief=ETOPO1, 1′: within 20 km" --source "temperature_range=ERA-Interim 2 m, 2005" --source "precipitation=GPCP v2.2, 1979–2010"
 	--source "koppen=read by geoforge from the observed temperature and rain"
 )
 # Stations, the mountain ranges and the boundary-current boxes the page lists.
@@ -52,7 +52,8 @@ python3 -I "$HERE/check.py" "$OUT/air" "$DATA" "$OUT/air/earth_check.json"
 echo "real: real temperature and rain"
 rm -rf "${OUT:?}/real" && cp -r "$OUT/air" "$OUT/real"
 python3 -I "$HERE/inject_obs.py" "$OUT/real" "$DATA" "$OBS" climate
-for p in temperature temperature_range precipitation precipitation_warm_share; do "$G" import "$OUT/real" "$p" --authored >/dev/null; done
+python3 -I "$HERE/inject_obs.py" "$OUT/real" "$DATA" "$OBS" relief
+for p in temperature temperature_range precipitation precipitation_warm_share relief; do "$G" import "$OUT/real" "$p" --authored >/dev/null; done
 "$G" generate "$OUT/real" >/dev/null
 "$G" export "$OUT/real" all >/dev/null
 python3 -I "$HERE/check.py" "$OUT/real" "$DATA" "$OUT/real/earth_check.json"

@@ -20,11 +20,14 @@ Owned by `packages/rust/libs/surface/hydrology`.
 - Cut valleys without raising land or cutting below the sea.
 - Hold peaks under the rock-strength limit.
 - Rain methane on the coldest ground.
+- Map the relief inside each cell.
 
 ## Design documents
 
 - [Water on the land](design/water.md)
+- [Relief](design/relief.md)
 
 ## Requirement groups
 
+- `RELIEF`
 - `WATER`

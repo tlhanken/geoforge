@@ -99,13 +99,19 @@ pub fn plate_index(g: &AnyGrid) -> Vec<u8> {
     index(g, "pb2002_plates_720x360.png")
 }
 
+/// Earth's relief within 20 km per cell of a 720×360 grid, m; 0 at sea (see
+/// `scripts/known-cases/make_relief.py`).
+pub fn relief(g: &AnyGrid) -> Vec<f64> {
+    index(g, "earth_relief_720x360.png").iter().map(|&p| if p > 0 { (f64::from(p) / 28.0).exp() } else { 0.0 }).collect()
+}
+
 /// Earth's old blocks, the index per cell of a 720×360 grid (0: none; see
 /// `scripts/known-cases/make_blocks.py`).
 pub fn block_index(g: &AnyGrid) -> Vec<u8> {
     index(g, "earth_blocks_720x360.png")
 }
 
-/// An 8-bit index image per cell of a grid of its size.
+/// An 8-bit image's values per cell of a grid of its size.
 fn index(g: &AnyGrid, name: &str) -> Vec<u8> {
     let img = image::open(fixture(name)).unwrap().to_luma8();
     let (w, h) = img.dimensions();

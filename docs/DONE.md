@@ -5,6 +5,28 @@ change measured and what it left open. Kept for its numbers and reasons; nothing
 scheduled. What comes next is in `TODO.md`, which carries over the open items still wanted.
 "Item N" in the realism notes and proposals means the numbers below.
 
+## 23 December 2026: a relief map
+`Erosion::VERSION` 12, `hydrology::relief`, the product `relief`.
+- **Metres from valley floor to peak within 20 km**, on land and the sea floor, whatever the
+  map's size: a high plateau and a range as high are told apart. Exported, painted and brought in
+  as the other fields are; painted heights change it.
+- **One law**: 2.7 times the spread of the heights at a place and to its eight sides, less by the
+  power 0.49 of the distance. Measured on ETOPO1 at 1.8 km, it holds from 256 to 2048 cells
+  wide (gain 2.57–2.75) and, on fine maps, under the sea (3.0). It tells 83% of the variance
+  of Earth's relief (in logarithms) at 20 km a cell, 74% at 39 km, 63% at 78 km.
+- **What adds next to nothing**: the kind of ground, its age, its crust and its rock, once the heights are
+  known (cratons, platforms and old ranges all lie within 5% of the law). Dry land is 0.7 times as rough
+  in Africa, Asia and Australia but not in the Americas, so it is left out.
+- **Ice** does, in every quarter of the world: 1.5 times where frost and glaciers work, 0.45 under
+  an ice sheet.
+- Earth (1024 wide, observed heights and climate): 74% of land within a factor of two, 1.10
+  times too rough on the whole. Too smooth: the ranges of Yunnan, British Columbia and Siberia's
+  dissected plateaus; too rough: plains of young sediment (the Ganges, the Chaco, the Sudd).
+- `known_cases::earth_relief` (half a degree) 14 of 16; gaps: 66% of land within a factor of two
+  (two thirds wanted), and Tibet's interior at 165 m (598).
+- Generated worlds have Earth's middling relief (median 100–157 m, Earth 153, at 512 wide), but
+  their ground above 3 km is about twice as rough as Earth's (558 m): their plateaus are not flat.
+
 ## 23 December 2026: a faster climate
 `Climate::VERSION` 20, `Circulation::VERSION` 19.
 - Climate on Earth's plates (512 wide, two cores) 44 → 31 s. Rows of the rain and heat budgets
@@ -38,7 +60,9 @@ scheduled. What comes next is in `TODO.md`, which carries over the open items st
 - Generated worlds (6 seeds, 512): land draining inland 16.6 → 18.3% (Earth, by the same
   measure, 24.0), desert draining inland 58 → 63% (72), the largest basin 8.3 → 6.5 million km²
   (5.8). What is left is worlds whose rough heights hold few hollows (seeds 3, 5, 6).
-- `known_cases::earth_climate` 193 → 194 of 253: Khartoum's gap closed (the Nile reaches the Mediterranean); the Great Basin
+- `known_cases::earth_climate` 193 of 253 before and after: Khartoum's gap closed (the Nile
+  reaches the Mediterranean) and the Congo lost (its middle gets 1290 mm, GPCP 1900, on the
+  model's edge between savanna and seasonal forest: a few cells tip it); the Great Basin
   still drains because the model rains 1,600 mm on it; on observed rain it is closed. Heights
   on Earth's plates unchanged (regional error 221 m).
 - "Every big-river cell is a wetland" was out of date: 11–29% of them are, 0.7–3.3% of land.

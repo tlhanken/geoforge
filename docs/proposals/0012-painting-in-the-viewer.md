@@ -1,0 +1,91 @@
+# Painting in the viewer
+
+- Proposal #: 0012
+- Start Date: 2026-12-23
+- Status: draft
+- Origin: TODO item 6; the review of 22 December 2026
+
+## Summary
+
+A Paint mode on the viewer's globe and map: pick what to paint (kinds of ground, heights, plates
+and their directions), brush it on, press Apply, and watch the world follow. It uses the edits
+the command line already has, so a world painted in the page and one painted in Krita are the
+same kind of world.
+
+## Motivation
+
+Painting is one of geoforge's two ways of making a world, and today it takes four steps in three
+programs: export a PNG and a table, paint it with the exact colour of a row (typed into the table
+by hand, with its rate and age), import, generate. Nobody sees what a stroke did until minutes
+later. Every part it needs exists and is tested: painted provinces, heights, plates, winds and
+currents all shape what is made from them (22 December 2026), and edits are stored as patches
+that survive a regeneration.
+
+## Design
+
+### What the person does
+
+1. **Paint** opens a tool strip beside the globe or map: *Ground*, *Heights*, *Plates*, *Erase*.
+2. **Ground**: a list of kinds in words (range, high plateau, volcanic arc, old uplands, rift,
+   shelf, plain), each with a strength slider that sets the row's rate, and an age. The brush is a
+   disc on the globe, 100–2000 km across, true at the poles.
+3. **Heights**: raise, lower, level (to the height first touched) and smooth, by metres.
+4. **Plates**: a brush that gives ground to the plate first touched, *New plate*, and an arrow to
+   drag on each plate for its direction and speed.
+5. Strokes show at once as a tint over the map; Undo and Redo step through them.
+6. **Apply** saves and runs only as far as the heights, shows them, then carries on to the
+   climate, rivers and biomes in the background. **Discard** drops the strokes; **Reset** on a
+   layer takes all its paint away.
+
+### Strokes, not pixels
+
+The page sends strokes, not pictures: a tool, its settings and a path of latitudes and longitudes
+with a radius in km. The server draws them on the world's own grid. So a stroke is a few hundred
+bytes; it is round on the globe and not on the map; it means the same on a 512 and a 4096 grid; and
+the page keeps its rule of working out nothing itself.
+
+- `geoforge-strokes` (new, `pipeline` group): `Stroke`, and `apply(&ProductData, &[Stroke], &dyn
+  Grid, radius_km) -> ProductData`, a pure function. The result goes through the existing
+  `edit::diff` and `merge` into a patch, as an imported PNG does.
+- `POST /api/paint?at=…` takes a list of strokes as JSON (at most 1 MiB), checks each, and
+  answers with the layers now stale. `POST /api/reset?at=…&product=…`. Both need the page's own
+  origin, as `make` and `generate` do, and take the world's lock.
+- `POST /api/generate` learns `until=elevation`; the server reads request bodies, which it skips today.
+- The server keeps no unsaved strokes: undo lives in the page until Apply. After it, Reset is
+  the way back.
+
+### Which height is painted
+
+`rough_elevation`: the climate sees it and rivers then cut it. The final `elevation` is
+not offered, as it reaches neither climate nor erosion; the panel says so.
+
+### Stages, each useful alone
+
+1. Ground and Heights, on globe and map; Apply, Discard, Reset; heights first, then the rest.
+2. Plates and their arrows.
+3. Any other map with one number a place: relief, rain, temperature, crust thickness.
+
+### Tests
+
+Unit tests of `apply` (a disc's area at the pole and the equator, two grids agree, erase restores
+exactly); server tests (a foreign page refused, an oversized or malformed stroke refused, a
+painted range stands); Playwright: paint a range on a plain, Apply, read the height there.
+
+## Alternatives Considered
+
+- **Upload a painted canvas.** Simple in the page, but megabytes a stroke, tied to one grid size,
+  stretched at the poles, and it needs exact colours again.
+- **A desktop painting program.** Better brushes, but a second program to build and ship; the PNG
+  route stays for those who want Krita.
+- **Paint the final heightmap only.** What most tools do; it loses the reason to use geoforge,
+  that rocks, climate and rivers follow from the ground.
+
+## Open Questions
+
+1. How long the wait is. At 2048×1024 on two cores, geology and elevation take 72 s after a
+   province is painted and the rest about 110 s. Either accept it (heights shown first), or paint
+   on a 512-wide draft of the world and run the full size when asked. Recommended: heights
+   first now, and a draft later if it still feels slow.
+2. Who may paint. The viewer listens on this computer only unless told otherwise
+   (`--host 0.0.0.0`), and it asks nobody who they are. Recommended: painting works when it
+   listens on this computer, and needs a flag (`--paint`) when it is open to others.

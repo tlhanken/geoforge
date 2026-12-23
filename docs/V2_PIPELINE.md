@@ -125,7 +125,7 @@ new kind of body is a new `Generator` registered in `packages/rust/libs/pipeline
 | elevation | `rough_elevation`: the heightmap from tectonics, before rivers cut it (m above sea level; above the mean radius on dry worlds) | field |
 | circulation | `wind_jan`, `wind_jul` (m/s), `ocean_currents` (m/s), `sst_anomaly` (°C) | vector fields, field |
 | climate | `temperature` (°C), `temperature_range` (warmest − coldest month, °C), `precipitation` (mm/yr), `precipitation_warm_share` (share in the warm half-year) | fields |
-| erosion | `elevation`: the final heightmap, valleys cut where the rain runs off (m) | field |
+| erosion | `elevation`: the final heightmap, valleys cut where the rain runs off (m); `relief`: from the lowest valley floor to the highest peak within 20 km (m), read from how the heights spread and from the ice, so a high plateau and a range tell apart | field, field |
 | hydrology | `rivers`, `lakes`, `watersheds` | network, partition, partition |
 | biomes | `biome` (biome catalog) | catalog partition |
 | resources | `deposits`: the giant deposits (kind, setting, place, ore in Mt, depth, host-rock age); edited as JSON | table |
@@ -177,7 +177,7 @@ geoforge generate worlds/demo --render        # climate, valleys, rivers and bio
 into it where the rain runs off and writes `elevation`. To move mountains or coasts, edit
 `rough_elevation`. A finished heightmap drawn elsewhere goes in as `rough_elevation
 --authored` with `[params.erosion] k = 0`, so it passes through unchanged and the climate
-uses it. Edits to `elevation` itself (a lake basin, a gorge) reach rivers and biomes but not
+uses it. Edits to `elevation` itself (a lake basin, a gorge) reach the relief, rivers and biomes but not
 the climate.
 
 **Plates: two methods.** `[params.tectonics] method` is `drift` (the default: plates run

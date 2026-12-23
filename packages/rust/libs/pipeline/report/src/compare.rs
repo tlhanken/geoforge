@@ -115,6 +115,7 @@ impl Values {
             | ProductData::Precipitation(f)
             | ProductData::PrecipitationWarmShare(f)
             | ProductData::Elevation(f)
+            | ProductData::Relief(f)
             | ProductData::ZonalWind(f)
             | ProductData::CloudBands(f) => scalar(&f.values),
             ProductData::WindJan(f) | ProductData::WindJul(f) | ProductData::OceanCurrents(f) => vector(&f.values),
@@ -144,7 +145,7 @@ enum Over {
 fn over(p: ProductId) -> Over {
     match p {
         ProductId::SstAnomaly | ProductId::OceanCurrents => Over::Sea,
-        ProductId::Temperature | ProductId::TemperatureRange | ProductId::Precipitation | ProductId::PrecipitationWarmShare | ProductId::Biome => Over::Land,
+        ProductId::Temperature | ProductId::TemperatureRange | ProductId::Precipitation | ProductId::PrecipitationWarmShare | ProductId::Relief | ProductId::Biome => Over::Land,
         _ => Over::All,
     }
 }

@@ -6,6 +6,7 @@ geoforge-elevation = { workspace = true }
 geoforge-lithology = { workspace = true }
 geoforge-products = { workspace = true }
 geoforge-surface-common = { workspace = true }
+rayon = { workspace = true }
 serde = { workspace = true }
 
 [dev-dependencies]

@@ -98,6 +98,8 @@ const STRETCHING: [(f64, [u8; 3]); 4] = [(1.0, [245, 245, 245]), (1.5, [200, 170
 const BOUNDARY_AGE: [(f64, [u8; 3]); 4] = [(0.0, [30, 30, 40]), (10.0, [80, 140, 200]), (40.0, [230, 200, 90]), (100.0, [200, 60, 40])];
 /// Plumes and upwellings: dark ground, bright where one rises.
 const PLUMES: [(f64, [u8; 3]); 3] = [(0.0, [30, 30, 40]), (0.5, [200, 80, 30]), (1.0, [255, 220, 80])];
+const RELIEF: [(f64, [u8; 3]); 7] =
+    [(0.0, [38, 66, 58]), (50.0, [94, 134, 88]), (150.0, [178, 188, 116]), (400.0, [222, 182, 104]), (1000.0, [190, 108, 66]), (2000.0, [126, 56, 60]), (4000.0, [244, 236, 236])];
 const CRUST_THICKNESS: [(f64, [u8; 3]); 6] = [(5.0, [40, 70, 150]), (20.0, [120, 170, 210]), (32.0, [235, 230, 200]), (42.0, [200, 170, 110]), (55.0, [170, 80, 50]), (70.0, [90, 20, 40])];
 const SST_ANOMALY: [(f64, [u8; 3]); 5] = [(-8.0, [30, 60, 160]), (-3.0, [120, 170, 225]), (0.0, [245, 245, 245]), (3.0, [245, 170, 120]), (8.0, [170, 30, 30])];
 const WARM_SHARE: [(f64, [u8; 3]); 5] = [(0.15, [180, 90, 40]), (0.35, [235, 200, 120]), (0.5, [240, 240, 230]), (0.65, [140, 200, 150]), (0.85, [40, 110, 160])];
@@ -152,6 +154,7 @@ pub fn legend(p: ProductId, ctx: &Products, sea: bool) -> Option<Legend> {
         ProductData::RockAge(_) => ramp_of(&ROCK_AGE, "Ma"),
         ProductData::ThermotectonicAge(_) => ramp_of(&THERMOTECTONIC_AGE, "Ma since last heated"),
         ProductData::Stretching(_) => ramp_of(&STRETCHING, "β"),
+        ProductData::Relief(_) => ramp_of(&RELIEF, "m from valley floor to peak within 20 km"),
         ProductData::CrustThickness(_) => ramp_of(&CRUST_THICKNESS, "km"),
         ProductData::Plumes(_) | ProductData::Upwellings(_) => ramp_of(&PLUMES, ""),
         ProductData::BoundaryAge(_) => ramp_of(&BOUNDARY_AGE, "Ma"),
@@ -305,12 +308,14 @@ impl Canvas<'_> {
             })?,
             ProductData::CrustType(f) => image_of(spec, |i| f.values[i].color())?,
             ProductData::Lithology(_) | ProductData::Biome(_) | ProductData::Plates(_) | ProductData::Blocks(_) | ProductData::Provinces(_) | ProductData::Watersheds(_) => return self.regions(data),
-            ProductData::RockAge(f) => image_of(spec, |i| ramp(&ROCK_AGE, f64::from(f.values[i])))?,
-            ProductData::ThermotectonicAge(f) => image_of(spec, |i| ramp(&THERMOTECTONIC_AGE, f64::from(f.values[i])))?,
-            ProductData::Stretching(f) => image_of(spec, |i| ramp(&STRETCHING, f64::from(f.values[i])))?,
-            ProductData::CrustThickness(f) => image_of(spec, |i| ramp(&CRUST_THICKNESS, f64::from(f.values[i])))?,
-            ProductData::Plumes(f) | ProductData::Upwellings(f) => image_of(spec, |i| ramp(&PLUMES, f64::from(f.values[i])))?,
-            ProductData::BoundaryAge(f) => image_of(spec, |i| ramp(&BOUNDARY_AGE, f64::from(f.values[i])))?,
+            ProductData::RockAge(_)
+            | ProductData::ThermotectonicAge(_)
+            | ProductData::Stretching(_)
+            | ProductData::CrustThickness(_)
+            | ProductData::Plumes(_)
+            | ProductData::Upwellings(_)
+            | ProductData::BoundaryAge(_) => return self.plain(data),
+            ProductData::Relief(f) => image_of(spec, |i| if self.is_sea(i) { [40, 50, 75] } else { ramp(&RELIEF, f64::from(f.values[i])) })?,
             ProductData::SstAnomaly(f) => image_of(spec, |i| if self.is_sea(i) { ramp(&SST_ANOMALY, f64::from(f.values[i])) } else { [215, 210, 200] })?,
             ProductData::PrecipitationWarmShare(f) => image_of(spec, |i| if self.is_sea(i) { [40, 50, 75] } else { self.lit(i, ramp(&WARM_SHARE, f64::from(f.values[i]))) })?,
             ProductData::WindJan(f) | ProductData::WindJul(f) | ProductData::OceanCurrents(f) => self.flow(&f.values, p == ProductId::OceanCurrents)?,
@@ -328,6 +333,20 @@ impl Canvas<'_> {
             ProductData::TectonicEvents(_) | ProductData::GeologyEvents(_) | ProductData::PastEvents(_) | ProductData::DriftPast(_) => return Ok(None),
         };
         Ok(Some(img))
+    }
+
+    /// A field of the crust or the mantle: its ramp and nothing else.
+    fn plain(&self, data: &ProductData) -> Result<Option<RgbImage>> {
+        let (stops, f): (&[(f64, [u8; 3])], _) = match data {
+            ProductData::RockAge(f) => (&ROCK_AGE, f),
+            ProductData::ThermotectonicAge(f) => (&THERMOTECTONIC_AGE, f),
+            ProductData::Stretching(f) => (&STRETCHING, f),
+            ProductData::CrustThickness(f) => (&CRUST_THICKNESS, f),
+            ProductData::Plumes(f) | ProductData::Upwellings(f) => (&PLUMES, f),
+            ProductData::BoundaryAge(f) => (&BOUNDARY_AGE, f),
+            _ => return Ok(None),
+        };
+        image_of(self.grid.spec(), |i| ramp(stops, f64::from(f.values[i]))).map(Some)
     }
 
     /// A partition's picture: each region or class in its colour.

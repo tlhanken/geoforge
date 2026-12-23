@@ -125,6 +125,7 @@ const PLACE_GAPS: &[(&str, &str)] = &[
     ("Kazakh steppe", "three times too wet, it grows forest"),
     ("Eastern US", "the Eastern US cell's summers are too dry (mediterranean woodland)"),
     ("Greece", "Greece's summers are not dry enough (temperate deciduous forest)"),
+    ("Congo", "the middle of the Congo basin gets 1290 mm (GPCP 1900): the model's edge between savanna and seasonal forest, at 1300 mm, runs through it, eight cells to eight"),
     ("Amazon", "every one-degree lowland cell on a big river turns wetland: the wetland rule keys on discharge, not on how much of the cell floods"),
 ];
 /// Seasons of rain the model gets wrong.

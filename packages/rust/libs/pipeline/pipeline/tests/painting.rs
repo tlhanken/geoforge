@@ -174,3 +174,35 @@ fn damaged_products_are_made_again() {
     assert_eq!(state(&s.world), pipe::State::Fresh);
     assert_eq!((std::fs::read(&bin).unwrap(), &again), (whole, &s.first));
 }
+
+/// Heights painted into ridges and valleys make rough ground of a plain, and relief painted
+/// over part of it stays as painted.
+#[test]
+#[cfg_attr(any(), bloomery("SURFACE-HYDROLOGY-RELIEF-005"))]
+fn relief_follows_painted_heights() {
+    let mut s = Studio::new("relief");
+    let made = |w: &mut World| pipe::generate(w, &GenerateOptions { until: Some(LayerId::Erosion), ..Default::default() }, |_| {}).unwrap().0;
+    let plain = made(&mut s.world);
+    let (x, y) = s.at;
+    // Every other column of the paint takes one value, the rest the other.
+    let paint = |w: &mut World, p: ProductId, wide: usize, values: [u16; 2]| {
+        let edit = pipe::edit_folder(w);
+        pipe::export(w, &[p], &edit, &Default::default()).unwrap();
+        let png = edit.join(format!("{}.png", p.name()));
+        let mut img = image::open(&png).unwrap().into_luma16();
+        for (i, j) in (0..wide).flat_map(|i| (0..SIZE.1).map(move |j| (i, j))) {
+            img.put_pixel((x + i) as u32, (y + j) as u32, image::Luma([values[i % 2]]));
+        }
+        img.save(&png).unwrap();
+        pipe::import(w, p, &edit, false).unwrap();
+        made(w)
+    };
+    let of = |p: &Products, i: usize| p.relief().unwrap().values[(y + SIZE.1 / 2) * W + x + i];
+    // Heights run from -12 to 12 km over 16 bits: ridges at about 3000 m, valleys at 1000.
+    let ridged = paint(&mut s.world, ProductId::Elevation, SIZE.0, [40_960, 35_500]);
+    assert!(of(&ridged, 5) > 4.0 * of(&plain, 5), "{} -> {} m", of(&plain, 5), of(&ridged, 5));
+    // Relief runs from 0 to 12 km: 733 m over half of it.
+    let smoothed = paint(&mut s.world, ProductId::Relief, SIZE.0 / 2, [4_000; 2]);
+    assert!((of(&smoothed, 5) - 732.4).abs() < 1.0 && (of(&smoothed, 15) - of(&ridged, 15)).abs() < 1.0, "{} and {} m", of(&smoothed, 5), of(&smoothed, 15));
+    assert_eq!(smoothed.elevation(), ridged.elevation());
+}

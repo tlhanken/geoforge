@@ -16,16 +16,14 @@ every change to a layer.
    with Nix and the network (its Nix half has never run), then in the push checks.
 3. **Rivers and drainage** — done (23 December 2026, `DONE.md`): 18.3% of generated land drains
    inland (Earth 24.0%); the rest waits on hollows in the rough heights.
-4. **A relief map.** How many metres of height lie within each cell, peak to valley floor: at
-   20 km a cell a high plateau and a range of the same mean height look alike. A stored, paintable
-   product from the kind of ground, how thick and squeezed its crust is, its age, its rock and how
-   deeply rivers and ice have cut it, checked against the relief inside Earth's cells. Local maps
-   (item 8) are drawn from it. After rivers, whose cutting it reads.
+4. **A relief map** — done (23 December 2026, `DONE.md`): metres from valley floor to peak within
+   20 km, paintable; 74% of Earth's land within a factor of two. Local maps (item 8) are drawn
+   from it.
 5. **A faster climate** — done (23 December 2026, `DONE.md`): 44 → 31 s on two cores, the same
    climates. At 2048×1024 erosion (58 s) and geology (47 s) are now the longest waits, both
    mostly on one core.
 6. **Painting in the viewer.** Plates, provinces and heights first: brush, import, regenerate,
-   without leaving the page. A proposal first.
+   without leaving the page. Proposed: `docs/proposals/0012-painting-in-the-viewer.md`.
 7. **Population, first version.** A proposal first: carrying capacity from climate, soil, fresh
    water and coast; density; settlements by rank and spacing, set by a technology era; a stored
    product, so it can be painted.
@@ -37,11 +35,14 @@ every change to a layer.
 
 Wanted, not scheduled. Each is described in `DONE.md` or `V2_ROADMAP.md`.
 
-- **Heights and plates**: islands and land in active settings are short on generated worlds
-  (19.9% of land, Earth 32.3%); round domes and plume heads; on Earth's plates the Altiplano,
+- **Heights and plates**: ground above 3 km is twice as rough as Earth's, for want of flat plateaus;
+  islands and land in active settings are short on generated worlds
+  (19.9% of land, Earth 32.3%); round domes, plume heads and small round islands; zigzag ridges on
+  plains (the relief map shows them); on Earth's plates the Altiplano,
   Mongolia, the Tarim, plateaus over hot mantle and the width of plate edges (the Rockies).
 - **Climate**: Tibet's winters 17 °C cold, the south-western United States 6 °C cold, the
-  Norwegian Sea 8 °C cold in winter; Chicago dry (267 mm, observed 950), Nairobi wet (2450, 870),
+  Norwegian Sea 8 °C cold in winter; Chicago dry (267 mm, observed 950), the middle Congo dry (1290 mm, observed 1900),
+  Nairobi wet (2450, 870),
   the eastern Sahara wet; Antarctic summer ice 13.4 million km² (3); steppe a little wide.
 - **Oceans**: the Indonesian Throughflow, Leeuwin Current, seasonal upwelling; a tidal range map.
 - **Earth A/B**: observed biomes, currents, sea ice, hazards and rivers as layers to compare.

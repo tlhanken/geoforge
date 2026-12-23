@@ -53,6 +53,7 @@ pub enum ProductData {
     Precipitation(Field<f32>),
     PrecipitationWarmShare(Field<f32>),
     Elevation(Field<f32>),
+    Relief(Field<f32>),
     Rivers(Network<RiverNode, RiverReach>),
     Lakes(Partition<Lake>),
     Watersheds(Partition<Watershed>),
@@ -85,6 +86,7 @@ impl ProductData {
             ProductData::Stretching(_) => ProductId::Stretching,
             ProductData::RoughElevation(_) => ProductId::RoughElevation,
             ProductData::Elevation(_) => ProductId::Elevation,
+            ProductData::Relief(_) => ProductId::Relief,
             ProductData::WindJan(_) => ProductId::WindJan,
             ProductData::WindJul(_) => ProductId::WindJul,
             ProductData::OceanCurrents(_) => ProductId::OceanCurrents,
@@ -117,6 +119,7 @@ impl ProductData {
             | ProductData::BoundaryAge(f)
             | ProductData::RoughElevation(f)
             | ProductData::Elevation(f)
+            | ProductData::Relief(f)
             | ProductData::SstAnomaly(f)
             | ProductData::Temperature(f)
             | ProductData::TemperatureRange(f)
@@ -141,6 +144,7 @@ impl ProductData {
             | ProductData::BoundaryAge(f)
             | ProductData::RoughElevation(f)
             | ProductData::Elevation(f)
+            | ProductData::Relief(f)
             | ProductData::SstAnomaly(f)
             | ProductData::Temperature(f)
             | ProductData::TemperatureRange(f)
@@ -166,6 +170,7 @@ impl ProductData {
             ProductId::BoundaryAge => ProductData::BoundaryAge(f),
             ProductId::RoughElevation => ProductData::RoughElevation(f),
             ProductId::Elevation => ProductData::Elevation(f),
+            ProductId::Relief => ProductData::Relief(f),
             ProductId::SstAnomaly => ProductData::SstAnomaly(f),
             ProductId::Temperature => ProductData::Temperature(f),
             ProductId::TemperatureRange => ProductData::TemperatureRange(f),
@@ -267,6 +272,7 @@ getters! {
     stretching => Stretching: Field<f32>,
     rough_elevation => RoughElevation: Field<f32>,
     elevation => Elevation: Field<f32>,
+    relief => Relief: Field<f32>,
     wind_jan => WindJan: Field<[f32; 2]>,
     wind_jul => WindJul: Field<[f32; 2]>,
     ocean_currents => OceanCurrents: Field<[f32; 2]>,

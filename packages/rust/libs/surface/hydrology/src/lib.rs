@@ -21,6 +21,7 @@
 mod basins;
 pub mod erosion;
 pub mod methane;
+pub mod relief;
 
 pub use erosion::Erosion;
 pub use methane::MethaneCycle;
