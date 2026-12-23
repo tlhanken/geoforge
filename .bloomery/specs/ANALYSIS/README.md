@@ -15,4 +15,5 @@ they read is followed at once.
 
 ## Features
 
-- [Derived Views](VIEWS/README.md): Köppen classes, appearance, dunes, pressure and resource prospectivity.
+- [Derived Views](VIEWS/README.md): Köppen classes, appearance, dunes, pressure, soils and timber.
+- [Deposits](DEPOSITS/README.md): where ores, fuels, salts and stones are likely, and the giant deposits.

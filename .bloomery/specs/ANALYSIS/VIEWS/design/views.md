@@ -27,6 +27,5 @@ mean the world's surface pressure: winds circling anticlockwise in the north mak
 
 ## Resources
 
-Each deposit kind has an expected count per 10,000 km² by setting; a region draws its
-deposits as a Poisson process seeded by place. Kinds read back. The tree line falls with
+The tree line falls with
 latitude: 4000 m in the tropics, about 2000 m in the Alps, none at the poles.

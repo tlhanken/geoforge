@@ -405,6 +405,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "geoforge-deposits"
+version = "0.2.0"
+dependencies = [
+ "geoforge-analysis",
+ "geoforge-body",
+ "geoforge-core",
+ "geoforge-products",
+ "geoforge-surface-common",
+ "serde",
+]
+
+[[package]]
 name = "geoforge-draw"
 version = "0.2.0"
 dependencies = [
@@ -584,6 +596,7 @@ dependencies = [
  "geoforge-body",
  "geoforge-climate",
  "geoforge-core",
+ "geoforge-deposits",
  "geoforge-elevation",
  "geoforge-ephemeris",
  "geoforge-files",
@@ -644,6 +657,7 @@ dependencies = [
  "geoforge-bodies",
  "geoforge-body",
  "geoforge-core",
+ "geoforge-deposits",
  "geoforge-ephemeris",
  "geoforge-pipeline",
  "geoforge-products",

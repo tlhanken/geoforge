@@ -25,9 +25,9 @@ every change to a layer.
 6. **Painting in the viewer** (proposal 0012). Ground, heights, plates and their
    directions are done (23 December 2026, `DONE.md`). Left: any map with one number a place
    (relief, rain, temperature, crust thickness).
-7. **Population, first version.** Proposal 0013, a draft to be read: carrying capacity from climate, soil, fresh
-   water and coast; density; settlements by rank and spacing, set by a technology era; a stored
-   product, so it can be painted.
+7. **Population** (proposal 0013). People on a km² and towns, from what the land feeds and what its
+   people can do: a technology dial from tribal to science fiction, about 1300 by default,
+   paintable. Stage 1 is the dial and the density.
 8. **Local maps.** A proposal first: a region at a kilometre or finer that agrees with the world
    it lies in: its heights from the world's and its relief, its rivers in at the edge, its deposits
    and settlements where the world has them.
@@ -36,6 +36,11 @@ every change to a layer.
 
 Wanted, not scheduled. Each is described in `DONE.md` or `V2_ROADMAP.md`.
 
+- **Earth's own blocks**: southern England, Belgium, Missouri and northern Alaska are drawn as
+  bare 3.5 billion year old shield (generated worlds are not: their shields are all older than
+  2.4 billion years), which hides their chalk, lead and flint.
+- **Basins inside continents** (West Siberia, Permian, Michigan) are seldom made, on Earth's plates
+  or generated ones, so oil lies almost only along margins and in front of ranges.
 - **Heights and plates**: ground above 3 km is twice as rough as Earth's, for want of flat plateaus;
   islands and land in active settings are short on generated worlds
   (19.9% of land, Earth 32.3%); round domes, plume heads and small round islands; zigzag ridges on

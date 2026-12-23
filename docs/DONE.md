@@ -5,6 +5,24 @@ change measured and what it left open. Kept for its numbers and reasons; nothing
 scheduled. What comes next is in `TODO.md`, which carries over the open items still wanted.
 "Item N" in the realism notes and proposals means the numbers below.
 
+## 23 December 2026: twelve more resources, and a check against Earth
+
+A crate of its own, `geoforge-deposits`, rates 21 kinds where there were nine. New: diamonds (until
+now one setting among the gemstones), flint and obsidian, sulfur, saltpeter, oil and gas,
+uranium, aluminium, nickel with chromium and platinum, rare earths, lithium, phosphate, potash.
+Coal was there. Oil and gas are the first kind found at sea.
+
+- The first check of any resource: 151 of Earth's great deposits, by the share of land rated
+  below the ground within 300 km of each (`known_cases/earth_deposits.rs`).
+- It found a wrong rule. Diamonds were looked for on bare shield, and rated Kimberley and Siberia
+  below average land (0.42; chance is 0.5). They come up through old crust whatever covers it, and
+  all nine fields lie on blocks unworked for 1.8 to 2.7 billion years: now 0.81. The same
+  measure of age took gold from 0.51 to 0.65, iron from 0.68 to 0.77, nickel 0.40 to 0.59 and lithium 0.50 to
+  0.59.
+- Silver veins by granite (Potosí, Freiberg) added; sulfur and obsidian where volcanoes work now.
+- Oil in platform cover was tried and taken out: real fields rated lower with it (0.69 to 0.60).
+- 16 of 21 kinds reach 0.60; five are recorded gaps.
+
 ## 23 December 2026: painting in the viewer, stage 2: plates and their directions
 
 Proposal 0012. The Plates tool lays the plates' own map under an arrow for each plate: drag it to

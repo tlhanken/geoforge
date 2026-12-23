@@ -151,9 +151,9 @@ fn giant_deposits_follow_the_ground() {
     let g = geoforge_analysis::ground::Ground::read(&p1, &grid, &body).unwrap();
     for d in deposits.rows.values() {
         let c = geoforge_core::grid::Grid::locate(&grid, geoforge_core::geom::UnitVec3::from_lat_lon(d.lat_deg, d.lon_deg)) as usize;
-        let kind = geoforge_analysis::resources::Deposit::from_slug(&d.kind).unwrap();
-        assert!(!g.sea[c], "{} at sea", d.kind);
-        assert!(geoforge_analysis::resources::prospectivity(&g, kind)[c] > 0.0, "{} ({}) where none forms", d.kind, d.setting);
+        let kind = geoforge_deposits::Deposit::from_slug(&d.kind).unwrap();
+        assert!(!g.sea[c] || kind == geoforge_deposits::Deposit::Petroleum, "{} at sea", d.kind);
+        assert!(geoforge_deposits::prospectivity(&g, kind)[c] > 0.0, "{} ({}) where none forms", d.kind, d.setting);
         assert!(d.ore_mt > 0.0 && d.depth_m >= 0.0);
     }
 }

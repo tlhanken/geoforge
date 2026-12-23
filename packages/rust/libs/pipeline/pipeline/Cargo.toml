@@ -7,6 +7,7 @@ geoforge-body = { workspace = true }
 geoforge-climate = { workspace = true }
 geoforge-files = { workspace = true }
 geoforge-core = { workspace = true }
+geoforge-deposits = { workspace = true }
 geoforge-elevation = { workspace = true }
 geoforge-ephemeris = { workspace = true }
 geoforge-geology = { workspace = true }

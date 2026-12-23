@@ -29,6 +29,7 @@ clap = { default-features = false, features = [
   "usage",
 ], version = "4.4.18" }
 geoforge-analysis = { default-features = false, path = "packages/rust/libs/analysis/analysis" }
+geoforge-deposits = { default-features = false, path = "packages/rust/libs/analysis/deposits" }
 geoforge-atmosphere = { default-features = false, path = "packages/rust/libs/surface/atmosphere" }
 geoforge-bands = { default-features = false, path = "packages/rust/libs/surface/bands" }
 geoforge-biomes = { default-features = false, path = "packages/rust/libs/surface/biomes" }

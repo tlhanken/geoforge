@@ -8,9 +8,11 @@
 ## Summary
 
 Two new stored maps, made after the biomes and deposits: how many people live on each square
-kilometre, and the settlements they live in, each with a place, a size, a name and the reason it
-stands there. Both follow from the climate, soils, water and relief a world already has, for an
-era the person picks; both can be painted, and settlements follow a painted density.
+kilometre, and the towns they live in, each with a place, a size, a name and the reason it stands
+there. Both follow from the climate, soils, water and relief a world already has and from what
+its people know how to do, which is a dial and not a date: tribal, ancient, medieval, industrial,
+modern or beyond, the same for a whole world or painted region by region. Both maps can be
+painted, and towns follow a painted density.
 
 ## Motivation
 
@@ -21,52 +23,135 @@ Local maps (TODO item 8) need the settlements.
 
 ## Design
 
+### Technology is a dial
+
+One number a place, from 1 to 6, with a name at each whole step. What lies between two steps lies
+between their values. A world starts with the same number everywhere (3, about Europe in the
+1300s) and the map can be painted, so a medieval kingdom may border a tribal steppe.
+
+The code knows no eras, only what people can do, as a table with a column a step that a person can
+change:
+
+| What it sets | 1 tribal | 2 ancient | 3 medieval | 4 industrial | 5 modern | 6 beyond |
+|---|---|---|---|---|---|---|
+| Livings | forage, fish, herd | + plough, irrigate | + heavy plough on clay | + machines | + irrigation from deep wells | food without land |
+| What good ploughland feeds | – | less | 40–70 people per km² of it | more | most | not the limit |
+| How much poor soil matters | – | fully | fully | less (fertiliser) | little | not at all |
+| Moving a load: land against river against sea | carried | carts dear, boats cheap | the same, a little better | rail | road, air | no matter |
+| Share of people in towns | none | few | about one in ten | a third or more | most | most |
+| How deep mines go | the surface | tens of metres | about 100 m | 1 km | 3 km and under the sea | any |
+| Cold, heat, fever | keep people out | the same | the same | less | little | domes |
+
+Only column 3 has numbers behind it so far (below); the others are fitted when they are built,
+each against its own date.
+
+**What the ground holds never changes; what people can use of it does.** The deposit maps stay as
+they are, and a view shows what is workable: kinds a people knows, no deeper than it can dig.
+
+| Known from | Kinds |
+|---|---|
+| tribal | flint, chert and obsidian; salt; gold; gemstones |
+| ancient | copper, tin, iron, lead, zinc and silver |
+| medieval | coal and peat for heat, sulfur, saltpeter, diamonds |
+| industrial | oil and gas, phosphate, potash, nickel, chromium and platinum |
+| modern | aluminium, uranium, lithium, rare earths, oil under the sea |
+| beyond | whatever `exotics.toml` holds |
+
+**Magic**, when wanted, is more rows of the same table (fields that feed more, loads that weigh
+less, sickness cured) and the exotic materials a world already can hold. Nothing else changes.
+
 ### Layer and products
 
 A layer `people`, a generator like any other, on worlds with air to breathe, open water and
-plants; elsewhere it does not apply and says so.
+plants; elsewhere it applies from step 6 alone.
 
 | Product | Shape | Holds |
 |---|---|---|
+| `technology` | field, 1 to 6 | what the people of each place can do |
 | `population` | field, people per km² | everyone, in and out of towns |
 | `settlements` | features | place, people, rank, name, and why there: harbour, river mouth, confluence, ford, pass, mine, farmland |
 
 ### How many
 
-1. **What the land feeds.** For each way of living, the people a square kilometre feeds: foraging
-   (what grows wild, and the shore's fish), herding (grass too dry or cold to plough), rain-fed
-   farming (warm months with rain, fertility, slope from the relief map), farming by a river
-   (floodplain and dry land beside a large one). A cell takes the best it can.
-2. **The era** says which ways are known and how much each yields. Three to begin with: foragers,
-   farmers, and traders (much as Earth stood about 1500).
-3. **How full it is.** People spread from one or a few homelands, over land and along coasts by how
-   hard the way is; ground reached late is emptier. Off, every place is as full as it can be.
+1. **What the land feeds**: for each living a place's people know, the people a square kilometre
+   feeds, from the months warm and wet enough, the soil's fertility, the slope and the water
+   beside it. A cell takes the best it can.
+2. **Its own luck.** Neighbouring lands as good as each other differ by a factor of two or three
+   for reasons no map holds. A smooth noise, seeded, as wide as on Domesday's map (below).
+3. **How full it is.** A new world is full. Later, people may spread from homelands over land and
+   along coasts, ground reached late being emptier.
 
 ### Where they gather
 
-4. **Reach.** The cost of travel from cell to cell: slope, forest, marsh and desert slow it, rivers
-   and coasts speed it.
-5. **Sites** score by the farmland within a day's reach and by what stands there: a harbour, the
-   mouth of a large river, two rivers meeting, a pass, a deposit.
-6. **Towns** are taken best first, each claiming the country round it, so they space themselves out.
-   The era sets the share of people in towns and the smallest town kept; sizes fall with rank, each
-   no larger than its country feeds, or, on water, than it can ship in.
-7. The town's people come out of its country's, so the density map always adds up.
-
-Rivers and passes narrower than a cell are known from the rivers' own paths and the relief map.
+4. **Villages are too many to store** (England had 13,000 in 1086). The density says how many a
+   place has and how large; local maps draw them, seeded by place, as they draw small deposits.
+5. **Towns** are stored. A place's country is what lies within reach by the cost of travel:
+   slope, forest, marsh and desert slow it, rivers and coasts speed it. Sites score by the food
+   that reaches them and by what stands there (harbour, river mouth, two rivers meeting, pass,
+   deposit), and are taken best first, each claiming its country, so towns space themselves out.
+6. Sizes fall with rank, none larger than its country feeds, or, on water, than it can ship in.
+   The town's people come out of its country's, so the density map always adds up.
 
 ### Painting
 
-A painted density stands, and towns are placed for it. A settlement moved, added or renamed
-stands, and the others make room. In the viewer density takes the same brush as heights, with
-stage 3 of proposal 0012; settlements are pins to drag.
+A painted density or technology stands, and towns are placed for it. A settlement moved, added or
+renamed stands, and the others make room. In the viewer both maps take the same brush as heights
+(stage 3 of proposal 0012); settlements are pins to drag.
+
+### What Domesday measures
+
+Counted from the Hull project's Domesday data (1086; CC BY-NC-SA, read here and not stored in the
+repository), by the 13,301 places it locates, five people to a household:
+
+| Measure | England, 1086 |
+|---|---|
+| Rural households | 264,873 |
+| Households in a place | median 15; one place in ten under 3, one in ten over 48 |
+| To the nearest other place | median 1.4 km |
+| Places on 100 km² | median 10; 2 to 17 between the emptiest and fullest tenths |
+| People on a km², by squares of 10 km | median 10; 1.4 to 22.6 between the same tenths |
+| People to a plough team | 16, the closest tie of all (correlation 0.95) |
+| By height | 14.9 per km² at 30–60 m, 7.8 at 150–250 m, 2.3 above 250 m |
+| Coast against inland, below 150 m and south of 53° | 11.2 against 14.6 |
+| Twice the people | 1.4 times as many places, each 1.4 times as large |
+| Left unexplained by height, latitude and coast | a factor of 2.6, alike over some 40 km |
+
+So ploughland decides, and a coast by itself draws nobody in the country: harbours belong to
+towns. England went from about 1.7 million people in 1086 to 4.75 million in 1290 (Broadberry),
+13 and 36 per km², which brackets step 3.
+
+### What others do
+
+- **Azgaar's Fantasy Map Generator** (MIT) scores each cell by hand-set points (biome, large river
+  +25 and up, safe harbour +20, estuary +15, height, goods nearby), takes the score as the people,
+  and places towns best first with a least spacing. The placing is sound and much as here; the
+  numbers are not people per km², and one scale serves every age.
+- **Medieval Demographics Made Easy** (S. John Ross) and the calculator built on it, *The Domesday
+  Book* (RPG Library, Brandon Blackmoor). Not places on a map but a realm's totals: its people at
+  30 to 120 a square mile, its largest city at 15 times the square root of them, the second half
+  that, each next a quarter smaller, nine towns to a city. Its middle values for England:
+
+  | | Calculator | Counted or estimated |
+  |---|---|---|
+  | Villages, 1086 | 9,200 of 175 people | 13,300 of 100 |
+  | People fed by a km² of ploughland | 69.5 | 33 to 40, at 100 to 120 acres a team |
+  | Largest city, 1290 | 33,000 | London, 45,000 in 1300 (Chandler) |
+  | Share in towns, 1290 | 3.4% | – |
+
+  The right size throughout, and a quick check on every realm we make: the largest city within a
+  factor of two of its rule. Its densities run high: France's peak is taken as usual, where
+  England had half and Scotland and Norway a tenth. Its table of trades (a shoemaker for every 150
+  people, a blacksmith for 1,500, an inn for 2,000) is what a town's page in local maps wants.
+- **Worldbuilder's Log** (Artifexian): the repository's notes stop at Log 48. Log 49, *Humans*, is
+  where this layer begins and its notes are still to come.
 
 ### Checked against Earth
 
-On Earth's own climate, rivers and relief, with the traders' era:
+On Earth's own climate, rivers and relief, at step 3:
 
+- **England** in 1086 and 1290, and the measures above on local maps when there are any.
 - **Cities.** Reba, Reitsma and Seto's geolocated cities (after Chandler and Modelski): how many of
-  the largest about 1500 lie in the most crowded tenth of the map, against chance and against
+  the 172 they list for 1300 lie in the most crowded tenth of the map, against chance and against
   farmland alone. It lists only large cities, patchily.
 - **Totals by region** from HYDE. Only totals: HYDE spreads people within a region by its own
   weights for soil, climate and rivers, so scoring cell by cell would test one model by another.
@@ -79,9 +164,10 @@ Tenochtitlan are not in the soil, and constants are not to be bent until they ar
 
 ### Stages, each useful alone
 
-1. `population` for the three eras, on the maps, in the report and on the Earth A/B page.
+1. `technology` and `population`, step 3 fitted and the others roughed in, on the maps, in the
+   report and on the Earth A/B page; the view of what is workable.
 2. `settlements`, named, in the viewer as pins.
-3. Homelands and spread; painting settlements in the viewer.
+3. The other steps fitted, each to its own date. Homelands and spread. Painting settlements.
 
 ## Alternatives Considered
 
@@ -91,16 +177,27 @@ Tenochtitlan are not in the soil, and constants are not to be bent until they ar
   it needs the density and the reach first.
 - **Settlements only.** Simpler, but painting density is the natural way to say "crowded here".
 
+## Decided
+
+1. No fixed eras: a world or a culture is set anywhere from tribal to science fiction; the
+   default is about the 1300s; no magic to begin with (Trevor, 23 December 2026).
+
 ## Open Questions
 
-1. **Eras**: are foragers, farmers and traders the right three? An industrial era needs coal, ore
-   and rail, and could come later.
-2. **How full**: should a new world begin full, or with homelands and a frontier still empty?
-3. **Beyond numbers**: peoples, languages and borders are left out here. Are they wanted next, or
-   does the map stop at towns?
+1. **Cultures.** Painted technology lets regions differ. Should peoples with names, languages
+   and borders come next, each with a technology of its own?
+2. **Homelands** and empty frontiers: wanted as an option in the third stage?
 
 ## Sources
 
+- Hull Domesday Project (J. J. N. Palmer, N. Hodgson, F. and C. Thorn, University of Hull), as open
+  data by domesday1086.com, github.com/mattyboomboom/domesday1086-data.
+- Broadberry, Campbell and van Leeuwen, *English medieval population*, working paper.
+- Azgaar, Fantasy Map Generator, `population-generator.ts` and `burgs-generator.ts`.
+- Brandon Blackmoor, *The Domesday Book*, rpglibrary.org/utils/meddemog and
+  github.com/bblackmoor/DomesdayBook.
+- S. John Ross, *Medieval Demographics Made Easy*; Lyman Stone's *Notes on Medieval Population
+  Geography* for how high it runs.
 - Reba, Reitsma, Seto 2016, *Scientific Data*, doi:10.1038/sdata.2016.34; data doi:10.7927/H4ZG6QBX.
 - Klein Goldewijk and others 2017 (HYDE 3.2), doi:10.5194/essd-9-927-2017; HYDE 3.3
   doi:10.24416/UU01-67UHB4.

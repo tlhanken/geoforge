@@ -1,0 +1,152 @@
+kind,name,lat,lon
+iron,Pilbara,-22.6,118.0
+iron,Carajas,-6.1,-50.2
+iron,Iron Quadrangle,-20.1,-43.7
+iron,Kryvyi Rih,47.9,33.4
+iron,Mesabi Range,47.5,-92.5
+iron,Sishen,-27.8,23.0
+iron,Kursk,51.5,37.5
+copper,Escondida,-24.3,-69.1
+copper,El Teniente,-34.1,-70.4
+copper,Grasberg,-4.1,137.1
+copper,Morenci,33.1,-109.4
+copper,Bingham Canyon,40.5,-112.1
+copper,Copperbelt,-12.5,27.8
+copper,Oyu Tolgoi,43.0,106.9
+copper,Cerro Verde,-16.5,-71.6
+tin,Cornwall,50.2,-5.3
+tin,Kinta Valley,4.5,101.1
+tin,Llallagua,-18.4,-66.6
+tin,Gejiu,23.4,103.2
+tin,Ore Mountains,50.6,13.0
+lead_zinc_silver,Broken Hill,-32.0,141.5
+lead_zinc_silver,Mount Isa,-20.7,139.5
+lead_zinc_silver,Potosi,-19.6,-65.8
+lead_zinc_silver,Tri-State,37.1,-94.7
+lead_zinc_silver,Red Dog,68.1,-162.8
+lead_zinc_silver,Upper Silesia,50.3,19.0
+lead_zinc_silver,Fresnillo,23.2,-102.9
+gold,Witwatersrand,-26.2,27.5
+gold,Kalgoorlie,-30.8,121.5
+gold,Obuasi,6.2,-1.7
+gold,Timmins,48.5,-81.3
+gold,Muruntau,41.5,64.6
+gold,Carlin,40.9,-116.3
+gold,Kolar,13.0,78.3
+coal,Ruhr,51.5,7.3
+coal,Appalachia,38.0,-81.5
+coal,Donbas,48.2,38.5
+coal,Kuznetsk,54.0,87.0
+coal,Bowen Basin,-22.5,148.0
+coal,Shanxi,38.0,112.5
+coal,Powder River,44.0,-106.0
+coal,Witbank,-26.0,29.2
+coal,Jharia,23.8,86.4
+salt,Wieliczka,50.0,20.1
+salt,Lower Saxony,52.5,10.5
+salt,Michigan,43.0,-84.0
+salt,Dead Sea,31.2,35.4
+salt,Uyuni,-20.2,-67.5
+salt,Taoudenni,22.7,-4.0
+salt,Danakil,14.2,40.3
+peat,Vasyugan,57.0,79.0
+peat,Bog of Allen,53.3,-7.3
+peat,Hudson Bay Lowlands,53.0,-83.0
+peat,Karelia,63.0,33.0
+gemstones,Mogok,22.9,96.5
+gemstones,Governador Valadares,-18.85,-41.9
+gemstones,Muzo,5.5,-74.1
+gemstones,Kashmir,33.4,76.3
+gemstones,Badakhshan,36.2,70.8
+diamonds,Kimberley,-28.7,24.8
+diamonds,Orapa,-21.3,25.4
+diamonds,Mir,62.5,114.0
+diamonds,Udachnaya,66.4,112.3
+diamonds,Ekati,64.7,-110.6
+diamonds,Catoca,-9.4,20.3
+diamonds,Argyle,-16.7,128.4
+diamonds,Mbuji-Mayi,-6.1,23.6
+diamonds,Panna,24.7,80.0
+toolstone,Grimes Graves,52.5,0.7
+toolstone,Lipari,38.5,14.9
+toolstone,Gollu Dag,38.2,34.5
+toolstone,Pachuca,20.1,-98.7
+toolstone,Spiennes,50.4,4.0
+toolstone,Obsidian Cliff,44.8,-110.7
+toolstone,Krzemionki,51.0,21.5
+sulfur,Sicily,37.5,13.9
+sulfur,Ijen,-8.1,114.2
+sulfur,Gulf Coast domes,30.0,-93.5
+sulfur,Popocatepetl,19.0,-98.6
+sulfur,Tarnobrzeg,50.6,21.7
+sulfur,Shiretoko,44.0,145.1
+saltpeter,Iquique,-20.5,-69.8
+saltpeter,Bihar,25.8,85.0
+saltpeter,Bengal,24.0,88.0
+petroleum,Ghawar,25.4,49.6
+petroleum,Burgan,29.1,48.0
+petroleum,Samotlor,61.1,76.7
+petroleum,Cantarell,19.8,-91.9
+petroleum,Brent,61.0,1.7
+petroleum,Permian Basin,32.0,-102.0
+petroleum,Maracaibo,10.0,-71.3
+petroleum,Daqing,46.6,125.0
+petroleum,Niger Delta,4.8,6.0
+petroleum,Santos Basin,-25.5,-42.8
+petroleum,Prudhoe Bay,70.3,-148.7
+petroleum,Baku,40.4,50.0
+uranium,McArthur River,57.8,-105.0
+uranium,Olympic Dam,-30.4,136.9
+uranium,Arlit,18.7,7.4
+uranium,Inkai,45.3,67.5
+uranium,Jabiluka,-12.6,132.9
+uranium,Grants,35.3,-107.8
+uranium,Rossing,-22.5,15.0
+uranium,Jachymov,50.4,12.9
+aluminium,Weipa,-12.7,141.9
+aluminium,Boke,10.9,-14.3
+aluminium,Trombetas,-1.5,-56.4
+aluminium,Paragominas,-3.2,-47.7
+aluminium,Darling Range,-32.8,116.1
+aluminium,Jamaica,18.0,-77.5
+aluminium,Odisha,19.0,83.0
+aluminium,Dak Nong,12.0,107.7
+nickel_chromium_platinum,Bushveld,-25.0,29.0
+nickel_chromium_platinum,Norilsk,69.3,88.2
+nickel_chromium_platinum,Sudbury,46.6,-81.2
+nickel_chromium_platinum,Kambalda,-31.2,121.7
+nickel_chromium_platinum,New Caledonia,-21.5,165.6
+nickel_chromium_platinum,Great Dyke,-18.5,30.5
+nickel_chromium_platinum,Kempirsai,50.7,58.3
+nickel_chromium_platinum,Sorowako,-2.5,121.4
+nickel_chromium_platinum,Thompson,55.7,-97.9
+rare_earths,Bayan Obo,41.8,110.0
+rare_earths,Mountain Pass,35.5,-115.5
+rare_earths,Mount Weld,-28.9,122.5
+rare_earths,Ganzhou,25.0,115.0
+rare_earths,Araxa,-19.6,-46.9
+rare_earths,Kvanefjeld,61.0,-46.0
+rare_earths,Kerala,8.9,76.5
+lithium,Atacama,-23.5,-68.3
+lithium,Uyuni,-20.2,-67.5
+lithium,Greenbushes,-33.9,116.1
+lithium,Pilgangoora,-21.1,118.9
+lithium,Clayton Valley,37.8,-117.6
+lithium,Zabuye,31.4,84.1
+lithium,Hombre Muerto,-25.4,-67.1
+lithium,Manono,-7.3,27.4
+phosphate,Khouribga,32.9,-6.9
+phosphate,Bone Valley,27.8,-82.0
+phosphate,Gafsa,34.4,8.4
+phosphate,Phalaborwa,-24.0,31.1
+phosphate,Karatau,43.5,69.8
+phosphate,Guizhou,27.0,107.3
+phosphate,Duchess,-21.4,139.9
+phosphate,Chincha,-13.6,-76.2
+potash,Saskatchewan,51.0,-105.0
+potash,Solikamsk,59.6,56.8
+potash,Soligorsk,52.8,27.5
+potash,Carlsbad,32.4,-103.8
+potash,Stassfurt,51.9,11.6
+potash,Dead Sea,31.2,35.4
+potash,Danakil,14.2,40.3

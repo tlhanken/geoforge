@@ -523,6 +523,18 @@ fn deposit_color(kind: &str) -> [u8; 3] {
         "salt" => [250, 250, 250],
         "peat" => [100, 70, 40],
         "gemstones" => [200, 40, 200],
+        "diamonds" => [170, 235, 255],
+        "toolstone" => [70, 90, 80],
+        "sulfur" => [235, 235, 60],
+        "saltpeter" => [225, 200, 170],
+        "petroleum" => [60, 40, 90],
+        "uranium" => [90, 220, 40],
+        "aluminium" => [220, 110, 80],
+        "nickel_chromium_platinum" => [90, 160, 110],
+        "rare_earths" => [255, 130, 170],
+        "lithium" => [130, 60, 255],
+        "phosphate" => [160, 170, 90],
+        "potash" => [255, 170, 120],
         _ => [255, 0, 0],
     }
 }

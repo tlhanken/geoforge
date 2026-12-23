@@ -32,7 +32,7 @@ design = "design/results.md#giant-deposits"
 [requirements.ears]
 type = "ubiquitous"
 system = "geoforge-pipeline"
-action = "place giant deposits on land where their kind's prospectivity is, the same each time"
+action = "place giant deposits where their kind's prospectivity is, the same each time, and none but oil and gas at sea"
 
 [[requirements]]
 id = "PIPELINE-GENERATION-RESULTS-004"

@@ -7,9 +7,10 @@
 //! cell, so any region's count is the sum of its cells' and every zoom agrees.
 
 use crate::Result;
-use geoforge_analysis::resources::{self, Deposit};
+use geoforge_analysis::resources;
 use geoforge_core::geom::UnitVec3;
 use geoforge_core::grid::{Cell, Grid, cells_within};
+use geoforge_deposits::Deposit;
 use geoforge_store::World;
 use geoforge_weather::exposure::{self, HazardHere};
 use serde::Serialize;
@@ -91,11 +92,11 @@ pub fn report(world: &World, lat: f64, lon: f64, radius_km: f64, from_day: f64, 
     let deposits = Deposit::ALL
         .into_iter()
         .map(|d| {
-            let lambda = resources::prospectivity(&g, d);
+            let lambda = geoforge_deposits::prospectivity(&g, d);
             let kind_seed = deposit_seed.child(d.slug().as_bytes());
-            let drawn = area.iter().map(|&k| resources::draw_count(lambda[k as usize] * g.area_km2(k as usize) / 1e4, kind_seed.child_u64(b"cell", u64::from(k)))).sum();
+            let drawn = area.iter().map(|&k| geoforge_deposits::draw_count(lambda[k as usize] * g.area_km2(k as usize) / 1e4, kind_seed.child_u64(b"cell", u64::from(k)))).sum();
             let expected = sum(&lambda);
-            DepositHere { kind: d.slug(), expected, chance: 1.0 - (-expected).exp(), drawn, settings: resources::settings_at(&g, d, c) }
+            DepositHere { kind: d.slug(), expected, chance: 1.0 - (-expected).exp(), drawn, settings: geoforge_deposits::settings_at(&g, d, c) }
         })
         .filter(|d| d.expected > 0.0)
         .collect();

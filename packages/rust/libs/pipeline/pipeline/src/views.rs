@@ -13,10 +13,11 @@ use geoforge_analysis::ground::{self, Ground};
 use geoforge_analysis::hazards::{self, Hazard, Lightning, Measure};
 use geoforge_analysis::koppen::{self, Koppen, KoppenRules};
 use geoforge_analysis::oceans::{Reef, SeaIce};
-use geoforge_analysis::resources::{self, Deposit, Soil};
+use geoforge_analysis::resources::{self, Soil};
 use geoforge_body::BodyContext;
 use geoforge_core::grid::{AnyGrid, Cell, Grid};
 use geoforge_core::product::ProductId;
+use geoforge_deposits::Deposit;
 use geoforge_products::Products;
 use serde::Serialize;
 
@@ -232,9 +233,13 @@ pub fn compute(view: View, s: &Source) -> Option<Map> {
         }
         View::Deposit(d) => {
             let g = s.ground()?;
-            let lambda = resources::prospectivity(g, d);
-            let name = d.slug().replace('_', "–");
-            chances((0..g.len()).map(|c| (!g.sea[c]).then(|| 1.0 - (-lambda[c]).exp())).collect(), format!("chance a 10,000 km² region holds at least one {name} deposit, 1 − e^(−λ)"))
+            let lambda = geoforge_deposits::prospectivity(g, d);
+            let name = d.name().to_lowercase();
+            // Oil and gas lie under shallow seas too.
+            chances(
+                (0..g.len()).map(|c| (!g.sea[c] || lambda[c] > 0.0).then(|| 1.0 - (-lambda[c]).exp())).collect(),
+                format!("chance a 10,000 km² region holds at least one deposit of {name}, 1 − e^(−λ)"),
+            )
         }
         View::Hazard(h) => {
             let g = s.ground()?;

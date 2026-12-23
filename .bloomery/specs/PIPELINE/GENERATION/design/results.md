@@ -14,7 +14,8 @@ rivers running into them.
 
 ## Giant deposits
 
-Giant deposits lie on land where their kind's prospectivity is, the same each time.
+Giant deposits lie where their kind's prospectivity is, the same each time: on land, but for oil
+and gas, which lie under shallow seas too.
 
 ## Derived views
 

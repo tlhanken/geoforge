@@ -70,7 +70,34 @@ pub const GROUPS: [(&str, &str, &[&str]); 11] = [
     ("erosion", "Erosion", &["elevation", "relief"]),
     ("hydrology", "Hydrology", &["rivers", "lakes", "floods", "dunes"]),
     ("biomes", "Biomes and soils", &["biome", "soil", "fertility", "timber", "wildfire", "landslides"]),
-    ("resources", "Resources", &["deposits", "iron", "copper", "tin", "lead_zinc_silver", "gold", "gemstones", "coal", "peat", "salt"]),
+    (
+        "resources",
+        "Resources",
+        &[
+            "deposits",
+            "iron",
+            "copper",
+            "tin",
+            "lead_zinc_silver",
+            "gold",
+            "gemstones",
+            "diamonds",
+            "toolstone",
+            "salt",
+            "sulfur",
+            "saltpeter",
+            "peat",
+            "coal",
+            "petroleum",
+            "uranium",
+            "aluminium",
+            "nickel_chromium_platinum",
+            "lithium",
+            "rare_earths",
+            "phosphate",
+            "potash",
+        ],
+    ),
     ("space", "Space weather", &["auroras"]),
 ];
 
@@ -110,7 +137,7 @@ const CAPTIONS: [(&str, &str); 55] = [
     ("soil", "Soil groups"),
     ("fertility", "Soil fertility"),
     ("timber", "Timber"),
-    ("deposits", "Giant ore deposits"),
+    ("deposits", "Giant deposits: ores, fuels, salts and stones"),
     ("earthquakes", "Earthquakes M6+ in 10 years"),
     ("volcanoes", "Eruptions in 10 years"),
     ("tsunamis", "Damaging tsunamis in 100 years"),
@@ -136,8 +163,8 @@ const CAPTIONS: [(&str, &str); 55] = [
 /// A map's caption, by name (its name when it has none).
 #[must_use]
 pub fn caption(name: &str) -> String {
-    if matches!(name, "iron" | "copper" | "gold" | "coal" | "salt" | "tin" | "peat" | "gemstones" | "lead_zinc_silver") {
-        return format!("{}: chance of a deposit per 10,000 km²", upper_first(&name.replace("_zinc_", ", zinc and ")));
+    if let Some(d) = geoforge_deposits::Deposit::from_slug(name) {
+        return format!("{}: chance of a deposit per 10,000 km²", d.name());
     }
     CAPTIONS.iter().find(|(n, _)| *n == name).map_or(name, |(_, c)| c).to_string()
 }
@@ -417,11 +444,6 @@ fn stats_rows(summary: &stats::Summary) -> String {
 
 pub(crate) fn lat_lon(lat: f64, lon: f64) -> String {
     format!("{:.0}°{} {:.0}°{}", lat.abs(), if lat >= 0.0 { "N" } else { "S" }, lon.abs(), if lon >= 0.0 { "E" } else { "W" })
-}
-
-fn upper_first(s: &str) -> String {
-    let mut c = s.chars();
-    c.next().map_or_else(String::new, |f| f.to_uppercase().collect::<String>() + c.as_str())
 }
 
 pub(crate) fn esc(s: &str) -> String {

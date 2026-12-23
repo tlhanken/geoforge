@@ -1,7 +1,7 @@
 ---
 id: VIEWS
 name: Derived Views
-tagline: Köppen classes, appearance, dunes, pressure and resource prospectivity.
+tagline: Köppen classes, appearance, dunes, pressure, soils and timber.
 description: |
   The views feature computes the derived views of a world from its stored
   products.
@@ -9,8 +9,7 @@ description: |
 
 # Derived Views
 
-`geoforge-analysis` reads the surface layers; the giant-deposit catalogue is the one stored
-product it makes.
+`geoforge-analysis` reads the surface layers and stores nothing.
 
 Owned by `packages/rust/libs/analysis/analysis`.
 
@@ -20,7 +19,7 @@ Owned by `packages/rust/libs/analysis/analysis`.
 - Colour bodies and stars as seen from space.
 - Map dunes by the seasons' winds.
 - Recover sea-level pressure from the winds.
-- Rate deposits and the tree line.
+- Rate soils, timber and the tree line.
 
 ## Design documents
 

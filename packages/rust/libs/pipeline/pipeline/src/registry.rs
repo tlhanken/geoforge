@@ -96,7 +96,7 @@ macro_rules! dispatch {
                 $body
             }
             Implementation::GiantDeposits => {
-                type $g = geoforge_analysis::GiantDeposits;
+                type $g = geoforge_deposits::GiantDeposits;
                 $body
             }
             Implementation::GiantBands => {

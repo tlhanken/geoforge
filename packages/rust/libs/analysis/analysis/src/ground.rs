@@ -23,6 +23,8 @@ pub struct Ground<'a> {
     pub rock: Vec<&'a str>,
     /// Rock age, Ma.
     pub rock_age: &'a [f32],
+    /// How long the crust under it has stood unworked, Ma; the rock's age where not known.
+    pub basement_age: &'a [f32],
     /// Whether the climate layer ran; if not, temperatures are the energy balance's, with no
     /// rain, no Köppen class, and no soil, timber or weather hazards.
     pub climate: bool,
@@ -46,10 +48,11 @@ pub struct Ground<'a> {
 }
 
 /// The products a [`Ground`] reads.
-pub const READS: [ProductId; 12] = [
+pub const READS: [ProductId; 13] = [
     ProductId::Provinces,
     ProductId::Lithology,
     ProductId::RockAge,
+    ProductId::ThermotectonicAge,
     ProductId::Elevation,
     ProductId::Temperature,
     ProductId::TemperatureRange,
@@ -99,6 +102,7 @@ impl<'a> Ground<'a> {
             province: (0..n).map(|c| provinces.row_at(c as Cell).map(|r| r.kind)).collect(),
             rock: (0..n).map(|c| lithology.row_at(c as Cell).map_or("", |r| r.slug.as_str())).collect(),
             rock_age,
+            basement_age: p.thermotectonic_age().map_or(rock_age, |f| &f.values),
             climate,
             wet: sea_world,
             temperature,

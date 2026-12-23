@@ -826,7 +826,10 @@ Brazilian shield; corner magnitudes 9.5 in Chile, 8.5 in the Himalaya and on the
 0.7 a year per 10,000 km² in the Philippine Sea, 0.6 in the Gulf of Mexico, 0.5 in the Bay
 of Bengal, none off Peru or on the equator. Gap: 0.25 in the South Atlantic, where the
 modelled summer sea is too warm and wet and wind shear (which stops real storms there) is
-not modelled. Resource rates have no Earth check yet (see the roadmap).
+not modelled. Resources are checked by where Earth's great deposits lie (`earth_deposits`, 23 December 2026):
+the share of land rated below them averages 0.60 or more for 16 of 21 kinds (chance is 0.5;
+salt 0.89, diamonds and bauxite 0.81, iron 0.77); lead–zinc, toolstone, nickel, rare earths and
+lithium do not stand out. The rates themselves are orders of magnitude.
 
 ### Magnetic fields
 

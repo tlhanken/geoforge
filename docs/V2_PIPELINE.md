@@ -143,7 +143,7 @@ the products they read instead):
 | `koppen` | Köppen–Geiger classes, from the climate | `koppen.png` (Beck et al. 2018's palette), `koppen.legend.json` (code, name, colour, share of land) |
 | `soil` | Soil classes (WRB reference groups) from climate, rock, relief and rivers | class PNG + legend |
 | `fertility`, `timber` | Soil fertility for farming; standing timber below the tree line | grayscale PNG (0–255 for 0–1) + `<view>.json` saying what 1 means |
-| `iron`, `copper`, `tin`, `lead_zinc_silver`, `gold`, `coal`, `salt`, `peat`, `gemstones` | Chance a 10,000 km² region holds at least one deposit, 1 − e^(−λ) | grayscale PNG + note |
+| `iron`, `copper`, `tin`, `lead_zinc_silver`, `gold`, `coal`, `salt`, `peat`, `gemstones`, `diamonds`, `toolstone`, `sulfur`, `saltpeter`, `petroleum`, `uranium`, `aluminium`, `nickel_chromium_platinum`, `rare_earths`, `lithium`, `phosphate`, `potash` | Chance a 10,000 km² region holds at least one deposit, 1 − e^(−λ) | grayscale PNG + note |
 | `earthquakes`, `tsunamis`, `volcanoes`, `cyclones`, `tornadoes`, `floods`, `wildfire`, `landslides` | Chance of one in a 10,000 km² region over a window that suits it (a year for storms, a decade for quakes, floods and fires, a century for tsunamis) | grayscale PNG + note |
 | `blizzards`, `dust_storms`, `fog`, `auroras` | Share of the year's days (nights) with one | grayscale PNG + note |
 | `lightning` | Artifexian's four tiers, under 1 to over 15 flashes per km² a year | class PNG + legend |
@@ -347,16 +347,18 @@ product's randomness. `seed <dir> <product>` prints it.
   31 °C, clear of cold upwelling and big rivers' plumes; atolls on hotspot tracks more than
   300 km behind the active end. Productivity from upwelling (cold sea-surface anomaly),
   winter mixing poleward of ~40°, shelves and coasts.
-- **Resources** (`geoforge_analysis::resources`, derived views): for each deposit kind, λ
-  (expected deposits per 10,000 km²) summed over the settings it forms in: banded iron in
-  2.6–1.8 Ga cratonic rock, skarns where granite meets limestone, laterites on basalt in
+- **Resources** (`geoforge_deposits`, derived views): for each deposit kind, λ
+  (expected deposits per 10,000 km²) summed over the settings it forms in: banded iron where
+  crust older than 2 Ga is bare, skarns where granite meets limestone, laterites on basalt in
   wet–dry tropics, bog iron in cool wet lowlands; porphyry copper in young arcs (doubled by
   supergene enrichment where winters stay above 6 °C and a season is dry), massive sulfides
   in ophiolites and greenstone, native copper in flood basalt; tin in collisional granite;
   Mississippi Valley lead–zinc in basin carbonates, epithermal silver in young arcs; orogenic
   gold in greenstone (more under tropical weathering); coal in foreland and intracratonic
   basins of the last 360 Myr; rock salt, salt flats in closed arid basins, sea salt on dry
-  coasts; peat in cool wet lowlands; diamonds in old cratons. Tin and gold wash into rivers
+  coasts; peat in cool wet lowlands; diamonds through crust unworked for 2.4 Gyr; oil
+  and gas in basins and under shallow seas; uranium in sandstone, at old unconformities and in
+  granite; bauxite on old, hot, wet ground; the rest in `kinds.rs`. Tin, gold and diamonds wash into rivers
   as placers up to 300 km below. Rates are orders of magnitude. Local maps draw each cell's
   deposits as a seeded Poisson draw (`place` shows the count), so every zoom agrees. The
   resources layer stores only the giant deposits: one per 50 expected deposits of a kind

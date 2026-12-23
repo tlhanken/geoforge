@@ -1,0 +1,22 @@
+group = "KINDS"
+
+[[requirements]]
+id = "ANALYSIS-DEPOSITS-KINDS-001"
+title = "Deposits are drawn by place"
+manual = false
+design = "design/kinds.md#rating"
+ears = { type = "ubiquitous", system = "geoforge-deposits", action = "draw a region's deposits as a Poisson process seeded by place" }
+
+[[requirements]]
+id = "ANALYSIS-DEPOSITS-KINDS-002"
+title = "Deposit kinds read back"
+manual = false
+design = "design/kinds.md#rating"
+ears = { type = "ubiquitous", system = "geoforge-deposits", action = "read every deposit kind back from its slug and give it settings" }
+
+[[requirements]]
+id = "ANALYSIS-DEPOSITS-KINDS-003"
+title = "Deposits lie where they do on Earth"
+manual = false
+design = "design/kinds.md#kinds"
+ears = { type = "ubiquitous", system = "geoforge-deposits", action = "rate the ground of Earth's great deposits above most land" }
