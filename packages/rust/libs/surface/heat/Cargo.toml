@@ -2,6 +2,7 @@
 geoforge-body = { workspace = true }
 geoforge-atmosphere = { workspace = true }
 geoforge-surface-common = { workspace = true }
+rayon = { workspace = true }
 
 [dev-dependencies]
 geoforge-core = { workspace = true }

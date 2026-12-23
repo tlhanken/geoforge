@@ -65,26 +65,35 @@ impl AtmoGrid {
     /// Separable box blur, radius in cells (longitude radius widened toward the poles).
     #[must_use]
     pub fn blur(&self, f: &[f64], radius: usize) -> Vec<f64> {
+        let (w, h) = (self.w, self.h);
         let mut tmp = vec![0.0; f.len()];
-        for y in 0..self.h {
+        for (y, (row, out)) in f.chunks_exact(w).zip(tmp.chunks_exact_mut(w)).enumerate() {
             let c = self.lat(y).to_radians().cos().max(0.05);
-            let r = ((radius as f64 / c).round() as usize).min(self.w / 2);
-            for x in 0..self.w {
-                let mut s = 0.0;
-                for dx in 0..=2 * r {
-                    let xx = (x + self.w + dx - r) % self.w;
-                    s += f[y * self.w + xx];
-                }
-                tmp[y * self.w + x] = s / (2 * r + 1) as f64;
+            let r = ((radius as f64 / c).round() as usize).min(w / 2);
+            let n = (2 * r + 1) as f64;
+            // A window sliding round the row: each cell's sum is the last one's with a cell
+            // taken on ahead and one let go behind.
+            let mut sum: f64 = (0..=2 * r).map(|dx| row[(w + dx - r) % w]).sum();
+            for (x, out) in out.iter_mut().enumerate() {
+                *out = sum / n;
+                sum += row[(x + r + 1) % w] - row[(x + w - r) % w];
             }
         }
+        // The same down the columns, a whole row at a time.
         let mut out = vec![0.0; f.len()];
-        for y in 0..self.h {
-            for x in 0..self.w {
-                let (lo, hi) = (y.saturating_sub(radius), (y + radius).min(self.h - 1));
-                let s: f64 = (lo..=hi).map(|yy| tmp[yy * self.w + x]).sum();
-                out[y * self.w + x] = s / (hi - lo + 1) as f64;
+        let mut sum = vec![0.0; w];
+        let (mut from, mut to) = (0, 0);
+        for (y, out) in out.chunks_exact_mut(w).enumerate() {
+            let (lo, hi) = (y.saturating_sub(radius), (y + radius).min(h - 1));
+            while to <= hi {
+                sum.iter_mut().zip(&tmp[to * w..]).for_each(|(s, v)| *s += v);
+                to += 1;
             }
+            while from < lo {
+                sum.iter_mut().zip(&tmp[from * w..]).for_each(|(s, v)| *s -= v);
+                from += 1;
+            }
+            out.iter_mut().zip(&sum).for_each(|(o, s)| *o = s / (to - from) as f64);
         }
         out
     }
@@ -216,5 +225,30 @@ impl Atmo {
             a[i] += w;
         }
         s.iter().zip(&a).map(|(s, a)| if *a > 0.0 { s / a } else { 0.0 }).collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The mean of the cells within reach, taken cell by cell.
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-ATMOSPHERE-FLOW-004"))]
+    fn blur_is_the_mean_around_each_cell() {
+        let g = AtmoGrid::new(5.0);
+        let f: Vec<f64> = (0..g.len()).map(|i| ((i * 7919) % 101) as f64).collect();
+        for radius in [0, 1, 4, 50] {
+            let along = |x: usize, y: usize| -> f64 {
+                let r = ((radius as f64 / g.lat(y).to_radians().cos().max(0.05)).round() as usize).min(g.w / 2);
+                (0..=2 * r).map(|k| f[y * g.w + (x + g.w + k - r) % g.w]).sum::<f64>() / (2 * r + 1) as f64
+            };
+            let blurred = g.blur(&f, radius);
+            for (y, x) in (0..g.h).flat_map(|y| (0..g.w).step_by(7).map(move |x| (y, x))) {
+                let (from, to) = (y.saturating_sub(radius), (y + radius).min(g.h - 1));
+                let mean = (from..=to).map(|y| along(x, y)).sum::<f64>() / (to - from + 1) as f64;
+                assert!((blurred[y * g.w + x] - mean).abs() < 1e-9, "reach {radius} at {y}, {x}: {} and {mean}", blurred[y * g.w + x]);
+            }
+        }
     }
 }

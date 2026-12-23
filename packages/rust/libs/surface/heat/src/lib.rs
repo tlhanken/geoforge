@@ -25,6 +25,7 @@ use flow::Flow;
 use geoforge_atmosphere::{Atmo, Radiation, Substellar};
 use geoforge_body::BodyContext;
 use geoforge_surface_common::easing::smoothstep;
+use rayon::prelude::*;
 
 /// Height over which high ground shuts the air's heat out, km.
 const BLOCKED_KM: f64 = 8.0;
@@ -96,6 +97,8 @@ const EARTH_COLUMN_J: f64 = 1.0e7;
 /// Steps a year, and how many share the same winds.
 const STEPS: usize = 365;
 const SAME_WINDS: usize = 10;
+/// Rows worked on together, by one of the processor's cores.
+const ROWS: usize = 8;
 /// The budget is run until the sea ends a year within this of where it began, °C, for at least
 /// this many years and at most so many days.
 const SETTLED_C: f64 = 0.05;
@@ -137,6 +140,11 @@ pub struct Year {
 /// Step the budget until it repeats, and read off its last year.
 #[must_use]
 pub fn year(heat: &YearHeat<'_>) -> Year {
+    // On one of the pool's own threads, as handing it each step's rows from outside is slow.
+    rayon::scope(|_| run(heat))
+}
+
+fn run(heat: &YearHeat<'_>) -> Year {
     let budget = Budget::new(heat);
     let longest = (SETTLES_DAYS / heat.body.irradiance.year_days.max(0.1)).ceil().clamp(FEWEST_YEARS as f64, 400.0) as usize;
     let mut stores = Stores::new(&budget);
@@ -213,21 +221,22 @@ impl Stores {
         let g = &b.heat.atmo.g;
         self.flow.carry(&mut self.air);
         let air_store = AIR_STORE * b.column * EARTH_COLUMN_J / b.dt;
-        for i in 0..b.n {
-            let sun = b.sun[day * g.h + i / g.w];
-            let air = self.air[i];
-            let (land, land_sun) = b.land_part(i, sun, self.land[i], air);
-            let (sea, sea_sun) = b.sea_part(i, sun, self.sea[i], air);
-            let share = b.land[i];
-            // The air's own balance with both surfaces as they will be at the end of the step.
-            let from = |s: &Surface| s.passes * s.alone;
-            let tied = |s: &Surface| s.passes * (1.0 - s.follows);
-            let gains = air_store * air + AIR_ABSORBS * (share * land_sun + (1.0 - share) * sea_sun) + share * from(&land) + (1.0 - share) * from(&sea);
-            let new = gains / (air_store + b.air_damping + share * tied(&land) + (1.0 - share) * tied(&sea));
-            self.air[i] = new;
-            self.land[i] = land.alone + land.follows * new;
-            self.sea[i] = sea.alone + sea.follows * new;
-        }
+        let rows = ROWS * g.w;
+        self.air.par_chunks_mut(rows).zip(self.land.par_chunks_mut(rows)).zip(self.sea.par_chunks_mut(rows)).enumerate().for_each(|(k, ((air, land), sea))| {
+            for (i, ((air, land), sea)) in (k * rows..).zip(air.iter_mut().zip(land).zip(sea)) {
+                let sun = b.sun[day * g.h + i / g.w];
+                let (on_land, land_sun) = b.land_part(i, sun, *land, *air);
+                let (at_sea, sea_sun) = b.sea_part(i, sun, *sea, *air);
+                let share = b.land[i];
+                // The air's own balance with both surfaces as they will be at the end of the step.
+                let from = |s: &Surface| s.passes * s.alone;
+                let tied = |s: &Surface| s.passes * (1.0 - s.follows);
+                let gains = air_store * *air + AIR_ABSORBS * (share * land_sun + (1.0 - share) * sea_sun) + share * from(&on_land) + (1.0 - share) * from(&at_sea);
+                *air = gains / (air_store + b.air_damping + share * tied(&on_land) + (1.0 - share) * tied(&at_sea));
+                *land = on_land.alone + on_land.follows * *air;
+                *sea = at_sea.alone + at_sea.follows * *air;
+            }
+        });
     }
 }
 
@@ -330,7 +339,12 @@ impl<'a> Budget<'a> {
         if !self.wet_world {
             return (0.0, 0.0);
         }
-        let cold = |at: f64, spread: f64| 0.5 * (1.0 - ((t - at) / spread).tanh());
+        // Far from the edge it is all or none, which is quicker told than worked out.
+        let cold = |at: f64, spread: f64| match (t - at) / spread {
+            x if x > 20.0 => 0.0,
+            x if x < -20.0 => 1.0,
+            x => 0.5 * (1.0 - x.tanh()),
+        };
         let sheet = cold(ICE_SHEET_C, ICE_SHEET_SPREAD_C);
         ((cold(SNOW_C, SNOW_SPREAD_C) * (wet / SNOW_NEEDS).min(1.0)).max(sheet), sheet)
     }
@@ -438,6 +452,14 @@ mod tests {
         assert!(land(50.0) > 2.0 * sea, "interior {:.1}, sea {sea:.1}", land(50.0));
         assert!(land(50.0) > land(2.0) + 4.0, "interior {:.1}, windward shore {:.1}", land(50.0), land(2.0));
         assert!(land(78.0) > land(2.0) + 3.0, "lee shore {:.1}, windward shore {:.1}", land(78.0), land(2.0));
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-HEAT-BUDGET-010"))]
+    fn threads_do_not_change_the_temperatures() {
+        let on = |threads: usize| rayon::ThreadPoolBuilder::new().num_threads(threads).build().unwrap().install(|| World::earth(continent).year().1);
+        let (one, three) = (on(1), on(3));
+        assert!(one.land.range == three.land.range && one.sea.range == three.sea.range);
     }
 
     #[test]

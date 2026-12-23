@@ -69,3 +69,10 @@ title = "Other years and sizes settle"
 manual = false
 design = "design/budget.md#the-water-budget"
 ears = { type = "ubiquitous", system = "geoforge-rain", action = "settle to finite rain for short and long years and small and large worlds" }
+
+[[requirements]]
+id = "SURFACE-RAIN-BUDGET-011"
+title = "Threads do not change the rain"
+manual = false
+design = "design/budget.md#at-any-number-of-threads"
+ears = { type = "ubiquitous", system = "geoforge-rain", action = "give the same rain, to the last bit, on any number of threads" }

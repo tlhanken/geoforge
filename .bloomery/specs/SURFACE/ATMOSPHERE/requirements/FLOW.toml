@@ -33,3 +33,10 @@ type = "event"
 system = "geoforge-atmosphere"
 trigger = "trade winds blow at high ground on a world that turns"
 action = "run a poleward jet along its windward side stronger than any in its lee"
+
+[[requirements]]
+id = "SURFACE-ATMOSPHERE-FLOW-004"
+title = "Smoothing takes the mean around each cell"
+manual = false
+design = "design/flow.md#smoothing"
+ears = { type = "ubiquitous", system = "geoforge-atmosphere", action = "smooth a field on its grid to the mean of the cells within a reach, wrapping in longitude, widening in cells toward the poles and stopping at them" }

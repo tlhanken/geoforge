@@ -34,3 +34,9 @@ a cell and from day to day, so a column drier than the threshold still rains a l
 desert's rare storms); rain falling through very dry air evaporates before it lands. The
 rising air is the season's cells and storm tracks, warm and cold water, and the sinking west
 of a monsoon.
+
+## At any number of threads
+
+Rows are stepped side by side in blocks of a fixed size, and what a cell becomes depends only
+on the step before, never on which thread took it or in what order: the same world gives the
+same result on any machine's count of cores.

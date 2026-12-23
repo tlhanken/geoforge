@@ -173,6 +173,10 @@ impl Frame {
         self.wrap(&mut out);
         out
     }
+    /// The rows of `a` within its margins, [`ROWS`] at a time.
+    fn blocks(self, a: &mut [f32]) -> rayon::slice::ChunksMut<'_, f32> {
+        a[MARGIN * self.q..(self.g.h + MARGIN) * self.q].par_chunks_mut(ROWS * self.q)
+    }
     /// Copy the edges into the margins.
     fn wrap(self, a: &mut [f32]) {
         let (w, h, q) = (self.g.w, self.g.h, self.q);
@@ -185,6 +189,69 @@ impl Frame {
             a.copy_within((h + MARGIN - 1) * q..(h + MARGIN) * q, (h + MARGIN + k) * q);
         }
     }
+}
+
+/// Cells taken at once, as the processor's registers do.
+const LANE: usize = 8;
+
+/// The `L` values of `a` from `x`.
+fn lane<const L: usize>(a: &[f32], x: usize) -> [f32; L] {
+    let mut out = [0.0; L];
+    out.copy_from_slice(&a[x..x + L]);
+    out
+}
+
+/// Do `n` cells, [`LANE`] at a time and what is left over one by one.
+macro_rules! lanes {
+    ($n:expr, |$x:ident, $l:ident| $body:block) => {{
+        let whole = $n - $n % LANE;
+        let mut $x = 0;
+        while $x < whole {
+            const $l: usize = LANE;
+            $body
+            $x += LANE;
+        }
+        while $x < $n {
+            const $l: usize = 1;
+            $body
+            $x += 1;
+        }
+    }};
+}
+
+/// Rows worked on together, by one of the processor's cores.
+const ROWS: usize = 32;
+
+/// Turn `from`, `lines` rows of `along` values starting every `from.1`, on its side into `to`,
+/// whose rows start every `to.1`: a small square at a time, which keeps to the processor's
+/// cache and registers.
+fn turn(from: (&[f32], usize), to: (&mut [f32], usize), (lines, along): (usize, usize)) {
+    const SIDE: usize = 8;
+    let ((from, every), (to, apart)) = (from, to);
+    let (whole, across) = (lines - lines % SIDE, along - along % SIDE);
+    let mut square = [[0.0f32; SIDE]; SIDE];
+    for y0 in (0..whole).step_by(SIDE) {
+        for x0 in (0..across).step_by(SIDE) {
+            for (k, row) in square.iter_mut().enumerate() {
+                row.copy_from_slice(&from[(y0 + k) * every + x0..][..SIDE]);
+            }
+            for k in 0..SIDE {
+                let side: [f32; SIDE] = std::array::from_fn(|y| square[y][k]);
+                to[(x0 + k) * apart + y0..][..SIDE].copy_from_slice(&side);
+            }
+        }
+        for x in across..along {
+            (y0..y0 + SIDE).for_each(|y| to[x * apart + y] = from[y * every + x]);
+        }
+    }
+    for y in whole..lines {
+        (0..along).for_each(|x| to[x * apart + y] = from[y * every + x]);
+    }
+}
+
+/// One over each value (0 where there is none).
+fn per(a: &[f32]) -> Vec<f32> {
+    a.iter().map(|v| if *v > 0.0 { 1.0 / v } else { 0.0 }).collect()
 }
 
 /// Lengths and steps of the grid on a body.
@@ -208,15 +275,8 @@ impl Steps {
         let days = year_days.clamp(20.0, 730.0);
         let per_year = (days * 86_400.0 / dt).round().max(1.0) as usize;
         let edge = (0..=g.h).map(|y| if y == 0 || y == g.h { 0.0 } else { (90.0 - y as f64 * g.res).to_radians().cos() }).collect();
-        Self {
-            dt,
-            per_year,
-            spin_up: (365.0 / days).ceil() as usize,
-            record: (60.0 / days).ceil() as usize,
-            dy: g.res.to_radians() * radius_km * 1000.0,
-            centre: (0..g.h).map(|y| g.lat(y).to_radians().cos()).collect(),
-            edge,
-        }
+        let spin_up = (365.0 / days).ceil() as usize;
+        Self { dt, per_year, spin_up, record: (60.0 / days).ceil() as usize, dy: g.res.to_radians() * radius_km * 1000.0, centre: (0..g.h).map(|y| g.lat(y).to_radians().cos()).collect(), edge }
     }
     /// Metres between columns, no less than at 72° so that the polar rows stay stable.
     fn dx(&self, y: usize) -> f64 {
@@ -231,14 +291,16 @@ struct Weather {
     east: Vec<f32>,
     north: Vec<f32>,
     /// Mixing along each row, and between the rows.
-    along: Vec<Ring>,
+    along: Vec<Rings>,
     across: Ladder,
     /// Rain: the threshold, its spread, and the share of the excess that falls in a step.
     from: Vec<f32>,
     spread: Vec<f32>,
+    per_spread: Vec<f32>,
     rate: Vec<f32>,
     /// Evaporation: saturation, the sea's share of the deficit and land's demand in a step, mm.
     full: Vec<f32>,
+    per_full: Vec<f32>,
     sea: Vec<f32>,
     demand: Vec<f32>,
 }
@@ -252,6 +314,7 @@ struct Budget<'a> {
     rise: [Vec<f64>; 2],
     /// Share of the vapour column above the ground.
     column: Vec<f32>,
+    per_column: Vec<f32>,
     land: Vec<f32>,
 }
 
@@ -259,12 +322,14 @@ impl<'a> Budget<'a> {
     fn new(air: &'a YearAir<'a>) -> Self {
         let (a, g) = (air.atmo, air.atmo.g);
         let f = Frame::new(g);
+        let column = f.fill(|y, x| (-a.elev[y * g.w + x].max(0.0) / OVER_GROUND_M).exp());
         Self {
             air,
             f,
             steps: Steps::new(&g, air.radius_km, air.year_days),
             rise: [0, 1].map(|k| rising(a, air.wind[k], &air.seasons[k], air.sst_air, air.radius_km)),
-            column: f.fill(|y, x| (-a.elev[y * g.w + x].max(0.0) / OVER_GROUND_M).exp()),
+            per_column: per(&column),
+            column,
             land: f.fill(|y, x| a.land[y * g.w + x]),
         }
     }
@@ -318,6 +383,7 @@ impl<'a> Budget<'a> {
         let dt = self.steps.dt;
         let thin = |i: usize, j: usize| f64::from(self.column[f.at(i / g.w, i % g.w)].min(self.column[f.at(j / g.w, j % g.w)]));
         let mixing = |i: usize, j: usize, d: f64| (MIXING_TROPICS + (MIXING_STORMS - MIXING_TROPICS) * 0.5 * (storms[i] + storms[j])) * dt / (d * d);
+        let (full, spread) = (f.fill(|y, x| column(id(y, x))), f.fill(|y, x| HUMIDITY_SPREAD * column(id(y, x))));
         Weather {
             east: f.fill(|y, x| {
                 let (i, j) = (id(y, x), west(y, x));
@@ -333,8 +399,11 @@ impl<'a> Budget<'a> {
                     let dx = self.steps.dy * self.steps.centre[y];
                     let over: Vec<f64> = (0..g.w).map(|x| thin(id(y, x), west(y, x)) * mixing(id(y, x), west(y, x), dx)).collect();
                     let column: Vec<f64> = (0..g.w).map(|x| f64::from(self.column[f.at(y, x)])).collect();
-                    Ring::new(&column, &over)
+                    (column, over)
                 })
+                .collect::<Vec<_>>()
+                .chunks(ROWS)
+                .map(Rings::new)
                 .collect(),
             across: Ladder::new(
                 f,
@@ -351,14 +420,16 @@ impl<'a> Budget<'a> {
                 let share = RAIN_FROM - RAIN_FROM_STORMS * storms[i] - RAIN_FROM_LAND * a.land[i] - mix([&self.rise[0], &self.rise[1]], i);
                 w_sat((1.0 - even) * here + even * (aloft - up(i))) * share.clamp(0.1, 1.1)
             }),
-            spread: f.fill(|y, x| HUMIDITY_SPREAD * column(id(y, x))),
+            per_spread: per(&spread),
+            spread,
             rate: f.fill(|y, x| {
                 let i = id(y, x);
                 let k = (1.0 - STORM_SLOWING * storms[i]) * (RISING_RATE * mix([&self.rise[0], &self.rise[1]], i)).exp() / (RAIN_DAYS * 86_400.0)
                     + self.climb(i, wind[i]) * OROGRAPHIC_GAIN / VAPOUR_SCALE_HEIGHT_M;
                 k * dt / (1.0 + k * dt)
             }),
-            full: f.fill(|y, x| column(id(y, x))),
+            per_full: per(&full),
+            full,
             sea: f.fill(|y, x| {
                 let i = id(y, x);
                 let speed = wind[i].0.hypot(wind[i].1).hypot(GUST_M_S);
@@ -380,64 +451,87 @@ impl<'a> Budget<'a> {
     }
 }
 
-/// Mixing round a latitude circle, solved for the end of the step rather than its start, so it
-/// stays stable however strong the storms' eddies are against the narrow cells of high
+/// Mixing round every latitude circle, solved for the end of the step rather than its start, so
+/// it stays stable however strong the storms' eddies are against the narrow cells of high
 /// latitudes. Cell `x` ends with `v[x]`, where `column[x] v[x] + over[x] (v[x] − v[x − 1]) −
 /// over[x + 1] (v[x + 1] − v[x])` is the water it began with: a tridiagonal ring, factored once
-/// and closed by Sherman and Morrison's correction.
-struct Ring {
+/// and closed by Sherman and Morrison's correction. The rings are solved side by side, their
+/// arrays a column of the grid at a time.
+struct Rings {
+    /// Rows, and cells round each.
+    h: usize,
+    w: usize,
     /// Mixing over each cell's western edge, and the factors of the elimination.
     over: Vec<f32>,
     pivot: Vec<f32>,
     next: Vec<f32>,
-    /// The correction that joins the last cell to the first, its weight and scale.
+    /// The correction that joins the last cell to the first, and by row its weight and scale.
     join: Vec<f32>,
-    weight: f32,
-    scale: f32,
+    weight: Vec<f32>,
+    scale: Vec<f32>,
 }
 
-impl Ring {
-    fn new(column: &[f64], over: &[f64]) -> Self {
-        let n = column.len();
-        let total = |x: usize| column[x] + over[x] + over[(x + 1) % n];
-        let corner = -over[0];
-        let lead = -total(0);
-        let (mut pivot, mut next) = (vec![0.0; n], vec![0.0; n]);
-        for x in 0..n {
-            let end = if x == 0 { -lead } else { 0.0 } - if x == n - 1 { corner * corner / lead } else { 0.0 };
-            let below = if x > 0 { -over[x] * next[x - 1] } else { 0.0 };
-            pivot[x] = 1.0 / (total(x) + end - below);
-            next[x] = if x < n - 1 { -over[x + 1] * pivot[x] } else { 0.0 };
+impl Rings {
+    /// From each row's columns and mixing over their western edges.
+    fn new(rows: &[(Vec<f64>, Vec<f64>)]) -> Self {
+        let (h, w) = (rows.len(), rows[0].0.len());
+        let blank = || vec![0.0f32; h * w];
+        let mut rings = Self { h, w, over: blank(), pivot: blank(), next: blank(), join: blank(), weight: vec![0.0; h], scale: vec![0.0; h] };
+        for (y, (column, over)) in rows.iter().enumerate() {
+            let total = |x: usize| column[x] + over[x] + over[(x + 1) % w];
+            let corner = -over[0];
+            let lead = -total(0);
+            let mut last = 0.0;
+            for x in 0..w {
+                let end = if x == 0 { -lead } else { 0.0 } - if x == w - 1 { corner * corner / lead } else { 0.0 };
+                let below = if x > 0 { -over[x] * last } else { 0.0 };
+                let pivot = 1.0 / (total(x) + end - below);
+                last = if x < w - 1 { -over[x + 1] * pivot } else { 0.0 };
+                (rings.over[x * h + y], rings.pivot[x * h + y], rings.next[x * h + y]) = (over[x] as f32, pivot as f32, last as f32);
+            }
+            rings.weight[y] = (corner / lead) as f32;
+            (rings.join[y], rings.join[(w - 1) * h + y]) = (lead as f32, corner as f32);
         }
-        let narrow = |v: &[f64]| v.iter().map(|x| *x as f32).collect::<Vec<f32>>();
-        let mut ring = Self { over: narrow(over), pivot: narrow(&pivot), next: narrow(&next), join: vec![0.0; n], weight: (corner / lead) as f32, scale: 0.0 };
-        let mut join = vec![0.0; n];
-        (join[0], join[n - 1]) = (lead as f32, corner as f32);
-        ring.sweep(&mut join);
-        ring.scale = 1.0 / (1.0 + join[0] + ring.weight * join[n - 1]);
-        ring.join = join;
-        ring
+        let mut join = std::mem::take(&mut rings.join);
+        rings.sweep(&mut join);
+        for y in 0..h {
+            rings.scale[y] = 1.0 / (1.0 + join[y] + rings.weight[y] * join[(w - 1) * h + y]);
+        }
+        // What reaches a cell hardly at all reaches it not at all: numbers that small are slow.
+        join.iter_mut().filter(|j| j.abs() < 1e-12).for_each(|j| *j = 0.0);
+        rings.join = join;
+        rings
     }
 
-    /// Solve the open chain in place.
+    /// Solve the open chains in place.
     fn sweep(&self, v: &mut [f32]) {
-        let mut last = 0.0;
-        for ((v, over), pivot) in v.iter_mut().zip(&self.over).zip(&self.pivot).take(self.pivot.len()) {
-            *v = (*v + *over * last) * *pivot;
-            last = *v;
+        let h = self.h;
+        v[..h].iter_mut().zip(&self.pivot[..h]).for_each(|(v, p)| *v *= p);
+        for x in 1..self.w {
+            let (done, rest) = v.split_at_mut(x * h);
+            let (last, here) = (&done[(x - 1) * h..], &mut rest[..h]);
+            for (((v, last), over), pivot) in here.iter_mut().zip(last).zip(&self.over[x * h..]).zip(&self.pivot[x * h..]) {
+                *v = (*v + *over * last) * *pivot;
+            }
         }
-        for (v, next) in v.iter_mut().zip(&self.next).rev() {
-            *v -= *next * last;
-            last = *v;
+        for x in (0..self.w - 1).rev() {
+            let (here, after) = v[x * h..].split_at_mut(h);
+            for ((v, after), next) in here.iter_mut().zip(&after[..h]).zip(&self.next[x * h..]) {
+                *v -= *next * after;
+            }
         }
     }
 
     /// From the water in each cell to its vapour after mixing.
     fn mix(&self, v: &mut [f32]) {
         self.sweep(v);
-        let k = (v[0] + self.weight * v[v.len() - 1]) * self.scale;
-        for (v, join) in v.iter_mut().zip(&self.join) {
-            *v -= k * join;
+        let h = self.h;
+        let last = (self.w - 1) * h;
+        let k: Vec<f32> = (0..h).map(|y| (v[y] + self.weight[y] * v[last + y]) * self.scale[y]).collect();
+        for (v, join) in v.chunks_exact_mut(h).zip(self.join.chunks_exact(h)) {
+            for ((v, join), k) in v.iter_mut().zip(join).zip(&k) {
+                *v -= k * join;
+            }
         }
     }
 }
@@ -487,11 +581,33 @@ impl Ladder {
     }
 }
 
-/// The value at the edge between `b` and `c`, coming from `b` with `a` behind it: between the
-/// two neighbours without overshooting (van Leer 1974), which keeps fronts sharp.
-fn upwind(a: f32, b: f32, c: f32) -> f32 {
-    let (p, q) = (b - a, c - b);
-    if p * q > 0.0 { b + p * q / (p + q) } else { b }
+/// How far the value at a cell's far edge stands from its own, by the steps up to it (`p`) and
+/// on from it (`q`): between its two neighbours without overshooting (van Leer 1974), which
+/// keeps fronts sharp. At its near edge it stands as far the other way.
+fn slope(p: f32, q: f32) -> f32 {
+    let sum = p + q;
+    (p * q).max(0.0) * sum / (sum * sum + f32::MIN_POSITIVE)
+}
+
+/// Each cell of a row's [`slope`] into `out`, from the rows (or the row shifted) before it, on
+/// it and after it.
+fn slopes(out: &mut [f32], before: &[f32], on: &[f32], after: &[f32]) {
+    lanes!(on.len(), |x, L| {
+        let (a, b, c) = (lane::<L>(before, x), lane::<L>(on, x), lane::<L>(after, x));
+        let s: [f32; L] = std::array::from_fn(|k| slope(b[k] - a[k], c[k] - b[k]));
+        out[x..x + L].copy_from_slice(&s);
+    });
+}
+
+/// What `share` carries over each cell's edge into `out`: from the cell behind it, vapour and
+/// slope, where it is positive, and from the one ahead where not.
+fn carried(out: &mut [f32], share: &[f32], behind: (&[f32], &[f32]), ahead: (&[f32], &[f32])) {
+    lanes!(out.len(), |x, L| {
+        let c = lane::<L>(share, x);
+        let (v, s, w, t) = (lane::<L>(behind.0, x), lane::<L>(behind.1, x), lane::<L>(ahead.0, x), lane::<L>(ahead.1, x));
+        let flow: [f32; L] = std::array::from_fn(|k| c[k].max(0.0) * (v[k] + s[k]) + c[k].min(0.0) * (w[k] - t[k]));
+        out[x..x + L].copy_from_slice(&flow);
+    });
 }
 
 /// The budget's state: vapour as a sea-level column and soil water (0–1), with the step's
@@ -501,28 +617,44 @@ struct State {
     soil: Vec<f32>,
     flow_east: Vec<f32>,
     flow_north: Vec<f32>,
+    /// Each block of rows' vapour, a column of the grid at a time, for the mixing round them.
+    turned: Vec<Vec<f32>>,
+    /// Each block's slopes along a row, across it, and across the row above.
+    slopes: Vec<[Vec<f32>; 3]>,
 }
 
 impl State {
     /// Columns 60% full and moist soil.
     fn new(b: &Budget<'_>, w: &Weather) -> Self {
         let vapour = w.full.iter().zip(&b.column).map(|(s, c)| if *c > 0.0 { 0.6 * s / c } else { 0.0 }).collect();
-        Self { vapour, soil: vec![0.4; w.full.len()], flow_east: b.f.zeros(), flow_north: b.f.zeros() }
+        Self {
+            vapour,
+            soil: vec![0.4; w.full.len()],
+            flow_east: b.f.zeros(),
+            flow_north: b.f.zeros(),
+            turned: w.along.iter().map(|rings| vec![0.0; rings.h * rings.w]).collect(),
+            slopes: w.along.iter().map(|_| [(); 3].map(|()| vec![0.0; b.f.q])).collect(),
+        }
     }
 
     /// Vapour crossing each cell's western and northern edges in a step.
     fn flows(&mut self, f: Frame, w: &Weather) {
         f.wrap(&mut self.vapour);
         let (v, q) = (&self.vapour, f.q);
-        self.flow_east.par_chunks_mut(q).zip(self.flow_north.par_chunks_mut(q)).enumerate().skip(MARGIN).take(f.g.h).for_each(|(r, (east, north))| {
-            let (far, above, here, below) = (f.row(v, r - 2), f.row(v, r - 1), f.row(v, r), f.row(v, r + 1));
-            let (ce, cn) = (f.row(&w.east, r), f.row(&w.north, r));
-            let (east, north) = (&mut east[..q], &mut north[..q]);
-            for x in MARGIN..q - 1 {
-                let edge = if ce[x] > 0.0 { upwind(here[x - 2], here[x - 1], here[x]) } else { upwind(here[x + 1], here[x], here[x - 1]) };
-                east[x] = ce[x] * edge;
-                let edge = if cn[x] > 0.0 { upwind(below[x], here[x], above[x]) } else { upwind(far[x], above[x], here[x]) };
-                north[x] = cn[x] * edge;
+        f.blocks(&mut self.flow_east).zip(f.blocks(&mut self.flow_north)).zip(&mut self.slopes).enumerate().for_each(|(k, ((east, north), [round, across, above_it]))| {
+            let first = k * ROWS + MARGIN;
+            slopes(above_it, f.row(v, first), f.row(v, first - 1), f.row(v, first - 2));
+            for (r, (east, north)) in (first..).zip(east.chunks_exact_mut(q).zip(north.chunks_exact_mut(q))) {
+                let (above, here, below) = (f.row(v, r - 1), f.row(v, r), f.row(v, r + 1));
+                slopes(&mut round[1..q - 1], &here[..q - 2], &here[1..q - 1], &here[2..]);
+                slopes(across, below, here, above);
+                let n = q - 1 - MARGIN;
+                let (ce, east, west, at) = (&f.row(&w.east, r)[MARGIN..][..n], &mut east[MARGIN..][..n], &here[MARGIN - 1..][..n], &here[MARGIN..][..n]);
+                let (from_west, from_at) = (&round[MARGIN - 1..][..n], &round[MARGIN..][..n]);
+                carried(east, ce, (west, from_west), (at, from_at));
+                let (cn, north, above, from_below, from_above) = (&f.row(&w.north, r)[..q], &mut north[..q], &above[..q], &across[..q], &above_it[..q]);
+                carried(north, cn, (here, from_below), (above, from_above));
+                std::mem::swap(across, above_it);
             }
         });
     }
@@ -530,83 +662,106 @@ impl State {
     /// One step: move the vapour, rain and evaporate, adding the step's rain (mm)
     /// to `rain`.
     fn step(&mut self, b: &Budget<'_>, w: &Weather, rain: &mut [f32]) {
-        let f = b.f;
+        let (f, n, q) = (b.f, b.f.g.w, b.f.q);
         self.flows(f, w);
-        let (east, north) = (&self.flow_east, &self.flow_north);
-        self.vapour.par_chunks_mut(f.q).enumerate().skip(MARGIN).take(f.g.h).for_each(|(r, vapour)| {
-            let cos = b.steps.centre[r - MARGIN] as f32;
-            let (east, north, south, column) = (f.row(east, r), f.row(north, r), f.row(north, r + 1), f.row(&b.column, r));
-            let vapour = &mut vapour[..f.q];
-            for x in MARGIN..f.q - MARGIN {
-                vapour[x] = (vapour[x] * column[x] - (east[x + 1] - east[x]) - (north[x] - south[x]) / cos).max(0.0);
+        let (flow_east, flow_north) = (&self.flow_east, &self.flow_north);
+        f.blocks(&mut self.vapour).zip(&mut self.turned).zip(&w.along).enumerate().for_each(|(k, ((block, turned), rings))| {
+            for (y, vapour) in (k * ROWS..).zip(block.chunks_exact_mut(q)) {
+                let (at, narrow) = (f.at(y, 0), 1.0 / b.steps.centre[y] as f32);
+                let (east, after) = (&flow_east[at..at + n], &flow_east[at + 1..at + 1 + n]);
+                let (north, south, column) = (&flow_north[at..at + n], &flow_north[at + q..at + q + n], &b.column[at..at + n]);
+                let vapour = &mut vapour[MARGIN..MARGIN + n];
+                lanes!(n, |x, L| {
+                    let (v, c, e, a) = (lane::<L>(vapour, x), lane::<L>(column, x), lane::<L>(east, x), lane::<L>(after, x));
+                    let (n, s) = (lane::<L>(north, x), lane::<L>(south, x));
+                    let water: [f32; L] = std::array::from_fn(|k| (v[k] * c[k] - (a[k] - e[k]) - (n[k] - s[k]) * narrow).max(0.0));
+                    vapour[x..x + L].copy_from_slice(&water);
+                });
             }
-            w.along[r - MARGIN].mix(&mut vapour[MARGIN..f.q - MARGIN]);
-            for x in MARGIN..f.q - MARGIN {
-                vapour[x] *= column[x] * cos;
+            turn((&block[MARGIN..], q), (turned, rings.h), (rings.h, n));
+            rings.mix(turned);
+            turn((turned, rings.h), (&mut block[MARGIN..], q), (n, rings.h));
+            for (y, vapour) in (k * ROWS..).zip(block.chunks_exact_mut(q)) {
+                let (at, cos) = (f.at(y, 0), b.steps.centre[y] as f32);
+                vapour[MARGIN..].iter_mut().zip(&b.column[at..at + n]).for_each(|(v, c)| *v *= c * cos);
             }
         });
         w.across.mix(f, &mut self.vapour);
-        self.vapour.par_chunks_mut(f.q).zip(self.soil.par_chunks_mut(f.q)).zip(rain.par_chunks_mut(f.q)).enumerate().skip(MARGIN).take(f.g.h).for_each(|(r, ((vapour, soil), rain))| {
-            let (column, land, from, spread) = (f.row(&b.column, r), f.row(&b.land, r), f.row(&w.from, r), f.row(&w.spread, r));
-            let (rate, full, sea, demand) = (f.row(&w.rate, r), f.row(&w.full, r), f.row(&w.sea, r), f.row(&w.demand, r));
-            let (vapour, soil, rain) = (&mut vapour[..f.q], &mut soil[..f.q], &mut rain[..f.q]);
-            for x in MARGIN..f.q - MARGIN {
-                let held = vapour[x] * column[x];
-                let fall = (excess(held - from[x], spread[x]) * rate[x] * lands(held / full[x])).min(held);
-                let (from_soil, left) = drink(soil[x], fall, demand[x]);
-                let from_sea = sea[x] * (full[x] - held + fall).max(0.0);
-                soil[x] = left;
-                vapour[x] = (held - fall + from_sea + land[x] * from_soil) / column[x];
-                rain[x] += fall;
+        f.blocks(&mut self.vapour).zip(f.blocks(&mut self.soil)).zip(f.blocks(rain)).enumerate().for_each(|(k, ((vapour, soil), rain))| {
+            for (y, ((vapour, soil), rain)) in (k * ROWS..).zip(vapour.chunks_exact_mut(q).zip(soil.chunks_exact_mut(q)).zip(rain.chunks_exact_mut(q))) {
+                let at = f.at(y, 0);
+                let (column, land, from, spread) = (&b.column[at..at + n], &b.land[at..at + n], &w.from[at..at + n], &w.spread[at..at + n]);
+                let (rate, full, sea, demand) = (&w.rate[at..at + n], &w.full[at..at + n], &w.sea[at..at + n], &w.demand[at..at + n]);
+                let (per_full, per_spread, per_column) = (&w.per_full[at..at + n], &w.per_spread[at..at + n], &b.per_column[at..at + n]);
+                let (vapour, soil, rain) = (&mut vapour[MARGIN..MARGIN + n], &mut soil[MARGIN..MARGIN + n], &mut rain[MARGIN..MARGIN + n]);
+                lanes!(n, |x, L| {
+                    let (v, water, c, per_c) = (lane::<L>(vapour, x), lane::<L>(soil, x), lane::<L>(column, x), lane::<L>(per_column, x));
+                    let (from, spread, per_spread, rate) = (lane::<L>(from, x), lane::<L>(spread, x), lane::<L>(per_spread, x), lane::<L>(rate, x));
+                    let (full, per_full, sea) = (lane::<L>(full, x), lane::<L>(per_full, x), lane::<L>(sea, x));
+                    let (land, demand, so_far) = (lane::<L>(land, x), lane::<L>(demand, x), lane::<L>(rain, x));
+                    let held: [f32; L] = std::array::from_fn(|k| v[k] * c[k]);
+                    let fall: [f32; L] = std::array::from_fn(|k| (excess(held[k] - from[k], spread[k], per_spread[k]) * rate[k] * lands(held[k] * per_full[k])).min(held[k]));
+                    let given: [f32; L] = std::array::from_fn(|k| drink(water[k], fall[k], demand[k]).0);
+                    let left: [f32; L] = std::array::from_fn(|k| drink(water[k], fall[k], demand[k]).1);
+                    let after: [f32; L] = std::array::from_fn(|k| (held[k] - fall[k] + sea[k] * (full[k] - held[k] + fall[k]).max(0.0) + land[k] * given[k]) * per_c[k]);
+                    let total: [f32; L] = std::array::from_fn(|k| so_far[k] + fall[k]);
+                    vapour[x..x + L].copy_from_slice(&after);
+                    soil[x..x + L].copy_from_slice(&left);
+                    rain[x..x + L].copy_from_slice(&total);
+                });
             }
         });
     }
 }
 
 /// What a column holds beyond its threshold, taken smoothly over `spread` either side of it.
-fn excess(over: f32, spread: f32) -> f32 {
-    if over >= spread {
-        over
-    } else if over <= -spread {
-        0.0
-    } else {
-        (over + spread) * (over + spread) / (4.0 * spread)
-    }
+fn excess(over: f32, spread: f32, per_spread: f32) -> f32 {
+    let near = (over + spread).max(0.0).min(2.0 * spread);
+    near * near * 0.25 * per_spread + (over - spread).max(0.0)
 }
 
 /// The share of falling rain that lands from a column holding `full` of what it could.
 fn lands(full: f32) -> f32 {
-    ((full - NONE_LANDS) / (ALL_LANDS - NONE_LANDS)).clamp(0.0, 1.0)
+    const PER_SHARE: f32 = 1.0 / (ALL_LANDS - NONE_LANDS);
+    ((full - NONE_LANDS) * PER_SHARE).clamp(0.0, 1.0)
 }
 
 /// Soil water (0–1 of what the ground holds) after `rain` and an evaporative `demand`, mm, and
 /// the evaporation it gave: all the demand while at least half full, less as it dries, and
 /// never more than there is.
 fn drink(soil: f32, rain: f32, demand: f32) -> (f32, f32) {
-    let holds = SOIL_MM as f32;
-    let water = soil * holds + rain * (1.0 - RUNOFF_SHARE as f32);
+    const HOLDS: f32 = SOIL_MM as f32;
+    const PER_HOLDS: f32 = 1.0 / HOLDS;
+    let water = soil * HOLDS + rain * (1.0 - RUNOFF_SHARE as f32);
     let given = (demand * (2.0 * soil).min(1.0)).min(water);
-    (given, ((water - given) / holds).min(1.0))
+    (given, ((water - given) * PER_HOLDS).min(1.0))
 }
 
-/// Run the budget until it settles and return a year of rain.
+/// Run the budget until it settles, and return a year of rain.
 #[must_use]
 pub fn year(air: &YearAir<'_>) -> Year {
+    // On one of the pool's own threads: handing it each step's rows from outside would cost
+    // more than the rows do.
+    rayon::scope(|_| run(air))
+}
+
+fn run(air: &YearAir<'_>) -> Year {
     let b = Budget::new(air);
-    let (f, g) = (b.f, b.f.g);
+    let (f, g, steps) = (b.f, b.f.g, &b.steps);
     // The northern summer is fullest a month after its solstice, at 200/365 of the year.
-    let summer = |k: usize| 0.5 * (1.0 + (TAU * (k as f64 / b.steps.per_year as f64) - 2.0 * PI * 200.0 / 365.0).cos());
+    let summer = |k: usize| 0.5 * (1.0 + (TAU * ((k % steps.per_year) as f64 / steps.per_year as f64) - 2.0 * PI * 200.0 / 365.0).cos());
+    let (read_from, end) = (steps.spin_up * steps.per_year, (steps.spin_up + steps.record) * steps.per_year);
     let (mut halves, mut idle) = ([f.zeros(), f.zeros()], f.zeros());
     let mut counts = [0usize; 2];
-    let refresh = (b.steps.per_year / 48).max(1);
+    let refresh = (steps.per_year / 48).max(1);
     let mut weather = b.weather(summer(0));
     let mut state = State::new(&b, &weather);
-    for k in 0..(b.steps.spin_up + b.steps.record) * b.steps.per_year {
-        let now = summer(k % b.steps.per_year);
+    for k in 0..end {
+        let now = summer(k);
         if k % refresh == 0 {
             weather = b.weather(now);
         }
-        if k < b.steps.spin_up * b.steps.per_year {
+        if k < read_from {
             state.step(&b, &weather, &mut idle);
         } else {
             let half = usize::from(now < 0.5);
@@ -614,7 +769,7 @@ pub fn year(air: &YearAir<'_>) -> Year {
             state.step(&b, &weather, &mut halves[half]);
         }
     }
-    let year = 365.25 * 86_400.0 / b.steps.dt;
+    let year = 365.25 * 86_400.0 / steps.dt;
     let read = |v: &[f32], n: usize| -> Vec<f64> { (0..g.len()).map(|i| f64::from(v[f.at(i / g.w, i % g.w)]) * year / n.max(1) as f64).collect() };
     Year { rain: [read(&halves[0], counts[0]), read(&halves[1], counts[1])] }
 }
@@ -700,11 +855,11 @@ mod tests {
     #[test]
     #[cfg_attr(any(), bloomery("SURFACE-RAIN-BUDGET-006"))]
     fn dry_columns_rain_a_little() {
-        let (dry, humid) = (excess(-6.0, 10.0), excess(20.0, 10.0));
+        let (dry, humid) = (excess(-6.0, 10.0, 0.1), excess(20.0, 10.0, 0.1));
         assert!(dry > 0.0 && dry < 0.05 * humid, "dry {dry:.4}, humid {humid:.3}");
-        assert_eq!(excess(-11.0, 10.0), 0.0);
+        assert_eq!(excess(-11.0, 10.0, 0.1), 0.0);
         assert!(lands(NONE_LANDS) == 0.0 && lands(ALL_LANDS) == 1.0 && lands(0.5) < lands(0.6), "rain dries up in dry air");
-        assert!((excess(9.999, 10.0) - 10.0).abs() < 0.01 && (excess(-9.999, 10.0)).abs() < 0.01, "smooth at both ends");
+        assert!((excess(9.999, 10.0, 0.1) - 10.0).abs() < 0.01 && (excess(-9.999, 10.0, 0.1)).abs() < 0.01, "smooth at both ends");
     }
 
     /// Wet ground gives all its demand, dry ground less, and never more than it holds.
@@ -728,10 +883,14 @@ mod tests {
     #[cfg_attr(any(), bloomery("SURFACE-RAIN-BUDGET-008"))]
     fn mixing_evens_out() {
         let column = [1.0, 0.4, 0.2, 0.7, 1.0, 1.0];
-        let ring = Ring::new(&column, &[3.0, 0.5, 9.0, 2.0, 0.1, 4.0]);
-        let mut even: Vec<f32> = column.iter().map(|c| 20.0 * *c as f32).collect();
-        ring.mix(&mut even);
-        assert!(even.iter().all(|v| (v - 20.0).abs() < 1e-3), "{even:?}");
+        let over = vec![3.0, 0.5, 9.0, 2.0, 0.1, 4.0];
+        let rings = Rings::new(&[(column.to_vec(), over.clone()), (vec![1.0; 6], over)]);
+        // The rows lie side by side: the first even, the second all in one cell.
+        let mut v: Vec<f32> = column.iter().enumerate().flat_map(|(x, c)| [20.0 * *c as f32, if x == 5 { 60.0 } else { 0.0 }]).collect();
+        rings.mix(&mut v);
+        assert!(v.iter().step_by(2).all(|v| (v - 20.0).abs() < 1e-3), "{v:?}");
+        let second: Vec<f32> = v.iter().skip(1).step_by(2).copied().collect();
+        assert!((second.iter().sum::<f32>() - 60.0).abs() < 1e-3 && second.iter().all(|v| *v > 0.0 && *v < 60.0), "{second:?}");
 
         let f = Frame::new(AtmoGrid { w: 6, h: 5, res: 36.0 });
         let holds = f.fill(|y, x| 0.2 + 0.1 * (y + x) as f64);
@@ -821,6 +980,31 @@ mod tests {
             let rain = year(&YearAir { atmo: &a, wind: [&wind, &wind], seasons: &seasons, temp: [&t, &t], sst_air: &sst, lapse: 6.5, radius_km, year_days }).rain;
             let mean = rain.iter().flatten().sum::<f64>() / (2 * n) as f64;
             assert!(rain.iter().flatten().all(|v| v.is_finite() && *v >= 0.0) && (300.0..3000.0).contains(&mean), "{radius_km} km, {year_days} d: {mean:.0} mm");
+        }
+    }
+
+    /// One thread and several give the same rain, bit for bit, on a grid whose rows do not fill
+    /// their blocks.
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-RAIN-BUDGET-011"))]
+    fn threads_do_not_change_the_rain() {
+        let a = continent(4.0, |lat, lon| lat.abs() < 50.0 && (0.0..80.0).contains(&lon), 800.0);
+        let wind = vec![(-0.6, 0.2); a.g.len()];
+        let on = |threads: usize| rayon::ThreadPoolBuilder::new().num_threads(threads).build().unwrap().install(|| steady(&a, &wind, 22.0));
+        assert!(on(1) == on(3));
+    }
+
+    /// Rows turned on their side and back are what they were, whatever their number and length.
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-RAIN-BUDGET-008"))]
+    fn turning_loses_nothing() {
+        for (lines, along) in [(8, 16), (13, 21), (3, 5)] {
+            let from: Vec<f32> = (0..lines * along).map(|i| i as f32).collect();
+            let (mut side, mut back) = (vec![0.0; from.len()], vec![0.0; from.len()]);
+            turn((&from, along), (&mut side, lines), (lines, along));
+            assert!((0..from.len()).all(|i| side[(i % along) * lines + i / along] == from[i]), "{lines}x{along}");
+            turn((&side, lines), (&mut back, along), (along, lines));
+            assert!(back == from, "{lines}x{along}");
         }
     }
 }

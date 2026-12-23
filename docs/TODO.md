@@ -21,8 +21,9 @@ every change to a layer.
    product from the kind of ground, how thick and squeezed its crust is, its age, its rock and how
    deeply rivers and ice have cut it, checked against the relief inside Earth's cells. Local maps
    (item 8) are drawn from it. After rivers, whose cutting it reads.
-5. **A faster climate.** 30 s and more whatever the map's size, the longest wait after an edit:
-   the heat and rain budgets run on their own grid until they settle.
+5. **A faster climate** — done (23 December 2026, `DONE.md`): 44 → 31 s on two cores, the same
+   climates. At 2048×1024 erosion (58 s) and geology (47 s) are now the longest waits, both
+   mostly on one core.
 6. **Painting in the viewer.** Plates, provinces and heights first: brush, import, regenerate,
    without leaving the page. A proposal first.
 7. **Population, first version.** A proposal first: carrying capacity from climate, soil, fresh
@@ -51,6 +52,8 @@ Wanted, not scheduled. Each is described in `DONE.md` or `V2_ROADMAP.md`.
 - **Universe and viewer**: a "next habitable system" jump; a body told as icy, ocean or rocky;
   nebulae on the star view's backdrop; clouds over true colour; proper motions.
 - **Names**: languages and cultures.
+- **Speed**: erosion and geology on more than one core; a whole world at 2048×1024 takes 3 min
+  17 s on two.
 - **Structure**: only `geoforge-store` should read or write files (the pipeline, the ephemeris's
   charts, the viewer and the CLI still do); the geology crate is the largest and wants splitting.
 - **Docs**: old plans and reviews still tracked (`docs/CODE_REVIEW_STAGE2.md`,

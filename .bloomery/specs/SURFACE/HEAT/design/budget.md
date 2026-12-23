@@ -29,3 +29,9 @@ freezing while ice lasts. Where a warm current runs, its deep water keeps the se
 Winds carry the air's heat, and storms mix it where the temperature falls steeply toward the
 pole. High ground holds the air apart. The transport neither makes unevenness nor depends on
 the length of the step, so years of any length settle.
+
+## At any number of threads
+
+Rows are stepped side by side in blocks of a fixed size, and what a cell becomes depends only
+on the step before, never on which thread took it or in what order: the same world gives the
+same result on any machine's count of cores.

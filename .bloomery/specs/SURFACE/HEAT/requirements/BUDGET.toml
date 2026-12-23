@@ -63,3 +63,10 @@ title = "Transport keeps even warmth even"
 manual = false
 design = "design/budget.md#transport"
 ears = { type = "ubiquitous", system = "geoforge-heat", action = "carry heat round latitudes and between poles without making unevenness, whatever the step" }
+
+[[requirements]]
+id = "SURFACE-HEAT-BUDGET-010"
+title = "Threads do not change the temperatures"
+manual = false
+design = "design/budget.md#at-any-number-of-threads"
+ears = { type = "ubiquitous", system = "geoforge-heat", action = "give the same temperatures, to the last bit, on any number of threads" }

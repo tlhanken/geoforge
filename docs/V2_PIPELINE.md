@@ -19,7 +19,7 @@ what it has (air, surface water) decide which generator fills it, or that it doe
 cargo build --release -p geoforge-cli          # binary: target/release/geoforge
 
 geoforge new worlds/demo --seed 42              # universe 42's default body: a Sun-like star's wet world
-geoforge generate worlds/demo --render      # ~40 s at 2048×1024; previews in worlds/demo/renders
+geoforge generate worlds/demo --render      # 2048×1024: 3–4 min on two cores; previews in worlds/demo/renders
 geoforge stats worlds/demo                  # summary numbers next to Earth's
 ```
 

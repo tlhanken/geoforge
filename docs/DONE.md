@@ -5,6 +5,21 @@ change measured and what it left open. Kept for its numbers and reasons; nothing
 scheduled. What comes next is in `TODO.md`, which carries over the open items still wanted.
 "Item N" in the realism notes and proposals means the numbers below.
 
+## 23 December 2026: a faster climate
+`Climate::VERSION` 20, `Circulation::VERSION` 19.
+- Climate on Earth's plates (512 wide, two cores) 44 → 31 s. Rows of the rain and heat budgets
+  are solved side by side, eight cells at a time and by blocks across the cores, from a thread
+  of the pool's own (handing it each of 35,000 steps from outside cost more than the work); a
+  smoothing's cost no longer grows with its reach. The rest is moving vapour through memory.
+- The climates are the same: temperatures within 0.001 °C, rain within 0.1 mm a year, and the
+  same to the last bit on any number of threads.
+- Tried and dropped: beginning the fine grid's rain from the coarse grid's settled water. It
+  took a further 12 s off, but cool land at 45–60° came to it too wet and dries over years, so
+  a cool world with a long year had 5 mm a year too much over land (24 mm in that belt); a full
+  year's settling from there was still further out than a fresh start.
+- Measured at 2048×1024, two cores: 3 min 17 s in all; erosion 58 s, geology 47, climate 39,
+  elevation 25, tectonics 13, circulation 8, hydrology 5.
+
 ## 23 December 2026: rivers and drainage
 `Hydrology::VERSION` 4, `Erosion::VERSION` 11, `hydrology::basins`.
 - **Water decides which hollows drain.** A hollow whose lake would spill cuts its rim and
