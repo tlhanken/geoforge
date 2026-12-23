@@ -3,6 +3,7 @@
 // generating it.
 import { THREE, $, api, aim, camera, controls, drawn, esc, fresh, go, panel, q, relink, renderer, side, sprite, state, texture, tip, views, DIAMOND, DOT } from '/core.js';
 import { addRing, facts, head } from '/levels.js';
+import { begin, close, isPainting, paintButtons, paintOver, paintPanel } from '/paint.js';
 
 // Where latitude and longitude lie on the globe (radius `r`) and on the map (4 by 2), and back.
 export const onGlobe = (lat, lon, r = 1) => {
@@ -56,6 +57,7 @@ function drawBody(s, reframe) {
   drawn.pickables.push({ object: surface, pick: (i, found) => pickPlace(s, place(found)), label: (i, found) => { const p = place(found); return `${degrees(p.lat, p.lon)}${readable ? ' · pick to read every layer here' : ''}`; } });
   if (s.made && s.layers.length > 1) for (const name of state.overlays) overlay(s, name, surface);
   if (s.here) pin(s, surface);
+  paintOver(s, surface);
   showKey(s);
 }
 
@@ -162,15 +164,20 @@ function bodyPanel(s) {
   const make = s.made
     ? (s.layers.length > 1 ? '' : `<button id="gen">Generate its layers</button>`)
     : `<button id="make">Make this world</button><button id="gen">Make and generate</button>`;
+  const painting = isPainting(s);
   const note = s.job && s.job !== 'done' ? `Generating: ${esc(s.job)}` : s.made ? (s.layers.length > 1 ? 'Generated here: every layer can be shown.' : 'Made, not generated yet: true colour is drawn from what it is.') : 'Not made: true colour is drawn from what it is.';
   p.innerHTML = head(s.name, s.address) +
-    `<div class="row">${layerPicker(s)}<button id="sphere" class="${state.flat ? '' : 'on'}" title="Globe (G)">Globe</button><button id="flat" class="${state.flat ? 'on' : ''}" title="Map (M)">Map</button>${state.flat ? '' : `<button id="spin" class="${state.spin ? 'on' : ''}" title="Turn the globe (space)">Turn</button>`}${s.made && !s.here ? '<button id="sky" title="The night sky from 30°N, 0°E: pick a place for its own">Sky</button>' : ''}</div>` +
+    `<div class="row">${layerPicker(s)}<button id="sphere" class="${state.flat ? '' : 'on'}" title="Globe (G)">Globe</button><button id="flat" class="${state.flat ? 'on' : ''}" title="Map (M)">Map</button>${state.flat ? '' : `<button id="spin" class="${state.spin ? 'on' : ''}" title="Turn the globe (space)">Turn</button>`}${s.made && !s.here ? '<button id="sky" title="The night sky from 30°N, 0°E: pick a place for its own">Sky</button>' : ''}${s.made && s.layers.length > 1 && !painting ? '<button id="painting" title="Paint ground and heights (P)">Paint</button>' : ''}</div>` +
     (s.made && s.layers.length > 1 ? `<div class="row" id="overlays">${OVERLAYS.map(([n, label]) => `<button data-overlay="${n}" class="${state.overlays.has(n) ? 'on' : ''}">${label}</button>`).join('')}</div>` : '') +
+    (painting ? paintPanel(s) : '') +
     (s.here ? herePanel(s) : '') +
-    `<details id="facts" ${s.here || window.innerWidth <= 640 ? '' : 'open'}><summary>About ${esc(s.name)}</summary>${facts(s.facts)}</details>` +
+    `<details id="facts" ${s.here || painting || window.innerWidth <= 640 ? '' : 'open'}><summary>About ${esc(s.name)}</summary>${facts(s.facts)}</details>` +
     (make ? `<div class="row">${make}</div>` : '') +
     `<div class="note">${note}</div>` +
-    `<div class="hint">Keys: ${s.layers.length > 1 ? '← → maps, ' : ''}G globe, M map, space turns, Esc up.</div>`;
+    `<div class="hint">Keys: ${s.layers.length > 1 ? '← → maps, ' : ''}G globe, M map, ${painting ? 'Ctrl+Z undoes, Esc closes paint' : 'P paints, space turns, Esc up'}.</div>`;
+  const redrawn = () => { views.body.draw(s, false); panel(s); };
+  paintButtons(s, redrawn, async () => { await go(s.address, { keepLayer: true, keepView: true }); poll(s.address); });
+  if ($('painting')) $('painting').onclick = () => begin(s, redrawn);
   $('layer').onchange = (e) => show(s, e.target.value);
   $('sphere').onclick = () => lay(s, false);
   $('flat').onclick = () => lay(s, true);
@@ -214,6 +221,8 @@ function key(e, s) {
   if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && names.length > 1) show(s, names[(k + (e.key === 'ArrowRight' ? 1 : names.length - 1)) % names.length]);
   else if (e.key === 'g' || e.key === 'm') lay(s, e.key === 'm');
   else if (e.key === ' ') { state.spin = !state.spin; panel(s); }
+  else if (e.key === 'p' && s.made && s.layers.length > 1) begin(s, () => { views.body.draw(s, false); panel(s); });
+  else if (e.key === 'Escape' && isPainting(s)) close(s, () => { views.body.draw(s, false); panel(s); });
   else return false;
   return true;
 }
@@ -233,8 +242,11 @@ function poll(address) {
       go(address, { keepLayer: true, keepView: true });
       return;
     }
-    s.crumbs = state.scene.crumbs;
+    const was = state.scene;
+    s.crumbs = was.crumbs;
     state.scene = s;
+    // Some of its maps may be made already: the heights come first.
+    if (s.stamp !== was.stamp) views.body.draw(s, false);
     panel(s);
   }, 3000);
 }

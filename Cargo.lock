@@ -316,6 +316,7 @@ dependencies = [
  "geoforge-draw",
  "geoforge-names",
  "geoforge-physics",
+ "serde",
 ]
 
 [[package]]
@@ -427,6 +428,7 @@ version = "0.2.0"
 dependencies = [
  "geoforge-body",
  "geoforge-core",
+ "geoforge-crust",
  "geoforge-geology",
  "geoforge-history",
  "geoforge-products",
@@ -594,6 +596,7 @@ dependencies = [
  "geoforge-starfield",
  "geoforge-stars",
  "geoforge-store",
+ "geoforge-strokes",
  "geoforge-systems",
  "geoforge-tectonics",
  "geoforge-universe",
@@ -691,6 +694,17 @@ dependencies = [
  "serde_json",
  "thiserror",
  "toml",
+]
+
+[[package]]
+name = "geoforge-strokes"
+version = "0.2.0"
+dependencies = [
+ "geoforge-core",
+ "geoforge-products",
+ "geoforge-surface-common",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

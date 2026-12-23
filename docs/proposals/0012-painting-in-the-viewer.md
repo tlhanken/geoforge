@@ -2,7 +2,7 @@
 
 - Proposal #: 0012
 - Start Date: 2026-12-23
-- Status: draft
+- Status: accepted (stage 1 built)
 - Origin: TODO item 6; the review of 22 December 2026
 
 ## Summary
@@ -80,12 +80,17 @@ painted range stands); Playwright: paint a range on a plain, Apply, read the hei
 - **Paint the final heightmap only.** What most tools do; it loses the reason to use geoforge,
   that rocks, climate and rivers follow from the ground.
 
-## Open Questions
+## Decided
 
-1. How long the wait is. At 2048×1024 on two cores, geology and elevation take 72 s after a
-   province is painted and the rest about 110 s. Either accept it (heights shown first), or paint
-   on a 512-wide draft of the world and run the full size when asked. Recommended: heights
-   first now, and a draft later if it still feels slow.
-2. Who may paint. The viewer listens on this computer only unless told otherwise
-   (`--host 0.0.0.0`), and it asks nobody who they are. Recommended: painting works when it
-   listens on this computer, and needs a flag (`--paint`) when it is open to others.
+1. The wait is accepted (Trevor, 23 December 2026): the full-fidelity way comes first, the heights
+   shown as soon as they are made. A fast way of generating comes later, tested against it.
+2. Painting is on by default; the viewer is for this computer.
+
+## What changed in the building
+
+- Erasing gives back what the world made, not what was there before the stroke.
+- Land can be painted at sea and sea on land: the painted ground brings its own crust, so the
+  plates and the continents' past stay (editing `crust_type` redrew both).
+- `POST /api/unpaint` takes off all paint, in place of a reset by product; the server's own two
+  steps show the heights first, in place of `until=`.
+- Painted ground's edge wanders inside the brush.

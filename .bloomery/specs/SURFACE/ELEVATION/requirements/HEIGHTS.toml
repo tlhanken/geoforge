@@ -253,3 +253,10 @@ title = "Oceanic arcs and hotspots build volcanic peaks"
 manual = false
 design = "design/heights.md#ocean-floor"
 ears = { type = "optional", feature = "a crust thickness is given", system = "geoforge-elevation", action = "build volcanic island cones along oceanic volcanic arcs and seamount ridges along oceanic hotspot tracks on top of ocean floor base heights" }
+
+[[requirements]]
+id = "SURFACE-ELEVATION-HEIGHTS-024"
+title = "Painted land rises from the sea"
+manual = false
+design = "design/heights.md#isostasy"
+ears = { type = "state", state = "land is painted on ocean crust, or deep sea on a continent", system = "geoforge-elevation", action = "stand it as land or sea floor, and sag no ground behind a range painted without a plate edge" }

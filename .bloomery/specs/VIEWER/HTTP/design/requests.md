@@ -5,8 +5,9 @@ One request a connection, from the page or a program.
 ## Connections
 
 Each connection carries one request and is closed once it is answered, each on its own
-thread, so no request waits behind a connection a browser keeps open. A request's headers
-and body are read and passed over; a connection that closes before its request is whole gets
+thread, so no request waits behind a connection a browser keeps open. A request's headers are
+read and passed over and its body is taken, up to 1 MiB, past which it is read no further and
+refused; a connection that closes before its request is whole gets
 no answer, and so does one whose headers run past 32 KiB. At most 64 connections are answered
 at once. Query strings are percent-decoded, with `+` as a space.
 

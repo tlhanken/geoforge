@@ -83,10 +83,11 @@ impl Viewer {
             None if layer == "appearance" => (self.face(address, width)?, None),
             None => return Err(ViewError(format!("{address} has no {layer} map yet"))),
         };
-        Ok(self.keep(key, Drawn { png: png(&image::DynamicImage::ImageRgb8(img))?, legend }))
+        Ok(self.keep(key, Drawn { png: geoforge_render::png(&image::DynamicImage::ImageRgb8(img))?, legend }))
     }
 
-    /// Body `address`'s overlay `name` ([`geoforge_render::overlay`]), kept as its maps are.
+    /// Body `address`'s overlay `name` ([`geoforge_render::overlay`], or `painted`, where it is
+    /// painted), kept as its maps are.
     ///
     /// # Errors
     /// If the body is not made or lacks what the overlay is drawn from.
@@ -96,8 +97,11 @@ impl Viewer {
         if let Some(d) = held(&self.kept).maps.iter().find(|(k, _)| *k == key).map(|(_, d)| Arc::clone(d)) {
             return Ok(d);
         }
+        if name == "painted" {
+            return Ok(self.keep(key, self.painted(address)?));
+        }
         let img = geoforge_render::overlay::overlay(name, &l.products, &l.grid).ok_or_else(|| ViewError(format!("{address} has no {name} overlay")))?;
-        Ok(self.keep(key, Drawn { png: png(&image::DynamicImage::ImageRgba8(img))?, legend: None }))
+        Ok(self.keep(key, Drawn { png: geoforge_render::png(&image::DynamicImage::ImageRgba8(img))?, legend: None }))
     }
 
     /// Body `address`'s sky, its unchanging part worked out once while its world is kept.
@@ -126,7 +130,7 @@ impl Viewer {
         let sky = self.sky(address)?;
         let glow = sky.glow(1024);
         let img = image::RgbImage::from_fn(1024, 512, |x, y| image::Rgb(glow[(y * 1024 + x) as usize]));
-        Ok(self.keep((*address, "sky glow".into(), 1024, String::new()), Drawn { png: png(&image::DynamicImage::ImageRgb8(img))?, legend: None }))
+        Ok(self.keep((*address, "sky glow".into(), 1024, String::new()), Drawn { png: geoforge_render::png(&image::DynamicImage::ImageRgb8(img))?, legend: None }))
     }
 
     /// Keep `drawn` under `key`, the oldest let go past the cache's bytes.
@@ -149,15 +153,6 @@ impl Viewer {
         let pixels = geoforge_analysis::appearance::body(&body, sys.root.seed.child_u64(b"look", body.key.0), width as usize);
         Ok(image::RgbImage::from_fn(width, width / 2, |x, y| image::Rgb(pixels[(y * width + x) as usize])))
     }
-}
-
-/// `img` as a PNG, quickly compressed.
-fn png(img: &image::DynamicImage) -> Result<Vec<u8>> {
-    use image::ImageEncoder;
-    let mut out = Vec::new();
-    let fast = image::codecs::png::PngEncoder::new_with_quality(&mut out, image::codecs::png::CompressionType::Fast, image::codecs::png::FilterType::Sub);
-    fast.write_image(img.as_bytes(), img.width(), img.height(), img.color())?;
-    Ok(out)
 }
 
 #[cfg(test)]

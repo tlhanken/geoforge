@@ -21,3 +21,10 @@ title = "Painted ground is as old as its province"
 manual = false
 design = "design/thickness.md#painted-ground"
 ears = { type = "state", state = "a province is painted", system = "geoforge-crust", action = "age its lithosphere by the painted province and drop the stretching of the past it replaces" }
+
+[[requirements]]
+id = "SURFACE-CRUST-PAINTED-004"
+title = "Painted ground brings its crust"
+manual = false
+design = "design/thickness.md#painted-ground"
+ears = { type = "state", state = "ground only one crust holds is painted on the other", system = "geoforge-crust", action = "stand it on the crust it has, known afterwards by its thickness, and leave ground the geology drew on its own" }

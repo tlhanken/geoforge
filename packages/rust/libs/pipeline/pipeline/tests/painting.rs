@@ -2,14 +2,17 @@
 //! export, add a row to the table, paint with its colour, import, generate.
 
 use geoforge_body::Archetype;
-use geoforge_core::grid::GridSpec;
+use geoforge_core::UnitVec3;
+use geoforge_core::grid::{Cell, Grid, GridSpec, distance_field};
 use geoforge_core::key::Key;
 use geoforge_core::product::{LayerId, ProductId};
 use geoforge_core::seed::Seed;
+use geoforge_pipeline::paint::{self, Stroke};
 use geoforge_pipeline::{self as pipe, GenerateOptions, NewWorld};
 use geoforge_products::Products;
 use geoforge_products::surface::{CrustType, GeologicProvince as G};
 use geoforge_store::World;
+use geoforge_strokes::{GROUNDS, Tool};
 use serde_json::{Value, json};
 use std::path::Path;
 
@@ -205,4 +208,132 @@ fn relief_follows_painted_heights() {
     let smoothed = paint(&mut s.world, ProductId::Relief, SIZE.0 / 2, [4_000; 2]);
     assert!((of(&smoothed, 5) - 732.4).abs() < 1.0 && (of(&smoothed, 15) - of(&ridged, 15)).abs() < 1.0, "{} and {} m", of(&smoothed, 5), of(&smoothed, 15));
     assert_eq!(smoothed.elevation(), ridged.elevation());
+}
+
+/// The painter's strokes: ground of `kind` 700 km about `at`.
+fn ground(kind: G, rate_cm_yr: f64, at: (f64, f64)) -> Stroke {
+    Stroke { tool: Tool::Ground { kind, rate_cm_yr, age_ma: 100.0 }, radius_km: 700.0, path: vec![at] }
+}
+
+impl Studio {
+    /// The middle of the paint's plain, and the ocean's farthest place from land.
+    fn land_and_sea(&self) -> ((f64, f64), (f64, f64)) {
+        let g = self.world.manifest.grid.build().unwrap();
+        let place = |c: Cell| {
+            let p = g.center(c).to_lat_lon();
+            (p.lat_deg, p.lon_deg)
+        };
+        let z = &self.first.rough_elevation().unwrap().values;
+        let off = distance_field(&g, g.cells().filter(|&c| z[c as usize] > -1000.0), 9.0, |_| true);
+        let sea = g.cells().filter(|&c| place(c).0.abs() < 50.0).max_by(|&a, &b| off[a as usize].total_cmp(&off[b as usize])).unwrap();
+        (place(((self.at.1 + SIZE.1 / 2) * W + self.at.0 + SIZE.0 / 2) as Cell), place(sea))
+    }
+
+    /// The mean height within 350 km of `at`, and the most the ground moved 3000 km and more
+    /// away.
+    fn after(&self, p: &Products, at: (f64, f64)) -> (f64, f64) {
+        let g = self.world.manifest.grid.build().unwrap();
+        let (z, was) = (&p.rough_elevation().unwrap().values, &self.first.rough_elevation().unwrap().values);
+        let away = |c: Cell| g.center(c).angle_to(UnitVec3::from_lat_lon(at.0, at.1)) * 6371.0;
+        let near: Vec<f64> = g.cells().filter(|&c| away(c) < 350.0).map(|c| f64::from(z[c as usize])).collect();
+        let far = g.cells().filter(|&c| away(c) > 3000.0).map(|c| f64::from((z[c as usize] - was[c as usize]).abs())).fold(0.0, f64::max);
+        (near.iter().sum::<f64>() / near.len() as f64, far)
+    }
+}
+
+/// Ground brushed on land and out at sea stands as its kind does, and the rest of the world
+/// stays, but for the sea finding its level.
+#[test]
+#[cfg_attr(any(), bloomery("PIPELINE-GENERATION-PAINTING-003"))]
+#[cfg_attr(any(), bloomery("SURFACE-CRUST-PAINTED-004"))]
+#[cfg_attr(any(), bloomery("SURFACE-ELEVATION-HEIGHTS-024"))]
+fn brushed_ground_stands_on_land_and_at_sea() {
+    let mut s = Studio::new("brushed");
+    let (land, sea) = s.land_and_sea();
+    let mut brushed = |kind: G, rate: f64, at: (f64, f64)| {
+        let edited = paint::paint(&mut s.world, &[ground(kind, rate, at)]).unwrap();
+        assert!(edited[0].0 == ProductId::Provinces && edited[0].1 > 25 && edited[1] == (ProductId::RoughElevation, 0), "{edited:?}");
+        let p = heights(&mut s.world);
+        let (height, moved) = s.after(&p, at);
+        assert!(moved < 40.0, "{kind:?} at {at:?}: the far side moved {moved:.0} m");
+        assert_eq!((p.plates(), p.crust_type()), (s.first.plates(), s.first.crust_type()), "the plates and their crust stay");
+        paint::unpaint(&mut s.world).unwrap();
+        height
+    };
+    let (plain, range, sunk) = (brushed(G::Platform, 0.0, land), brushed(G::CollisionOrogen, 3.0, land), brushed(G::AbyssalPlain, 0.0, land));
+    assert!((2500.0..4000.0).contains(&(range - plain)), "a range on land: {plain:.0} -> {range:.0} m");
+    assert!(sunk < -3000.0, "a sea dug in land: {sunk:.0} m");
+    let (isle, range) = (brushed(G::Platform, 0.0, sea), brushed(G::CollisionOrogen, 3.0, sea));
+    assert!((0.0..1000.0).contains(&isle), "a plain raised from the sea: {isle:.0} m");
+    assert!((2500.0..4500.0).contains(&(range - isle)), "a range at sea: {isle:.0} -> {range:.0} m");
+    // With its paint off, the world is the one it was.
+    assert!(heights(&mut s.world) == s.first);
+}
+
+/// Strokes go on top of the edits a world has, whether it was generated with them or not, and
+/// erasing them all leaves no edit.
+#[test]
+#[cfg_attr(any(), bloomery("PIPELINE-GENERATION-PAINTING-004"))]
+#[cfg_attr(any(), bloomery("PIPELINE-GENERATION-PAINTING-005"))]
+fn strokes_add_to_a_worlds_edits() {
+    let mut s = Studio::new("strokes");
+    let (land, _) = s.land_and_sea();
+    let raise = |metres: f64, at: (f64, f64)| Stroke { tool: Tool::Raise { metres }, radius_km: 500.0, path: vec![at] };
+    let at = |p: &Products, (lat, lon): (f64, f64)| {
+        let g = p.rough_elevation().unwrap().grid.build().unwrap();
+        f64::from(p.rough_elevation().unwrap().values[g.locate(UnitVec3::from_lat_lon(lat, lon)) as usize])
+    };
+    let was = at(&s.first, land);
+    // Twice before the world is generated, once after.
+    paint::paint(&mut s.world, &[raise(500.0, land)]).unwrap();
+    paint::paint(&mut s.world, &[raise(200.0, land)]).unwrap();
+    let up = heights(&mut s.world);
+    assert!((at(&up, land) - was - 700.0).abs() < 1.0, "{was} -> {} m", at(&up, land));
+    paint::paint(&mut s.world, &[raise(-300.0, land)]).unwrap();
+    let down = heights(&mut s.world);
+    assert!((at(&down, land) - was - 400.0).abs() < 1.0, "{was} -> {} m", at(&down, land));
+    assert!(paint::painted(&s.world).unwrap().iter().filter(|&&on| on).count() > 20);
+    // Erased, there is no edit, and the world is the one it was.
+    let edited = paint::paint(&mut s.world, &[Stroke { tool: Tool::Erase, radius_km: 900.0, path: vec![land] }]).unwrap();
+    assert!(edited.iter().all(|&(_, cells)| cells == 0), "{edited:?}");
+    assert!(!paint::painted(&s.world).unwrap().contains(&true));
+    assert!(heights(&mut s.world) == s.first);
+}
+
+/// Reset before the world is generated again, a product is at once what the world made.
+#[test]
+#[cfg_attr(any(), bloomery("PIPELINE-GENERATION-PAINTING-006"))]
+fn reset_forgets_an_edit_at_once() {
+    let mut s = Studio::new("reset");
+    let (land, _) = s.land_and_sea();
+    paint::paint(&mut s.world, &[Stroke { tool: Tool::Raise { metres: 900.0 }, radius_km: 500.0, path: vec![land] }]).unwrap();
+    assert!(heights(&mut s.world) != s.first);
+    pipe::reset(&mut s.world, ProductId::RoughElevation).unwrap();
+    assert_eq!(s.world.load_products().unwrap().rough_elevation(), s.first.rough_elevation());
+}
+
+/// A world of another making offers no ground to brush, and refuses strokes of it.
+#[test]
+#[cfg_attr(any(), bloomery("PIPELINE-GENERATION-PAINTING-007"))]
+fn a_world_offers_what_it_can_be_painted_with() {
+    let s = Studio::new("offers");
+    let offered = paint::brushes(&s.world).unwrap();
+    assert!(offered.heights && offered.grounds.len() == GROUNDS.len());
+    let dir = std::env::temp_dir().join(format!("geoforge-paint-moon-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let new = NewWorld {
+        seed: Seed(3),
+        grid: GridSpec::Equirect { width: 64, height: 32 },
+        recipe: geoforge_systems::Recipe::Habitable,
+        body: Some(Archetype::Moon.context(Key(3), "Moon")),
+        system: None,
+        focus: None,
+    };
+    let mut moon = pipe::create_world(&dir, &new).unwrap();
+    assert!(!paint::brushes(&moon).unwrap().heights, "nothing until it is generated");
+    heights(&mut moon);
+    let offered = paint::brushes(&moon).unwrap();
+    assert!(offered.heights && offered.grounds.is_empty());
+    assert!(paint::paint(&mut moon, &[ground(G::Platform, 0.0, (0.0, 0.0))]).is_err());
+    std::fs::remove_dir_all(&dir).unwrap();
 }

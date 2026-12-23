@@ -17,4 +17,5 @@ depends on it stale and nothing else.
 ## Features
 
 - [Generation](GENERATION/README.md): Plans, provenance, edits, layer selection, derived views and known cases.
+- [Painting](PAINTING/README.md): Brush strokes on a world's ground and heights.
 - [Reports and Comparisons](REPORT/README.md): Report pages, statistics against Earth and the A/B comparison page.

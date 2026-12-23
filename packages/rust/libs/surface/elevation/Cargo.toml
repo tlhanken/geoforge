@@ -1,6 +1,7 @@
 [dependencies]
 geoforge-body = { workspace = true }
 geoforge-core = { workspace = true }
+geoforge-crust = { workspace = true }
 geoforge-geology = { workspace = true }
 geoforge-history = { workspace = true }
 geoforge-products = { workspace = true }

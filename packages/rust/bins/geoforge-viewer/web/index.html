@@ -61,6 +61,12 @@
   aside dd.shown { color: #ffd27a; }
   aside details summary { cursor: pointer; color: var(--dim); margin: 8px 0 2px; }
   aside select { max-width: 100%; }
+  #paint { border-top: 1px solid var(--line); margin-top: 8px; }
+  #paint .slider { display: grid; grid-template-columns: 5em 1fr 5.5em; gap: 8px; align-items: center; margin: 6px 0; color: var(--dim); }
+  #paint .slider input { width: 100%; accent-color: var(--accent); }
+  #paint .slider output { color: var(--text); font-variant-numeric: tabular-nums; }
+  #paint .chip { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
+  button:disabled { opacity: 0.4; cursor: default; }
   #busy { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); color: var(--dim); z-index: 2; display: none; }
   @media (max-width: 640px) {
     header { flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 4px; padding: 6px 8px; }

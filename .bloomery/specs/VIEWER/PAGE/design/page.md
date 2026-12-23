@@ -54,6 +54,19 @@ pinned as maps change, until cleared. Fictional deposits are pinned where they a
 and map. A body not made can be made, and a made body generated in the background, the panel
 saying so until every layer is offered.
 
+## Painting
+
+A generated body can be painted, on its globe or its flat map: kinds of ground, each saying how
+it stands and with a slider where a setting shows, and heights raised, lowered, levelled or
+smoothed; an eraser takes paint off, showing where the world is painted. The brush is a ring
+as wide on the ground as it says. A drag paints; with Shift, the right button or the Move tool it
+turns the globe.
+
+Strokes show at once as a tint and are kept, body by body, until they are applied, undone or
+discarded. Applying sends them, and the map of the rough heights shows the new ground as soon
+as it is made, while climate, rivers and biomes follow. Removing all paint is asked twice.
+Escape closes painting.
+
 ## What is drawn
 
 The page exposes its three.js scene and state as `window.geoforge`, for its tests and the

@@ -1,0 +1,37 @@
+schema_version = 1
+group = "PAINTING"
+
+[[requirements]]
+id = "VIEWER-PAGE-PAINTING-001"
+title = "A world offers its ground and heights"
+manual = false
+design = "design/page.md#painting"
+ears = { type = "event", trigger = "painting is opened on a generated body", system = "the viewer page", action = "offer the tools and kinds of ground the server says it has, each with its settings and what comes of it" }
+
+[[requirements]]
+id = "VIEWER-PAGE-PAINTING-002"
+title = "Strokes show and are undone"
+manual = false
+design = "design/page.md#painting"
+ears = { type = "ubiquitous", system = "the viewer page", action = "show strokes not applied yet as a tint on globe and map, and undo, redo and discard them" }
+
+[[requirements]]
+id = "VIEWER-PAGE-PAINTING-003"
+title = "The globe still turns"
+manual = false
+design = "design/page.md#painting"
+ears = { type = "state", state = "painting is open", system = "the viewer page", action = "paint with a drag and turn the globe with Shift held" }
+
+[[requirements]]
+id = "VIEWER-PAGE-PAINTING-004"
+title = "Applied paint shows its heights first"
+manual = false
+design = "design/page.md#painting"
+ears = { type = "event", trigger = "paint is applied", system = "the viewer page", action = "send the strokes and show the new heights while the rest of the world is made" }
+
+[[requirements]]
+id = "VIEWER-PAGE-PAINTING-005"
+title = "All paint comes off"
+manual = false
+design = "design/page.md#painting"
+ears = { type = "event", trigger = "removing all paint is pressed twice", system = "the viewer page", action = "give the world back the ground and heights it made" }

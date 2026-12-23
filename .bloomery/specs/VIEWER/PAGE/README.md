@@ -23,6 +23,7 @@ Owned by `packages/rust/bins/geoforge-viewer`.
 - Draw the universe, a galaxy, the stars around a system, a system and a body.
 - Open what is clicked.
 - Make and generate worlds on request.
+- Paint generated worlds.
 
 ## Design documents
 
@@ -36,3 +37,4 @@ Owned by `packages/rust/bins/geoforge-viewer`.
 - `PICKING`
 - `SYSTEMS`
 - `BODIES`
+- `PAINTING`

@@ -105,6 +105,22 @@ impl ProductData {
         }
     }
 
+    /// Each cell's owner in a partition or catalog product.
+    #[must_use]
+    pub fn owners(&self) -> Option<&[u32]> {
+        let owner = match self {
+            ProductData::Biome(p) => &p.owner,
+            ProductData::Lithology(p) => &p.owner,
+            ProductData::Plates(p) => &p.owner,
+            ProductData::Blocks(p) => &p.owner,
+            ProductData::Provinces(p) => &p.owner,
+            ProductData::Lakes(p) => &p.owner,
+            ProductData::Watersheds(p) => &p.owner,
+            _ => return None,
+        };
+        Some(&owner.values)
+    }
+
     /// The values of a continuous (f32) field product.
     #[must_use]
     pub fn scalar(&self) -> Option<&Field<f32>> {

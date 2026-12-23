@@ -57,7 +57,7 @@ pub struct Geology;
 impl Generator for Geology {
     type Params = GeologyParams;
     const NAME: &'static str = "geology";
-    const VERSION: u32 = 42;
+    const VERSION: u32 = 43;
     const LAYER: LayerId = LayerId::Geology;
 
     fn needs() -> &'static [ProductId] {
@@ -121,10 +121,11 @@ impl Generator for Geology {
             }
             (None, None) => unreachable!("built above when provinces are missing"),
         };
-        store_past(ctx, inputs, (&crust.values, &past, beta), paint.as_ref(), &mut out);
+        let standing = paint.as_ref().map_or_else(|| crust.values.clone(), |p| p.standing(&crust.values));
+        store_past(ctx, inputs, (&standing, &past, beta), paint.as_ref(), &mut out);
         if inputs.lithology().is_none() || inputs.rock_age().is_none() {
             let catalog = geoforge_lithology::Catalog::new(&p.extra_rocks)?;
-            let (lith, age) = geoforge_lithology::build(ctx.grid, &provinces, &crust.values, inputs.crust_age().map(|f| f.values.as_slice()), ctx.seed(ProductId::Lithology).value(), &catalog);
+            let (lith, age) = geoforge_lithology::build(ctx.grid, &provinces, &standing, inputs.crust_age().map(|f| f.values.as_slice()), ctx.seed(ProductId::Lithology).value(), &catalog);
             if inputs.lithology().is_none() {
                 out.insert(ProductData::Lithology(lith));
             }
@@ -251,7 +252,8 @@ fn built_over<'a>(
     let mut built = build(&on, &seeds, inputs.blocks(), p);
     let paint = inputs.provinces().and_then(|given| painted::Paint::of(given, &built.provinces));
     if let Some(paint) = &paint {
-        let ground = painted::Ground { grid: ctx.grid, owner: &plates.owner.values, crust, blocks: &built.blocks, radius_km: ctx.radius_km(), relief };
+        let standing = paint.standing(crust);
+        let ground = painted::Ground { grid: ctx.grid, owner: &plates.owner.values, crust: &standing, blocks: &built.blocks, radius_km: ctx.radius_km(), relief };
         paint.crust(&ground, &mut built.thickness);
     }
     (built, paint)

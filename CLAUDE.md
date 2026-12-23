@@ -170,7 +170,7 @@ dependency order:
 | `analysis` | `analysis`: derived readings of the surface: Köppen, soils and deposits (and the giant-deposit generator), hazards, oceans, pressure |
 | `store` | `files` (files written whole, one program changing a directory at a time), `store` (the universe and world directories: manifest, products, edit views and patches, derived cache), `render` (preview renders) |
 | `almanac` | `ephemeris` (orbits, calendars, eclipses, the night sky), `weather` (storms, daily weather, droughts, hazards near a place) |
-| `pipeline` | `pipeline` (registry, plan, provenance, generation, export/import, views, place reports), `report` (the report page, the Earth A/B page, realism stats, maps by name) |
+| `pipeline` | `pipeline` (registry, plan, provenance, generation, export/import, views, place reports), `report` (the report page, the Earth A/B page, realism stats, maps by name), `strokes` (brush strokes drawn on a world's ground and heights) |
 | `viewer` | `http`: the local server: who may ask, and how much |
 | bins | `geoforge-cli` (the `geoforge` command), `geoforge-viewer` (scenes by address, search, maps; a local web server and its page in `web/`, three.js, tested in a browser by `packages/playwright/viewer`, the `viewer:playwright` check) |
 

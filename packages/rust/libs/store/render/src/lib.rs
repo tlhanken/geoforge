@@ -24,9 +24,8 @@ pub use weather::render_weather;
 use geoforge_body::BodyClass;
 use geoforge_core::grid::{AnyGrid, Grid, GridSpec};
 use geoforge_core::product::ProductId;
-use geoforge_products::surface::Category;
+use geoforge_products::surface::{Category, hsv, key_color};
 use geoforge_products::{ProductData, Products};
-use geoforge_store::edit::{hsv, key_color};
 use geoforge_store::{Result, StoreError};
 use image::{Rgb, RgbImage};
 
@@ -235,6 +234,18 @@ fn hillshade(grid: &AnyGrid, elev: &[f32], radius_km: f64, exaggeration: f64) ->
         }
     }
     out
+}
+
+/// `img` as a PNG, quickly compressed.
+///
+/// # Errors
+/// If it cannot be encoded.
+pub fn png(img: &image::DynamicImage) -> Result<Vec<u8>> {
+    use image::ImageEncoder;
+    let mut out = Vec::new();
+    let fast = image::codecs::png::PngEncoder::new_with_quality(&mut out, image::codecs::png::CompressionType::Fast, image::codecs::png::FilterType::Sub);
+    fast.write_image(img.as_bytes(), img.width(), img.height(), img.color())?;
+    Ok(out)
 }
 
 fn image_of(grid: GridSpec, px: impl Fn(usize) -> [u8; 3]) -> Result<RgbImage> {

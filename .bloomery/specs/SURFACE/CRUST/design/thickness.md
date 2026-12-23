@@ -62,5 +62,11 @@ fading root; a rift, a sag, a rifted margin or a back-arc on thinned crust; a fl
 is as old as the painted province, and keeps no stretching of the past it replaces. Crust
 still piles no thicker than the body's gravity lets it. A cell takes the painted route only
 where its province is not the one the geology draws there, so a world with nothing painted is
-its past's alone and one repainted in part keeps its past elsewhere. Crust thickness given as
+its past's alone and one repainted in part keeps its past elsewhere.
+
+A kind of ground only continents have, painted on the ocean, stands on continental crust at least
+11 km thick, and deep sea painted on a continent on the ocean's 7 km. The plates' crust map is
+left alone: the ground and its thickness tell the crust, as no ocean floor the geology draws
+under such ground is as thick. A plain raised from the sea stands as wide as it was painted, on a
+plain's crust from 120 km in. Crust thickness given as
 its own map stands over both.

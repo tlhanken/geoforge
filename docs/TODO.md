@@ -22,8 +22,9 @@ every change to a layer.
 5. **A faster climate** — done (23 December 2026, `DONE.md`): 44 → 31 s on two cores, the same
    climates. At 2048×1024 erosion (58 s) and geology (47 s) are now the longest waits, both
    mostly on one core.
-6. **Painting in the viewer.** Plates, provinces and heights first: brush, import, regenerate,
-   without leaving the page. Proposed: `docs/proposals/0012-painting-in-the-viewer.md`.
+6. **Painting in the viewer** (proposal 0012). Stage 1, ground and heights, is done
+   (23 December 2026, `DONE.md`). Next: plates and their directions; then any map with one
+   number a place.
 7. **Population, first version.** A proposal first: carrying capacity from climate, soil, fresh
    water and coast; density; settlements by rank and spacing, set by a technology era; a stored
    product, so it can be painted.
@@ -53,6 +54,8 @@ Wanted, not scheduled. Each is described in `DONE.md` or `V2_ROADMAP.md`.
 - **Universe and viewer**: a "next habitable system" jump; a body told as icy, ocean or rocky;
   nebulae on the star view's backdrop; clouds over true colour; proper motions.
 - **Names**: languages and cultures.
+- **A fast way of generating**, once the full one is good: tested against it (Trevor, 23 December
+  2026).
 - **Speed**: erosion and geology on more than one core; a whole world at 2048×1024 takes 3 min
   17 s on two.
 - **Structure**: only `geoforge-store` should read or write files (the pipeline, the ephemeris's

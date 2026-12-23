@@ -196,8 +196,12 @@ continents get partition plates. To paint plates and their directions from scrat
 `backarc_basin` sink below the sea, and `craton` or `platform` flattens what stood there. Set
 the rate, age and intensity in the row you add to `provinces.table.json`. Ground you leave
 alone keeps the crust its past gave it, so a world with nothing painted is the history's alone.
-Mountains need continental crust: over ocean, paint `crust_type` too. A heavier world's ranges
+Paint land on the ocean and it rises from it, on its own continental crust, and `abyssal_plain` on
+land digs a sea, without moving a plate. A heavier world's ranges
 are lower (its crust holds less), whatever is painted.
+
+**In the viewer.** Open a generated world, press Paint, brush ground and heights on the globe or the
+map and press Apply. The strokes are kept as the same edits as below, so both ways mix.
 
 Edit views:
 

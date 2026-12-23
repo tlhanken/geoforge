@@ -15,8 +15,8 @@ const WRITE_TIMEOUT: Duration = Duration::from_secs(60);
 const MAX_HEAD: u64 = 1 << 15;
 /// The most connections answered at once.
 const MAX_CONNECTIONS: usize = 64;
-/// The largest request body read (the API's requests carry none).
-const MAX_BODY: usize = 1 << 16;
+/// The largest request body taken, bytes.
+const MAX_BODY: usize = 1 << 20;
 
 /// Answer every connection `listener` accepts by `handle`, until the process ends.
 pub fn answer(listener: &TcpListener, handle: impl Fn(&Request) -> Answer + Send + Sync + 'static) {
@@ -49,10 +49,17 @@ fn exchange(handle: &impl Fn(&Request) -> Answer, stream: &TcpStream) {
     let _ = stream.set_read_timeout(Some(READ_TIMEOUT));
     let _ = stream.set_write_timeout(Some(WRITE_TIMEOUT));
     let Some(request) = read_request(&mut BufReader::new(stream)) else { return };
-    let answer = if request.ours() { handle(&request) } else { refusal(403, "this viewer answers only its own page, at localhost or an IP address") };
+    let answer = if !request.ours() {
+        refusal(403, "this viewer answers only its own page, at localhost or an IP address")
+    } else if request.too_long {
+        refusal(413, "that is too much at once")
+    } else {
+        handle(&request)
+    };
     let reason = match answer.status {
         200 => "OK",
         403 => "Forbidden",
+        413 => "Content Too Large",
         _ => "Bad Request",
     };
     let keep = if answer.lasting { "public, max-age=31536000, immutable" } else { "no-cache" };
@@ -75,6 +82,9 @@ pub struct Request {
     pub target: String,
     pub host: String,
     pub origin: Option<String>,
+    pub body: Vec<u8>,
+    /// Whether its body was longer than is taken, and so was not read whole.
+    pub too_long: bool,
 }
 
 impl Request {
@@ -91,7 +101,7 @@ impl Request {
     }
 }
 
-/// Read a request, its headers read and any body skipped; `None` if the connection closes,
+/// Read a request, its headers and its body; `None` if the connection closes,
 /// sends something else or never ends its headers.
 fn read_request(reader: &mut impl BufRead) -> Option<Request> {
     let mut head = reader.by_ref().take(MAX_HEAD);
@@ -118,8 +128,9 @@ fn read_request(reader: &mut impl BufRead) -> Option<Request> {
             _ => {}
         }
     }
-    let mut body = vec![0; length.min(MAX_BODY)];
-    reader.read_exact(&mut body).ok()?;
+    request.too_long = length > MAX_BODY;
+    request.body = vec![0; length.min(MAX_BODY)];
+    reader.read_exact(&mut request.body).ok()?;
     Some(request)
 }
 
@@ -168,14 +179,14 @@ pub fn refusal(status: u16, why: &str) -> Answer {
 mod tests {
     use std::io::Read;
 
-    /// A request's method and target are read, its headers and body passed over; a
+    /// A request's method, target and body are read, its headers passed over; a
     /// connection that closes early gives nothing.
     #[test]
     #[cfg_attr(any(), bloomery("VIEWER-HTTP-REQUESTS-001"))]
     fn requests_are_read() {
         let mut rq: &[u8] = b"POST /api/make?at=7 HTTP/1.1\r\nHost: x\r\nContent-Length: 3\r\n\r\nabc";
         let request = super::read_request(&mut rq).unwrap();
-        assert_eq!((request.method.as_str(), request.target.as_str(), request.host.as_str()), ("POST", "/api/make?at=7", "x"));
+        assert_eq!((request.method.as_str(), request.target.as_str(), request.host.as_str(), request.body.as_slice()), ("POST", "/api/make?at=7", "x", b"abc".as_slice()));
         let mut cut: &[u8] = b"GET / HTTP/1.1\r\nHost: x\r\n";
         assert_eq!(super::read_request(&mut cut), None);
     }
@@ -203,6 +214,19 @@ mod tests {
         for host in ["evil.example", "evil.example:8137", "127.0.0.1.evil.example:8137", "localhost.evil.example", ""] {
             assert!(!ours(host, None), "{host}");
         }
+    }
+
+    /// A body longer than is taken is read no further, and the request is known for it.
+    #[test]
+    #[cfg_attr(any(), bloomery("VIEWER-HTTP-REQUESTS-005"))]
+    fn long_bodies_are_not_taken() {
+        let of = |n: usize| {
+            let head = format!("POST /api/paint HTTP/1.1\r\nHost: localhost\r\nContent-Length: {n}\r\n\r\n");
+            super::read_request(&mut std::io::BufReader::new(std::io::Cursor::new(head).chain(std::io::repeat(b'x')))).unwrap()
+        };
+        assert!(!of(super::MAX_BODY).too_long);
+        let long = of(usize::MAX);
+        assert!(long.too_long && long.body.len() == super::MAX_BODY);
     }
 
     #[test]

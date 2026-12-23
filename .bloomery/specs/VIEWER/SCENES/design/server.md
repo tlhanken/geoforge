@@ -22,6 +22,15 @@ One world is generated at a time, the rest waiting their turn, at most eight; as
 one lined up or under way changes nothing. A request that fails leaves the next answered as
 usual.
 
+A world's heights are made and stored first, so they can be looked at while the rest is made.
+
+## Painting
+
+The server tells what a made world can be painted with, takes strokes as JSON and keeps them as
+the world's edits, lining it up to be generated; a world waiting or under way is not painted.
+What is not sound strokes changes nothing. All paint can be taken off, maps given whole staying.
+Where a world is painted is an overlay.
+
 ## Maps
 
 A made world's stored layers are loaded once and kept while their stamp (a hash of what the

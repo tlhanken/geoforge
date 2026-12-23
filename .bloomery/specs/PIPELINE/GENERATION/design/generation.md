@@ -35,6 +35,19 @@ patch rides on top when the layer under it regenerates.
 Every product that others are made from can be painted, and what is made from it changes: a
 painted range stands as high as its kind, a painted belt under a painted range keeps both.
 
+## Painting
+
+Brush strokes become the same edits an exported map brings back: they are drawn on the maps as
+the world made them with its edits on top, and what differs from the made maps is the edit. So
+strokes add to edits whether or not the world was generated with them, erasing gives back the
+made ground exactly, and paint all erased is no edit at all. A product reset goes back to
+the one the world made at once.
+
+A world shaped by plates offers kinds of ground; every world with rough heights offers those.
+Painted ground brings its own crust, so land painted at sea neither moves the plates nor
+redraws the continents' past, and the rest of the world stays but for the sea finding its
+level.
+
 ## Determinism
 
 The same seed makes the same products every time, for every kind of world, and the same

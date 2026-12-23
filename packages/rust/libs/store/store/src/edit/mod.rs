@@ -33,7 +33,7 @@ use geoforge_core::key::Key;
 use geoforge_core::product::{Hash, ProductId, Shape};
 use geoforge_core::shapes::Field;
 use geoforge_products::ProductData;
-use geoforge_products::surface::{Category, CrustType, hex_color};
+use geoforge_products::surface::{Category, CrustType, hex_color, key_color};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -107,30 +107,6 @@ fn hex(c: [u8; 3]) -> String {
 
 fn parse_hex(s: &str) -> Result<[u8; 3]> {
     hex_color::parse(s).map_err(StoreError::Invalid)
-}
-
-/// A stable, well-spread colour for partition key `k`.
-#[must_use]
-pub fn key_color(k: u32) -> [u8; 3] {
-    let h = (f64::from(k) * 0.618_033_988_749_895).fract();
-    let s = 0.55 + 0.35 * ((f64::from(k) * 0.381_966).fract());
-    let v = 0.70 + 0.28 * ((f64::from(k) * 0.723_606).fract());
-    hsv(h, s, v)
-}
-
-pub fn hsv(h: f64, s: f64, v: f64) -> [u8; 3] {
-    let i = (h * 6.0).floor();
-    let f = h * 6.0 - i;
-    let (p, q, t) = (v * (1.0 - s), v * (1.0 - f * s), v * (1.0 - (1.0 - f) * s));
-    let (r, g, b) = match (i as i64).rem_euclid(6) {
-        0 => (v, t, p),
-        1 => (q, v, p),
-        2 => (p, v, t),
-        3 => (p, q, v),
-        4 => (t, p, v),
-        _ => (v, p, q),
-    };
-    [(r * 255.0).round() as u8, (g * 255.0).round() as u8, (b * 255.0).round() as u8]
 }
 
 fn category_palette<C: Category>() -> Vec<PaletteEntry> {

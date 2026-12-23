@@ -36,6 +36,42 @@ pub const FLOOD_BASALT_KM: f64 = 4.0;
 /// Ground painted over thicker or thinner crust meets it over about this far, km.
 pub const BLEND_KM: f64 = 60.0;
 
+/// Land painted on ocean crust stands on at least this much, km, which no ocean floor under a
+/// kind of ground only continents have reaches: it tells the paint from the geology's own.
+pub const LAND_KM: f64 = 11.0;
+
+/// The crust a kind of ground stands on, where it stands on only one.
+#[must_use]
+pub fn crust_of(kind: G) -> Option<CrustType> {
+    match kind {
+        G::AbyssalPlain | G::MidOceanRidge => Some(CrustType::Oceanic),
+        G::Craton
+        | G::Platform
+        | G::PaleoOrogen
+        | G::IntracratonicBasin
+        | G::ContinentalFloodBasalt
+        | G::ContinentalRift
+        | G::ExtendedCrust
+        | G::CollisionOrogen
+        | G::OrogenicPlateau
+        | G::ForelandBasin
+        | G::BasementUplift => Some(CrustType::Continental),
+        _ => None,
+    }
+}
+
+/// The crust every place stands on: its plate's (`crust`), but for land painted on the ocean,
+/// told by its `thickness` (km), and deep sea painted on a continent.
+#[must_use]
+pub fn standing(crust: &[CrustType], provinces: &Partition<Province>, thickness: &[f32]) -> Vec<CrustType> {
+    let under = |(c, &own): (usize, &CrustType)| match provinces.row_at(c as Cell).map(|p| p.kind) {
+        Some(G::AbyssalPlain) => CrustType::Oceanic,
+        Some(kind) if own == CrustType::Oceanic && f64::from(thickness[c]) >= LAND_KM => crust_of(kind).unwrap_or(own),
+        _ => own,
+    };
+    crust.iter().enumerate().map(under).collect()
+}
+
 /// What the painted crust is worked out from.
 pub struct Ground<'a> {
     pub grid: &'a dyn Grid,
@@ -70,6 +106,14 @@ impl<'a> Paint<'a> {
         self.provinces.row_at(c).filter(|_| self.cells[c as usize])
     }
 
+    /// The crust everything stands on once it is painted: what its kind of ground has, where
+    /// that is only one, else its own.
+    #[must_use]
+    pub fn standing(&self, crust: &[CrustType]) -> Vec<CrustType> {
+        let own = crust.iter().enumerate();
+        own.map(|(c, &own)| self.row(c as Cell).and_then(|p| crust_of(p.kind)).unwrap_or(own)).collect()
+    }
+
     /// Put the crust its painted kind of ground stands on under every painted continental
     /// cell of `thickness`, km.
     pub fn crust(&self, on: &Ground<'_>, thickness: &mut [f32]) {
@@ -95,8 +139,12 @@ impl<'a> Paint<'a> {
             max_km,
         }
         .thickness();
-        let inside = self.inside(on);
+        let inside = self.inside(on, &|c| self.provinces.row_at(c).is_some_and(|p| stands_m(p).is_some()));
         let continental = |c: Cell| on.crust[c as usize] == CrustType::Continental;
+        // Plains raised from the sea, which have no block under them, stand as wide as they were
+        // painted but for a coast's width.
+        let ashore = self.inside(on, &continental);
+        let raised = |c: Cell, kind: G| matches!(kind, G::Platform | G::Craton) && on.blocks.owner.values[c as usize] == 0;
         let mut open = Vec::new();
         for c in on.grid.cells().filter(|&c| continental(c)) {
             let Some(row) = self.row(c) else { continue };
@@ -108,17 +156,26 @@ impl<'a> Paint<'a> {
                 }
                 None => {
                     open.push(c);
-                    basin_km(row.kind, base)
+                    if raised(c, row.kind) { base + (RANGE_FROM_KM - base).max(0.0) * ashore[c as usize] } else { basin_km(row.kind, base) }
                 }
             };
             thickness[c as usize] = km.min(max_km) as f32;
         }
         blend(on, &open, thickness);
+        for c in on.grid.cells().filter(|&c| self.cells[c as usize]) {
+            let km = &mut thickness[c as usize];
+            *km = if continental(c) {
+                km.max(LAND_KM as f32)
+            } else if self.provinces.row_at(c).is_some_and(|p| crust_of(p.kind).is_some()) {
+                crate::OCEAN_KM as f32
+            } else {
+                *km
+            };
+        }
     }
 
-    /// How far into its painted ranges each cell stands: 0 at their edge, 1 inside.
-    fn inside(&self, on: &Ground<'_>) -> Vec<f64> {
-        let high = |c: Cell| self.provinces.row_at(c).is_some_and(|p| stands_m(p).is_some());
+    /// How far into the painted ground that is `high` each cell stands: 0 at its edge, 1 inside.
+    fn inside(&self, on: &Ground<'_>, high: &dyn Fn(Cell) -> bool) -> Vec<f64> {
         let edge = on.grid.cells().filter(|&c| !high(c) && on.grid.neighbors(c).iter().any(high));
         let d: Vec<f64> = distance_field(on.grid, edge, std::f64::consts::PI, high).into_iter().map(|d| d * on.radius_km).collect();
         let mut deepest: BTreeMap<u32, f64> = BTreeMap::new();
@@ -309,5 +366,31 @@ mod tests {
         let mut age = vec![900.0f32; w.grid.len()];
         Paint::of(&given, &w.drawn).unwrap().reworked(&mut age);
         assert_eq!(w.at(&age, MIDDLE), 900.0);
+    }
+
+    /// Painted land stands on continental crust wherever it lies and painted sea floor on the
+    /// ocean's, told afterwards by the thickness alone; ground the geology drew keeps its own.
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-CRUST-PAINTED-004"))]
+    fn painted_ground_brings_its_crust() {
+        let mut w = World::new();
+        let one = |row: Province, crust: CrustType, w: &mut World| {
+            w.crust = vec![crust; w.grid.len()];
+            let given = w.painted(row);
+            let paint = Paint::of(&given, &w.drawn).unwrap();
+            let on_it = paint.standing(&w.crust);
+            let on = Ground { grid: &w.grid, owner: &w.owner, crust: &on_it, blocks: &w.blocks, radius_km: 6371.0, relief: 1.0 };
+            let mut thickness = vec![if crust == CrustType::Oceanic { crate::OCEAN_KM as f32 } else { 40.0 }; w.grid.len()];
+            paint.crust(&on, &mut thickness);
+            // What the geology drew: a sliver of continental kind over ocean floor stays ocean.
+            assert!(standing(&w.crust, &given, &thickness)[..].iter().zip(&on_it).enumerate().all(|(c, (a, b))| !paint.cells[c] || a == b));
+            let middle = w.grid.locate(UnitVec3::from_lat_lon(MIDDLE.0, MIDDLE.1)) as usize;
+            (on_it[middle], thickness[middle], standing(&w.crust, &w.drawn, &vec![crate::OCEAN_KM as f32; w.grid.len()])[middle])
+        };
+        let (land, km, drawn) = one(row(G::CollisionOrogen, 3.0, 1.0), CrustType::Oceanic, &mut w);
+        assert!(land == CrustType::Continental && km > 40.0 && drawn == CrustType::Oceanic, "{km} km");
+        let (sea, km, _) = one(row(G::AbyssalPlain, 0.0, 1.0), CrustType::Continental, &mut w);
+        assert!(sea == CrustType::Oceanic && (f64::from(km) - crate::OCEAN_KM).abs() < 0.1, "{km} km");
+        assert_eq!(one(row(G::VolcanicArc, 6.0, 1.0), CrustType::Oceanic, &mut w).0, CrustType::Oceanic, "an island arc");
     }
 }

@@ -46,6 +46,14 @@ pub fn overlay(name: &str, products: &Products, grid: &AnyGrid) -> Option<RgbaIm
     Some(img)
 }
 
+/// The cells that are `on`, tinted; `None` on a grid that is not equirectangular.
+#[must_use]
+pub fn marked(on: &[bool], grid: GridSpec) -> Option<RgbaImage> {
+    let GridSpec::Equirect { width, height } = grid else { return None };
+    let tint = |x: u32, y: u32| if on.get((y * width + x) as usize) == Some(&true) { Rgba([255, 196, 64, 130]) } else { Rgba([0; 4]) };
+    Some(RgbaImage::from_fn(width, height, tint))
+}
+
 /// The coast of heights `h` on a `w` by `h` equirectangular grid, at twice its width: the land
 /// pixels, heights taken bilinearly between cells' centres, with sea beside them.
 fn coast(heights: &[f32], w: u32, h: u32) -> RgbaImage {

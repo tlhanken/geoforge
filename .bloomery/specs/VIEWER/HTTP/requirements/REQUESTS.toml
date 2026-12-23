@@ -27,3 +27,10 @@ title = "Queries decode"
 manual = false
 design = "design/requests.md#connections"
 ears = { type = "ubiquitous", system = "geoforge-http", action = "decode query values, percent signs and plus signs included" }
+
+[[requirements]]
+id = "VIEWER-HTTP-REQUESTS-005"
+title = "Long bodies are not taken"
+manual = false
+design = "design/requests.md#connections"
+ears = { type = "unwanted_behavior", trigger = "a request's body runs past 1 MiB", system = "geoforge-http", action = "read no further and refuse it" }

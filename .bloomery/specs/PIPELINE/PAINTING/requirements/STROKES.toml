@@ -1,0 +1,44 @@
+schema_version = 1
+group = "STROKES"
+
+[[requirements]]
+id = "PIPELINE-PAINTING-STROKES-001"
+title = "A brush is as wide anywhere"
+manual = false
+design = "design/strokes.md#ground"
+ears = { type = "ubiquitous", system = "geoforge-strokes", action = "paint the same area at any latitude and on a grid of any size, ground ending in an edge that wanders within the brush" }
+
+[[requirements]]
+id = "PIPELINE-PAINTING-STROKES-002"
+title = "A stroke follows its way"
+manual = false
+design = "design/strokes.md#the-brush"
+ears = { type = "ubiquitous", system = "geoforge-strokes", action = "paint all along the great circles between a path's points, over the date line too, and at least the cell it falls in" }
+
+[[requirements]]
+id = "PIPELINE-PAINTING-STROKES-003"
+title = "Heights rise, level and smooth"
+manual = false
+design = "design/strokes.md#heights"
+ears = { type = "ubiquitous", system = "geoforge-strokes", action = "raise, lower, level and smooth the heights under a stroke, fading to its edge" }
+
+[[requirements]]
+id = "PIPELINE-PAINTING-STROKES-004"
+title = "Erasing gives back what was there"
+manual = false
+design = "design/strokes.md#erasing"
+ears = { type = "ubiquitous", system = "geoforge-strokes", action = "give the ground under an erasing stroke back exactly what the world made there" }
+
+[[requirements]]
+id = "PIPELINE-PAINTING-STROKES-005"
+title = "The same ground joins"
+manual = false
+design = "design/strokes.md#ground"
+ears = { type = "ubiquitous", system = "geoforge-strokes", action = "make one province of strokes of the same ground, its key past any the world gives its own" }
+
+[[requirements]]
+id = "PIPELINE-PAINTING-STROKES-006"
+title = "Unsound strokes are refused"
+manual = false
+design = "design/strokes.md#sound-strokes"
+ears = { type = "unwanted_behavior", trigger = "a stroke leaves the globe, its settings' ranges or the kinds offered, or too many come at once", system = "geoforge-strokes", action = "refuse them all, saying what is wrong" }

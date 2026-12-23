@@ -207,7 +207,7 @@ pub struct Elevation;
 impl Generator for Elevation {
     type Params = ElevationParams;
     const NAME: &'static str = "elevation";
-    const VERSION: u32 = 31;
+    const VERSION: u32 = 32;
     const LAYER: LayerId = LayerId::Elevation;
 
     fn needs() -> &'static [ProductId] {
@@ -238,13 +238,14 @@ impl Generator for Elevation {
         }
         let crust = inputs.crust_type().ok_or(Error::MissingInput(ProductId::CrustType))?;
         let provinces = inputs.provinces().ok_or(Error::MissingInput(ProductId::Provinces))?;
-        let shaper = Shaper::new(ctx, inputs, &crust.values, provinces, p);
+        // Land painted on the ocean, and deep sea on a continent, stand on their own crust.
+        let standing = inputs.crust_thickness().map_or_else(|| crust.values.clone(), |t| geoforge_crust::painted::standing(&crust.values, provinces, &t.values));
+        let shaper = Shaper::new(ctx, inputs, &standing, provinces, p);
         // Given the crust's thickness, continents stand by isostasy (proposal 0005).
         if let Some(thickness) = inputs.crust_thickness() {
             // What the past still holds: plume heads' fading heat, and failed rifts' sags
             // sediment has filled.
-            let ground =
-                geoforge_history::Ground { grid: ctx.grid, radius_km: ctx.radius_km(), crust: &crust.values, crust_age: inputs.crust_age().map(|f| f.values.as_slice()), blocks: inputs.blocks() };
+            let ground = geoforge_history::Ground { grid: ctx.grid, radius_km: ctx.radius_km(), crust: &standing, crust_age: inputs.crust_age().map(|f| f.values.as_slice()), blocks: inputs.blocks() };
             let (plume_heat, filled) = inputs.past_events().map_or_else(Default::default, |past| (geoforge_history::plume_heat(&ground, past), geoforge_history::filled_sags(&ground, past)));
             let past = Past {
                 heated: inputs.thermotectonic_age().map(|f| f.values.as_slice()),

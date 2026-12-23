@@ -51,7 +51,7 @@ dynamic topography of its rising mantle, ~1 km, Lithgow-Bertelloni & Silver 1998
 mantle under a rift, a swell ~600 m high and ~200 km wide round its axis, whose graben drops
 700 m below it; and a sinking slab, dragging ground behind an active margin down by up to
 150 m (tapering smoothly away from active belts, full from 300 to 1000 km and fading by 3500
-km). A world's basins and swells come from its past (failed rifts' sags, plume heads) and
+km; a range painted without a plate edge has no slab and sags nothing). A world's basins and swells come from its past (failed rifts' sags, plume heads) and
 its plumes, not from noise. Before erosion the heights are roughened a little for rivers to
 find their way, and thickened crust more, as it is thickened (Tibet's ranges and lake
 basins). Lithosphere behind an active arc is heated now whatever its rocks' age: across the

@@ -25,8 +25,8 @@ export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '
 export const rgb = (c) => new THREE.Color(c[0] / 255, c[1] / 255, c[2] / 255);
 export const q = encodeURIComponent;
 
-export async function api(path, method = 'GET') {
-  const r = await fetch(path, { method });
+export async function api(path, method = 'GET', body = undefined) {
+  const r = await fetch(path, { method, body: body && JSON.stringify(body) });
   const j = await r.json();
   if (!r.ok) throw new Error(j.error || r.statusText);
   return j;
@@ -276,8 +276,8 @@ export function panel(s) {
 // Keys: Escape goes up a level; each view may take others (`key(event, scene)`).
 window.addEventListener('keydown', (e) => {
   if (e.target.closest?.('input, select, textarea') || e.ctrlKey || e.metaKey || e.altKey || !state.scene) return;
-  if (e.key === 'Escape') { e.preventDefault(); up(); return; }
   if (views[state.scene.level]?.key?.(e, state.scene)) e.preventDefault();
+  else if (e.key === 'Escape') { e.preventDefault(); up(); }
 });
 
 // ---------------------------------------------------------------- picking, labels and the loop
@@ -355,7 +355,7 @@ function loop(now) {
 }
 
 // What is drawn, for the page's tests and the browser's console.
-window.geoforge = { get scene() { return drawn.scene; }, state, renderer, get frames() { return frames; } };
+window.geoforge = { get scene() { return drawn.scene; }, state, renderer, camera, get frames() { return frames; } };
 
 export function run() {
   resize();

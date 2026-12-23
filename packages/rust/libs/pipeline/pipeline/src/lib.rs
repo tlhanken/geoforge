@@ -13,6 +13,7 @@
 //!   the edit. Downstream layers always see the edited version.
 
 pub mod loaded;
+pub mod paint;
 pub mod place;
 pub mod registry;
 pub mod views;
@@ -534,7 +535,7 @@ impl LayerRun<'_> {
     fn patch(&self, p: ProductId, rel: &str, mut d: ProductData, status: &mut BTreeMap<String, EditStatus>, notes: &mut Vec<String>) -> Result<ProductData> {
         let world = self.world;
         // Store the generated base so later imports can be diffed against it.
-        codec::write_canonical(&world.root.join("cache").join("bases"), &d, Hash([0; 32]))?;
+        codec::write_canonical(&bases_dir(world), &d, Hash([0; 32]))?;
         let patch = load_patch(world, rel)?;
         let fill = filler(world.manifest.root_seed, self.body, self.grid, self.products);
         let a = edit::apply(&mut d, &patch, &fill)?;
@@ -555,6 +556,11 @@ impl LayerRun<'_> {
 /// The storm field, when a view needs it (the tropical cyclone map).
 fn storm_field_for(world: &World, views: &[View], stored: &Products, grid: &AnyGrid, body: &BodyContext) -> Option<geoforge_weather::storms::Atmosphere> {
     views.contains(&View::Hazard(geoforge_analysis::hazards::Hazard::Cyclones)).then(|| geoforge_weather::weather::atmosphere(world, stored, grid, body).ok()).flatten()
+}
+
+/// Where edited products are kept as they were made.
+fn bases_dir(world: &World) -> PathBuf {
+    world.root.join("cache").join("bases")
 }
 
 /// Default folder for edit views.
@@ -657,6 +663,13 @@ pub fn import(world: &mut World, p: ProductId, from: &Path, authored: bool) -> R
 /// On IO errors.
 pub fn reset(world: &mut World, p: ProductId) -> Result<()> {
     let _lock = world.lock()?;
+    // What is stored goes back to what was made too, so an edit begun before the world is
+    // generated again does not take the old one for the world's own.
+    if matches!(world.manifest.source(p), Source::Patched { .. })
+        && let (Some(provenance), Ok(made)) = (world.manifest.provenance.get(p.name()), codec::read_canonical(&bases_dir(world), p, world.manifest.grid))
+    {
+        world.save_product(&made, *provenance)?;
+    }
     for f in [format!("{}.patch.json", p.name()), format!("{}.json", p.name()), format!("{}.bin", p.name())] {
         let path = world.edits_dir().join(f);
         if path.exists() {

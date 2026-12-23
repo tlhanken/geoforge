@@ -1,0 +1,124 @@
+//! Painting a made world from the page: what it can be painted with, its strokes, and where it
+//! is painted.
+
+use crate::cache::Drawn;
+use crate::held::held;
+use crate::{Result, ViewError, Viewer};
+use geoforge_core::address::Address;
+use geoforge_pipeline::paint::{self, Brushes, Stroke};
+use geoforge_store::World;
+use std::sync::Arc;
+
+impl Viewer {
+    /// What the made world of body `address` can be painted with.
+    ///
+    /// # Errors
+    /// If it is not made, or on unreadable files.
+    pub fn brushes(&self, address: &Address) -> Result<Brushes> {
+        Ok(paint::brushes(&self.made(address)?)?)
+    }
+
+    /// Paint the world of body `address` by the strokes in `body` (JSON), and line it up to be
+    /// generated.
+    ///
+    /// # Errors
+    /// If it is not made or is being generated, or the strokes are not sound.
+    pub fn paint(&self, address: &Address, body: &[u8]) -> Result<()> {
+        let strokes: Vec<Stroke> = serde_json::from_slice(body).map_err(|e| ViewError(format!("not strokes: {e}")))?;
+        self.change(address, |w| paint::paint(w, &strokes).map(|_| ()))
+    }
+
+    /// Take all paint off the world of body `address`, and line it up to be generated.
+    ///
+    /// # Errors
+    /// If it is not made or is being generated, or on IO errors.
+    pub fn unpaint(&self, address: &Address) -> Result<()> {
+        self.change(address, paint::unpaint)
+    }
+
+    fn made(&self, address: &Address) -> Result<World> {
+        self.world(address)?.ok_or_else(|| ViewError(format!("{address} is not made")))
+    }
+
+    /// Change a made world and line it up to be generated: lined up first, so nothing else
+    /// begins on it, and let go again if the change fails.
+    fn change(&self, address: &Address, how: impl FnOnce(&mut World) -> geoforge_pipeline::Result<()>) -> Result<()> {
+        let mut world = self.made(address)?;
+        if !self.queue(address)? {
+            return Err(ViewError("this world is being generated: paint it when that is done".into()));
+        }
+        how(&mut world).map_err(|e| {
+            held(&self.jobs).remove(address);
+            e.into()
+        })
+    }
+
+    /// Where the made world of body `address` is painted, as a transparent picture.
+    ///
+    /// # Errors
+    /// If it is not made, or on unreadable files.
+    pub(crate) fn painted(&self, address: &Address) -> Result<Drawn> {
+        let world = self.made(address)?;
+        let img = geoforge_render::overlay::marked(&paint::painted(&world)?, world.manifest.grid).ok_or_else(|| ViewError("only a map of latitude and longitude is painted".into()))?;
+        Ok(Drawn { png: geoforge_render::png(&image::DynamicImage::ImageRgba8(img))?, legend: None })
+    }
+
+    /// Generate the world of body `address` on a thread of its own.
+    pub fn begin(self: &Arc<Self>, address: Address, width: u32) {
+        let viewer = Arc::clone(self);
+        std::thread::spawn(move || {
+            let _ = viewer.generate(&address, width);
+        });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::testing::generated;
+
+    /// Strokes sent by the page change the world, once it is generated again, and show on the
+    /// overlay; taken off, the ground is as it was.
+    #[test]
+    #[cfg_attr(any(), bloomery("VIEWER-SCENES-SERVER-023"))]
+    #[cfg_attr(any(), bloomery("VIEWER-SCENES-SERVER-024"))]
+    fn a_world_is_painted_from_the_page() {
+        let (dir, v, body) = generated("painted");
+        assert!(v.brushes(&body).unwrap().heights && !v.brushes(&body).unwrap().grounds.is_empty());
+        let before = v.loaded(&body).unwrap().unwrap();
+        let marked = |v: &Viewer| image::load_from_memory(&v.overlay(&body, "painted").unwrap().png).unwrap().to_rgba8().pixels().filter(|p| p[3] > 0).count();
+        assert_eq!(marked(&v), 0);
+        v.paint(&body, br#"[{"tool":"ground","kind":"collision_orogen","rate_cm_yr":4,"age_ma":20,"radius_km":900,"path":[[10,20],[10,40]]}]"#).unwrap();
+        assert!(v.paint(&body, b"[]").is_err(), "it is about to be generated");
+        v.generate(&body, 64).unwrap();
+        let after = v.loaded(&body).unwrap().unwrap();
+        assert!(after.stamp != before.stamp && after.products.rough_elevation() != before.products.rough_elevation() && after.products.biome() != before.products.biome());
+        assert!(marked(&v) > 5);
+        v.unpaint(&body).unwrap();
+        // The ground is the world's own at once; what is made from it waits in line.
+        assert!(v.loaded(&body).unwrap().unwrap().products.provinces() == before.products.provinces() && marked(&v) == 0);
+        assert!(!v.queue(&body).unwrap(), "lined up to be generated");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// What is not strokes is refused, and leaves the world free to be painted.
+    #[test]
+    #[cfg_attr(any(), bloomery("VIEWER-SCENES-SERVER-025"))]
+    fn unsound_paint_is_refused() {
+        let (dir, v, body) = generated("unsound");
+        let stamp = v.loaded(&body).unwrap().unwrap().stamp.clone();
+        for bad in [
+            &b"nonsense"[..],
+            br#"[{"tool":"dig","radius_km":100,"path":[[0,0]]}]"#,
+            br#"[{"tool":"raise","metres":1e9,"radius_km":100,"path":[[0,0]]}]"#,
+            br#"[{"tool":"smooth","radius_km":100,"path":[]}]"#,
+        ] {
+            assert!(v.paint(&body, bad).is_err());
+        }
+        let other = body.up_to(geoforge_core::address::Level::System).body(geoforge_core::key::Key(3));
+        assert!(v.brushes(&other).is_err() && v.paint(&other, b"[]").is_err(), "a body not made");
+        assert_eq!(v.world(&body).unwrap().unwrap().stamp(), stamp);
+        assert!(v.queue(&body).unwrap(), "nothing under way");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}

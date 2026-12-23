@@ -69,7 +69,13 @@ impl<'a> Shaper<'a> {
         let grid = ctx.grid;
         let r = ctx.radius_km();
         let n = grid.len();
-        let age: Vec<f32> = inputs.crust_age().map_or_else(|| vec![80.0; n], |f| f.values.clone());
+        let mut age: Vec<f32> = inputs.crust_age().map_or_else(|| vec![80.0; n], |f| f.values.clone());
+        // Sea floor painted on a continent is as old as it was painted.
+        for (c, own) in inputs.crust_type().iter().flat_map(|f| f.values.iter().enumerate()) {
+            if *own == CrustType::Continental && crust[c] == CrustType::Oceanic {
+                age[c] = provinces.row_at(c as Cell).map_or(age[c], |p| p.age_ma as f32);
+            }
+        }
         let seed = ctx.seed(ProductId::Elevation).value();
         let segments = inputs.plates().map(|pl| boundaries::analyze(grid, pl, r, &p.boundaries)).unwrap_or_default();
         let (edge_raw, edge_km, shelf_factor) = coast_edges(grid, crust, r, &segments, &TerrainNoise::new(seed ^ 0xC0A57));
@@ -680,14 +686,12 @@ fn landmass_cores(grid: &dyn Grid, crust: &[CrustType], edge_raw: &[f64]) -> Vec
 }
 
 /// Distance behind the nearest active margin's upper plate (its arc or orogen), where the
-/// sinking slab drags the surface down, km.
+/// sinking slab drags the surface down, km. A range painted with no plate edge has no slab.
 fn behind_margins(grid: &dyn Grid, provinces: &Partition<Province>, r: f64) -> Vec<f64> {
-    let upper: Vec<Cell> = grid.cells().filter(|&c| provinces.row_at(c).is_some_and(|p| matches!(p.kind, G::VolcanicArc | G::CollisionOrogen | G::OrogenicPlateau))).collect();
+    let upper: Vec<Cell> = grid.cells().filter(|&c| provinces.row_at(c).is_some_and(|p| p.boundary.is_some() && matches!(p.kind, G::VolcanicArc | G::CollisionOrogen | G::OrogenicPlateau))).collect();
     if upper.is_empty() { vec![DYNAMIC_FAR_KM; grid.len()] } else { distance_field(grid, upper, 1.05 * DYNAMIC_FAR_KM / r, |_| true).into_iter().map(|d| (d * r).min(DYNAMIC_FAR_KM)).collect() }
 }
 
-/// Distance behind the nearest arc, across the plate that carries it (the slab's side stays
-/// cold), km, out to where its heat ends.
 /// How long ago a continent's lithosphere was last heated or reworked, Ma: its thermotectonic
 /// age where one is given, else its block's age.
 fn lithosphere_age(block: Option<&Block>, heated: Option<f64>) -> f64 {
@@ -702,6 +706,8 @@ fn rooted_only_on_cratons(block: Option<&Block>, age: f64) -> f64 {
     if block.is_some_and(|b| b.kind == BlockKind::Craton) { age } else { age.min(ISOSTASY_ROOT_AGE_MA.0) }
 }
 
+/// Distance behind the nearest arc, across the plate that carries it (the slab's side stays
+/// cold), km, out to where its heat ends.
 fn behind_arcs(grid: &dyn Grid, provinces: &Partition<Province>, owner: Option<&[u32]>, r: f64) -> Vec<f64> {
     let far = BACK_ARC_HOT_KM.1;
     let plate = |c: Cell| owner.map_or(0, |o| o[c as usize]);
@@ -1016,10 +1022,10 @@ mod tests {
         let crust = vec![CrustType::Continental; grid.len()];
         let ll = |c: Cell| grid.center(c).to_lat_lon();
         let mut table = Table::new();
-        table.insert(Key(1), geoforge_geology::provinces::volcanic_arc(5.0, 5000.0));
+        table.insert(Key(1), Province { boundary: Some(0), ..geoforge_geology::provinces::volcanic_arc(5.0, 5000.0) });
         table.insert(Key(2), geoforge_geology::provinces::platform(1e8));
         let owner = grid.cells().map(|c| if (-91.0..-89.0).contains(&ll(c).lon_deg) { 1 } else { 2 }).collect();
-        let provinces = Partition { owner: Field::from_values(grid.spec(), owner), table };
+        let mut provinces = Partition { owner: Field::from_values(grid.spec(), owner), table };
         let p = ElevationParams::default();
         let s = Shaper::new(&ctx, &Products::new(), &crust, &provinces, &p);
         let at = |lon: f64| s.mantle(grid.locate(UnitVec3::from_lat_lon(0.0, lon)));
@@ -1027,6 +1033,10 @@ mod tests {
         assert!(at(-85.0) < at(0.0) - 100.0, "{} behind the arc, {} far", at(-85.0), at(0.0));
         let far: Vec<f64> = grid.cells().filter(|&c| ll(c).lon_deg > 0.0 && ll(c).lat_deg.abs() < 45.0).map(|c| s.mantle(c)).collect();
         assert!(far.iter().all(|v| v.abs() < 1.0), "far interior spans {:.0}..{:.0} m", far.iter().copied().fold(f64::INFINITY, f64::min), far.iter().copied().fold(f64::NEG_INFINITY, f64::max));
+        // An arc painted by hand has no slab under it.
+        provinces.table.insert(Key(1), geoforge_geology::provinces::volcanic_arc(5.0, 5000.0));
+        let painted = Shaper::new(&ctx, &Products::new(), &crust, &provinces, &p);
+        assert!(grid.cells().all(|c| painted.mantle(c).abs() < 1.0));
     }
 
     #[test]

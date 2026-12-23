@@ -38,11 +38,12 @@ use std::sync::Arc;
 
 const PAGE: &str = include_str!("../web/index.html");
 /// The page's modules, by path.
-const MODULES: [(&str, &str); 6] = [
+const MODULES: [(&str, &str); 7] = [
     ("/app.js", include_str!("../web/app.js")),
     ("/core.js", include_str!("../web/core.js")),
     ("/levels.js", include_str!("../web/levels.js")),
     ("/body.js", include_str!("../web/body.js")),
+    ("/paint.js", include_str!("../web/paint.js")),
     ("/sky.js", include_str!("../web/sky.js")),
     ("/three.js", include_str!("../web/three.js")),
 ];
@@ -129,11 +130,18 @@ fn handle(viewer: &Arc<Viewer>, request: &Request) -> Answer {
         ("POST", "/api/make") => at(viewer, arg("at")).and_then(|a| viewer.make(&a, MAKE_WIDTH)).map(|w| json(&serde_json::json!({ "address": w.manifest.address.map(|a| a.to_string()) }))),
         ("POST", "/api/generate") => at(viewer, arg("at")).and_then(|a| {
             if viewer.queue(&a)? {
-                let v = Arc::clone(viewer);
-                std::thread::spawn(move || {
-                    let _ = v.generate(&a, MAKE_WIDTH);
-                });
+                viewer.begin(a, MAKE_WIDTH);
             }
+            Ok(json(&serde_json::json!({ "address": a.to_string(), "job": "queued" })))
+        }),
+        ("GET", "/api/brushes") => at(viewer, arg("at")).and_then(|a| viewer.brushes(&a)).map(|b| json(&b)),
+        ("POST", "/api/paint" | "/api/unpaint") => at(viewer, arg("at")).and_then(|a| {
+            if path == "/api/paint" {
+                viewer.paint(&a, &request.body)?
+            } else {
+                viewer.unpaint(&a)?
+            }
+            viewer.begin(a, MAKE_WIDTH);
             Ok(json(&serde_json::json!({ "address": a.to_string(), "job": "queued" })))
         }),
         _ => Err(ViewError(format!("nothing at {path}"))),

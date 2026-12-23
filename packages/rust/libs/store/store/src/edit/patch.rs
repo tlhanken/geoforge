@@ -32,7 +32,8 @@ impl Patch {
     pub fn cell_count(&self) -> usize {
         self.runs.iter().map(|r| r[1] as usize).sum()
     }
-    fn cells(&self) -> impl Iterator<Item = u32> + '_ {
+    /// The cells it changes, in order.
+    pub fn cells(&self) -> impl Iterator<Item = u32> + '_ {
         self.runs.iter().flat_map(|r| r[0]..r[0] + r[1])
     }
     /// Hash of the patch itself (part of downstream provenance).
@@ -97,7 +98,7 @@ pub fn diff(baseline: &ProductData, view: &View) -> Result<Patch> {
             PatchValues::Delta(d)
         }
         (ProductData::CrustType(f), ViewValues::U8(v)) => PatchValues::Set(set_diff(f.values.iter().map(|c| c.to_u8()), v.iter().copied(), &mut cells)),
-        (d, ViewValues::U32(v)) if owners(d).is_some() => PatchValues::Set(set_diff(owners(d).expect("partition").iter().copied(), v.iter().copied(), &mut cells)),
+        (d, ViewValues::U32(v)) if d.owners().is_some() => PatchValues::Set(set_diff(d.owners().expect("partition").iter().copied(), v.iter().copied(), &mut cells)),
         _ => return Err(StoreError::Invalid(format!("{}: only raster views can be imported as patches; import documents as authored", p.name()))),
     };
     // Rows the edit added or changed.
@@ -113,21 +114,6 @@ pub fn diff(baseline: &ProductData, view: &View) -> Result<Patch> {
         }
     }
     Ok(Patch { product: p, base, runs: runs_of(&cells), values, rows })
-}
-
-/// A partition's owner per cell.
-fn owners(d: &ProductData) -> Option<&[u32]> {
-    let o = match d {
-        ProductData::Biome(pt) => &pt.owner,
-        ProductData::Lithology(pt) => &pt.owner,
-        ProductData::Plates(pt) => &pt.owner,
-        ProductData::Blocks(pt) => &pt.owner,
-        ProductData::Provinces(pt) => &pt.owner,
-        ProductData::Lakes(pt) => &pt.owner,
-        ProductData::Watersheds(pt) => &pt.owner,
-        _ => return None,
-    };
-    Some(&o.values)
 }
 
 fn set_diff(base: impl Iterator<Item = impl Into<u32>>, edited: impl Iterator<Item = impl Into<u32>>, cells: &mut Vec<u32>) -> Vec<u32> {

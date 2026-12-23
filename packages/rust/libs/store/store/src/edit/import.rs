@@ -30,6 +30,32 @@ pub struct View {
     pub coarse: Option<(f64, String)>,
 }
 
+impl View {
+    /// `data` as a view of itself, to be told apart from what it was ([`diff`]).
+    ///
+    /// # Errors
+    /// If it is no raster, or on serialization errors.
+    pub fn of(data: &ProductData) -> Result<Self> {
+        let product = data.id();
+        let mut table = BTreeMap::new();
+        let values = if let Some(f) = data.scalar() {
+            ViewValues::F32(f.values.clone())
+        } else if let Some(f) = data.vector() {
+            ViewValues::V2(f.values.clone())
+        } else if let ProductData::CrustType(f) = data {
+            ViewValues::U8(f.values.iter().map(|c| c.to_u8()).collect())
+        } else if let Some(owner) = data.owners() {
+            let (_, rows) = codec::encode(data)?;
+            let rows: BTreeMap<String, serde_json::Value> = serde_json::from_value(rows.unwrap_or_default())?;
+            table = rows.into_iter().filter_map(|(k, row)| Some((Key(k.parse().ok()?), Some(row)))).collect();
+            ViewValues::U32(owner.to_vec())
+        } else {
+            return Err(StoreError::Invalid(format!("{} is not a raster", product.name())));
+        };
+        Ok(Self { product, values, table, snapped: 0, resampled_from: None, cap_cells: 0, coarse: None })
+    }
+}
+
 /// The encoding a view of `p` uses when no sidecar is present (a map drawn from scratch).
 ///
 /// # Errors

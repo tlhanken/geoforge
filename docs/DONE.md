@@ -5,6 +5,23 @@ change measured and what it left open. Kept for its numbers and reasons; nothing
 scheduled. What comes next is in `TODO.md`, which carries over the open items still wanted.
 "Item N" in the realism notes and proposals means the numbers below.
 
+## 23 December 2026: painting in the viewer, stage 1
+Proposal 0012. `Geology::VERSION` 43, `Elevation::VERSION` 32; worlds with nothing painted are
+unchanged.
+- **Paint** in the viewer brushes nine kinds of ground and raises, lowers, levels, smooths and
+  erases, on globe or map, with undo; `geoforge-strokes` draws the strokes and
+  `pipeline::paint` keeps them as the edits a PNG brings back.
+- At 1024 wide on two cores, five strokes (a range, a plateau, a continent in the ocean with its
+  own range, an inland sea) showed their heights after 25 s and were done after 77.
+- **Land at sea**: a kind of ground tells its crust. Painting `crust_type` for it had redrawn the
+  old blocks and past of every continent (3% of the world's ground changed kind, some of it
+  moving 2 km); now nothing 3000 km off moves more than 40 m, and that is sea level.
+- **Faults found on the way**: `reset` left the edited map stored until the next run, so an edit
+  made before it took the old one for the world's own; a painted range sagged the land
+  for 3500 km round, as if a slab sank under it.
+- A large continent raised from the sea raises sea level (its water has to go somewhere), and low
+  plains elsewhere flood.
+
 ## 23 December 2026: a relief map
 `Erosion::VERSION` 12, `hydrology::relief`, the product `relief`.
 - **Metres from valley floor to peak within 20 km**, on land and the sea floor, whatever the

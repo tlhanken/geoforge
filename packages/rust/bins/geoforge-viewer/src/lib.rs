@@ -11,6 +11,7 @@ pub mod cache;
 mod held;
 pub mod here;
 pub mod nebulae;
+pub mod paint;
 pub mod scene;
 pub mod search;
 pub mod server;
@@ -206,12 +207,20 @@ impl Viewer {
         let _turn = held(&self.at_work);
         note("starting".into());
         let made = self.world(address).and_then(|w| w.map_or_else(|| self.make(address, width), Ok));
-        let r = made.and_then(|mut w| Ok(geoforge_pipeline::generate(&mut w, &geoforge_pipeline::GenerateOptions::default(), |r| note(format!("{} done", r.layer.name())))?));
+        // The heights first, stored so they can be looked at while the rest is made.
+        let steps = [Some(geoforge_core::product::LayerId::Elevation), None];
+        let r = made.and_then(|mut w| {
+            steps.into_iter().try_for_each(|until| {
+                let opts = geoforge_pipeline::GenerateOptions { until, ..Default::default() };
+                geoforge_pipeline::generate(&mut w, &opts, |r| note(format!("{} done", r.layer.name())))?;
+                Ok(())
+            })
+        });
         note(match &r {
             Ok(_) => "done".into(),
             Err(e) => format!("failed: {e}"),
         });
-        r.map(|_| ())
+        r
     }
 
     /// The system at `address`: as stored, if a body of it is made; else generated from its

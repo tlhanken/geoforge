@@ -136,6 +136,32 @@ category!(GeologicProvince {
     GroovedTerrain = 35, "Grooved Terrain", [225, 230, 235],
 });
 
+/// A stable, well-spread colour for partition key `k`.
+#[must_use]
+pub fn key_color(k: u32) -> [u8; 3] {
+    let h = (f64::from(k) * 0.618_033_988_749_895).fract();
+    let s = 0.55 + 0.35 * ((f64::from(k) * 0.381_966).fract());
+    let v = 0.70 + 0.28 * ((f64::from(k) * 0.723_606).fract());
+    hsv(h, s, v)
+}
+
+/// The colour of hue `h`, saturation `s` and value `v`, each from 0 to 1.
+#[must_use]
+pub fn hsv(h: f64, s: f64, v: f64) -> [u8; 3] {
+    let i = (h * 6.0).floor();
+    let f = h * 6.0 - i;
+    let (p, q, t) = (v * (1.0 - s), v * (1.0 - f * s), v * (1.0 - (1.0 - f) * s));
+    let (r, g, b) = match (i as i64).rem_euclid(6) {
+        0 => (v, t, p),
+        1 => (q, v, p),
+        2 => (p, v, t),
+        3 => (p, q, v),
+        4 => (t, p, v),
+        _ => (v, p, q),
+    };
+    [(r * 255.0).round() as u8, (g * 255.0).round() as u8, (b * 255.0).round() as u8]
+}
+
 /// A geologic province: one painted region of the provinces partition.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Province {

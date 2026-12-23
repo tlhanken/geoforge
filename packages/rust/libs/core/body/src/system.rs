@@ -165,6 +165,17 @@ impl StellarStage {
     pub fn is_remnant(&self) -> bool {
         matches!(self, Self::WhiteDwarf | Self::NeutronStar | Self::BlackHole)
     }
+    /// What it is to look at: a star, or which kind of remnant or brown dwarf.
+    #[must_use]
+    pub fn kind(&self) -> &'static str {
+        match self {
+            Self::WhiteDwarf => "white_dwarf",
+            Self::BrownDwarf => "brown_dwarf",
+            Self::NeutronStar => "neutron_star",
+            Self::BlackHole => "black_hole",
+            _ => "star",
+        }
+    }
     #[must_use]
     pub fn label(&self) -> &'static str {
         match self {

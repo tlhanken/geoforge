@@ -3,6 +3,7 @@
 
 pub mod asteroids;
 pub mod context;
+pub mod rings;
 pub mod sol;
 pub mod spin;
 pub mod worlds;

@@ -14,3 +14,38 @@ title = "Edits of one layer add up"
 manual = false
 design = "design/generation.md#edits"
 ears = { type = "state", state = "several products of one layer are edited", system = "geoforge-pipeline", action = "make each edit on what the edits it depends on lead to" }
+
+[[requirements]]
+id = "PIPELINE-GENERATION-PAINTING-003"
+title = "Brushed ground stands anywhere"
+manual = false
+design = "design/generation.md#painting"
+ears = { type = "event", trigger = "ground is brushed on land or at sea", system = "geoforge-pipeline", action = "stand it as its kind stands, and leave the plates and the ground far from it as they were but for the sea finding its level" }
+
+[[requirements]]
+id = "PIPELINE-GENERATION-PAINTING-004"
+title = "Strokes add to the edits a world has"
+manual = false
+design = "design/generation.md#painting"
+ears = { type = "ubiquitous", system = "geoforge-pipeline", action = "draw strokes on top of a world's edits, whether or not it was generated with them" }
+
+[[requirements]]
+id = "PIPELINE-GENERATION-PAINTING-005"
+title = "Paint all erased is no edit"
+manual = false
+design = "design/generation.md#painting"
+ears = { type = "event", trigger = "a map's paint is all erased", system = "geoforge-pipeline", action = "drop its edit, so the world is made as if it had never been painted" }
+
+[[requirements]]
+id = "PIPELINE-GENERATION-PAINTING-006"
+title = "A reset is felt at once"
+manual = false
+design = "design/generation.md#painting"
+ears = { type = "event", trigger = "an edited product is reset", system = "geoforge-pipeline", action = "store it as the world made it, before anything is generated again" }
+
+[[requirements]]
+id = "PIPELINE-GENERATION-PAINTING-007"
+title = "A world offers what it can be painted with"
+manual = false
+design = "design/generation.md#painting"
+ears = { type = "ubiquitous", system = "geoforge-pipeline", action = "offer heights on a world that has them and kinds of ground on one shaped by plates, and refuse strokes of what is not offered" }

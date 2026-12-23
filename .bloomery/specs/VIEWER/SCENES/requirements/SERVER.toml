@@ -137,3 +137,24 @@ title = "A failed request leaves the rest answered"
 manual = false
 design = "design/server.md#generating"
 ears = { type = "unwanted_behavior", trigger = "a request fails while it holds a lock", system = "geoforge-viewer", action = "answer the requests after it as usual" }
+
+[[requirements]]
+id = "VIEWER-SCENES-SERVER-023"
+title = "A world is painted from the page"
+manual = false
+design = "design/server.md#painting"
+ears = { type = "event", trigger = "strokes are sent for a made world", system = "geoforge-viewer", action = "keep them as its edits and generate it again, its heights first" }
+
+[[requirements]]
+id = "VIEWER-SCENES-SERVER-024"
+title = "Where a world is painted"
+manual = false
+design = "design/server.md#painting"
+ears = { type = "ubiquitous", system = "geoforge-viewer", action = "serve where a made world is painted as an overlay" }
+
+[[requirements]]
+id = "VIEWER-SCENES-SERVER-025"
+title = "Unsound paint is refused"
+manual = false
+design = "design/server.md#painting"
+ears = { type = "unwanted_behavior", trigger = "what is sent is not sound strokes, or the world is not made or is being generated", system = "geoforge-viewer", action = "refuse it and leave the world as it was" }

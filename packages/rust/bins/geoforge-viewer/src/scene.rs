@@ -13,8 +13,9 @@
 use crate::held::held;
 use crate::{Result, ViewError, Viewer, star_id};
 use geoforge_analysis::appearance::star_colour;
+use geoforge_bodies::rings::{self, Ring};
 use geoforge_bodies::worlds::{Habitability, habitability};
-use geoforge_body::{NodeKind, SolarSystem, StellarStage};
+use geoforge_body::{NodeKind, SolarSystem};
 use geoforge_core::address::{Address, GalaxyRef, Level, StarRef};
 use geoforge_core::galactic::UniverseSite;
 use geoforge_stars::remnants::notes;
@@ -119,17 +120,6 @@ pub struct StarDot {
     pub centre: bool,
 }
 
-/// A star's kind as the page draws it.
-fn kind_of(stage: StellarStage) -> &'static str {
-    match stage {
-        StellarStage::WhiteDwarf => "white_dwarf",
-        StellarStage::BrownDwarf => "brown_dwarf",
-        StellarStage::NeutronStar => "neutron_star",
-        StellarStage::BlackHole => "black_hole",
-        _ => "star",
-    }
-}
-
 #[derive(Debug, Serialize)]
 pub struct SystemScene {
     pub address: String,
@@ -159,38 +149,6 @@ pub struct Marker {
     pub colour: [u8; 3],
     pub lat: f64,
     pub lon: f64,
-}
-
-/// A planet's rings, in its radii, tilted with its equator.
-#[derive(Debug, Clone, Serialize)]
-pub struct Ring {
-    pub parent: u64,
-    pub inner_r: f64,
-    pub outer_r: f64,
-    /// Normal optical depth: ~0.4 for Saturn's, ~10⁻⁶ for Jupiter's dust.
-    pub depth: f64,
-    /// Ice (bright) rather than dust.
-    pub icy: bool,
-    pub tilt_deg: f64,
-}
-
-/// The rings of `system`'s node `parent`, if any.
-fn ring_of(system: &SolarSystem, parent: geoforge_core::key::Key) -> Option<Ring> {
-    let NodeKind::Body(planet) = &system.node(parent)?.node else { return None };
-    system.nodes.iter().filter(|n| n.parent == Some(parent)).find_map(|n| match &n.node {
-        NodeKind::Ring(p) => {
-            let r_au = planet.radius_km / geoforge_body::AU_KM;
-            Some(Ring {
-                parent: parent.0,
-                inner_r: p.inner_au / r_au,
-                outer_r: p.outer_au / r_au,
-                depth: p.optical_depth(),
-                icy: p.composition.fraction(geoforge_body::Species::Ice) > 0.5,
-                tilt_deg: planet.obliquity_deg,
-            })
-        }
-        _ => None,
-    })
 }
 
 #[derive(Debug, Serialize)]
@@ -422,7 +380,7 @@ impl Viewer {
                     address: a.to_string(),
                     name: g.field.name_of(&s.id),
                     spectral: s.star.spectral_class.clone(),
-                    kind: kind_of(s.star.stage),
+                    kind: s.star.stage.kind(),
                     position_pc: [0, 1, 2].map(|k| (s.position_pc[k] - centre[k]) as f32),
                     colour: star_colour(&s.star),
                     absolute_v: s.absolute_v.is_finite().then_some(s.absolute_v),
@@ -466,7 +424,7 @@ impl Viewer {
                     key: n.key.0,
                     name: n.name.clone(),
                     spectral: s.spectral_class.clone(),
-                    kind: kind_of(s.stage),
+                    kind: s.stage.kind(),
                     colour: star_colour(s),
                     radius_solar: s.radius_solar,
                     temperature_k: s.temperature_k,
@@ -496,7 +454,7 @@ impl Viewer {
                 _ => {}
             }
         }
-        let rings = sys.nodes.iter().filter(|n| matches!(n.node, NodeKind::Ring(_))).filter_map(|n| n.parent.and_then(|p| ring_of(sys, p))).collect();
+        let rings = sys.nodes.iter().filter(|n| matches!(n.node, NodeKind::Ring(_))).filter_map(|n| n.parent.and_then(|p| rings::of(sys, p))).collect();
         let exotics = geoforge_universe::exotics::in_system(&self.exotics()?, sys, true)
             .into_iter()
             .map(|f| ExoticFind { material: f.material, place: f.place, address: f.body.map(|k| at.up_to(Level::System).body(k).to_string()) })
@@ -553,7 +511,7 @@ impl Viewer {
                 .map(|l| geoforge_report::landward(&geoforge_pipeline::views::Source::new(&l.products, &l.grid, &l.body).sea(), &l.grid)),
             facts,
             job: held(&self.jobs).get(address).cloned(),
-            ring: address.body.and_then(|k| ring_of(&sys, k)),
+            ring: address.body.and_then(|k| rings::of(&sys, k)),
             deposits,
         })
     }
