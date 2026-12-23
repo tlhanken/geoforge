@@ -91,3 +91,31 @@ title = "Deposits sink as they load"
 manual = false
 design = "design/water.md#erosion"
 ears = { type = "ubiquitous", system = "geoforge-hydrology", action = "sink land by the share of the sediment laid on it that the mantle takes, ρ_sediment / ρ_mantle" }
+
+[[requirements]]
+id = "SURFACE-HYDROLOGY-WATER-010"
+title = "Water decides which hollows drain"
+manual = false
+design = "design/water.md#basins"
+ears = { type = "state", state = "ground lies in a hollow", system = "geoforge-hydrology", action = "drain it over its rim where its inflow keeps the hollow full and end its water in it where the air takes more" }
+
+[[requirements]]
+id = "SURFACE-HYDROLOGY-WATER-011"
+title = "Big rivers notch thin rims"
+manual = false
+design = "design/water.md#basins"
+ears = { type = "state", state = "a river big for the rim in its way ends in a hollow", system = "geoforge-hydrology", action = "cut the rim and carry the river on" }
+
+[[requirements]]
+id = "SURFACE-HYDROLOGY-WATER-012"
+title = "Shut seas are lakes"
+manual = false
+design = "design/water.md#basins"
+ears = { type = "state", state = "a small sea is parted from the ocean by more than a strait", system = "geoforge-hydrology", action = "close its basin where the air takes all that reaches it" }
+
+[[requirements]]
+id = "SURFACE-HYDROLOGY-WATER-013"
+title = "Erosion keeps closed basins"
+manual = false
+design = "design/water.md#erosion"
+ears = { type = "state", state = "a basin is closed", system = "geoforge-hydrology", action = "leave its rim uncut and its floor as low as it was while rivers wear the land" }

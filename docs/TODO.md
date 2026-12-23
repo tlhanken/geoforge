@@ -14,10 +14,8 @@ every change to a layer.
    was tried; what is made from it changes.
 2. **Safety** — done (23 December 2026, `DONE.md`). Left: `bloomery check` in full on a machine
    with Nix and the network (its Nix half has never run), then in the push checks.
-3. **Rivers and drainage.** Breach the lowest pass instead of filling; land draining inland is
-   15.7% on generated worlds (Earth 23.8%); the Great Basin drains to the sea; on Earth's own
-   map gorges block the Congo and the Yangtze and the Nile dies inland; every big-river cell is
-   a wetland.
+3. **Rivers and drainage** — done (23 December 2026, `DONE.md`): 18.3% of generated land drains
+   inland (Earth 24.0%); the rest waits on hollows in the rough heights.
 4. **A relief map.** How many metres of height lie within each cell, peak to valley floor: at
    20 km a cell a high plateau and a range of the same mean height look alike. A stored, paintable
    product from the kind of ground, how thick and squeezed its crust is, its age, its rock and how

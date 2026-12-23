@@ -21,7 +21,7 @@
 //! Erodibility `K` scales with lithology (soft sediment wears fastest, cratonic basement and
 //! granite slowest). Sea cells are base level and do not change.
 
-use crate::{NONE, drainage_with, runoff_mm};
+use crate::{Budget, HydrologyParams, NONE, drain_to};
 use geoforge_body::BodyContext;
 use geoforge_core::Error;
 use geoforge_core::grid::{Cell, Grid};
@@ -109,7 +109,7 @@ pub fn hold_peak(h: f64, limit: f64) -> f64 {
 
 /// What erosion works on, per cell.
 #[derive(Clone, Copy)]
-pub struct Terrain<'a> {
+pub(crate) struct Terrain<'a> {
     /// Scales `k` per cell (1 = softest).
     pub erodibility: &'a [f64],
     /// How actively each cell is being thickened, 0 to 1: an active belt's tectonics
@@ -119,11 +119,14 @@ pub struct Terrain<'a> {
     pub water: Option<&'a [f64]>,
     /// Breaks ties on flats (see `hydrology::flat_jitter`).
     pub jitter: &'a [f32],
+    /// What decides which hollows keep their water, with the temperature, °C (`None`: every
+    /// one spills).
+    pub budget: Option<(&'a Budget, &'a [f32])>,
 }
 
 /// Erode `h` (m above sea level; cells below 0 are sea) in place.
-pub fn erode(grid: &dyn Grid, h: &mut [f32], t: &Terrain<'_>, radius_km: f64, p: &ErosionParams) {
-    let Terrain { erodibility, active, water, jitter } = *t;
+pub(crate) fn erode(grid: &dyn Grid, h: &mut [f32], t: &Terrain<'_>, radius_km: f64, p: &ErosionParams) {
+    let Terrain { erodibility, active, water, jitter, budget } = *t;
     if p.k <= 0.0 || p.steps == 0 || p.duration_myr <= 0.0 {
         return;
     }
@@ -135,9 +138,17 @@ pub fn erode(grid: &dyn Grid, h: &mut [f32], t: &Terrain<'_>, radius_km: f64, p:
     let mut receiver = vec![NONE; n];
     let mut dist = vec![1.0f64; n];
     let blurs = (p.rebound > 0.0).then(|| (Blur::new(grid, p.rebound_km, radius_km), Blur::new(grid, SOURCE_KM, radius_km)));
-    for _ in 0..p.steps {
-        // Route on the depression-filled surface so water crosses basins.
-        let d = drainage_with(grid, h, Some(jitter));
+    let mut floors: Vec<Cell> = Vec::new();
+    for step in 0..p.steps {
+        // Route on the depression-filled surface, so water crosses the hollows it fills and
+        // cuts their rims; those whose lakes dry first keep theirs. Which they are is looked
+        // at again as the ground changes.
+        if let Some((b, temp)) = budget.filter(|_| step.is_multiple_of(BASIN_STEPS)) {
+            floors = b.settle(grid, h, jitter, Some(temp), &HydrologyParams::default()).floors;
+        }
+        let sea: Vec<bool> = h.iter().map(|&z| z < 0.0).collect();
+        let d = drain_to(grid, h, Some(jitter), &|c| sea[c as usize], &floors);
+        let rims = if floors.is_empty() { None } else { Some(drain_to(grid, h, Some(jitter), &|c| sea[c as usize], &[]).filled) };
         for c in 0..n {
             receiver[c] = NONE;
             if h[c] < 0.0 {
@@ -186,7 +197,7 @@ pub fn erode(grid: &dyn Grid, h: &mut [f32], t: &Terrain<'_>, radius_km: f64, p:
             h[ci] = ((hi + f * hr) / (1.0 + f)).max(0.0) as f32;
         }
         if p.deposition > 0.0 {
-            deposit(h, &before, &d, (&receiver, &dist), (&acc, &area_m2, &cell_m2), p.deposition);
+            deposit(h, &before, (&d, rims.as_deref().unwrap_or(&d.filled)), (&receiver, &dist), (&acc, &area_m2, &cell_m2), p.deposition);
         }
         if let Some((reach, source)) = &blurs {
             rebound(grid, h, &before, active, (reach, source), p.rebound);
@@ -219,7 +230,7 @@ pub fn erode(grid: &dyn Grid, h: &mut [f32], t: &Terrain<'_>, radius_km: f64, p:
 /// by runoff, and the cell's own area), all of it where no water runs, and a closed hollow all
 /// it can hold up to its spill level; steep channels pass it on, and what reaches the sea
 /// leaves the land.
-fn deposit(h: &mut [f32], before: &[f32], d: &crate::Drainage, down: (&[u32], &[f64]), areas: (&[f64], &[f64], &[f64]), g: f64) {
+fn deposit(h: &mut [f32], before: &[f32], (d, rims): (&crate::Drainage, &[f64]), down: (&[u32], &[f64]), areas: (&[f64], &[f64], &[f64]), g: f64) {
     let ((receiver, dist), (acc, wet, cell)) = (down, areas);
     let mut flux = vec![0.0f64; h.len()];
     for &c in d.order.iter().rev() {
@@ -230,18 +241,25 @@ fn deposit(h: &mut [f32], before: &[f32], d: &crate::Drainage, down: (&[u32], &[
         let a = cell[ci];
         let passing = flux[ci];
         // A hollow on the surface the water was routed over, not a channel just cut.
-        let room = (d.filled[ci] - f64::from(before[ci])).max(0.0) * a;
+        let room = (rims[ci] - f64::from(before[ci])).max(0.0) * a;
         let slope = if receiver[ci] == NONE { 0.0 } else { (f64::from(h[ci]) - f64::from(h[receiver[ci] as usize])).max(0.0) / dist[ci] };
         let gentle = 1.0 - smoothstep(DEPOSIT_SLOPES.0, DEPOSIT_SLOPES.1, slope);
         let share = gentle * if acc[ci] > 0.0 { (g * wet[ci] / acc[ci]).min(1.0) } else { 1.0 };
         let keep = if room > 0.0 { passing.min(room) } else { passing * share };
         let eroded = f64::from(before[ci] - h[ci]).max(0.0) * a;
-        h[ci] += (keep / a) as f32;
+        // A closed basin sinks as it fills: its floor is today's already, as the crust is.
+        let closed = room > 0.0 && d.filled[ci] - f64::from(before[ci]) <= 0.0;
+        if !closed {
+            h[ci] += (keep / a) as f32;
+        }
         if receiver[ci] != NONE {
             flux[receiver[ci] as usize] += passing - keep + eroded;
         }
     }
 }
+
+/// Which basins are closed is settled every this many steps.
+const BASIN_STEPS: usize = 4;
 
 /// Rivers drop their load on slopes gentler than the first (plains, 2 m per km) and carry
 /// it all down slopes steeper than the second.
@@ -303,7 +321,7 @@ pub struct Erosion;
 impl Generator for Erosion {
     type Params = ErosionParams;
     const NAME: &'static str = "erosion";
-    const VERSION: u32 = 10;
+    const VERSION: u32 = 11;
     const LAYER: LayerId = LayerId::Erosion;
 
     fn needs() -> &'static [ProductId] {
@@ -354,14 +372,13 @@ impl Generator for Erosion {
                     *a = belt;
                 }
             }
-            // Runoff from the climate's water balance, as a weight on drainage area.
-            let water: Option<Vec<f64>> = inputs.precipitation().zip(inputs.temperature()).map(|(pr, t)| {
-                pr.values
-                    .iter()
-                    .zip(&t.values)
-                    .map(|(&rain, &temp)| (runoff_mm(f64::from(rain), geoforge_climate::pet_mm(f64::from(temp)), p.budyko_w) / p.reference_runoff_mm).powf(p.runoff_exponent).min(10.0))
-                    .collect()
+            // The climate's water: what it runs off, as a weight on drainage area.
+            let budget = inputs.precipitation().zip(inputs.temperature()).map(|(rain, temp)| {
+                let rain: Vec<f64> = rain.values.iter().map(|&r| f64::from(r)).collect();
+                let pet: Vec<f64> = temp.values.iter().map(|&t| geoforge_climate::pet_mm(f64::from(t))).collect();
+                (Budget::new(grid, ctx.radius_km(), (&rain, &pet), &HydrologyParams { budyko_w: p.budyko_w, ..Default::default() }), &temp.values[..])
             });
+            let water: Option<Vec<f64>> = budget.as_ref().map(|(b, _)| b.runoff.iter().map(|r| (r / p.reference_runoff_mm).powf(p.runoff_exponent).min(10.0)).collect());
             // Their water stays in their basins, so no river gathers a whole plateau and
             // cuts its rim through.
             let water = if dry.contains(&true) {
@@ -372,7 +389,13 @@ impl Generator for Erosion {
                 water
             };
             let jitter = crate::flat_jitter(grid, ctx.seed(ProductId::Elevation).value() ^ 0xE205);
-            erode(grid, &mut field, &Terrain { erodibility: &erodibility, active: &active, water: water.as_deref(), jitter: &jitter }, ctx.radius_km(), p);
+            erode(
+                grid,
+                &mut field,
+                &Terrain { erodibility: &erodibility, active: &active, water: water.as_deref(), jitter: &jitter, budget: budget.as_ref().map(|(b, t)| (b, *t)) },
+                ctx.radius_km(),
+                p,
+            );
             let limit = p.peak_limit_m * geoforge_surface_common::relief::relief_scale(ctx.body);
             for h in &mut field {
                 *h = hold_peak(f64::from(*h), limit) as f32;
@@ -440,7 +463,7 @@ mod tests {
         erode(
             &g,
             &mut h,
-            &Terrain { erodibility: &vec![1.0; n], active: &vec![0.0; n], water: None, jitter: &jitter },
+            &Terrain { erodibility: &vec![1.0; n], active: &vec![0.0; n], water: None, jitter: &jitter, budget: None },
             6371.0,
             &ErosionParams { hillslope: 0.0, rebound: 0.0, ..ErosionParams::default() },
         );
@@ -457,6 +480,39 @@ mod tests {
             }
         }
         assert!(lowered > n / 20, "erosion should lower a good share of land: {lowered}");
+    }
+
+    /// A desert basin among hills keeps its rim and its floor as the hills wear down; the same
+    /// ground under rain is cut through and drained.
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-HYDROLOGY-WATER-013"))]
+    fn closed_basins_last() {
+        let g = EquirectGrid::new(128, 64).unwrap();
+        let n = g.len();
+        let bowl = |c: u32| {
+            let (x, y) = g.xy(c);
+            let d = (f64::from(x) - 64.0).hypot(f64::from(y) - 32.0) as f32;
+            if d > 26.0 { -2000.0 } else { 200.0 + 900.0 * (-((d - 14.0) / 5.0).powi(2)).exp() + 3.0 * ((x * 7 + y * 13) % 5) as f32 }
+        };
+        let before: Vec<f32> = (0..n as u32).map(bowl).collect();
+        let jitter = vec![0.5f32; n];
+        let middle = g.cell(64, 32) as usize;
+        let hollow_after = |rain: f64| {
+            let budget = Budget::new(&g, 6371.0, (&vec![rain; n], &vec![1500.0; n]), &HydrologyParams::default());
+            let (warm, mut h) = (vec![20.0f32; n], before.clone());
+            let water: Vec<f64> = budget.runoff.iter().map(|r| (r / 300.0).sqrt()).collect();
+            erode(
+                &g,
+                &mut h,
+                &Terrain { erodibility: &vec![1.0; n], active: &vec![0.0; n], water: Some(&water), jitter: &jitter, budget: Some((&budget, &warm)) },
+                6371.0,
+                &ErosionParams { duration_myr: 12.0, ..ErosionParams::default() },
+            );
+            crate::drainage(&g, &h).filled[middle] - f64::from(h[middle])
+        };
+        let first = crate::drainage(&g, &before).filled[middle] - f64::from(before[middle]);
+        let (dry, wet) = (hollow_after(200.0), hollow_after(2500.0));
+        assert!(dry > 0.75 * first && wet < 0.5 * first, "the hollow's depth {first} m: {dry} dry, {wet} wet");
     }
 
     /// A plateau 4.5 km high and 20° across, its rim dropping to a lowland that runs to the
@@ -524,7 +580,13 @@ mod tests {
         let jitter = vec![0.5f32; n];
         let eroded = |rebound: f64, active: f64| {
             let mut h = start.clone();
-            erode(&g, &mut h, &Terrain { erodibility: &vec![1.0; n], active: &vec![active; n], water: None, jitter: &jitter }, 6371.0, &ErosionParams { rebound, ..ErosionParams::default() });
+            erode(
+                &g,
+                &mut h,
+                &Terrain { erodibility: &vec![1.0; n], active: &vec![active; n], water: None, jitter: &jitter, budget: None },
+                6371.0,
+                &ErosionParams { rebound, ..ErosionParams::default() },
+            );
             let land: Vec<f64> = h.iter().filter(|&&z| z > 0.0).map(|&z| f64::from(z)).collect();
             (land.iter().sum::<f64>() / land.len() as f64, land.iter().copied().fold(0.0, f64::max))
         };
@@ -593,7 +655,7 @@ mod tests {
         let jitter = vec![0.5f32; n];
         let eroded = |deposition: f64| {
             let mut h = start.clone();
-            let terrain = Terrain { erodibility: &vec![1.0; n], active: &vec![0.0; n], water: None, jitter: &jitter };
+            let terrain = Terrain { erodibility: &vec![1.0; n], active: &vec![0.0; n], water: None, jitter: &jitter, budget: None };
             erode(&g, &mut h, &terrain, 6371.0, &ErosionParams { deposition, rebound: 0.0, ..ErosionParams::default() });
             h
         };

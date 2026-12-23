@@ -263,7 +263,7 @@ subsidence from flat-ground winds).
     RMSE 1.66 → 1.59 °C (bias +0.013 → +0.005 °C); `air` seasonal range land RMSE
     10.00 → 9.92 °C (`r` 0.809 → 0.816); Köppen full/group `chain` 0.424/0.687 → 0.409/0.656,
     `air` 0.428/0.667 → 0.417/0.635.
-- **`known_cases::earth_climate` (1° ETOPO1):** **193 of 253** pass (**67 → 60** known gaps;
+- **`known_cases::earth_climate` (1° ETOPO1):** **193 of 253** pass (194 since the rivers of 23 December 2026; **67 → 60** known gaps;
   **19** previously known gaps closed — Canary SST, Riyadh/In Salah/Phoenix T, Moscow range,
   London/Phoenix/Dodge City/Ulaanbaatar/Nairobi/Utqiagvik/land mean rain, savanna share,
   Cerrado/Great Plains/Greece, South Atlantic cyclones, Jan Siberian high, Jul Antarctic trough —

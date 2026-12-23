@@ -367,8 +367,7 @@ fn hydrology(s: &mut Scorecard, e: &Earth) {
     let sheds = e.p.watersheds().unwrap();
     let shed = |lat: f64, lon: f64| sheds.row_at(e.at_land(lat, lon) as Cell);
     let to_med = shed(15.6, 32.5).is_some_and(|w| w.reaches_sea && crate::known::lat_lon(g, w.outlet).0 > 28.0);
-    s.one_of("hydrology", "Khartoum drains to the Mediterranean", if to_med { "yes" } else { "no" }, &["yes"])
-        .gap("less rain on the Ethiopian and East African highlands leaves the Nile dying inland on the 1° map");
+    s.one_of("hydrology", "Khartoum drains to the Mediterranean", if to_med { "yes" } else { "no" }, &["yes"]);
     for (name, lat, lon) in [("Great Basin", 40.0, -117.0), ("Tarim", 40.0, 83.0), ("Lake Eyre", -28.0, 137.5), ("Lake Chad", 14.0, 16.0)] {
         let closed = shed(lat, lon).is_some_and(|w| !w.reaches_sea);
         s.one_of("hydrology", format!("{name} is a closed basin"), if closed { "closed" } else { "drains to sea" }, &["closed"]).gap_if_listed(name, &[("Great Basin", SOUTHWEST)]);

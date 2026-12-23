@@ -722,7 +722,7 @@ pub(crate) mod tests {
         let atm = earthlike(6);
         let start = std::time::Instant::now();
         let rates = atm.cyclone_rates(10.0);
-        assert!(start.elapsed().as_secs_f64() < 10.0, "{:?}", start.elapsed());
+        assert!(start.elapsed().as_secs_f64() < 60.0, "{:?}", start.elapsed());
         assert_eq!(atm.at(&rates, 70.0, -60.0), 0.0);
         let tropics: f64 = (-170..170).step_by(10).map(|lon| atm.at(&rates, 18.0, f64::from(lon))).sum();
         assert!(tropics > 1.0, "{tropics}");

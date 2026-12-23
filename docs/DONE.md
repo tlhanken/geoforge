@@ -5,6 +5,29 @@ change measured and what it left open. Kept for its numbers and reasons; nothing
 scheduled. What comes next is in `TODO.md`, which carries over the open items still wanted.
 "Item N" in the realism notes and proposals means the numbers below.
 
+## 23 December 2026: rivers and drainage
+`Hydrology::VERSION` 4, `Erosion::VERSION` 11, `hydrology::basins`.
+- **Water decides which hollows drain.** A hollow whose lake would spill cuts its rim and
+  becomes a valley; one whose lake dries first ends its rivers. Before, a hollow that spilled
+  still lost its whole floor's evaporation, so the Congo reached the sea with 1,000 m³/s.
+- **Big rivers notch thin rims** (3 m·km of rim for each m³/s), **small seas shut in by more
+  than 60 km are lakes** (the Caspian's basin is closed), and basins inside basins are found.
+- **Erosion keeps closed basins**: only hollows that spill have their rims cut, and a closed
+  floor stands as it fills. Erosion used to erase them: rough heights hold hollows over 5–6% of
+  land, as Earth does (6.8%), and eroded ones held 1%.
+- On observed rain and heights: Nile 0 → 2,770 m³/s (observed 2,800), Yangtze 14,600 → 21,900
+  (30,000), Niger 3,300 → 5,000 (6,000), Zambezi 740 → 4,080 (3,400), Murray 500 → 1,015 (770),
+  Mekong 6,500 → 9,400 (16,000). The Congo gathers 48,800 (41,000) but leaves through Gabon.
+  Of 21 regions looked at, the basins of the Indus and the Colorado are wrongly closed; their
+  gorges and the Amur's are thicker on a 40 km grid than the notch allows.
+- Generated worlds (6 seeds, 512): land draining inland 16.6 → 18.3% (Earth, by the same
+  measure, 24.0), desert draining inland 58 → 63% (72), the largest basin 8.3 → 6.5 million km²
+  (5.8). What is left is worlds whose rough heights hold few hollows (seeds 3, 5, 6).
+- `known_cases::earth_climate` 193 → 194 of 253: Khartoum's gap closed (the Nile reaches the Mediterranean); the Great Basin
+  still drains because the model rains 1,600 mm on it; on observed rain it is closed. Heights
+  on Earth's plates unchanged (regional error 221 m).
+- "Every big-river cell is a wetland" was out of date: 11–29% of them are, 0.7–3.3% of land.
+
 ## 23 December 2026: safety
 - **Damage shows**: stored products are read against the hash written with them; `status` says
   `damaged` and `generate` makes that layer again (it said "fresh" of a changed file before).

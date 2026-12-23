@@ -7,6 +7,24 @@ Runoff, drainage and erosion.
 Actual evaporation follows Budyko's curve in Fu's form, so arid land yields almost nothing
 and wet land most of its rain.
 
+## Basins
+
+Every hollow would drain over its lowest rim if it were full, and its water decides whether it
+is. Spread to the rim, a lake gains the rain and loses 1.4 times the evaporation the climate
+asks: if what flows in keeps it full it spills, cuts its rim and leaves a valley whose rivers
+run on, with open water only where the hollow is deep, cold or in a rift; if not, its water
+ends in it (the Great Basin, Lake Chad), in a lake as wide as its inflow keeps wet or a dry
+pan. A river also notches a rim too thin to hold it: 3 m of height by km of ground for each
+m³/s it brings (on a 40 km grid of Earth's heights the rims in the way of the White Nile, the
+Zambezi and the Murray take 0.3–2.4, those that hold the Aral Sea, Lake Chad, Balkhash and the
+Tarim 3.5–400). Land drains to the sea and to the closed basins' floors, and basins inside
+basins are looked for in turn.
+
+A sea parted from the ocean is a lake below sea level: with more than 60 km of land between, a
+narrower neck being a strait the grid cannot show, and under 1.5 million km², it is closed when
+the air takes all that reaches it (the Caspian) and drains to the ocean when not (the Black
+Sea).
+
 ## Erosion
 
 Stream-power incision cuts valleys in an implicit scheme: incision never cuts land below sea
@@ -20,8 +38,9 @@ belts, a plateau's rim and arcs among them, rise by all they lose, on average ov
 active neighbours, and so unload nothing. A plateau's interior drains into its own basins,
 so its water never gathers to cut the rim through. The rock carried off settles downstream:
 a cell on a gentle slope (under 2 m per km, none past 10) keeps its share of the drainage
-area of what passes, a closed hollow all it holds to its rim, and what reaches the sea
-leaves the land. Sediment sinks as it loads the plate, by ρ_sediment / ρ_mantle (2.3 / 3.3)
+area of what passes, a hollow that spills all it holds to its rim, and what reaches the sea
+leaves the land. Rivers cross and cut the rims of the hollows that spill; a closed basin keeps
+its rim, and its floor stands as it fills, as low as it is today. Sediment sinks as it loads the plate, by ρ_sediment / ρ_mantle (2.3 / 3.3)
 of what is laid, shared alike among the cells it was laid round. Rivers cut for 3 Myr.
 
 ## Peak limit
