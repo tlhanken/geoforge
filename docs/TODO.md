@@ -22,10 +22,10 @@ every change to a layer.
 5. **A faster climate** — done (23 December 2026, `DONE.md`): 44 → 31 s on two cores, the same
    climates. At 2048×1024 erosion (58 s) and geology (47 s) are now the longest waits, both
    mostly on one core.
-6. **Painting in the viewer** (proposal 0012). Stage 1, ground and heights, is done
-   (23 December 2026, `DONE.md`). Next: plates and their directions; then any map with one
-   number a place.
-7. **Population, first version.** A proposal first: carrying capacity from climate, soil, fresh
+6. **Painting in the viewer** (proposal 0012). Ground, heights, plates and their
+   directions are done (23 December 2026, `DONE.md`). Left: any map with one number a place
+   (relief, rain, temperature, crust thickness).
+7. **Population, first version.** Proposal 0013, a draft to be read: carrying capacity from climate, soil, fresh
    water and coast; density; settlements by rank and spacing, set by a technology era; a stored
    product, so it can be painted.
 8. **Local maps.** A proposal first: a region at a kilometre or finer that agrees with the world
@@ -56,6 +56,9 @@ Wanted, not scheduled. Each is described in `DONE.md` or `V2_ROADMAP.md`.
 - **Names**: languages and cultures.
 - **A fast way of generating**, once the full one is good: tested against it (Trevor, 23 December
   2026).
+- **How much water a world has**, set for a made world: land painted at sea raises the sea a
+  little, and stays so (Trevor, 23 December 2026); less water, or more, is how to move the
+  coast. `surface_ocean_gel_km` already sets the sea's level.
 - **Speed**: erosion and geology on more than one core; a whole world at 2048×1024 takes 3 min
   17 s on two.
 - **Structure**: only `geoforge-store` should read or write files (the pipeline, the ephemeris's

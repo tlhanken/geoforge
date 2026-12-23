@@ -2,7 +2,7 @@
 
 - Proposal #: 0012
 - Start Date: 2026-12-23
-- Status: accepted (stage 1 built)
+- Status: accepted (stages 1 and 2 built)
 - Origin: TODO item 6; the review of 22 December 2026
 
 ## Summary
@@ -94,3 +94,7 @@ painted range stands); Playwright: paint a range on a plain, Apply, read the hei
 - `POST /api/unpaint` takes off all paint, in place of a reset by product; the server's own two
   steps show the heights first, in place of `until=`.
 - Painted ground's edge wanders inside the brush.
+- `POST /api/plates` tells which way every plate goes under strokes not yet applied, so the page
+  draws the arrows and works out nothing; an arrow is 400 km long for each centimetre a year.
+- Giving away more than half the map means painting it afresh: the drift run's past no longer
+  fits, the partition's way is taken, and the page says so.

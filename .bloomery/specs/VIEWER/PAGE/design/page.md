@@ -62,6 +62,11 @@ smoothed; an eraser takes paint off, showing where the world is painted. The bru
 as wide on the ground as it says. A drag paints; with Shift, the right button or the Move tool it
 turns the globe.
 
+Plates are painted over their own map, each with an arrow at its middle: dragging one sets
+which way and how fast its plate goes, and brushing elsewhere gives ground to the plate first
+touched, or to a new one. The arrows are the server's, as the strokes so far leave them; it
+says too when the plates are painted so far anew that the world's past no longer fits.
+
 Strokes show at once as a tint and are kept, body by body, until they are applied, undone or
 discarded. Applying sends them, and the map of the rough heights shows the new ground as soon
 as it is made, while climate, rivers and biomes follow. Removing all paint is asked twice.

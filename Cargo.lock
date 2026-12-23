@@ -703,6 +703,7 @@ dependencies = [
  "geoforge-core",
  "geoforge-products",
  "geoforge-surface-common",
+ "geoforge-tectonics",
  "serde",
  "serde_json",
 ]

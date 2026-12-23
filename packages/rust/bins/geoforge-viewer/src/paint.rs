@@ -5,9 +5,13 @@ use crate::cache::Drawn;
 use crate::held::held;
 use crate::{Result, ViewError, Viewer};
 use geoforge_core::address::Address;
-use geoforge_pipeline::paint::{self, Brushes, Stroke};
+use geoforge_pipeline::paint::{self, Brushes, Plates, Stroke};
 use geoforge_store::World;
 use std::sync::Arc;
+
+fn strokes(body: &[u8]) -> Result<Vec<Stroke>> {
+    serde_json::from_slice(body).map_err(|e| ViewError(format!("not strokes: {e}")))
+}
 
 impl Viewer {
     /// What the made world of body `address` can be painted with.
@@ -18,13 +22,22 @@ impl Viewer {
         Ok(paint::brushes(&self.made(address)?)?)
     }
 
+    /// Which way the plates of body `address` go under the strokes in `body` (JSON), which are
+    /// not kept.
+    ///
+    /// # Errors
+    /// If it is not made or has no plates, or the strokes are not sound.
+    pub fn plates(&self, address: &Address, body: &[u8]) -> Result<Plates> {
+        Ok(paint::plates(&self.made(address)?, &strokes(body)?)?)
+    }
+
     /// Paint the world of body `address` by the strokes in `body` (JSON), and line it up to be
     /// generated.
     ///
     /// # Errors
     /// If it is not made or is being generated, or the strokes are not sound.
     pub fn paint(&self, address: &Address, body: &[u8]) -> Result<()> {
-        let strokes: Vec<Stroke> = serde_json::from_slice(body).map_err(|e| ViewError(format!("not strokes: {e}")))?;
+        let strokes = strokes(body)?;
         self.change(address, |w| paint::paint(w, &strokes).map(|_| ()))
     }
 
@@ -98,6 +111,21 @@ mod tests {
         // The ground is the world's own at once; what is made from it waits in line.
         assert!(v.loaded(&body).unwrap().unwrap().products.provinces() == before.products.provinces() && marked(&v) == 0);
         assert!(!v.queue(&body).unwrap(), "lined up to be generated");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// The page is told which way the plates go under a stroke, and the world stays as it is.
+    #[test]
+    #[cfg_attr(any(), bloomery("VIEWER-SCENES-SERVER-026"))]
+    fn plates_are_told_and_left_alone() {
+        let (dir, v, body) = generated("plates");
+        let stamp = v.world(&body).unwrap().unwrap().stamp();
+        let had = v.plates(&body, b"[]").unwrap();
+        let a = &had.plates[0];
+        let drive = format!(r#"[{{"tool":"drive","plate":{},"radius_km":100,"path":[[{},{}],[0,0]]}}]"#, a.plate, a.from.0, a.from.1);
+        assert!(v.brushes(&body).unwrap().plates && v.plates(&body, drive.as_bytes()).unwrap().plates[0] != had.plates[0]);
+        assert!(v.plates(&body, b"nonsense").is_err());
+        assert_eq!(v.world(&body).unwrap().unwrap().stamp(), stamp);
         let _ = std::fs::remove_dir_all(&dir);
     }
 

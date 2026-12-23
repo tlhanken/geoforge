@@ -252,7 +252,7 @@ fn brushed_ground_stands_on_land_and_at_sea() {
     let (land, sea) = s.land_and_sea();
     let mut brushed = |kind: G, rate: f64, at: (f64, f64)| {
         let edited = paint::paint(&mut s.world, &[ground(kind, rate, at)]).unwrap();
-        assert!(edited[0].0 == ProductId::Provinces && edited[0].1 > 25 && edited[1] == (ProductId::RoughElevation, 0), "{edited:?}");
+        assert!(edited.iter().all(|&(p, cells)| if p == ProductId::Provinces { cells > 25 } else { cells == 0 }) && edited.len() == 3, "{edited:?}");
         let p = heights(&mut s.world);
         let (height, moved) = s.after(&p, at);
         assert!(moved < 40.0, "{kind:?} at {at:?}: the far side moved {moved:.0} m");
@@ -318,7 +318,7 @@ fn reset_forgets_an_edit_at_once() {
 fn a_world_offers_what_it_can_be_painted_with() {
     let s = Studio::new("offers");
     let offered = paint::brushes(&s.world).unwrap();
-    assert!(offered.heights && offered.grounds.len() == GROUNDS.len());
+    assert!(offered.heights && offered.plates && offered.grounds.len() == GROUNDS.len());
     let dir = std::env::temp_dir().join(format!("geoforge-paint-moon-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let new = NewWorld {
@@ -333,7 +333,48 @@ fn a_world_offers_what_it_can_be_painted_with() {
     assert!(!paint::brushes(&moon).unwrap().heights, "nothing until it is generated");
     heights(&mut moon);
     let offered = paint::brushes(&moon).unwrap();
-    assert!(offered.heights && offered.grounds.is_empty());
+    assert!(offered.heights && !offered.plates && offered.grounds.is_empty());
     assert!(paint::paint(&mut moon, &[ground(G::Platform, 0.0, (0.0, 0.0))]).is_err());
     std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// Which way a plate goes under strokes not kept, a plate driven the other way and a new one
+/// cut from it: the ground by them changes, the continents stay, and erased it is as it was.
+#[test]
+#[cfg_attr(any(), bloomery("PIPELINE-GENERATION-PAINTING-008"))]
+#[cfg_attr(any(), bloomery("PIPELINE-GENERATION-PAINTING-009"))]
+fn plates_change_hands_and_ways() {
+    let mut s = Studio::new("plates");
+    let had = paint::plates(&s.world, &[]).unwrap();
+    assert!(had.plates.len() > 4 && !had.afresh, "{had:?}");
+    let grid = s.world.manifest.grid.build().unwrap();
+    let there = |(lat, lon): (f64, f64)| UnitVec3::from_lat_lon(lat, lon);
+    // The plate with the longest arrow turns back, and loses ground to a new one.
+    let a = had.plates.iter().max_by(|a, b| a.cm_yr.total_cmp(&b.cm_yr)).unwrap();
+    let back = there(a.from).travel(there(a.from).bearing_to(there(a.to)) + 180.0, 1500.0 / 6371.0).to_lat_lon();
+    let strokes = [
+        Stroke { tool: Tool::Drive { plate: a.plate }, radius_km: 100.0, path: vec![a.from, (back.lat_deg, back.lon_deg)] },
+        Stroke { tool: Tool::Plate { plate: Some(had.new.plate) }, radius_km: 900.0, path: vec![a.from] },
+    ];
+    let stamp = s.world.stamp();
+    let told = paint::plates(&s.world, &strokes).unwrap();
+    assert!(told.plates.len() == had.plates.len() + 1 && s.world.stamp() == stamp, "told, and nothing kept");
+    // A way alone is an edit, though no cell changes hands.
+    assert_eq!(paint::paint(&mut s.world, &strokes[..1]).unwrap()[0], (ProductId::Plates, 1));
+    paint::paint(&mut s.world, &strokes[1..]).unwrap();
+    assert_eq!(format!("{:?}", paint::plates(&s.world, &[]).unwrap()), format!("{told:?}"), "kept as told");
+    let p = heights(&mut s.world);
+    assert_eq!(format!("{:?}", paint::plates(&s.world, &[]).unwrap()), format!("{told:?}"), "and as generated");
+    assert!(p.crust_type() == s.first.crust_type(), "the continents stay");
+    let (z, was) = (&p.rough_elevation().unwrap().values, &s.first.rough_elevation().unwrap().values);
+    let old = &s.first.plates().unwrap().owner.values;
+    let near = distance_field(&grid, grid.cells().filter(|&c| old[c as usize] == a.plate), 9.0, |_| true);
+    let moved = |on: &dyn Fn(f64) -> bool| {
+        let d: Vec<f64> = grid.cells().filter(|&c| on(near[c as usize] * 6371.0)).map(|c| f64::from((z[c as usize] - was[c as usize]).abs())).collect();
+        d.iter().sum::<f64>() / d.len() as f64
+    };
+    let (by, far) = (moved(&|km| km < 500.0), moved(&|km| km > 2000.0));
+    assert!(by > 100.0 && far < 60.0, "the ground moved {by:.0} m by the plate and {far:.0} m far from it");
+    paint::unpaint(&mut s.world).unwrap();
+    assert!(heights(&mut s.world) == s.first, "as if never painted");
 }

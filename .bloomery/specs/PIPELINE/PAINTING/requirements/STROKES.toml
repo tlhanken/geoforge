@@ -42,3 +42,31 @@ title = "Unsound strokes are refused"
 manual = false
 design = "design/strokes.md#sound-strokes"
 ears = { type = "unwanted_behavior", trigger = "a stroke leaves the globe, its settings' ranges or the kinds offered, or too many come at once", system = "geoforge-strokes", action = "refuse them all, saying what is wrong" }
+
+[[requirements]]
+id = "PIPELINE-PAINTING-STROKES-007"
+title = "Ground goes to the plate first touched"
+manual = false
+design = "design/strokes.md#plates"
+ears = { type = "event", trigger = "a plate stroke names no plate", system = "geoforge-strokes", action = "give the ground under it to the plate it begins on" }
+
+[[requirements]]
+id = "PIPELINE-PAINTING-STROKES-008"
+title = "A new plate starts out as part of another"
+manual = false
+design = "design/strokes.md#plates"
+ears = { type = "event", trigger = "ground is given to a plate there is not yet", system = "geoforge-strokes", action = "make the plate, moving as the one the stroke begins on does" }
+
+[[requirements]]
+id = "PIPELINE-PAINTING-STROKES-009"
+title = "Plates go where their arrows point"
+manual = false
+design = "design/strokes.md#plates"
+ears = { type = "ubiquitous", system = "geoforge-strokes", action = "tell each plate's way and speed as an arrow from its middle, and drive a plate by one" }
+
+[[requirements]]
+id = "PIPELINE-PAINTING-STROKES-010"
+title = "An erased plate goes its own way"
+manual = false
+design = "design/strokes.md#erasing"
+ears = { type = "event", trigger = "the middle of a driven plate is erased", system = "geoforge-strokes", action = "give the plate back the way the world gave it" }

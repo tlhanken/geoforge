@@ -22,6 +22,12 @@
 //! GET  /api/skyglow?at=ADDRESS[&v=STAMP]   its galaxy's glow and zodiacal light as PNG
 //! POST /api/make?at=ADDRESS                make the body's world (and focus it)
 //! POST /api/generate?at=ADDRESS            generate its layers, in the background
+//! GET  /api/brushes?at=ADDRESS             what a made world is painted with (paint::Brushes)
+//! POST /api/plates?at=ADDRESS              which way its plates go under the strokes sent
+//!                                         (paint::Plates); the world stays as it is
+//! POST /api/paint?at=ADDRESS               paint it by the strokes sent ([paint::Stroke]), and
+//!                                         generate it
+//! POST /api/unpaint?at=ADDRESS             take all its paint off, and generate it
 //! ```
 //!
 //! Each connection carries one request and is closed once it is answered, so no request
@@ -32,18 +38,20 @@
 
 use crate::{Result, ViewError, Viewer, scene};
 use geoforge_bodies::worlds::Habitability;
-use geoforge_http::{Answer, Request, decode, json, refusal, text};
+use geoforge_core::address::Address;
+use geoforge_http::{Answer, Request, json, refusal, text};
 use std::net::TcpListener;
 use std::sync::Arc;
 
 const PAGE: &str = include_str!("../web/index.html");
 /// The page's modules, by path.
-const MODULES: [(&str, &str); 7] = [
+const MODULES: [(&str, &str); 8] = [
     ("/app.js", include_str!("../web/app.js")),
     ("/core.js", include_str!("../web/core.js")),
     ("/levels.js", include_str!("../web/levels.js")),
     ("/body.js", include_str!("../web/body.js")),
     ("/paint.js", include_str!("../web/paint.js")),
+    ("/plates.js", include_str!("../web/plates.js")),
     ("/sky.js", include_str!("../web/sky.js")),
     ("/three.js", include_str!("../web/three.js")),
 ];
@@ -70,8 +78,9 @@ fn serve_on(listener: &TcpListener, viewer: Viewer) {
 }
 
 fn handle(viewer: &Arc<Viewer>, request: &Request) -> Answer {
-    let (path, query) = request.target.split_once('?').unwrap_or((&request.target, ""));
-    let arg = |k: &str| query.split('&').filter_map(|kv| kv.split_once('=')).find(|(key, _)| *key == k).map(|(_, v)| decode(v));
+    let path = request.path();
+    let arg = |k: &str| request.arg(k);
+    let width = || request.number("width").unwrap_or(1024);
     // What is named by a stamp stays the same.
     let lasting = arg("v").is_some_and(|v| !v.is_empty());
     let picture = |d: std::sync::Arc<crate::cache::Drawn>| Answer { status: 200, kind: "image/png", body: d.png.clone(), lasting };
@@ -88,8 +97,7 @@ fn handle(viewer: &Arc<Viewer>, request: &Request) -> Answer {
             Ok(json(&v))
         }),
         ("GET", "/api/habitable") => at(viewer, arg("at")).and_then(|a| {
-            let scene::Scene::Stars(st) = viewer.scene(&a, true)? else { return Err(ViewError("no stars there".into())) };
-            let systems: Vec<geoforge_core::address::Address> = st.stars.iter().filter_map(|s| s.address.parse().ok()).collect();
+            let systems = systems(viewer, &a)?;
             let found: Vec<serde_json::Value> = systems
                 .iter()
                 .zip(viewer.habitability(&systems))
@@ -103,8 +111,7 @@ fn handle(viewer: &Arc<Viewer>, request: &Request) -> Answer {
                 Ok(l) => l,
                 Err(e) => return Ok(json(&serde_json::json!({ "error": e.to_string() }))),
             };
-            let scene::Scene::Stars(st) = viewer.scene(&a, true)? else { return Err(ViewError("no stars there".into())) };
-            let systems: Vec<geoforge_core::address::Address> = st.stars.iter().filter_map(|s| s.address.parse().ok()).collect();
+            let systems = systems(viewer, &a)?;
             let found: Vec<serde_json::Value> =
                 systems.iter().zip(viewer.exotics_in(&systems)).filter(|(_, m)| !m.is_empty()).map(|(a, m)| serde_json::json!({ "address": a.to_string(), "materials": m })).collect();
             let materials: Vec<serde_json::Value> = list.materials.iter().map(|m| serde_json::json!({ "name": m.name, "colour": m.rgb(), "note": m.note })).collect();
@@ -112,19 +119,13 @@ fn handle(viewer: &Arc<Viewer>, request: &Request) -> Answer {
         }),
         ("GET", "/api/nebulae") => at(viewer, arg("at")).and_then(|a| viewer.nebulae(&a)).map(|n| json(&n)),
         ("GET", "/api/search") => viewer.search(&arg("q").unwrap_or_default()).map(|h| json(&h)),
-        ("GET", "/api/texture") => at(viewer, arg("at")).and_then(|a| {
-            let width = arg("width").and_then(|w| w.parse().ok()).unwrap_or(1024);
-            viewer.drawn(&a, &arg("layer").unwrap_or_else(|| "appearance".into()), width).map(picture)
-        }),
-        ("GET", "/api/legend") => at(viewer, arg("at")).and_then(|a| {
-            let width = arg("width").and_then(|w| w.parse().ok()).unwrap_or(1024);
-            viewer.key(&a, &arg("layer").unwrap_or_else(|| "appearance".into()), width).map(|k| Answer { lasting, ..json(&k) })
-        }),
+        ("GET", "/api/texture") => at(viewer, arg("at")).and_then(|a| viewer.drawn(&a, &arg("layer").unwrap_or_else(|| "appearance".into()), width()).map(picture)),
+        ("GET", "/api/legend") => at(viewer, arg("at")).and_then(|a| viewer.key(&a, &arg("layer").unwrap_or_else(|| "appearance".into()), width()).map(|k| Answer { lasting, ..json(&k) })),
         ("GET", "/api/overlay") => at(viewer, arg("at")).and_then(|a| viewer.overlay(&a, &arg("name").unwrap_or_default())).map(picture),
-        ("GET", "/api/sky") => at(viewer, arg("at")).and_then(|a| Ok(json(&viewer.sky(&a)?.chart(arg("day").and_then(|d| d.parse().ok()).unwrap_or(0.0))))),
+        ("GET", "/api/sky") => at(viewer, arg("at")).and_then(|a| Ok(json(&viewer.sky(&a)?.chart(request.number("day").unwrap_or(0.0))))),
         ("GET", "/api/skyglow") => at(viewer, arg("at")).and_then(|a| viewer.sky_glow(&a)).map(picture),
         ("GET", "/api/here") => at(viewer, arg("at")).and_then(|a| {
-            let degrees = |k: &str| arg(k).and_then(|v| v.parse::<f64>().ok()).filter(|v| v.is_finite()).ok_or_else(|| ViewError(format!("give {k}=degrees")));
+            let degrees = |k: &str| request.number(k).filter(|v: &f64| v.is_finite()).ok_or_else(|| ViewError(format!("give {k}=degrees")));
             viewer.here(&a, degrees("lat")?, degrees("lon")?, arg("layer").as_deref()).map(|h| json(&h))
         }),
         ("POST", "/api/make") => at(viewer, arg("at")).and_then(|a| viewer.make(&a, MAKE_WIDTH)).map(|w| json(&serde_json::json!({ "address": w.manifest.address.map(|a| a.to_string()) }))),
@@ -134,6 +135,7 @@ fn handle(viewer: &Arc<Viewer>, request: &Request) -> Answer {
             }
             Ok(json(&serde_json::json!({ "address": a.to_string(), "job": "queued" })))
         }),
+        ("POST", "/api/plates") => at(viewer, arg("at")).and_then(|a| viewer.plates(&a, &request.body)).map(|p| json(&p)),
         ("GET", "/api/brushes") => at(viewer, arg("at")).and_then(|a| viewer.brushes(&a)).map(|b| json(&b)),
         ("POST", "/api/paint" | "/api/unpaint") => at(viewer, arg("at")).and_then(|a| {
             if path == "/api/paint" {
@@ -149,8 +151,14 @@ fn handle(viewer: &Arc<Viewer>, request: &Request) -> Answer {
     answer.unwrap_or_else(|e| refusal(400, &e.0))
 }
 
-fn at(viewer: &Viewer, text: Option<String>) -> Result<geoforge_core::address::Address> {
+fn at(viewer: &Viewer, text: Option<String>) -> Result<Address> {
     viewer.parse(&text.ok_or_else(|| ViewError("give an address: at=…".into()))?)
+}
+
+/// The systems among the stars round `a`.
+fn systems(viewer: &Viewer, a: &Address) -> Result<Vec<Address>> {
+    let scene::Scene::Stars(st) = viewer.scene(a, true)? else { return Err(ViewError("no stars there".into())) };
+    Ok(st.stars.iter().filter_map(|s| s.address.parse().ok()).collect())
 }
 
 #[cfg(test)]

@@ -48,4 +48,18 @@ id = "PIPELINE-GENERATION-PAINTING-007"
 title = "A world offers what it can be painted with"
 manual = false
 design = "design/generation.md#painting"
-ears = { type = "ubiquitous", system = "geoforge-pipeline", action = "offer heights on a world that has them and kinds of ground on one shaped by plates, and refuse strokes of what is not offered" }
+ears = { type = "ubiquitous", system = "geoforge-pipeline", action = "offer heights on a world that has them, and kinds of ground and plates on one shaped by plates, and refuse strokes of what is not offered" }
+
+[[requirements]]
+id = "PIPELINE-GENERATION-PAINTING-008"
+title = "Painted plates shape the ground by them"
+manual = false
+design = "design/generation.md#painting"
+ears = { type = "event", trigger = "a plate is driven or given ground", system = "geoforge-pipeline", action = "make the ground along its edges anew and leave the continents and the ground far from it" }
+
+[[requirements]]
+id = "PIPELINE-GENERATION-PAINTING-009"
+title = "Plates are told before they are kept"
+manual = false
+design = "design/generation.md#painting"
+ears = { type = "ubiquitous", system = "geoforge-pipeline", action = "tell which way the plates go under strokes not kept, changing nothing" }

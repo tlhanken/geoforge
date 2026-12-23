@@ -104,6 +104,19 @@ pub struct Globular {
 }
 
 impl Globular {
+    /// What it is, in words: names and values.
+    #[must_use]
+    pub fn facts(&self) -> Vec<[String; 2]> {
+        vec![
+            ["Kind".into(), "globular cluster".into()],
+            ["Stars".into(), format!("{:.1e} M☉", self.mass_msun)],
+            ["Age".into(), format!("{:.1} billion years", self.age_gyr)],
+            ["Metals [Fe/H]".into(), format!("{:+.2}", self.metallicity_dex)],
+            ["Half its light within".into(), format!("{:.1} pc", self.half_light_pc)],
+            ["From the centre".into(), format!("{:.1} kpc", self.distance_pc([0.0; 3]) / 1000.0)],
+        ]
+    }
+
     #[must_use]
     pub fn distance_pc(&self, p: [f64; 3]) -> f64 {
         (0..3).map(|k| (self.position_pc[k] - p[k]).powi(2)).sum::<f64>().sqrt()

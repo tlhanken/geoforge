@@ -25,9 +25,21 @@ Raise and lower add metres at the brush's middle, fading to none at its edge. Le
 ground to the height it had where the stroke began. Smooth takes out bumps smaller than about
 half the brush. Ground stays within 12 km of the sea, up and down.
 
+## Plates
+
+A plate stroke gives the ground under it to one plate: the one the stroke begins on, or a new
+one, which starts out moving as the plate it is cut from. Its edge wanders as painted ground's
+does.
+
+A plate is driven by an arrow, from the plate's middle (its ground farthest from any other
+plate) toward where it goes, 400 km long for each centimetre a year, up to 15. The canvas tells
+every plate's arrow as the strokes so far leave it, and whether so much of the map is painted
+anew that the world's past no longer fits it.
+
 ## Erasing
 
-Erasing gives the cells under the brush back what the world made there, exactly.
+Erasing gives the cells under the brush back what the world made there, exactly. A plate whose middle is
+erased goes its own way again.
 
 ## Sound strokes
 

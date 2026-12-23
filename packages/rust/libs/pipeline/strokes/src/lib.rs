@@ -6,13 +6,16 @@
 //! so far. What a stroke erases goes back to the first.
 
 mod ground;
+mod plates;
 
 pub use ground::{GROUNDS, Ground, Slider};
+pub use plates::{Arrow, KM_PER_CM_YR, MOST_CM_YR, NewPlate, Plates};
 
 use geoforge_core::UnitVec3;
 use geoforge_core::grid::{Cell, Grid};
 use geoforge_core::key::Key;
 use geoforge_core::product::ProductId;
+use geoforge_core::shapes::Partition;
 use geoforge_products::surface::{GeologicProvince, Province};
 use geoforge_products::{ProductData, Products};
 use geoforge_surface_common::blur::Blur;
@@ -23,7 +26,7 @@ use std::cmp::Reverse;
 use std::collections::{BinaryHeap, HashMap, HashSet};
 
 /// The maps strokes change, those others are made from first.
-pub const PAINTED: [ProductId; 2] = [ProductId::Provinces, ProductId::RoughElevation];
+pub const PAINTED: [ProductId; 3] = [ProductId::Plates, ProductId::Provinces, ProductId::RoughElevation];
 /// The brush's radius, km.
 pub const RADIUS_KM: (f64, f64) = (20.0, 2000.0);
 /// The most a stroke raises or lowers the ground, m, and how high and deep ground goes.
@@ -39,8 +42,8 @@ const FULL: f64 = 0.35;
 const WANDERS: f64 = 0.4;
 const TURNS: f64 = 1.5;
 const EDGE_SEED: u64 = 0xB2A5_4ED6;
-/// Painted provinces' keys start here, past any the geology gives its own.
-const FIRST_KEY: u32 = 1 << 30;
+/// Painted plates' and provinces' keys start here, past any a world gives its own.
+pub const FIRST_KEY: u32 = 1 << 30;
 
 /// One stroke: what the brush does, how wide it is and the way it went.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -64,6 +67,15 @@ pub enum Tool {
         #[serde(default)]
         age_ma: f64,
     },
+    /// Give the ground to a plate, or to the one the stroke begins on. A plate of a new key
+    /// starts out moving as the one the stroke begins on does.
+    Plate {
+        #[serde(default)]
+        plate: Option<u32>,
+    },
+    /// Set a plate moving from the path's first place toward its last, a centimetre a year for
+    /// every [`KM_PER_CM_YR`].
+    Drive { plate: u32 },
     /// Raise the ground by so many metres, or lower it.
     Raise { metres: f64 },
     /// Bring the ground to the height it has where the stroke began.
@@ -96,6 +108,9 @@ impl Stroke {
                 within(age_ma, (0.0, 4500.0), "an age, million years,")
             }
             Tool::Raise { metres } => within(metres, (-MOST_RAISED_M, MOST_RAISED_M), "a rise, m,"),
+            Tool::Plate { plate: Some(0) } | Tool::Drive { plate: 0 } => Err("no plate is numbered 0".into()),
+            Tool::Drive { .. } if self.path.len() != 2 => Err("a plate is driven from one place toward another".into()),
+            Tool::Plate { .. } | Tool::Drive { .. } => Ok(()),
             Tool::Level | Tool::Smooth | Tool::Erase => Ok(()),
         }
     }
@@ -128,12 +143,14 @@ impl Canvas<'_> {
         let under = self.under(stroke);
         match stroke.tool {
             Tool::Ground { kind, rate_cm_yr, age_ma } => {
-                let noise = TerrainNoise::new(EDGE_SEED);
-                let finer = TURNS * self.radius_km / stroke.radius_km;
-                let inside = |c: usize, away: f64| away < 1.0 - WANDERS * (0.5 + noise.fbm(self.grid.center(c as Cell), finer, 5)).clamp(0.0, 1.0);
-                let ground: Vec<usize> = under.iter().filter(|&&(c, away)| under.len() == 1 || inside(c, away)).map(|&(c, _)| c).collect();
+                let ground = self.ragged(&under, stroke.radius_km);
                 self.ground(&ground, kind, rate_cm_yr, age_ma);
             }
+            Tool::Plate { plate } => {
+                let ground = self.ragged(&under, stroke.radius_km);
+                self.plate(&ground, plate, stroke.path[0]);
+            }
+            Tool::Drive { plate } => self.drive(plate, &stroke.path),
             Tool::Raise { metres } => self.heights(&under, |h, share, _| h + share * metres),
             Tool::Level => {
                 let begins = stroke.path.first().map(|&(lat, lon)| self.grid.locate(UnitVec3::from_lat_lon(lat, lon)) as usize);
@@ -181,6 +198,14 @@ impl Canvas<'_> {
         under
     }
 
+    /// The cells of a stroke that ground ending in no smooth arc takes.
+    fn ragged(&self, under: &[(usize, f64)], radius_km: f64) -> Vec<usize> {
+        let noise = TerrainNoise::new(EDGE_SEED);
+        let finer = TURNS * self.radius_km / radius_km;
+        let inside = |c: usize, away: f64| away < 1.0 - WANDERS * (0.5 + noise.fbm(self.grid.center(c as Cell), finer, 5)).clamp(0.0, 1.0);
+        under.iter().filter(|&&(c, away)| under.len() == 1 || inside(c, away)).map(|&(c, _)| c).collect()
+    }
+
     /// Change the heights under a stroke: `to(height, share of the brush's strength, cell)`.
     fn heights(&mut self, under: &[(usize, f64)], to: impl Fn(f64, f64, usize) -> f64) {
         let Some(ProductData::RoughElevation(mut f)) = self.painted.remove(ProductId::RoughElevation) else { return };
@@ -210,14 +235,14 @@ impl Canvas<'_> {
                     under.iter().for_each(|&(c, _)| f.values[c] = made.values[c]);
                     self.painted.insert(ProductData::RoughElevation(f));
                 }
-                (Some(ProductData::Provinces(mut f)), Some(ProductData::Provinces(made))) => {
-                    for &(c, _) in under {
-                        f.owner.values[c] = made.owner.values[c];
-                        if let Some((key, row)) = made.owner_of(c as Cell).and_then(|k| Some((k, made.table.get(k)?))) {
-                            f.table.rows.entry(key).or_insert_with(|| row.clone());
-                        }
-                    }
-                    self.painted.insert(ProductData::Provinces(f));
+                (Some(ProductData::Provinces(mut p)), Some(ProductData::Provinces(made))) => {
+                    give_back(&mut p, made, under);
+                    self.painted.insert(ProductData::Provinces(p));
+                }
+                (Some(ProductData::Plates(mut p)), Some(ProductData::Plates(made))) => {
+                    plates::undrive(self.grid, &mut p, made, under);
+                    give_back(&mut p, made, under);
+                    self.painted.insert(ProductData::Plates(p));
                 }
                 (Some(other), _) => {
                     self.painted.insert(other);
@@ -226,6 +251,19 @@ impl Canvas<'_> {
             }
         }
     }
+}
+
+/// Give the cells under a stroke back to the regions `made` has there, and drop the painted
+/// regions left with none.
+fn give_back<E: Clone>(p: &mut Partition<E>, made: &Partition<E>, under: &[(usize, f64)]) {
+    for &(c, _) in under {
+        p.owner.values[c] = made.owner.values[c];
+        if let Some((key, row)) = made.owner_of(c as Cell).and_then(|k| Some((k, made.table.get(k)?))) {
+            p.table.rows.entry(key).or_insert_with(|| row.clone());
+        }
+    }
+    let kept: HashSet<u32> = p.owner.values.iter().copied().collect();
+    p.table.rows.retain(|k, _| kept.contains(&(k.0 as u32)) || made.table.rows.contains_key(k));
 }
 
 /// An angle, ordered.
@@ -264,7 +302,7 @@ fn key_of(p: &Province) -> u32 {
 mod tests {
     use super::*;
     use geoforge_core::grid::EquirectGrid;
-    use geoforge_core::shapes::{Field, Partition, Table};
+    use geoforge_core::shapes::{Field, Table};
 
     const R: f64 = 6371.0;
 

@@ -54,17 +54,7 @@ impl Viewer {
             .iter()
             .map(|n| {
                 let star = n.star.map(|id| galaxy.star(StarRef::Star(id)));
-                let mut facts = vec![["Kind".to_string(), n.kind.label().to_string()], ["Across".into(), format!("{:.1} pc ({:.1} ly)", 2.0 * n.radius_pc, 2.0 * n.radius_pc * 3.2616)]];
-                if let Some(age) = n.age_myr {
-                    let what = if matches!(n.kind, NebulaKind::Planetary | NebulaKind::SupernovaRemnant) { "Since the star died" } else { "Its stars' age" };
-                    facts.push([what.into(), if age < 1.0 { format!("{:.0} thousand years", age * 1000.0) } else { format!("{age:.1} million years") }]);
-                }
-                if let Some(m) = n.mass_msun {
-                    facts.push(["Gas".into(), format!("{m:.1e} M☉")]);
-                }
-                if let Some(q) = n.ionising_per_s {
-                    facts.push(["Ionising light".into(), format!("10^{:.1} photons/s", q.log10())]);
-                }
+                let mut facts = n.facts();
                 if let (Some(id), Some(stage)) = (n.star, n.star_stage) {
                     facts.push(["Its star".into(), format!("{} ({})", g.field.name_of(&id), stage.label())]);
                 }
@@ -133,14 +123,7 @@ pub fn globular_dots(galaxy: &geoforge_universe::resolve::GalaxyAt, centre: [f64
             offset_pc: [0, 1, 2].map(|k| g.position_pc[k] - centre[k]),
             distance_pc: g.distance_pc(centre),
             radius_pc: 3.0 * g.half_light_pc,
-            facts: vec![
-                ["Kind".into(), "globular cluster".into()],
-                ["Stars".into(), format!("{:.1e} M☉", g.mass_msun)],
-                ["Age".into(), format!("{:.1} billion years", g.age_gyr)],
-                ["Metals [Fe/H]".into(), format!("{:+.2}", g.metallicity_dex)],
-                ["Half its light within".into(), format!("{:.1} pc", g.half_light_pc)],
-                ["From the centre".into(), format!("{:.1} kpc", g.distance_pc([0.0; 3]) / 1000.0)],
-            ],
+            facts: g.facts(),
             star: None,
             materials: Vec::new(),
         })

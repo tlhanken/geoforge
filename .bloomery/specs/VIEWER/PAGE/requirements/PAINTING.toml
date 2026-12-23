@@ -35,3 +35,17 @@ title = "All paint comes off"
 manual = false
 design = "design/page.md#painting"
 ears = { type = "event", trigger = "removing all paint is pressed twice", system = "the viewer page", action = "give the world back the ground and heights it made" }
+
+[[requirements]]
+id = "VIEWER-PAGE-PAINTING-006"
+title = "Plates are driven by their arrows"
+manual = false
+design = "design/page.md#painting"
+ears = { type = "event", trigger = "a plate's arrow is dragged", system = "the viewer page", action = "set the way and speed of the plate" }
+
+[[requirements]]
+id = "VIEWER-PAGE-PAINTING-007"
+title = "Plates are given ground"
+manual = false
+design = "design/page.md#painting"
+ears = { type = "event", trigger = "a drag begins on a plate, or a new plate is asked for", system = "the viewer page", action = "give the brushed ground to that plate and show the arrows it leads to" }

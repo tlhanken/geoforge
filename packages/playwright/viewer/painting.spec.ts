@@ -133,3 +133,58 @@ test('paint applied raises the ground, and comes off again', {
   await expect.poll(heightAt, { timeout: 120_000 }).toBe(before);
   await expect.poll(done, { timeout: 180_000 }).toBe('done');
 });
+
+/** What the server says of the world's plates under the strokes the page has. */
+const told = (page: Page) => page.waitForResponse((r) => r.url().includes('/api/plates')).then((r) => r.json());
+
+/** The arrow longest on the flat map, away from the poles and the date line. */
+const longest = (plates: any[]) =>
+  plates.filter((a) => Math.abs(a.from[0]) < 50 && Math.abs(a.from[1]) < 130 && Math.abs(a.to[1]) < 170).sort((a, b) => b.cm_yr - a.cm_yr)[0];
+
+test('a plate is driven by its arrow', {
+  tag: ['@bloomery:VIEWER-PAGE-PAINTING-006'],
+}, async ({ page }) => {
+  await studio(page);
+  const [first] = await Promise.all([told(page), page.locator('[data-tool="plate"]').click()]);
+  await expect(page.locator('#layer')).toHaveValue('plates');
+  const arrows = () => page.evaluate(() => { let n = 0; (window as any).geoforge.scene.traverse((o: any) => { if (o.name === 'arrows') n = o.children.length / 2; }); return n; });
+  await expect.poll(arrows).toBe(first.plates.length);
+  const arrow = longest(first.plates);
+  const to: [number, number] = [arrow.from[0], arrow.from[1] + 30];
+  const [then] = await Promise.all([told(page), brush(page, arrow.from, to)]);
+  const now = then.plates.find((a: any) => a.plate === arrow.plate);
+  expect(Math.abs(now.to[0] - to[0]) + Math.abs(now.to[1] - to[1])).toBeLessThan(2);
+  await expect(page.locator('#paint')).toContainText('1 stroke not applied yet');
+  expect(await tinted(page)).toBe(0);
+  // Undone, it goes its own way again; the map before comes back with another tool.
+  const [undone] = await Promise.all([told(page), page.locator('#undo').click()]);
+  expect(undone.plates).toEqual(first.plates);
+  await page.locator('[data-tool="ground"]').click();
+  await expect(page.locator('#layer')).toHaveValue('rough_elevation');
+  await expect.poll(arrows).toBe(0);
+});
+
+test('ground goes to a new plate, and to the one brushed from', {
+  tag: ['@bloomery:VIEWER-PAGE-PAINTING-007'],
+}, async ({ page }) => {
+  await studio(page);
+  const [first] = await Promise.all([told(page), page.locator('[data-tool="plate"]').click()]);
+  await page.locator('#radius').fill('1000');
+  await page.locator('#making').click();
+  await expect(page.locator('#paint')).toContainText('where the new plate lies');
+  const { from } = longest(first.plates);
+  const [cut] = await Promise.all([told(page), brush(page, from, [from[0], from[1] + 10])]);
+  expect(cut.plates.map((a: any) => a.plate)).toContain(first.new.plate);
+  const one = await tinted(page);
+  expect(one).toBeGreaterThan(1000);
+  // Brushed from the new plate, more ground is its own: its middle moves to the wider band.
+  const own = (plates: any[]) => plates.find((a) => a.plate === first.new.plate);
+  const { from: at, to } = own(cut.plates);
+  // On the side its arrow, which would be dragged instead, does not go.
+  const side = to[0] > at[0] ? -1 : 1;
+  await page.locator('#radius').fill('2000');
+  const [grown] = await Promise.all([told(page), brush(page, [at[0] + 6 * side, at[1]], [at[0] + 6 * side, at[1] + 40])]);
+  expect(grown.plates.length).toBe(cut.plates.length);
+  expect(side * (own(grown.plates).from[0] - at[0])).toBeGreaterThan(2);
+  expect(await tinted(page)).toBeGreaterThan(one);
+});

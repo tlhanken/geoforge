@@ -2,6 +2,7 @@
 geoforge-core = { workspace = true }
 geoforge-products = { workspace = true }
 geoforge-surface-common = { workspace = true }
+geoforge-tectonics = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 

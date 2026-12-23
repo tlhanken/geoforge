@@ -129,6 +129,23 @@ impl Nebula {
         (0..3).map(|k| (self.centre_pc[k] - p[k]).powi(2)).sum::<f64>().sqrt()
     }
 
+    /// What it is, in words: names and values.
+    #[must_use]
+    pub fn facts(&self) -> Vec<[String; 2]> {
+        let mut facts = vec![["Kind".into(), self.kind.label().into()], ["Across".into(), format!("{:.1} pc ({:.1} ly)", 2.0 * self.radius_pc, 2.0 * self.radius_pc * 3.2616)]];
+        if let Some(age) = self.age_myr {
+            let what = if matches!(self.kind, NebulaKind::Planetary | NebulaKind::SupernovaRemnant) { "Since the star died" } else { "Its stars' age" };
+            facts.push([what.into(), if age < 1.0 { format!("{:.0} thousand years", age * 1000.0) } else { format!("{age:.1} million years") }]);
+        }
+        if let Some(m) = self.mass_msun {
+            facts.push(["Gas".into(), format!("{m:.1e} M☉")]);
+        }
+        if let Some(q) = self.ionising_per_s {
+            facts.push(["Ionising light".into(), format!("10^{:.1} photons/s", q.log10())]);
+        }
+        facts
+    }
+
     /// Its apparent magnitude from `p`, before dust.
     #[must_use]
     pub fn apparent_v(&self, p: [f64; 3]) -> Option<f64> {
@@ -399,6 +416,7 @@ mod tests {
         assert!((10..400).contains(&pn) && (1..80).contains(&snr), "{pn} planetary, {snr} remnants");
         for n in &all {
             assert!(n.radius_pc > 0.0 && n.radius_pc <= 110.0, "{n:?}");
+            assert!(n.facts()[0][1] == n.kind.label() && n.facts().iter().any(|f| f[0] == "Gas") == n.mass_msun.is_some());
             let star = n.star.and_then(|id| s.star(&id));
             // The star that made it (not a companion that may outshine it).
             let primary = star.as_ref().map(|st| geoforge_stars::evolve(st.kind.initial_mass, st.kind.age_gyr, st.kind.metallicity_dex).stage);

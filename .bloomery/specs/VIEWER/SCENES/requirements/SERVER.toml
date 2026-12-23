@@ -158,3 +158,10 @@ title = "Unsound paint is refused"
 manual = false
 design = "design/server.md#painting"
 ears = { type = "unwanted_behavior", trigger = "what is sent is not sound strokes, or the world is not made or is being generated", system = "geoforge-viewer", action = "refuse it and leave the world as it was" }
+
+[[requirements]]
+id = "VIEWER-SCENES-SERVER-026"
+title = "The server tells which way plates go"
+manual = false
+design = "design/server.md#painting"
+ears = { type = "ubiquitous", system = "the viewer", action = "tell which way a made world's plates go under the strokes sent, changing nothing" }

@@ -44,6 +44,10 @@ made ground exactly, and paint all erased is no edit at all. A product reset goe
 the one the world made at once.
 
 A world shaped by plates offers kinds of ground; every world with rough heights offers those.
+Plates change hands and are driven as ground is painted, and what is made from them follows:
+their edges, and the ranges, trenches and rifts along these. The continents stay where they are.
+A world tells which way its plates go with strokes not yet kept, changing nothing.
+
 Painted ground brings its own crust, so land painted at sea neither moves the plates nor
 redraws the continents' past, and the rest of the world stays but for the sea finding its
 level.

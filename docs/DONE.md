@@ -5,6 +5,21 @@ change measured and what it left open. Kept for its numbers and reasons; nothing
 scheduled. What comes next is in `TODO.md`, which carries over the open items still wanted.
 "Item N" in the realism notes and proposals means the numbers below.
 
+## 23 December 2026: painting in the viewer, stage 2: plates and their directions
+
+Proposal 0012. The Plates tool lays the plates' own map under an arrow for each plate: drag it to
+set which way the plate goes and how fast, brush from a plate to give it ground, or cut a new one
+out. `geoforge-strokes` has two more tools (`plate`, `drive`); `POST /api/plates` tells every
+arrow as the strokes so far leave it (0.5 s on a 1024 grid).
+
+- Measured on one 256×128 world, three plates turned back and hurried in turn: more than 2000 km
+  from the plate the ground moved 5–23 m on average, the most 0.8–3 km in a few cells. The
+  continents stay; blocks and past events near the edges are drawn anew.
+- A way alone is an edit, though no cell changes hands; erased at a plate's middle, or with all
+  paint removed, the world is byte for byte what it was.
+- Giving away more than half the map takes the partition's way, and the page says so.
+- Nothing in the layers changed, so Earth's scores and unpainted worlds stay as they were.
+
 ## 23 December 2026: painting in the viewer, stage 1
 Proposal 0012. `Geology::VERSION` 43, `Elevation::VERSION` 32; worlds with nothing painted are
 unchanged.

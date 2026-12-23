@@ -29,7 +29,8 @@ A world's heights are made and stored first, so they can be looked at while the 
 The server tells what a made world can be painted with, takes strokes as JSON and keeps them as
 the world's edits, lining it up to be generated; a world waiting or under way is not painted.
 What is not sound strokes changes nothing. All paint can be taken off, maps given whole staying.
-Where a world is painted is an overlay.
+Where a world is painted is an overlay. Which way its
+plates go under strokes not yet applied is told without changing it.
 
 ## Maps
 

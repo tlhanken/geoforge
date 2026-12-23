@@ -88,6 +88,25 @@ pub struct Request {
 }
 
 impl Request {
+    /// What is asked for, without its arguments.
+    #[must_use]
+    pub fn path(&self) -> &str {
+        self.target.split_once('?').map_or(&self.target, |(path, _)| path)
+    }
+
+    /// The argument `name`, decoded.
+    #[must_use]
+    pub fn arg(&self, name: &str) -> Option<String> {
+        let (_, query) = self.target.split_once('?')?;
+        query.split('&').filter_map(|kv| kv.split_once('=')).find(|(k, _)| *k == name).map(|(_, v)| decode(v))
+    }
+
+    /// The argument `name` as a number, if it is one.
+    #[must_use]
+    pub fn number<T: std::str::FromStr>(&self, name: &str) -> Option<T> {
+        self.arg(name)?.parse().ok()
+    }
+
     /// Whether it comes from the viewer's own page (or a program, which names no origin). A
     /// page of another site can send requests here, so one that changes something must have
     /// been sent by a page of this address; and another site can point its own name here to
@@ -234,5 +253,8 @@ mod tests {
     fn queries_decode() {
         assert_eq!(super::decode("7%2Fh5%3A0%2C-1%2C0%3A37.0+x"), "7/h5:0,-1,0:37.0 x");
         assert_eq!(super::decode("100%"), "100%");
+        let r = super::Request { target: "/api/here?at=7%2Fh5&lat=-1.5&v".into(), ..Default::default() };
+        assert!(r.path() == "/api/here" && r.arg("at").as_deref() == Some("7/h5") && r.number("lat") == Some(-1.5));
+        assert!(r.arg("v").is_none() && r.number::<f64>("at").is_none());
     }
 }
