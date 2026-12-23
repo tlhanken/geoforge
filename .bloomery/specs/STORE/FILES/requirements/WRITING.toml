@@ -1,0 +1,15 @@
+group = "WRITING"
+
+[[requirements]]
+id = "STORE-FILES-WRITING-001"
+title = "Files are written whole"
+manual = false
+design = "design/writing.md#whole-or-not-at-all"
+ears = { type = "ubiquitous", system = "geoforge-files", action = "put each file in its place whole, leaving the old one if it cannot" }
+
+[[requirements]]
+id = "STORE-FILES-WRITING-002"
+title = "One program changes a directory at a time"
+manual = false
+design = "design/writing.md#one-at-a-time"
+ears = { type = "state", state = "a program is changing a directory", system = "geoforge-files", action = "refuse the directory to any other that would change it" }

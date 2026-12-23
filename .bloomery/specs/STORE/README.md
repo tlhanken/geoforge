@@ -17,3 +17,4 @@ Sources and edits are kept; generated products are a cache that can always be re
 
 - [World Store](WORLD/README.md): Directories, canonical products, edit views, patches and polar caps.
 - [Preview Renders](RENDER/README.md): RGB previews of products, derived maps, the sky, the weather and globes.
+- [Files](FILES/README.md): Files written whole, one program changing a directory at a time.

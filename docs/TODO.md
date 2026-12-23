@@ -12,15 +12,8 @@ every change to a layer.
    the world's past where the geology drew the provinces, the painted kind of ground where a
    person did (`SURFACE/GEOLOGY/design/provinces.md`, Painted ground). Every paintable product
    was tried; what is made from it changes.
-2. **Safety.**
-   - stored products are checked against their hash when read, so damage shows;
-   - files are written whole or not at all, and one program at a time writes to a world;
-   - the viewer refuses requests from other sites, limits what a request may cost, and runs one
-     generation at a time;
-   - `serde_json` and `crossbeam-epoch` past their advisories; no arithmetic overflow in a
-     debug build (`universe/halos.rs`);
-   - an 8-bit image brought in for a 16-bit field is reported;
-   - checks run on every push, and `bloomery check` in full (its Nix half has never run).
+2. **Safety** — done (23 December 2026, `DONE.md`). Left: `bloomery check` in full on a machine
+   with Nix and the network (its Nix half has never run), then in the push checks.
 3. **Rivers and drainage.** Breach the lowest pass instead of filling; land draining inland is
    15.7% on generated worlds (Earth 23.8%); the Great Basin drains to the sea; on Earth's own
    map gorges block the Congo and the Yangtze and the Nile dies inland; every big-river cell is

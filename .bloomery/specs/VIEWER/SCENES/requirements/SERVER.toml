@@ -23,17 +23,6 @@ system = "geoforge-viewer"
 action = "parse addresses with or without their universe part and refuse another universe's"
 
 [[requirements]]
-id = "VIEWER-SCENES-SERVER-003"
-title = "Queries decode"
-manual = false
-design = "design/server.md#server"
-
-[requirements.ears]
-type = "ubiquitous"
-system = "geoforge-viewer"
-action = "percent-decode query strings with + as a space and keep a stray percent sign"
-
-[[requirements]]
 id = "VIEWER-SCENES-SERVER-004"
 title = "Every connection is answered"
 manual = false
@@ -43,18 +32,6 @@ design = "design/server.md#connections"
 type = "ubiquitous"
 system = "geoforge-viewer"
 action = "answer each connection's request and close it, however many other connections are open"
-
-[[requirements]]
-id = "VIEWER-SCENES-SERVER-005"
-title = "Requests are read whole"
-manual = false
-design = "design/server.md#connections"
-
-[requirements.ears]
-type = "unwanted_behavior"
-trigger = "a connection closes before its request is whole"
-system = "geoforge-viewer"
-action = "give it no answer"
 
 [[requirements]]
 id = "VIEWER-SCENES-SERVER-006"
@@ -146,3 +123,17 @@ title = "The side with the land"
 manual = false
 design = "design/server.md#overlays"
 ears = { type = "ubiquitous", system = "geoforge-viewer", action = "tell, with a generated world's scene, the longitude to face to show its most land" }
+
+[[requirements]]
+id = "VIEWER-SCENES-SERVER-020"
+title = "Worlds are generated in turn"
+manual = false
+design = "design/server.md#generating"
+ears = { type = "event", trigger = "a world is asked to be generated", system = "geoforge-viewer", action = "line it up once, behind the one under way, and refuse it when eight wait" }
+
+[[requirements]]
+id = "VIEWER-SCENES-SERVER-022"
+title = "A failed request leaves the rest answered"
+manual = false
+design = "design/server.md#generating"
+ears = { type = "unwanted_behavior", trigger = "a request fails while it holds a lock", system = "geoforge-viewer", action = "answer the requests after it as usual" }

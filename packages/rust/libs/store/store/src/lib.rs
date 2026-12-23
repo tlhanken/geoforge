@@ -165,7 +165,7 @@ impl UniverseDir {
         let u = Self { root: root.to_path_buf(), doc: UniverseDoc { universe: universe.up_to(Level::Universe), focus: None } };
         u.save()?;
         if !root.join(EXOTICS).exists() {
-            std::fs::write(root.join(EXOTICS), EXOTICS_TEMPLATE)?;
+            geoforge_files::write_whole(&root.join(EXOTICS), EXOTICS_TEMPLATE)?;
         }
         Ok(u)
     }
@@ -198,7 +198,7 @@ impl UniverseDir {
     }
 
     fn save(&self) -> Result<()> {
-        std::fs::write(self.root.join(UNIVERSE), serde_json::to_string_pretty(&self.doc)?)?;
+        geoforge_files::write_whole(&self.root.join(UNIVERSE), serde_json::to_string_pretty(&self.doc)?)?;
         Ok(())
     }
 
@@ -287,7 +287,7 @@ fn write_json<T: Serialize>(p: &Path, doc: &T) -> Result<()> {
     if let Some(dir) = p.parent() {
         std::fs::create_dir_all(dir)?;
     }
-    std::fs::write(p, serde_json::to_string_pretty(doc)?)?;
+    geoforge_files::write_whole(p, serde_json::to_string_pretty(doc)?)?;
     Ok(())
 }
 
@@ -338,7 +338,7 @@ impl World {
         let universe = manifest.address.and_then(|_| universe_above(root));
         let w = Self { root: root.to_path_buf(), manifest, universe };
         if let Some(s) = system {
-            std::fs::write(w.root.join("system.json"), serde_json::to_string_pretty(s)?)?;
+            geoforge_files::write_whole(&w.root.join("system.json"), serde_json::to_string_pretty(s)?)?;
         }
         std::fs::create_dir_all(w.body_dir().join("products"))?;
         std::fs::create_dir_all(w.body_dir().join("edits"))?;
@@ -369,7 +369,7 @@ impl World {
     /// # Errors
     /// On IO errors.
     pub fn save_manifest(&self) -> Result<()> {
-        std::fs::write(self.root.join("world.toml"), toml::to_string_pretty(&self.manifest)?)?;
+        geoforge_files::write_whole(&self.root.join("world.toml"), toml::to_string_pretty(&self.manifest)?)?;
         Ok(())
     }
 
@@ -399,7 +399,7 @@ impl World {
     /// On IO errors.
     pub fn save_body(&self, b: &BodyContext) -> Result<()> {
         std::fs::create_dir_all(self.body_dir())?;
-        std::fs::write(self.body_dir().join("body.json"), serde_json::to_string_pretty(b)?)?;
+        geoforge_files::write_whole(&self.body_dir().join("body.json"), serde_json::to_string_pretty(b)?)?;
         Ok(())
     }
     /// The world's galaxy documents: the galaxy model (`galaxy.json`, if edited or the world
@@ -542,6 +542,20 @@ impl World {
             return Ok(None);
         }
         codec::read_canonical(&self.products_dir(), p, self.manifest.grid).map(Some)
+    }
+
+    /// Take the world to change it (see [`geoforge_files::lock`]).
+    ///
+    /// # Errors
+    /// If another program is changing it, or on IO errors.
+    pub fn lock(&self) -> Result<geoforge_files::Lock> {
+        Ok(geoforge_files::lock(&self.root)?)
+    }
+
+    /// Whether stored product `p` reads back as it was written.
+    #[must_use]
+    pub fn intact(&self, p: ProductId) -> bool {
+        codec::intact(&self.products_dir(), p)
     }
 
     /// The provenance recorded inside a stored product.

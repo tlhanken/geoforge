@@ -25,6 +25,9 @@ pub struct View {
     pub resampled_from: Option<(u32, u32)>,
     /// Cells taken from edited polar cap views.
     pub cap_cells: usize,
+    /// Where the image had only 8 bits a channel for a 16-bit view: the step that leaves its
+    /// values in, and their unit.
+    pub coarse: Option<(f64, String)>,
 }
 
 /// The encoding a view of `p` uses when no sidecar is present (a map drawn from scratch).
@@ -56,7 +59,7 @@ pub fn default_encoding(p: ProductId) -> Result<Encoding> {
 /// are present without a baseline.
 pub fn read_view(dir: &Path, p: ProductId, grid: GridSpec, baseline: Option<&ProductData>) -> Result<View> {
     let name = p.name();
-    let blank = |values| View { product: p, values, table: BTreeMap::new(), snapped: 0, resampled_from: None, cap_cells: 0 };
+    let blank = |values| View { product: p, values, table: BTreeMap::new(), snapped: 0, resampled_from: None, cap_cells: 0, coarse: None };
     if matches!(p.shape(), Shape::Timeline | Shape::Network | Shape::Table) {
         let doc: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(dir.join(format!("{name}.json")))?)?;
         return Ok(blank(ViewValues::Doc(doc)));
@@ -69,7 +72,7 @@ pub fn read_view(dir: &Path, p: ProductId, grid: GridSpec, baseline: Option<&Pro
         Encoding::Palette { .. } => Depth::Rgb8,
         Encoding::Json => return Err(StoreError::Invalid(format!("{name}: a raster product cannot use a JSON encoding"))),
     };
-    let (mut pixels, iw, ih) = Pixels::load(&dir.join(format!("{name}.png")), depth)?;
+    let Loaded { mut pixels, width: iw, height: ih, coarse } = Pixels::load(&dir.join(format!("{name}.png")), depth)?;
     let mut view = blank(ViewValues::U8(Vec::new()));
     if (iw, ih) != (w, h) {
         if iw.abs_diff(2 * ih) > 1 {
@@ -77,6 +80,12 @@ pub fn read_view(dir: &Path, p: ProductId, grid: GridSpec, baseline: Option<&Pro
         }
         pixels = pixels.resample((iw, ih), (w, h));
         view.resampled_from = Some((iw, ih));
+    }
+    if let (true, Encoding::Gray16 { scale, unit, .. } | Encoding::Vector16 { scale, unit, .. }) = (coarse, &encoding) {
+        view.coarse = Some((scale * f64::from(raster::BYTE_STEP), unit.clone()));
+        if let Some(exported) = baseline.map(raster).transpose()?.flatten() {
+            pixels.keep_unpainted(&exported.pixels);
+        }
     }
     view.cap_cells = merge_caps(dir, p, baseline, depth, &mut pixels, (w, h))?;
     let (values, snapped) = match (encoding, pixels) {
@@ -117,12 +126,16 @@ fn merge_caps(dir: &Path, p: ProductId, baseline: Option<&ProductData>, depth: D
         }
         let base = baseline.ok_or_else(|| StoreError::Invalid(format!("{} needs the export's baseline: import it as a patch, or delete it", path.display())))?;
         let exported = raster(base)?.ok_or_else(|| StoreError::Invalid(format!("{name} has no raster view")))?.pixels;
-        let (edited, cw, ch) = Pixels::load(&path, depth)?;
+        let Loaded { pixels: mut edited, width: cw, height: ch, coarse } = Pixels::load(&path, depth)?;
         if cw != ch {
             return Err(StoreError::Invalid(format!("{} is {cw}x{ch}; a cap view is square", path.display())));
         }
         let cap = Cap { north, side: cw };
-        cells += cap.merge(&edited, &cap.render(&exported, w, h), pixels, w, h)?;
+        let was = cap.render(&exported, w, h);
+        if coarse {
+            edited.keep_unpainted(&was);
+        }
+        cells += cap.merge(&edited, &was, pixels, w, h)?;
     }
     Ok(cells)
 }

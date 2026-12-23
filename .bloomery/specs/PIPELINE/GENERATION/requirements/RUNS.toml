@@ -79,3 +79,10 @@ design = "design/generation.md#worlds-and-universes"
 type = "ubiquitous"
 system = "geoforge-pipeline"
 action = "make bodies of one universe directory in its galaxy and open the directory at its newest focus"
+
+[[requirements]]
+id = "PIPELINE-GENERATION-RUNS-008"
+title = "Damaged products are made again"
+manual = false
+design = "design/generation.md#provenance"
+ears = { type = "unwanted_behavior", trigger = "a stored product is damaged", system = "geoforge-pipeline", action = "tell it damaged and rebuild its layer" }

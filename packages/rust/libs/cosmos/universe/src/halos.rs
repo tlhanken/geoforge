@@ -100,7 +100,7 @@ impl DensityField {
     }
 
     fn raw(&self, p: [f64; 3]) -> f64 {
-        OCTAVES.iter().enumerate().map(|(k, &(wave, w))| w * value_noise(self.seed.wrapping_add(k as u64 * 0x9E37_79B9_7F4A_7C15), p.map(|x| x / wave))).sum()
+        OCTAVES.iter().enumerate().map(|(k, &(wave, w))| w * value_noise(self.seed.wrapping_add((k as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15)), p.map(|x| x / wave))).sum()
     }
 
     /// The Gaussian field at `p` (Mpc).

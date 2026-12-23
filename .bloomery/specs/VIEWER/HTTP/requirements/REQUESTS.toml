@@ -1,0 +1,29 @@
+group = "REQUESTS"
+
+[[requirements]]
+id = "VIEWER-HTTP-REQUESTS-001"
+title = "Requests are read"
+manual = false
+design = "design/requests.md#connections"
+ears = { type = "event", trigger = "a request arrives", system = "geoforge-http", action = "read its method, target, host and origin, pass over the rest, and give up on one that closes early" }
+
+[[requirements]]
+id = "VIEWER-HTTP-REQUESTS-002"
+title = "Endless headers are given up on"
+manual = false
+design = "design/requests.md#connections"
+ears = { type = "unwanted_behavior", trigger = "the headers of a request run past 32 KiB", system = "geoforge-http", action = "stop reading and close the connection" }
+
+[[requirements]]
+id = "VIEWER-HTTP-REQUESTS-003"
+title = "Other sites are refused"
+manual = false
+design = "design/requests.md#who-may-ask"
+ears = { type = "unwanted_behavior", trigger = "a request comes from another origin or names a host that is neither localhost nor an IP address", system = "geoforge-http", action = "refuse it" }
+
+[[requirements]]
+id = "VIEWER-HTTP-REQUESTS-004"
+title = "Queries decode"
+manual = false
+design = "design/requests.md#connections"
+ears = { type = "ubiquitous", system = "geoforge-http", action = "decode query values, percent signs and plus signs included" }

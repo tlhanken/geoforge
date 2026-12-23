@@ -42,10 +42,12 @@ geoforge-draw = { default-features = false, path = "packages/rust/libs/cosmos/dr
 geoforge-drift = { default-features = false, path = "packages/rust/libs/surface/drift" }
 geoforge-elevation = { default-features = false, path = "packages/rust/libs/surface/elevation" }
 geoforge-ephemeris = { default-features = false, path = "packages/rust/libs/almanac/ephemeris" }
+geoforge-files = { default-features = false, path = "packages/rust/libs/store/files" }
 geoforge-galaxy = { default-features = false, path = "packages/rust/libs/cosmos/galaxy" }
 geoforge-geology = { default-features = false, path = "packages/rust/libs/surface/geology" }
 geoforge-heat = { default-features = false, path = "packages/rust/libs/surface/heat" }
 geoforge-history = { default-features = false, path = "packages/rust/libs/surface/history" }
+geoforge-http = { default-features = false, path = "packages/rust/libs/viewer/http" }
 geoforge-hydrology = { default-features = false, path = "packages/rust/libs/surface/hydrology" }
 geoforge-lid = { default-features = false, path = "packages/rust/libs/surface/lid" }
 geoforge-lithology = { default-features = false, path = "packages/rust/libs/surface/lithology" }
@@ -76,7 +78,7 @@ serde = { default-features = false, features = [
   "derive",
   "std",
 ], version = "1.0" }
-serde_json = { default-features = false, features = ["std"], version = "1" }
+serde_json = { default-features = false, features = ["float_roundtrip", "std"], version = "1" }
 thiserror = { default-features = false, features = ["std"], version = "2.0" }
 toml = { default-features = false, features = [
   "display",

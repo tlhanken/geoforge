@@ -316,3 +316,49 @@ fn fictional_materials_are_read_and_checked() {
     assert!(u.exotics().unwrap_err().to_string().contains("'Q'"));
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// A few bytes changed in a stored product's cells or its document are noticed.
+#[test]
+#[cfg_attr(any(), bloomery("STORE-WORLD-PRODUCTS-004"))]
+fn damage_is_found() {
+    let d = tmp("damage");
+    for data in [elevation(), lakes()] {
+        codec::write_canonical(&d, &data, Hash([7; 32])).unwrap();
+        assert!(codec::intact(&d, data.id()));
+    }
+    let bin = d.join("elevation.bin");
+    let mut bytes = std::fs::read(&bin).unwrap();
+    bytes[1000] ^= 1;
+    std::fs::write(&bin, bytes).unwrap();
+    let doc = d.join("lakes.json");
+    let text = std::fs::read_to_string(&doc).unwrap();
+    std::fs::write(&doc, text.replace("120.0", "121.0")).unwrap();
+    for p in [ProductId::Elevation, ProductId::Lakes] {
+        assert!(!codec::intact(&d, p));
+        let said = codec::read_canonical(&d, p, G).unwrap_err().to_string();
+        assert!(said.contains("damaged") && said.contains(p.name()), "{said}");
+    }
+}
+
+/// Paint software that saves 8 bits a channel: ground nobody painted stays as exported, the
+/// painted square comes in, and the import tells the step.
+#[test]
+#[cfg_attr(any(), bloomery("STORE-WORLD-EDITS-010"))]
+fn eight_bit_images_change_only_what_was_painted() {
+    let d = tmp("eight");
+    let base = elevation();
+    let body = BodyRef { name: "t".into(), radius_km: 6371.0 };
+    edit::export_view(&d, &base, &body, &Default::default()).unwrap();
+    let png = d.join("elevation.png");
+    let mut small = image::open(&png).unwrap().into_luma8();
+    for y in 4..8 {
+        for x in 10..20 {
+            small.put_pixel(x, y, image::Luma([250]));
+        }
+    }
+    small.save(&png).unwrap();
+    let view = edit::read_view(&d, ProductId::Elevation, G, Some(&base)).unwrap();
+    let (step, unit) = view.coarse.clone().expect("told");
+    assert!((step - 24000.0 / 255.0).abs() < 0.1 && unit == "m", "{step} {unit}");
+    assert_eq!(edit::diff(&base, &view).unwrap().cell_count(), 40);
+}

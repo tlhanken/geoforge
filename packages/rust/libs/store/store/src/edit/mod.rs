@@ -26,7 +26,7 @@ pub use patch::{Applied, Patch, PatchValues, apply, diff, merge, no_fill};
 
 use crate::codec::{self, decode_cat};
 use crate::polar::Cap;
-use crate::raster::{Depth, Pixels};
+use crate::raster::{self, Depth, Loaded, Pixels};
 use crate::{Result, StoreError, hash_parts};
 use geoforge_core::grid::{Cell, GridSpec};
 use geoforge_core::key::Key;

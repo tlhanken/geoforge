@@ -205,9 +205,9 @@ dependencies = [
 
 [[package]]
 name = "crossbeam-epoch"
-version = "0.9.18"
+version = "0.9.21"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5b82ac4a3c2ca9c3460964f020e1402edd5753411d7737aa39c3714ad1b5420e"
+checksum = "dc74980687109a3b14c72fd458107bf0baa1da1a1a805e178d15501ba9b86d9d"
 dependencies = [
  "crossbeam-utils",
 ]
@@ -455,6 +455,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "geoforge-files"
+version = "0.2.0"
+
+[[package]]
 name = "geoforge-galaxy"
 version = "0.2.0"
 dependencies = [
@@ -497,6 +501,14 @@ dependencies = [
  "geoforge-products",
  "geoforge-surface-common",
  "rand",
+ "serde_json",
+]
+
+[[package]]
+name = "geoforge-http"
+version = "0.2.0"
+dependencies = [
+ "serde",
  "serde_json",
 ]
 
@@ -570,6 +582,7 @@ dependencies = [
  "geoforge-core",
  "geoforge-elevation",
  "geoforge-ephemeris",
+ "geoforge-files",
  "geoforge-galaxy",
  "geoforge-geology",
  "geoforge-hydrology",
@@ -668,6 +681,7 @@ dependencies = [
  "blake3",
  "geoforge-body",
  "geoforge-core",
+ "geoforge-files",
  "geoforge-physics",
  "geoforge-products",
  "image",
@@ -741,6 +755,7 @@ dependencies = [
  "geoforge-deep-sky",
  "geoforge-ephemeris",
  "geoforge-galaxy",
+ "geoforge-http",
  "geoforge-pipeline",
  "geoforge-render",
  "geoforge-report",
@@ -996,9 +1011,9 @@ dependencies = [
 
 [[package]]
 name = "serde_json"
-version = "1.0.150"
+version = "1.0.157"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e8014e44b4736ed0538adeecded0fce2a272f22dc9578a7eb6b2d9993c74cfb9"
+checksum = "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc"
 dependencies = [
  "itoa",
  "memchr",

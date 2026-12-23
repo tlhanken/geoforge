@@ -20,7 +20,8 @@ its reason.
 
 A product's hash covers the implementation and its version, the root seed, the body, the
 grid, the parameters, its sources and edit files, and the provenance of every input. A
-stored product whose recorded provenance matches is reused; anything else is rebuilt. A
+stored product whose recorded provenance matches and whose contents are whole is reused;
+anything else is rebuilt. A
 second run rebuilds nothing; reopening the world gives the same products.
 
 ## Edits

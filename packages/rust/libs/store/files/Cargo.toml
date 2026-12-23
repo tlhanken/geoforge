@@ -1,0 +1,7 @@
+[package]
+description = "Geoforge files: written whole or not at all, one program changing a directory at a time"
+edition.workspace = true
+license.workspace = true
+name = "geoforge-files"
+rust-version.workspace = true
+version.workspace = true

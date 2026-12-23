@@ -22,7 +22,7 @@ pub fn field(world: &World, name: &str, version: u32, compute: impl FnOnce() -> 
     let mut bytes = key.to_vec();
     bytes.extend(values.iter().flat_map(|v| v.to_le_bytes()));
     if let Some(dir) = path.parent() {
-        let _ = std::fs::create_dir_all(dir).and_then(|()| std::fs::write(&path, bytes));
+        let _ = std::fs::create_dir_all(dir).and_then(|()| geoforge_files::write_whole(&path, bytes));
     }
     values
 }

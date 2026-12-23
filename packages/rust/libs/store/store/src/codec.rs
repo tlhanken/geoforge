@@ -8,6 +8,7 @@ use crate::{Result, StoreError, hash_parts};
 use geoforge_core::grid::GridSpec;
 use geoforge_core::product::{Envelope, Hash, ProductId, Shape, ValueType};
 use geoforge_core::shapes::{Field, Partition, Table};
+use geoforge_files::write_whole;
 use geoforge_products::ProductData;
 use geoforge_products::surface::{Category, CrustType};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
@@ -83,8 +84,13 @@ pub(crate) fn encode(data: &ProductData) -> Result<(Option<Vec<u8>>, Option<serd
 /// If the product cannot be serialized.
 pub fn content_hash(data: &ProductData) -> Result<Hash> {
     let (bin, doc) = encode(data)?;
-    let doc_bytes = doc.map(|d| serde_json::to_vec(&d)).transpose()?.unwrap_or_default();
-    Ok(hash_parts(&[data.id().name().as_bytes(), bin.as_deref().unwrap_or(&[]), &doc_bytes]))
+    hash_of(data.id(), bin.as_deref(), doc.as_ref())
+}
+
+/// Hash of product `p`'s cell bytes and document body.
+fn hash_of(p: ProductId, bin: Option<&[u8]>, doc: Option<&serde_json::Value>) -> Result<Hash> {
+    let doc_bytes = doc.map(serde_json::to_vec).transpose()?.unwrap_or_default();
+    Ok(hash_parts(&[p.name().as_bytes(), bin.unwrap_or(&[]), &doc_bytes]))
 }
 
 fn stats_f32(v: &[f32]) -> Stats {
@@ -112,9 +118,9 @@ pub fn write_canonical(dir: &Path, data: &ProductData, provenance: Hash) -> Resu
     let meta = StoredMeta { content, grid, value_type: id.value_type(), unit: id.unit().into(), stats, data: doc };
     let env = Envelope { schema_version: geoforge_core::SCHEMA_VERSION, kind: id, provenance, body: meta };
     if let Some(b) = bin {
-        std::fs::write(dir.join(format!("{}.bin", id.name())), b)?;
+        write_whole(&dir.join(format!("{}.bin", id.name())), b)?;
     }
-    std::fs::write(dir.join(format!("{}.json", id.name())), serde_json::to_string_pretty(&env)?)?;
+    write_whole(&dir.join(format!("{}.json", id.name())), serde_json::to_string_pretty(&env)?)?;
     Ok(content)
 }
 
@@ -229,18 +235,42 @@ pub fn validate(data: &ProductData) -> Result<()> {
     Ok(())
 }
 
-/// # Errors
-/// On IO, format or validation errors.
-pub fn read_canonical(dir: &Path, p: ProductId, grid: GridSpec) -> Result<ProductData> {
+/// A stored product's envelope and cell bytes, whose content matches the hash written with it.
+fn read_whole(dir: &Path, p: ProductId) -> Result<(Envelope<StoredMeta>, Option<Vec<u8>>)> {
     let env = read_env(dir, p)?;
+    let bin = match p.shape() {
+        Shape::Field | Shape::Partition => Some(std::fs::read(dir.join(format!("{}.bin", p.name())))?),
+        _ => None,
+    };
+    if hash_of(p, bin.as_deref(), env.body.data.as_ref())? != env.body.content {
+        return Err(StoreError::Invalid(format!("{}: damaged, its contents no longer match the hash written with them", dir.join(p.name()).display())));
+    }
+    Ok((env, bin))
+}
+
+/// Whether product `p` stored in `dir` is whole: there, readable and matching its hash.
+#[must_use]
+pub fn intact(dir: &Path, p: ProductId) -> bool {
+    read_settled(dir, p).is_ok()
+}
+
+/// As [`read_whole`], looking again shortly if the first look caught the product being
+/// replaced (its two files take their places one after the other).
+fn read_settled(dir: &Path, p: ProductId) -> Result<(Envelope<StoredMeta>, Option<Vec<u8>>)> {
+    read_whole(dir, p).or_else(|_| {
+        std::thread::sleep(std::time::Duration::from_millis(50));
+        read_whole(dir, p)
+    })
+}
+
+/// # Errors
+/// On IO, format or validation errors, or if the contents do not match their hash.
+pub fn read_canonical(dir: &Path, p: ProductId, grid: GridSpec) -> Result<ProductData> {
+    let (env, bin) = read_settled(dir, p)?;
     if let Some(g) = env.body.grid
         && g != grid
     {
         return Err(StoreError::Invalid(format!("{}: stored on {g:?}, world uses {grid:?}", p.name())));
     }
-    let bin = match p.shape() {
-        Shape::Field | Shape::Partition => Some(std::fs::read(dir.join(format!("{}.bin", p.name())))?),
-        _ => None,
-    };
     decode(p, grid, bin.as_deref(), env.body.data)
 }

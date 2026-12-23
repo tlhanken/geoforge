@@ -150,6 +150,7 @@ pub fn status(dir: &Path) -> R<()> {
                 State::Fresh => "fresh",
                 State::Stale => "stale",
                 State::Missing => "missing",
+                State::Damaged => "damaged",
                 State::NotApplicable => "n/a",
             };
             println!("{:<18} {:<10} {:<10} {e}", p.product.name(), p.source, state);

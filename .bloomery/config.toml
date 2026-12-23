@@ -167,6 +167,9 @@ features = ["PIPELINE/GENERATION"] # Feature identifiers owned by this crate.
 [checks.specifications.crates."packages/rust/libs/pipeline/report/Cargo.toml"]
 features = ["PIPELINE/REPORT"] # Feature identifiers owned by this crate.
 
+[checks.specifications.crates."packages/rust/libs/store/files/Cargo.toml"]
+features = ["STORE/FILES"] # Feature identifiers owned by this crate.
+
 [checks.specifications.crates."packages/rust/libs/store/render/Cargo.toml"]
 features = ["STORE/RENDER"] # Feature identifiers owned by this crate.
 
@@ -220,6 +223,9 @@ features = ["SURFACE/RAIN"] # Feature identifiers owned by this crate.
 
 [checks.specifications.crates."packages/rust/libs/surface/tectonics/Cargo.toml"]
 features = ["SURFACE/TECTONICS"] # Feature identifiers owned by this crate.
+
+[checks.specifications.crates."packages/rust/libs/viewer/http/Cargo.toml"]
+features = ["VIEWER/HTTP"] # Feature identifiers owned by this crate.
 
 [checks.testDuration]
 baseline = ".bloomery/test-duration-summary.toml"

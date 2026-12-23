@@ -21,6 +21,12 @@ Views export larger than the grid by repetition and import at any 2:1 size: shri
 averages continuous values and keeps the commonest colour; other shapes are refused.
 Enlarging then shrinking returns the original exactly.
 
+## Eight-bit images
+
+Paint software may save a 16-bit view with 8 bits a channel. Its pixels within one 8-bit step of
+the export's keep the export's value, so ground nobody painted stays unchanged, and the import
+says how coarse the steps are that the painted ground lies in.
+
 ## Polar caps
 
 Caps show the regions poleward of 60° in an azimuthal equidistant projection that

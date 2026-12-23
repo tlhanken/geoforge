@@ -7,6 +7,7 @@
 //! (a browser magnifies as well as a resampler would) and kept, by body, map, width and
 //! stamp, until the cache's bytes run over.
 
+use crate::held::held;
 use crate::{Result, ViewError, Viewer};
 use geoforge_core::address::Address;
 use geoforge_ephemeris::chart::Charted;
@@ -47,11 +48,11 @@ impl Viewer {
     pub fn loaded(&self, address: &Address) -> Result<Option<Arc<Loaded>>> {
         let Some(world) = self.world(address)? else { return Ok(None) };
         let now = world.stamp();
-        if let Some(l) = self.kept.lock().expect("kept").worlds.iter().find(|(a, l)| a == address && l.stamp == now).map(|(_, l)| Arc::clone(l)) {
+        if let Some(l) = held(&self.kept).worlds.iter().find(|(a, l)| a == address && l.stamp == now).map(|(_, l)| Arc::clone(l)) {
             return Ok(Some(l));
         }
         let loaded = Arc::new(Loaded::load(world)?);
-        let mut kept = self.kept.lock().expect("kept");
+        let mut kept = held(&self.kept);
         kept.worlds.retain(|(a, _)| a != address);
         kept.worlds.push_back((*address, Arc::clone(&loaded)));
         while kept.worlds.len() > WORLDS_KEPT {
@@ -69,7 +70,7 @@ impl Viewer {
         let width = width.clamp(64, 4096);
         let loaded = self.loaded(address)?;
         let key = (*address, layer.to_string(), width, loaded.as_ref().map_or_else(String::new, |l| l.stamp.clone()));
-        if let Some(d) = self.kept.lock().expect("kept").maps.iter().find(|(k, _)| *k == key).map(|(_, d)| Arc::clone(d)) {
+        if let Some(d) = held(&self.kept).maps.iter().find(|(k, _)| *k == key).map(|(_, d)| Arc::clone(d)) {
             return Ok(d);
         }
         let map = match &loaded {
@@ -92,7 +93,7 @@ impl Viewer {
     pub fn overlay(&self, address: &Address, name: &str) -> Result<Arc<Drawn>> {
         let l = self.loaded(address)?.ok_or_else(|| ViewError(format!("{address} is not made")))?;
         let key = (*address, format!("overlay {name}"), 0, l.stamp.clone());
-        if let Some(d) = self.kept.lock().expect("kept").maps.iter().find(|(k, _)| *k == key).map(|(_, d)| Arc::clone(d)) {
+        if let Some(d) = held(&self.kept).maps.iter().find(|(k, _)| *k == key).map(|(_, d)| Arc::clone(d)) {
             return Ok(d);
         }
         let img = geoforge_render::overlay::overlay(name, &l.products, &l.grid).ok_or_else(|| ViewError(format!("{address} has no {name} overlay")))?;
@@ -105,11 +106,11 @@ impl Viewer {
     /// If the body is not made or has no system.
     pub fn sky(&self, address: &Address) -> Result<Arc<Charted>> {
         let l = self.loaded(address)?.ok_or_else(|| ViewError(format!("{address} is not made: make it to see its sky")))?;
-        if let Some(c) = self.kept.lock().expect("kept").skies.iter().find(|(a, s, _)| a == address && *s == l.stamp).map(|(_, _, c)| Arc::clone(c)) {
+        if let Some(c) = held(&self.kept).skies.iter().find(|(a, s, _)| a == address && *s == l.stamp).map(|(_, _, c)| Arc::clone(c)) {
             return Ok(c);
         }
         let c = Arc::new(Charted::of(&l.world).map_err(|e| ViewError(e.to_string()))?);
-        let mut kept = self.kept.lock().expect("kept");
+        let mut kept = held(&self.kept);
         kept.skies.push_back((*address, l.stamp.clone(), Arc::clone(&c)));
         while kept.skies.len() > WORLDS_KEPT {
             kept.skies.pop_front();
@@ -131,7 +132,7 @@ impl Viewer {
     /// Keep `drawn` under `key`, the oldest let go past the cache's bytes.
     fn keep(&self, key: MapKey, drawn: Drawn) -> Arc<Drawn> {
         let drawn = Arc::new(drawn);
-        let mut kept = self.kept.lock().expect("kept");
+        let mut kept = held(&self.kept);
         kept.bytes += drawn.png.len();
         kept.maps.push_back((key, Arc::clone(&drawn)));
         while kept.bytes > MAP_BYTES {

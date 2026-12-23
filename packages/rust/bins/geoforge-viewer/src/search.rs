@@ -5,6 +5,7 @@
 //! and the galaxies within 10 Mpc of the home galaxy. Anything else is reached by typing its
 //! address.
 
+use crate::held::held;
 use crate::{Result, Viewer};
 use geoforge_body::NodeKind;
 use geoforge_core::address::{Address, GalaxyRef, Level, StarRef};
@@ -41,7 +42,7 @@ impl Viewer {
             hits.push(Hit { name: a.to_string(), kind: "address".into(), address: a.to_string(), note: format!("{:?}", a.level()).to_lowercase() });
         }
         let mut known = {
-            let mut index = self.index.lock().expect("index");
+            let mut index = held(&self.index);
             if index.is_none() {
                 *index = Some(self.known()?);
             }
@@ -91,7 +92,7 @@ impl Viewer {
         if let Some(Ok(crate::scene::Scene::Stars(s))) = home.map(|h| self.scene(&h.up_to(Level::System), true)) {
             systems.extend(s.stars.iter().filter_map(|st| st.address.parse::<Address>().ok()));
         }
-        systems.extend(self.exotic.lock().expect("exotic").1.keys().copied());
+        systems.extend(held(&self.exotic).1.keys().copied());
         let mut seen = std::collections::HashSet::new();
         systems.retain(|a| seen.insert(*a));
         let found = self.exotics_in(&systems);

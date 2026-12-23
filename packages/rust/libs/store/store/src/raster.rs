@@ -19,6 +19,18 @@ pub enum Pixels {
     Rgb8(Vec<[u8; 3]>),
 }
 
+/// An image read back.
+pub struct Loaded {
+    pub pixels: Pixels,
+    pub width: u32,
+    pub height: u32,
+    /// Whether it had fewer bits a channel than its view needs.
+    pub coarse: bool,
+}
+
+/// One 8-bit step, in 16-bit pixels.
+pub const BYTE_STEP: u16 = 257;
+
 /// Which kind of pixels a view holds.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Depth {
@@ -63,19 +75,31 @@ impl Pixels {
         }
     }
 
-    /// Read `path` as `depth` pixels; returns them with the image's width and height.
+    /// Read `path` as `depth` pixels.
     ///
     /// # Errors
     /// If the file cannot be read as an image.
-    pub fn load(path: &Path, depth: Depth) -> Result<(Self, u32, u32)> {
+    pub fn load(path: &Path, depth: Depth) -> Result<Loaded> {
         let img = image::open(path)?;
-        let (w, h) = (img.width(), img.height());
-        let px = match depth {
+        let (width, height) = (img.width(), img.height());
+        let bits = img.color().bits_per_pixel() / u16::from(img.color().channel_count());
+        let pixels = match depth {
             Depth::Gray16 => Self::Gray16(img.into_luma16().into_raw()),
             Depth::Rgb16 => Self::Rgb16(img.into_rgb16().pixels().map(|p| p.0).collect()),
             Depth::Rgb8 => Self::Rgb8(img.into_rgb8().pixels().map(|p| p.0).collect()),
         };
-        Ok((px, w, h))
+        Ok(Loaded { pixels, width, height, coarse: depth != Depth::Rgb8 && bits < 16 })
+    }
+
+    /// Undo what saving 16-bit pixels with 8 bits did where nobody painted: a pixel within one
+    /// 8-bit step of the one `exported` takes it back.
+    pub fn keep_unpainted(&mut self, exported: &Self) {
+        let near = |a: u16, b: u16| a.abs_diff(b) <= BYTE_STEP;
+        match (self, exported) {
+            (Self::Gray16(v), Self::Gray16(was)) => v.iter_mut().zip(was).filter(|(a, b)| near(**a, **b)).for_each(|(a, b)| *a = *b),
+            (Self::Rgb16(v), Self::Rgb16(was)) => v.iter_mut().zip(was).filter(|(a, b)| near(a[0], b[0]) && near(a[1], b[1])).for_each(|(a, b)| *a = *b),
+            _ => {}
+        }
     }
 
     /// Write as a PNG `width` × `height`.

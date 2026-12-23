@@ -10,15 +10,17 @@ part. Breadcrumbs lead back up.
 
 ## Server
 
-A local web server serves the page and an API by address; query strings are percent-decoded,
-with `+` as a space.
+A local web server serves the page and an API by address; what a request may be is the Requests feature's.
 
 ## Connections
 
-Each connection carries one request and is closed once it is answered, each on its own
-thread, so no request waits behind a connection a browser keeps open. A request's headers
-and body are read and passed over; a connection that closes before its request is whole gets
-no answer.
+The page and its API are answered over the Requests feature's connections, many at once.
+
+## Generating
+
+One world is generated at a time, the rest waiting their turn, at most eight; asking again for
+one lined up or under way changes nothing. A request that fails leaves the next answered as
+usual.
 
 ## Maps
 

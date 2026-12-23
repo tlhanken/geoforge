@@ -102,3 +102,10 @@ type = "event"
 trigger = "a polar cap view is painted"
 system = "geoforge-store"
 action = "patch only the cells near the pole, and nothing when the cap is untouched"
+
+[[requirements]]
+id = "STORE-WORLD-EDITS-010"
+title = "Eight-bit images change only what was painted"
+manual = false
+design = "design/edits.md#eight-bit-images"
+ears = { type = "event", trigger = "a 16-bit view comes back with 8 bits a channel", system = "geoforge-store", action = "keep the exported values where nobody painted and tell the step the painted ones lie in" }

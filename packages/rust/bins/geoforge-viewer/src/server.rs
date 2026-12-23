@@ -25,15 +25,16 @@
 //! ```
 //!
 //! Each connection carries one request and is closed once it is answered, so no request
-//! waits behind a connection a browser keeps open. As it starts, the server works out ahead
+//! waits behind a connection a browser keeps open. Only the viewer's own page may ask: a
+//! request naming another site, or sent by another site's page, is refused ([`geoforge_http`]).
+//! As it starts, the server works out ahead
 //! what is slow the first time ([`Viewer::warm`]).
 
 use crate::{Result, ViewError, Viewer, scene};
 use geoforge_bodies::worlds::Habitability;
-use std::io::{BufRead, BufReader, Write};
-use std::net::{Shutdown, TcpListener, TcpStream};
+use geoforge_http::{Answer, Request, decode, json, refusal, text};
+use std::net::TcpListener;
 use std::sync::Arc;
-use std::time::Duration;
 
 const PAGE: &str = include_str!("../web/index.html");
 /// The page's modules, by path.
@@ -48,11 +49,6 @@ const MODULES: [(&str, &str); 6] = [
 
 /// Grid width of a body made from the viewer, cells.
 const MAKE_WIDTH: u32 = 1024;
-/// How long a connection may take to send its request.
-const READ_TIMEOUT: Duration = Duration::from_secs(30);
-/// The largest request body read (the API's requests carry none).
-const MAX_BODY: usize = 1 << 16;
-
 /// Serve `viewer` at `address` (e.g. `127.0.0.1:8137`) until the process ends, each
 /// connection on its own thread.
 ///
@@ -69,68 +65,16 @@ fn serve_on(listener: &TcpListener, viewer: Viewer) {
     let viewer = Arc::new(viewer);
     let warming = Arc::clone(&viewer);
     std::thread::spawn(move || warming.warm());
-    for stream in listener.incoming().flatten() {
-        let viewer = Arc::clone(&viewer);
-        std::thread::spawn(move || exchange(&viewer, &stream));
-    }
+    geoforge_http::answer(listener, move |request| handle(&viewer, request));
 }
 
-/// An answer: its status, content type and body.
-struct Answer {
-    status: u16,
-    kind: &'static str,
-    body: Vec<u8>,
-    /// What a browser may keep: what is named by a stamp stays the same.
-    lasting: bool,
-}
-
-/// Read one request from `stream`, answer it and close the connection.
-fn exchange(viewer: &Arc<Viewer>, stream: &TcpStream) {
-    let _ = stream.set_read_timeout(Some(READ_TIMEOUT));
-    let Some((method, target)) = read_request(&mut BufReader::new(stream)) else { return };
-    let answer = handle(viewer, &method, &target);
-    let reason = if answer.status == 200 { "OK" } else { "Bad Request" };
-    let keep = if answer.lasting { "public, max-age=31536000, immutable" } else { "no-cache" };
-    let head = format!("HTTP/1.1 {} {reason}\r\nContent-Type: {}\r\nContent-Length: {}\r\nCache-Control: {keep}\r\nConnection: close\r\n\r\n", answer.status, answer.kind, answer.body.len());
-    let mut out = stream;
-    let _ = out.write_all(head.as_bytes()).and_then(|()| out.write_all(&answer.body)).and_then(|()| out.flush());
-    let _ = stream.shutdown(Shutdown::Both);
-}
-
-/// A request's method and target (path and query), its headers read and any body skipped;
-/// `None` if the connection closes or sends something else.
-fn read_request(reader: &mut impl BufRead) -> Option<(String, String)> {
-    let mut line = String::new();
-    reader.read_line(&mut line).ok()?;
-    let mut parts = line.split_whitespace();
-    let (method, target) = (parts.next()?.to_owned(), parts.next()?.to_owned());
-    let mut length = 0;
-    loop {
-        let mut header = String::new();
-        if reader.read_line(&mut header).ok()? == 0 {
-            return None;
-        }
-        let header = header.trim_end();
-        if header.is_empty() {
-            break;
-        }
-        match header.split_once(':') {
-            Some((name, value)) if name.eq_ignore_ascii_case("content-length") => length = value.trim().parse().ok()?,
-            _ => {}
-        }
-    }
-    let mut body = vec![0; length.min(MAX_BODY)];
-    reader.read_exact(&mut body).ok()?;
-    Some((method, target))
-}
-
-fn handle(viewer: &Arc<Viewer>, method: &str, url: &str) -> Answer {
-    let (path, query) = url.split_once('?').unwrap_or((url, ""));
+fn handle(viewer: &Arc<Viewer>, request: &Request) -> Answer {
+    let (path, query) = request.target.split_once('?').unwrap_or((&request.target, ""));
     let arg = |k: &str| query.split('&').filter_map(|kv| kv.split_once('=')).find(|(key, _)| *key == k).map(|(_, v)| decode(v));
     // What is named by a stamp stays the same.
     let lasting = arg("v").is_some_and(|v| !v.is_empty());
     let picture = |d: std::sync::Arc<crate::cache::Drawn>| Answer { status: 200, kind: "image/png", body: d.png.clone(), lasting };
-    let answer = match (method, path) {
+    let answer = match (request.method.as_str(), path) {
         ("GET", "/") => Ok(text(PAGE, "text/html; charset=utf-8")),
         ("GET", m) if MODULES.iter().any(|(p, _)| *p == m) => Ok(text(MODULES.iter().find(|(p, _)| *p == m).map_or("", |(_, js)| js), "text/javascript; charset=utf-8")),
         ("GET", "/api/start") => {
@@ -183,52 +127,22 @@ fn handle(viewer: &Arc<Viewer>, method: &str, url: &str) -> Answer {
             viewer.here(&a, degrees("lat")?, degrees("lon")?, arg("layer").as_deref()).map(|h| json(&h))
         }),
         ("POST", "/api/make") => at(viewer, arg("at")).and_then(|a| viewer.make(&a, MAKE_WIDTH)).map(|w| json(&serde_json::json!({ "address": w.manifest.address.map(|a| a.to_string()) }))),
-        ("POST", "/api/generate") => at(viewer, arg("at")).map(|a| {
-            let v = Arc::clone(viewer);
-            v.jobs.lock().expect("jobs").insert(a, "queued".into());
-            std::thread::spawn(move || {
-                let _ = v.generate(&a, MAKE_WIDTH);
-            });
-            json(&serde_json::json!({ "address": a.to_string(), "job": "queued" }))
+        ("POST", "/api/generate") => at(viewer, arg("at")).and_then(|a| {
+            if viewer.queue(&a)? {
+                let v = Arc::clone(viewer);
+                std::thread::spawn(move || {
+                    let _ = v.generate(&a, MAKE_WIDTH);
+                });
+            }
+            Ok(json(&serde_json::json!({ "address": a.to_string(), "job": "queued" })))
         }),
         _ => Err(ViewError(format!("nothing at {path}"))),
     };
-    answer.unwrap_or_else(|e| Answer { status: 400, kind: "application/json", body: serde_json::json!({ "error": e.0 }).to_string().into_bytes(), lasting: false })
+    answer.unwrap_or_else(|e| refusal(400, &e.0))
 }
 
 fn at(viewer: &Viewer, text: Option<String>) -> Result<geoforge_core::address::Address> {
     viewer.parse(&text.ok_or_else(|| ViewError("give an address: at=…".into()))?)
-}
-
-fn text(s: &str, kind: &'static str) -> Answer {
-    Answer { status: 200, kind, body: s.as_bytes().to_vec(), lasting: false }
-}
-
-fn json<T: serde::Serialize>(v: &T) -> Answer {
-    Answer { status: 200, kind: "application/json", body: serde_json::to_vec(v).unwrap_or_default(), lasting: false }
-}
-
-/// A URL query value: `+` and `%XX` decoded.
-fn decode(v: &str) -> String {
-    let bytes = v.as_bytes();
-    let mut out = Vec::with_capacity(bytes.len());
-    let mut i = 0;
-    while i < bytes.len() {
-        match bytes[i] {
-            b'+' => out.push(b' '),
-            b'%' if i + 2 < bytes.len() => {
-                if let Ok(b) = u8::from_str_radix(std::str::from_utf8(&bytes[i + 1..i + 3]).unwrap_or("zz"), 16) {
-                    out.push(b);
-                    i += 2;
-                } else {
-                    out.push(b'%');
-                }
-            }
-            b => out.push(b),
-        }
-        i += 1;
-    }
-    String::from_utf8_lossy(&out).into_owned()
 }
 
 #[cfg(test)]
@@ -241,15 +155,21 @@ mod tests {
     use std::net::{TcpListener, TcpStream};
     use std::time::Duration;
 
-    /// A request's method and target are read, its headers and body passed over; a
-    /// connection that closes early gives nothing.
+    /// A world asked for twice is generated once, and only so many wait.
     #[test]
-    #[cfg_attr(any(), bloomery("VIEWER-SCENES-SERVER-005"))]
-    fn requests_are_read() {
-        let mut rq: &[u8] = b"POST /api/make?at=7 HTTP/1.1\r\nHost: x\r\nContent-Length: 3\r\n\r\nabc";
-        assert_eq!(super::read_request(&mut rq), Some(("POST".into(), "/api/make?at=7".into())));
-        let mut cut: &[u8] = b"GET / HTTP/1.1\r\nHost: x\r\n";
-        assert_eq!(super::read_request(&mut cut), None);
+    #[cfg_attr(any(), bloomery("VIEWER-SCENES-SERVER-020"))]
+    fn worlds_wait_their_turn() {
+        let dir = std::env::temp_dir().join(format!("geoforge-viewer-queue-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        UniverseDir::create(&dir, Address::universe(Seed(3))).unwrap();
+        let viewer = Viewer::open(&dir).unwrap();
+        let bodies: Vec<Address> = (0..9).map(|k| format!("3/h6:0,0,-1:17.0/f12:3,-4,0:5/{k}").parse().unwrap()).collect();
+        assert!(viewer.queue(&bodies[0]).unwrap() && !viewer.queue(&bodies[0]).unwrap());
+        assert!(bodies[1..8].iter().all(|b| viewer.queue(b).unwrap()));
+        assert!(viewer.queue(&bodies[8]).is_err());
+        viewer.jobs.lock().unwrap().insert(bodies[0], "done".into());
+        assert!(viewer.queue(&bodies[8]).unwrap() && viewer.queue(&bodies[0]).is_err());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     /// Many connections at once, some left idle: every request is answered and its
@@ -270,7 +190,7 @@ mod tests {
                 std::thread::spawn(move || {
                     let mut s = TcpStream::connect(("127.0.0.1", port)).unwrap();
                     s.set_read_timeout(Some(Duration::from_secs(20))).unwrap();
-                    s.write_all(b"GET /api/start HTTP/1.1\r\nHost: x\r\n\r\n").unwrap();
+                    s.write_all(b"GET /api/start HTTP/1.1\r\nHost: localhost\r\n\r\n").unwrap();
                     let mut answer = String::new();
                     s.read_to_string(&mut answer).unwrap();
                     answer
@@ -292,19 +212,13 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
         let mut u = UniverseDir::create(&dir, Address::universe(Seed(3))).unwrap();
         let w = geoforge_pipeline::create_at(&mut u, &Address::universe(Seed(3)), None, geoforge_core::grid::GridSpec::Equirect { width: 64, height: 32 }).unwrap();
-        let at = super::decode(&w.manifest.address.unwrap().to_string()).replace('/', "%2F");
+        let at = geoforge_http::decode(&w.manifest.address.unwrap().to_string()).replace('/', "%2F");
         let viewer = std::sync::Arc::new(Viewer::open(&dir).unwrap());
-        let ask = |extra: &str| super::handle(&viewer, "GET", &format!("/api/texture?at={at}&layer=appearance&width=64{extra}"));
+        let ask =
+            |extra: &str| super::handle(&viewer, &geoforge_http::Request { method: "GET".into(), target: format!("/api/texture?at={at}&layer=appearance&width=64{extra}"), ..Default::default() });
         let (kept, fresh) = (ask("&v=0123abcd"), ask(""));
         assert!(kept.status == 200 && kept.lasting && kept.kind == "image/png");
         assert!(fresh.status == 200 && !fresh.lasting);
         let _ = std::fs::remove_dir_all(&dir);
-    }
-
-    #[test]
-    #[cfg_attr(any(), bloomery("VIEWER-SCENES-SERVER-003"))]
-    fn queries_decode() {
-        assert_eq!(super::decode("7%2Fh5%3A0%2C-1%2C0%3A37.0+x"), "7/h5:0,-1,0:37.0 x");
-        assert_eq!(super::decode("100%"), "100%");
     }
 }

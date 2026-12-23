@@ -154,3 +154,23 @@ fn edits_of_one_layer_add_up() {
     let row = (y + SIZE.1 / 2) * W + x;
     assert!(z[row + 4] < 0.0 && z[row + SIZE.0 - 5] > 2500.0, "thin crust {} m, range {} m", z[row + 4], z[row + SIZE.0 - 5]);
 }
+
+/// A stored map damaged on disk is told, and made again as it was.
+#[test]
+#[cfg_attr(any(), bloomery("PIPELINE-GENERATION-RUNS-008"))]
+fn damaged_products_are_made_again() {
+    let mut s = Studio::new("damaged");
+    let bin = s.world.products_dir().join("crust_thickness.bin");
+    let whole = std::fs::read(&bin).unwrap();
+    let mut bytes = whole.clone();
+    bytes[5000] ^= 0x40;
+    std::fs::write(&bin, bytes).unwrap();
+    let state = |w: &World| {
+        let plan = pipe::plan(w).unwrap();
+        plan.layers.iter().flat_map(|l| &l.products).find(|p| p.product == ProductId::CrustThickness).unwrap().state.clone()
+    };
+    assert_eq!(state(&s.world), pipe::State::Damaged);
+    let again = heights(&mut s.world);
+    assert_eq!(state(&s.world), pipe::State::Fresh);
+    assert_eq!((std::fs::read(&bin).unwrap(), &again), (whole, &s.first));
+}

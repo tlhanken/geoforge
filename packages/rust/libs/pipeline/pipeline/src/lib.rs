@@ -25,6 +25,7 @@ use geoforge_core::grid::{AnyGrid, Cell, Grid, GridSpec};
 use geoforge_core::key::Key;
 use geoforge_core::product::{Hash, LayerId, ProductId, Source};
 use geoforge_core::seed::Seed;
+use geoforge_files::write_whole;
 use geoforge_products::{ProductData, Products, RunContext};
 use geoforge_store::edit::{self, BodyRef, Patch};
 use geoforge_store::{Manifest, World, codec, hash_parts};
@@ -180,6 +181,8 @@ pub enum State {
     Fresh,
     Stale,
     Missing,
+    /// Stored, but its file is not what was written.
+    Damaged,
     NotApplicable,
 }
 
@@ -309,7 +312,8 @@ pub fn plan(world: &World) -> Result<Plan> {
                 // A product its layer may leave out is not missing for being absent.
                 None if p.optional() => State::Fresh,
                 None => State::Missing,
-                Some(h) if h == prov => State::Fresh,
+                Some(h) if h == prov && world.intact(p) => State::Fresh,
+                Some(h) if h == prov => State::Damaged,
                 Some(_) => State::Stale,
             };
             available.insert(p, prov);
@@ -397,8 +401,9 @@ pub fn filler<'a>(root_seed: Seed, body: &'a BodyContext, grid: &'a AnyGrid, ctx
 /// Run the pipeline. Fresh products are loaded; everything else is (re)built and stored.
 ///
 /// # Errors
-/// On generator errors or unreadable world files.
+/// On generator errors, unreadable world files, or if another program is changing the world.
 pub fn generate(world: &mut World, opts: &GenerateOptions, mut log: impl FnMut(&LayerReport)) -> Result<(Products, Vec<LayerReport>)> {
+    let _lock = world.lock()?;
     let body = world.load_body()?;
     let grid = world.manifest.grid.build()?;
     let plan = plan(world)?;
@@ -436,7 +441,7 @@ pub fn generate(world: &mut World, opts: &GenerateOptions, mut log: impl FnMut(&
     }
     world.save_manifest()?;
     std::fs::create_dir_all(world.root.join("cache"))?;
-    std::fs::write(status_path(world), serde_json::to_string_pretty(&status)?)?;
+    write_whole(&status_path(world), serde_json::to_string_pretty(&status)?)?;
     Ok((products, reports))
 }
 
@@ -587,6 +592,8 @@ pub struct ImportReport {
     pub resampled_from: Option<(u32, u32)>,
     /// Cells taken from edited polar caps.
     pub cap_cells: usize,
+    /// The step an image of 8 bits a channel leaves a 16-bit view's values in, and their unit.
+    pub coarse: Option<(f64, String)>,
 }
 
 /// Import an edited view as a patch (default) or as authored data.
@@ -594,11 +601,20 @@ pub struct ImportReport {
 /// # Errors
 /// If the view is invalid, or a patch is requested without a baseline.
 pub fn import(world: &mut World, p: ProductId, from: &Path, authored: bool) -> Result<ImportReport> {
+    let _lock = world.lock()?;
     let grid = world.manifest.grid;
     let baseline = codec::read_canonical(&world.baseline_dir(), p, grid).ok();
     let view = edit::read_view(from, p, grid, baseline.as_ref())?;
-    let report =
-        |mode, changed_cells, rows_changed| ImportReport { product: p, mode, changed_cells, snapped: view.snapped, rows_changed, resampled_from: view.resampled_from, cap_cells: view.cap_cells };
+    let report = |mode, changed_cells, rows_changed| ImportReport {
+        product: p,
+        mode,
+        changed_cells,
+        snapped: view.snapped,
+        rows_changed,
+        resampled_from: view.resampled_from,
+        cap_cells: view.cap_cells,
+        coarse: view.coarse.clone(),
+    };
     let body = world.load_body()?;
     let g = grid.build()?;
     let ctx = world.load_products()?;
@@ -629,7 +645,7 @@ pub fn import(world: &mut World, p: ProductId, from: &Path, authored: bool) -> R
             return Ok(report("authored (updated)", fresh.cell_count(), fresh.rows.len()));
         }
     };
-    std::fs::write(&patch_file, serde_json::to_string(&patch)?)?;
+    write_whole(&patch_file, serde_json::to_string(&patch)?)?;
     world.manifest.sources.insert(p.name().into(), Source::Patched { params, base: patch.base, patch: format!("edits/{}.patch.json", p.name()) });
     world.save_manifest()?;
     Ok(report("patch", fresh.cell_count(), fresh.rows.len()))
@@ -640,6 +656,7 @@ pub fn import(world: &mut World, p: ProductId, from: &Path, authored: bool) -> R
 /// # Errors
 /// On IO errors.
 pub fn reset(world: &mut World, p: ProductId) -> Result<()> {
+    let _lock = world.lock()?;
     for f in [format!("{}.patch.json", p.name()), format!("{}.json", p.name()), format!("{}.bin", p.name())] {
         let path = world.edits_dir().join(f);
         if path.exists() {

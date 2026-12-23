@@ -33,3 +33,10 @@ type = "event"
 trigger = "a universe's exotics list is read"
 system = "geoforge-store"
 action = "check it and name any fault"
+
+[[requirements]]
+id = "STORE-WORLD-PRODUCTS-004"
+title = "Damage is found"
+manual = false
+design = "design/directories.md#canonical-products"
+ears = { type = "unwanted_behavior", trigger = "a stored product no longer matches the hash written with it", system = "geoforge-store", action = "refuse to read it and name the file" }

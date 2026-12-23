@@ -5,6 +5,22 @@ change measured and what it left open. Kept for its numbers and reasons; nothing
 scheduled. What comes next is in `TODO.md`, which carries over the open items still wanted.
 "Item N" in the realism notes and proposals means the numbers below.
 
+## 23 December 2026: safety
+- **Damage shows**: stored products are read against the hash written with them; `status` says
+  `damaged` and `generate` makes that layer again (it said "fresh" of a changed file before).
+- **Whole files, one writer** (`geoforge-files`): each file takes its place whole; generating,
+  importing and resetting take the world's lock.
+- **The viewer** (`geoforge-http`): requests naming a host other than `localhost` or an IP
+  address, or sent by another site's page, are refused; headers end at 32 KiB (300 MB of them
+  took 400 MB of memory before), 64 connections at once, one world generated at a time and
+  eight waiting; a request that fails no longer closes the locks it held.
+- **8-bit images** brought in for a 16-bit field change only what was painted, and the import
+  says how coarse their steps are.
+- `serde_json` 1.0.157 and `crossbeam-epoch` 0.9.21 are past their advisories; the overflow in
+  `universe/halos.rs` wraps in every build.
+- **Checks on every push** (`.github/workflows/check.yml`): formats, Clippy, every crate's tests
+  with overflow checks, advisories (weekly too).
+
 ## 22 December 2026: painted ground
 A review of the whole found that a range painted as a province on land moved the heightmap by
 2 m: since heights come from the crust's thickness (proposal 0005), which was worked out from the

@@ -13,7 +13,10 @@ export baselines.
 
 Fields and partition owners are raw little-endian cell arrays; every product also has an
 envelope holding its schema version, kind, provenance, content hash, grid and unit. Reading
-back is lossless and keeps the hash; reading on the wrong grid is refused.
+back is lossless and keeps the hash; reading on the wrong grid is refused, and so are contents
+that no longer match the hash written with them: a generated product found damaged is made
+again, an authored one is named. Files are written whole, and generating, importing and
+resetting take the world's lock (the Files feature).
 
 ## Fictional materials
 

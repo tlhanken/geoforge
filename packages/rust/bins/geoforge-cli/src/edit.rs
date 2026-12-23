@@ -32,6 +32,9 @@ pub fn import(dir: &Path, name: &str, from: Option<PathBuf>, authored: bool) -> 
     if let Some((iw, ih)) = r.resampled_from {
         println!("  the image was {iw}x{ih}; resampled to the grid");
     }
+    if let Some((step, unit)) = &r.coarse {
+        println!("  the image has 8 bits a channel, not 16: what you painted lies in steps of {step:.0} {unit}, and changes smaller than that are lost. Save 16-bit PNGs to keep it smooth");
+    }
     if r.cap_cells > 0 {
         println!("  {} cells came from the polar cap views", r.cap_cells);
     }

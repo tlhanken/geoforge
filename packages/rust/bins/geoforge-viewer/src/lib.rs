@@ -8,12 +8,14 @@
 //! the page in `web/` (three.js draws it); everything the page shows is worked out here.
 
 pub mod cache;
+mod held;
 pub mod here;
 pub mod nebulae;
 pub mod scene;
 pub mod search;
 pub mod server;
 
+use crate::held::{changing, held, read};
 use geoforge_bodies::worlds::{Habitability, habitability};
 use geoforge_body::SolarSystem;
 use geoforge_body::exotics::Exotics;
@@ -69,12 +71,17 @@ pub struct Sys {
     pub focus: Option<Key>,
 }
 
+/// The most worlds lined up to be generated.
+const MOST_JOBS: usize = 8;
+
 /// A universe directory being viewed.
 pub struct Viewer {
     universe: RwLock<UniverseDir>,
     galaxies: Mutex<HashMap<Address, Arc<Galaxy>>>,
     /// Generation of bodies' layers under way or done: what it says now.
     pub jobs: Mutex<HashMap<Address, String>>,
+    /// Held while a world is generated: one at a time, the rest waiting their turn.
+    at_work: Mutex<()>,
     /// The names search looks among, gathered on first need ([`search`]).
     index: Mutex<Option<Vec<search::Hit>>>,
     /// How habitable each system's most Earth-like body is, once worked out.
@@ -93,6 +100,7 @@ impl Viewer {
             universe: RwLock::new(UniverseDir::open(dir)?),
             galaxies: Mutex::new(HashMap::new()),
             jobs: Mutex::new(HashMap::new()),
+            at_work: Mutex::new(()),
             index: Mutex::new(None),
             habitable: Mutex::new(HashMap::new()),
             exotic: Mutex::new((Exotics::default(), HashMap::new())),
@@ -103,7 +111,7 @@ impl Viewer {
     /// The universe (an address at its level) and the focus body, if any.
     #[must_use]
     pub fn start(&self) -> (Address, Option<Address>) {
-        let u = self.universe.read().expect("universe lock");
+        let u = read(&self.universe);
         (u.doc.universe, u.doc.focus)
     }
 
@@ -126,10 +134,10 @@ impl Viewer {
     /// If the address names no galaxy.
     pub fn galaxy(&self, address: &Address) -> Result<Arc<Galaxy>> {
         let key = address.up_to(Level::Galaxy);
-        if let Some(g) = self.galaxies.lock().expect("galaxy cache").get(&key) {
+        if let Some(g) = held(&self.galaxies).get(&key) {
             return Ok(Arc::clone(g));
         }
-        let u = self.universe.read().expect("universe lock");
+        let u = read(&self.universe);
         let mut at = resolve::galaxy(&key)?;
         if let Some(model) = u.galaxy_model(&key)? {
             at.model = model;
@@ -137,7 +145,7 @@ impl Viewer {
         let field = at.starfield(u.star_edits(&key)?);
         drop(u);
         let g = Arc::new(Galaxy { at, field, cloud: std::sync::OnceLock::new(), nebulae: std::sync::OnceLock::new() });
-        self.galaxies.lock().expect("galaxy cache").insert(key, Arc::clone(&g));
+        held(&self.galaxies).insert(key, Arc::clone(&g));
         Ok(g)
     }
 
@@ -146,7 +154,7 @@ impl Viewer {
     /// # Errors
     /// On unreadable manifests.
     pub fn world(&self, address: &Address) -> Result<Option<World>> {
-        Ok(self.universe.read().expect("universe lock").world(address)?)
+        Ok(read(&self.universe).world(address)?)
     }
 
     /// Every body made in the universe.
@@ -154,7 +162,7 @@ impl Viewer {
     /// # Errors
     /// On unreadable directories.
     pub fn worlds(&self) -> Result<Vec<World>> {
-        Ok(self.universe.read().expect("universe lock").worlds()?)
+        Ok(read(&self.universe).worlds()?)
     }
 
     /// Make the world of body `address` (completed to a body by the default rule), at a
@@ -163,10 +171,27 @@ impl Viewer {
     /// # Errors
     /// If the address names nothing or the world cannot be written.
     pub fn make(&self, address: &Address, width: u32) -> Result<World> {
-        let mut u = self.universe.write().expect("universe lock");
+        let mut u = changing(&self.universe);
         let w = geoforge_pipeline::create_at(&mut u, address, None, geoforge_core::grid::GridSpec::Equirect { width, height: width / 2 })?;
-        *self.index.lock().expect("index") = None;
+        *held(&self.index) = None;
         Ok(w)
+    }
+
+    /// Line `address` up to be generated: whether it was not lined up or under way already.
+    ///
+    /// # Errors
+    /// If too many are waiting.
+    pub fn queue(&self, address: &Address) -> Result<bool> {
+        let mut jobs = held(&self.jobs);
+        let under_way = |s: &String| s != "done" && !s.starts_with("failed");
+        if jobs.get(address).is_some_and(under_way) {
+            return Ok(false);
+        }
+        if jobs.values().filter(|s| under_way(s)).count() >= MOST_JOBS {
+            return Err(ViewError(format!("{MOST_JOBS} worlds are waiting to be generated already: try again when one is done")));
+        }
+        jobs.insert(*address, "queued".into());
+        Ok(true)
     }
 
     /// Generate every layer of the world of body `address` (made first if need be), noting
@@ -176,19 +201,17 @@ impl Viewer {
     /// If the body cannot be made or a layer fails.
     pub fn generate(&self, address: &Address, width: u32) -> Result<()> {
         let note = |s: String| {
-            self.jobs.lock().expect("jobs").insert(*address, s);
+            held(&self.jobs).insert(*address, s);
         };
-        let mut w = match self.world(address)? {
-            Some(w) => w,
-            None => self.make(address, width)?,
-        };
+        let _turn = held(&self.at_work);
         note("starting".into());
-        let r = geoforge_pipeline::generate(&mut w, &geoforge_pipeline::GenerateOptions::default(), |r| note(format!("{} done", r.layer.name())));
+        let made = self.world(address).and_then(|w| w.map_or_else(|| self.make(address, width), Ok));
+        let r = made.and_then(|mut w| Ok(geoforge_pipeline::generate(&mut w, &geoforge_pipeline::GenerateOptions::default(), |r| note(format!("{} done", r.layer.name())))?));
         note(match &r {
             Ok(_) => "done".into(),
             Err(e) => format!("failed: {e}"),
         });
-        r.map(|_| ()).map_err(Into::into)
+        r.map(|_| ())
     }
 
     /// The system at `address`: as stored, if a body of it is made; else generated from its
@@ -214,7 +237,7 @@ impl Viewer {
     pub fn habitability(&self, systems: &[Address]) -> Vec<Habitability> {
         use rayon::prelude::*;
         let missing: Vec<Address> = {
-            let known = self.habitable.lock().expect("habitable");
+            let known = held(&self.habitable);
             systems.iter().map(|a| a.up_to(Level::System)).filter(|a| !known.contains_key(a)).collect()
         };
         let (made, galaxies) = self.gathered(&missing);
@@ -226,7 +249,7 @@ impl Viewer {
                 (*a, h)
             })
             .collect();
-        let mut known = self.habitable.lock().expect("habitable");
+        let mut known = held(&self.habitable);
         known.extend(found);
         systems.iter().map(|a| known.get(&a.up_to(Level::System)).copied().unwrap_or(Habitability::None)).collect()
     }
@@ -236,7 +259,7 @@ impl Viewer {
     /// # Errors
     /// If `exotics.toml` is unreadable or fails its checks.
     pub fn exotics(&self) -> Result<Exotics> {
-        Ok(self.universe.read().expect("universe lock").exotics()?)
+        Ok(read(&self.universe).exotics()?)
     }
 
     /// The fictional materials of each of `systems` ([`geoforge_universe::exotics::names_in`]),
@@ -249,7 +272,7 @@ impl Viewer {
             return vec![Vec::new(); systems.len()];
         }
         let missing: Vec<Address> = {
-            let mut known = self.exotic.lock().expect("exotic");
+            let mut known = held(&self.exotic);
             if known.0 != list {
                 *known = (list.clone(), HashMap::new());
             }
@@ -263,7 +286,7 @@ impl Viewer {
                 (*a, sys.map(|g| geoforge_universe::exotics::names_in(&list, &g.system)).unwrap_or_default())
             })
             .collect();
-        let mut known = self.exotic.lock().expect("exotic");
+        let mut known = held(&self.exotic);
         if known.0 == list {
             known.1.extend(found);
         }
