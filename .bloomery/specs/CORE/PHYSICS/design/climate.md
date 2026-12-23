@@ -13,7 +13,8 @@ reach their observed temperatures. More CO₂ is warmer.
 
 Absorbed starlight by latitude balances outgoing longwave and poleward transport C·(T − T̄),
 carried by ocean and by air in proportion to its mass. Frost brightens cold ground.
-Transport weakens as a world spins faster, yet the ice edge still comes in over latitudes
+Dry air carries less heat where there is less sunlight to drive it, so a dim world keeps some
+contrast. Transport weakens as a world spins faster, yet the ice edge still comes in over latitudes
 with no cliff. Earth's zonal means match observation; Venus is uniform and hot, Mars cold.
 
 ## Seasons

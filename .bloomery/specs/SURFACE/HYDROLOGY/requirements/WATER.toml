@@ -65,7 +65,7 @@ design = "design/water.md#methane"
 type = "state"
 state = "a world's rain is methane"
 system = "geoforge-hydrology"
-action = "rain more and demand less on ground colder than the mean"
+action = "rain more and demand less where the air at one height is colder than the mean"
 
 [[requirements]]
 id = "SURFACE-HYDROLOGY-WATER-007"

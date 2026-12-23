@@ -23,7 +23,7 @@ heights are frozen but for targeted fixes. The order agreed, one at a time:
    crate; land log10-rain RMSE 0.43 → 0.31, 0.25 on observed winds. Still open: the tropical
    winds, now the limit near the equator (East Africa: Nairobi 2450 mm, observed 870); the
    central United States at half its rain; the north-eastern Sahara wet; steppe on
-   generated worlds too wide (BW 15.8%, BS 16.5%; Earth 16.2, 11.0).
+   generated worlds a little wide (BW 17.2%, BS 14.0%; Earth 16.2, 11.0).
 4. **Rivers and drainage** (item 11): breach the lowest pass instead of filling; land
    draining inland 8.7% (Earth 23.8%); the Great Basin drains to the sea; gorges block the
    Congo and the Yangtze on Earth's map.
@@ -370,12 +370,16 @@ Still needed:
   the ground answers high ground as a linear layer on a turning world does, so wind blowing at
   a high coast runs along it as a jet. Winds coupled to the rain's heating (Matsuno–Gill) were
   tried and rejected (`docs/V2_REALISM.md`).
+- Done (22 Dec 2026), temperature from a heat budget (`Climate::VERSION` 19, proposal 0011): land
+  warmest-month RMSE 6.4 → 3.1 °C, coldest 5.8 → 4.8; Köppen agreement 0.736 → 0.758. Open:
+  Tibet's winters, the south-western United States, the Norwegian Sea, eastern Canada and
+  Manchuria, Antarctic summer ice.
 - Still open:
   - after the closed water budget (22 Dec 2026, `docs/V2_REALISM.md`): East Africa (Nairobi
     2450 mm, Mogadishu 3290 on the 1024 map; 1200 on observed winds), from the winds;
-  - the central United States (Chicago 469 mm, observed 950), on observed winds too;
+  - the central United States (Chicago 267 mm, observed 950), on observed winds too;
   - the north-eastern Sahara (Cairo 216 mm, observed 25) and Sudan (Khartoum 420, observed 170);
-  - steppe on generated worlds too wide (6 seeds: BW 15.8%, BS 16.5%; Earth 16.2, 11.0).
+  - steppe on generated worlds a little wide (6 seeds: BW 17.2%, BS 14.0%; Earth 16.2, 11.0).
 
 ## 6. An almanac for a place, with droughts [8d] — done
 - `geoforge almanac`: a year day by day at a place (sunrise and sunset, moons, weather,

@@ -32,5 +32,5 @@ three-quarters of it stand as they are and taller ones bend toward it, keeping t
 ## Methane
 
 On a world whose rain is methane the cold trap moves it: rain and evaporative demand follow
-the ground's temperature against the mean, so the coldest ground is wet and the warmest dry,
-and drainage runs as for water.
+the air's temperature at one height against the mean, so the coldest regions are wet and the
+warmest dry, hills no wetter than the plains beside them, and drainage runs as for water.

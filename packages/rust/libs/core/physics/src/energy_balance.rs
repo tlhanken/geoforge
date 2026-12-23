@@ -26,6 +26,11 @@ const OCEAN_MODERATION: f64 = 0.42;
 /// Share of Earth's poleward heat transport carried by the ocean, which does not depend on
 /// the air's pressure; the rest scales with the air column.
 const OCEAN_TRANSPORT_SHARE: f64 = 0.4;
+/// Sunlight Earth absorbs, W/m², and how transport by dry air grows with what a world absorbs:
+/// less sunlight drives weaker winds, and temperature contrasts grow relative to it (Golitsyn
+/// 1970's similarity theory, by which Titan's equator is 2–3 K warmer than its poles).
+const EARTH_ABSORBS_W_M2: f64 = 240.0;
+const TRANSPORT_BY_SUNLIGHT: f64 = 7.0 / 16.0;
 /// Extra albedo of frost-covered ground.
 const FROST_ALBEDO: f64 = 0.32;
 /// Mean temperature over which frost comes in, K (the tanh's scale).
@@ -76,6 +81,8 @@ impl Radiation {
         let damping = greenhouse.olr_slope(start_c).max(0.05);
         let impedance = seasonal_impedance(damping, column_heat_j_m2_k(pressure, body.gravity_m_s2()), body.irradiance.year_days);
         let moderation = if wet { OCEAN_MODERATION } else { 1.0 };
+        let absorbed = 0.25 * body.irradiance.flux_w_m2 * (1.0 - open_albedo);
+        let driven = if wet { 1.0 } else { (absorbed / EARTH_ABSORBS_W_M2).powf(TRANSPORT_BY_SUNLIGHT) };
         Self {
             greenhouse,
             open_albedo,
@@ -86,7 +93,7 @@ impl Radiation {
             } else {
                 None
             },
-            transport: heat_transport * (if wet { OCEAN_TRANSPORT_SHARE } else { 0.0 } + (1.0 - OCEAN_TRANSPORT_SHARE) * (pressure / 1.013).sqrt()),
+            transport: heat_transport * (if wet { OCEAN_TRANSPORT_SHARE } else { 0.0 } + driven * (1.0 - OCEAN_TRANSPORT_SHARE) * (pressure / 1.013).sqrt()),
             spin: (body.exterior.rotation_h.abs().max(0.1) / EARTH_DAY_H).powf(2.0 / 3.0).clamp(0.25, 4.0),
             olr_offset: EARTH_OLR_SLOPE * greenhouse_offset_c,
             flux: body.irradiance.flux_w_m2,
@@ -201,6 +208,20 @@ impl Radiation {
         (t, mean)
     }
 
+    /// Daily-mean sunlight at a latitude, W/m², at solar longitude `ls` (radians after the
+    /// northern spring equinox).
+    #[must_use]
+    pub fn daily_sunlight(&self, lat_deg: f64, ls: f64) -> f64 {
+        let lat = lat_deg.to_radians().clamp(-PI / 2.0 + 1e-6, PI / 2.0 - 1e-6);
+        daily_insolation(at_distance(self.flux, self.eccentricity, ls), lat, (self.obliquity.to_radians().sin() * ls.sin()).asin())
+    }
+
+    /// How much more longwave the world sends out per degree, W/m²/K.
+    #[must_use]
+    pub fn damping_w_m2_k(&self) -> f64 {
+        self.greenhouse.olr_slope(self.start_c).max(0.05)
+    }
+
     /// Signed seasonal range at a latitude, °C: positive when the warm season is northern
     /// summer. Land in the continental interior gets all of it, the sea about an eighth.
     #[must_use]
@@ -226,6 +247,12 @@ fn seasonal_impedance(damping: f64, column_heat: f64, year_days: f64) -> f64 {
     damping.hypot(omega * column_heat)
 }
 
+/// Starlight at solar longitude `ls` of an orbit of eccentricity `e`: perihelion near northern
+/// winter, as on Earth.
+fn at_distance(flux: f64, e: f64, ls: f64) -> f64 {
+    flux * (1.0 + 2.0 * e * (ls + PI / 2.0 + 0.2).cos())
+}
+
 /// Peak-to-peak annual harmonic of daily insolation at a latitude (W/m²), positive when the
 /// peak is in northern summer.
 #[must_use]
@@ -237,9 +264,7 @@ pub fn seasonal_swing(flux: f64, lat_deg: f64, obliquity: f64, e: f64) -> f64 {
     for i in 0..n {
         let ls = 2.0 * PI * (f64::from(i) + 0.5) / f64::from(n);
         let decl = (eps.sin() * ls.sin()).asin();
-        // Distance factor: perihelion near northern winter, as on Earth.
-        let s = flux * (1.0 + 2.0 * e * (ls + PI / 2.0 + 0.2).cos());
-        let q = daily_insolation(s, lat, decl);
+        let q = daily_insolation(at_distance(flux, e, ls), lat, decl);
         re += q * ls.sin();
         im += q * ls.cos();
     }
@@ -317,7 +342,7 @@ mod tests {
         // Titan: cold, thick air, small gradient.
         let (t, mean, _) = zonal(Archetype::Titan);
         assert!((-185.0..-173.0).contains(&mean), "Titan {mean}");
-        assert!(span(&t) < 8.0, "Titan span {}", span(&t));
+        assert!((0.8..8.0).contains(&span(&t)), "Titan span {}", span(&t));
     }
 
     #[test]

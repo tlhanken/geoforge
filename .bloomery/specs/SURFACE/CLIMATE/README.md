@@ -10,8 +10,8 @@ description: |
 
 # Circulation and Climate
 
-The model is physical in structure and cheap: a zonal energy balance, seasons, circulation,
-currents, moisture carried by the winds and continentality.
+The model is physical in structure and cheap: a zonal energy balance, circulation, currents,
+and the year's budgets of heat and water.
 
 Owned by `packages/rust/libs/surface/climate`.
 
@@ -20,8 +20,7 @@ Owned by `packages/rust/libs/surface/climate`.
 - Drive gyres by the wind stress curl with western intensification.
 - Stack gyres under each band of westerlies.
 - Carry heat across a locked world's terminator.
-- Set seasons by continentality.
-- Evaporate land by Budyko and the sea by the bulk formula.
+- Settle temperature and rain together from their budgets.
 
 ## Design documents
 

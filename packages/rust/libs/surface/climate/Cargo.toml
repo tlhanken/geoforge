@@ -2,6 +2,7 @@
 geoforge-atmosphere = { workspace = true }
 geoforge-body = { workspace = true }
 geoforge-core = { workspace = true }
+geoforge-heat = { workspace = true }
 geoforge-physics = { workspace = true }
 geoforge-products = { workspace = true }
 geoforge-rain = { workspace = true }

@@ -132,8 +132,7 @@ fn scorecard() -> &'static Scorecard {
         // the daily swing; CO₂ frost holds the winter caps near 148 K (−125 °C).
         s.range("mars", "global mean temperature (−63)", median(&mars, |x| x.t_global), -71.0..=-55.0, "°C");
         s.range("mars", "equatorial annual mean (InSight −55.6)", median(&mars, |x| x.t_equator), -66.0..=-45.0, "°C");
-        s.range("mars", "polar winter (CO₂ frost point −125)", median(&mars, |x| x.t_polar_winter), -135.0..=-115.0, "°C")
-            .gap("polar winters fall below the CO₂ frost point: condensing CO₂ should release latent heat and hold the cap near 148 K");
+        s.range("mars", "polar winter (CO₂ frost point −125)", median(&mars, |x| x.t_polar_winter), -135.0..=-115.0, "°C");
 
         // Moon: LOLA (Smith et al. 2010); maria 16% of the surface, 31% of the near side and
         // ~1–2% of the far side; South Pole–Aitken, 2500 km across.

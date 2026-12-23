@@ -1,43 +1,22 @@
 group = "CLIMATE"
 
 [[requirements]]
-id = "SURFACE-CLIMATE-CLIMATE-001"
-title = "Continental interiors have winter highs"
-manual = false
-design = "design/climate.md#continentality"
-
-[requirements.ears]
-type = "ubiquitous"
-system = "geoforge-climate"
-action = "give high-latitude interiors much colder winters and somewhat warmer summers than the sea"
-
-[[requirements]]
-id = "SURFACE-CLIMATE-CLIMATE-002"
-title = "Maritime winters warm the year"
-manual = false
-design = "design/climate.md#continentality"
-
-[requirements.ears]
-type = "ubiquitous"
-system = "geoforge-climate"
-action = "make maritime winters with continental summers warmer over the year than the reverse"
-
-[[requirements]]
-id = "SURFACE-CLIMATE-CLIMATE-003"
-title = "No seasons, no swing"
-manual = false
-design = "design/climate.md#continentality"
-
-[requirements.ears]
-type = "state"
-state = "a world has no seasons"
-system = "geoforge-climate"
-action = "give summer and winter the same temperature"
-
-[[requirements]]
 id = "SURFACE-CLIMATE-CLIMATE-009"
 title = "Coupled Walker SST feedback"
 manual = false
 design = "design/climate.md#coupled-walker-feedback"
 ears = { type = "ubiquitous", system = "geoforge-climate", action = "feed the first-pass sea-surface temperature anomalies back into the seasonal winds so the Walker circulation and subtropical highs respond to SST contrast" }
 
+[[requirements]]
+id = "SURFACE-CLIMATE-CLIMATE-016"
+title = "Temperatures follow the rain"
+manual = false
+design = "design/climate.md#temperature"
+ears = { type = "ubiquitous", system = "geoforge-climate", action = "set how wet the land is in the heat budget from the rain it gets" }
+
+[[requirements]]
+id = "SURFACE-CLIMATE-CLIMATE-017"
+title = "Painted rain is kept"
+manual = false
+design = "design/climate.md#temperature"
+ears = { type = "event", trigger = "rain is painted", system = "geoforge-climate", action = "keep it and work out the temperatures it brings" }

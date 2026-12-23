@@ -93,6 +93,32 @@ What changed (all specified and tied in Bloomery; `Tectonics::VERSION` 13 → 14
   noise (`ab-drift` → new: land per-cell MAE 335.6 → 337.1 m, regional 220.1 → 221.2 m, bias
   −29.7 → −26.9 m; sea per-cell 587.5 → 586.8 m, regional 371.5 → 370.7 m).
 
+### Follow-up: temperature from a heat budget (22 December 2026)
+
+Seasons come from a budget of heat stepped through the year (`geoforge-heat`, proposal 0011, with
+the held-out scores) instead of rules for continentality. Against ERA-Interim, 1024 × 512:
+
+| | own winds, before | now | observed winds, before | now |
+|---|---|---|---|---|
+| land, annual mean, RMSE °C | 3.55 | 3.19 | 3.52 | 3.04 |
+| land, warmest month | 6.43 | 3.10 | 6.37 | 3.40 |
+| land, coldest month | 5.79 | 4.75 | 5.68 | 4.13 |
+| land, annual range | 9.95 | 4.85 | 9.80 | 4.49 |
+| sea, annual mean | 2.49 | 2.31 | 1.94 | 1.78 |
+| land log10-rain RMSE (pattern) | 0.30 (0.80) | 0.29 (0.82) | | 0.27 (0.85) |
+| Köppen cell agreement | 0.736 | 0.758 | | 0.748 |
+
+Rain at 35–65° places a little worse (pattern 0.64 → 0.54). Six generated worlds: BW 15.8 →
+17.2%, BS 16.5 → 14.0% (Earth 16.2, 11.0), land draining inland 18.2 → 15.7% (Earth 23.8).
+
+Sea ice lasts the year where the warmest month stays under 1 °C (was −6, set to the old model's
+cold polar summers): 5.8 million km² in the Arctic on ERA-Interim's temperatures, about 6
+observed.
+
+`known_cases::earth_climate`: 192 → 193 of 253; eighteen gaps closed and seventeen cases lost,
+recorded as gaps (rain at Astana, Chicago and Riyadh; Lhasa's and Phoenix's means; Antarctic
+summer ice). Mars's polar-winter gap closed too.
+
 ### Follow-up: winds turned by high ground (22 December 2026)
 
 Swapping observed winds into the rain model one ingredient at a time put all the rain that

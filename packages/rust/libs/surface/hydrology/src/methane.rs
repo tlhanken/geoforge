@@ -6,8 +6,8 @@
 //! its poles, lose more by evaporation than they get, and its poles gain (Mitchell 2008;
 //! Schneider et al. 2012), so the seas and nearly all the lakes lie poleward of 55° and the low
 //! latitudes are dry, with dune fields and dry riverbeds (Hayes 2016). The rain and the demand
-//! of evaporation follow the ground's temperature against the world's mean, scaled by how far
-//! it ranges: R·C^(−z) and D·C^z, z = (T − T̄)/half the range, with C = 3, R = 20 and D = 60
+//! of evaporation follow the air's temperature at one height against the world's mean, scaled by
+//! how far it ranges: R·C^(−z) and D·C^z, z = (T − T̄)/half the range, with C = 3, R = 20 and D = 60
 //! mm/yr of liquid methane (the order of Titan's mean rain in GCMs, Lora & Mitchell 2015), so
 //! ground colder than the mean by half its half-range gets as much as it gives back, and only
 //! the coldest is wet. With no sea to drain to, every basin ends in a lake or a dry pan.
@@ -69,7 +69,7 @@ pub struct MethaneCycle;
 impl Generator for MethaneCycle {
     type Params = MethaneCycleParams;
     const NAME: &'static str = "methane_cycle";
-    const VERSION: u32 = 1;
+    const VERSION: u32 = 2;
     const LAYER: LayerId = LayerId::Hydrology;
 
     fn needs() -> &'static [ProductId] {
@@ -88,7 +88,11 @@ impl Generator for MethaneCycle {
         }
         let elev = &inputs.elevation().ok_or(Error::MissingInput(ProductId::Elevation))?.values;
         let temp = &inputs.temperature().ok_or(Error::MissingInput(ProductId::Temperature))?.values;
-        let temp = geoforge_climate::on_ground(temp, inputs.rough_elevation().map(|f| f.values.as_slice()), elev, ctx.body);
+        // The cold trap works on the air at one height: a hill is colder than the plain beside it
+        // without drawing the world's methane to it.
+        let lapse = geoforge_climate::ClimateParams::default().lapse_rate(ctx.body) / 1000.0;
+        let ground = inputs.rough_elevation().map_or(elev, |f| &f.values);
+        let temp: Vec<f32> = temp.iter().zip(ground).map(|(&t, &z)| t + (lapse * f64::from(z)) as f32).collect();
         let grid = ctx.grid;
         let area: Vec<f64> = (0..grid.len()).map(|c| grid.area_sr(c as geoforge_core::grid::Cell)).collect();
         let mean = temp.iter().zip(&area).map(|(&t, a)| f64::from(t) * a).sum::<f64>() / area.iter().sum::<f64>();

@@ -2,11 +2,12 @@
 
 Temperature and rain over the year.
 
-## Continentality
+## Temperature
 
-Interiors have colder winters than the sea at their latitude and summers only somewhat
-warmer (the winter high). Maritime winters and continental summers make a warmer year than
-the reverse. Without seasons nothing swings.
+The year's temperatures come from the heat budget (`SURFACE/HEAT`), on the circulation's winds
+and currents, with the land as wet as its rain makes it; a first rain settles that, unless the
+rain is painted. They are brought up to the ground along the lapse rate, and a shore feels the
+sea beside it.
 
 ## Rain
 

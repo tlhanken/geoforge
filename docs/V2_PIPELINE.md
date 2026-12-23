@@ -328,8 +328,8 @@ product's randomness. `seed <dir> <product>` prints it.
   colder, 0.6 per kelvin warmer, plus the sea-level reduction's p·g·z/(R·T²) per kelvin on
   ground up to 2 km. The mean is the world's surface pressure.
 - **Oceans** (`geoforge_analysis::oceans`, derived views): sea ice in winter where the
-  coldest month's air is under −4 °C, all year where the warmest's is under −6 °C (set to
-  NSIDC's extents on the Earth run: the modelled polar seasons are muted). Coral reefs on
+  coldest month's air is under −4 °C, all year where the warmest's is under 1 °C (NSIDC's
+  Arctic extents on ERA-Interim's temperatures; too much Antarctic ice in summer). Coral reefs on
   shallow or shore cells with a coldest month of at least 18 °C and a warmest of at most
   31 °C, clear of cold upwelling and big rivers' plumes; atolls on hotspot tracks more than
   300 km behind the active end. Productivity from upwelling (cold sea-surface anomaly),
@@ -472,9 +472,9 @@ product's randomness. `seed <dir> <product>` prints it.
   under the star and ~−40 °C opposite): a gray greenhouse
   (OLR = σT⁴/(1 + ¾τ), τ from CO₂, collision-induced absorption and water vapour; fitted to
   Earth, Mars, Venus and Titan), heat transport and seasonal damping from the air column's
-  mass, frost albedo from water snow or CO₂ frost; seasons from obliquity, eccentricity and
-  the year's length; continentality and current-warmed air
-  carried by the winds; water vapour carried by each season's winds, raining out where air
+  mass, frost albedo from water snow or CO₂ frost; the year's departures from it from a heat
+  budget (`geoforge-heat`): air, ground and sea stepped through the year's sunlight, the
+  air's heat carried by the winds and storms, with snow, sea ice and warm currents; water vapour carried by each season's winds, raining out where air
   rises or cools (storm tracks follow the seasons), recycled over land; global
   precipitation from a water budget; lapse rate and relief on the fine grid.
 - **Hydrology**: Budyko (Fu) runoff; priority-flood drainage with jittered routing across

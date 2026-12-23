@@ -2,9 +2,9 @@
 //! currents and seabed (derived views, never stored).
 //!
 //! - **Sea ice**: seasonal where the coldest month's air is under −4 °C, perennial where the
-//!   warmest month's stays under −6 °C. Sea water freezes at −1.8 °C, but the modelled polar
-//!   seasons are muted (the Arctic's warmest month comes out −8 °C, observed ~0), so the
-//!   thresholds are set on the ETOPO-forced Earth run to NSIDC's extents.
+//!   warmest month's stays under 1 °C (melting ice holds the air over it near freezing). On
+//!   ERA-Interim's temperatures that gives the Arctic NSIDC's extents, and the Antarctic too
+//!   much ice in summer, where warm water melts it from below.
 //! - **Coral reefs**: shallow sea (above −60 m, or along a shore, where fringing reefs grow
 //!   on cells too coarse to show the shallows) whose coldest month is at least 18 °C and
 //!   warmest at most 31 °C, without a cold upwelling or a big river's muddy plume (150 km
@@ -67,8 +67,10 @@ impl Reef {
 
 /// Air temperature of the coldest month below which sea ice forms in winter, °C.
 const ICE_WINTER_C: f64 = -4.0;
-/// Air temperature of the warmest month below which the ice lasts all year, °C.
-const ICE_SUMMER_C: f64 = -6.0;
+/// Air temperature of the warmest month below which the ice lasts all year, °C: melting ice holds
+/// the air over it near freezing (ERA-Interim's temperatures give the Arctic 5.8 million km² of
+/// lasting ice by this rule; satellites see about 6).
+const ICE_SUMMER_C: f64 = 1.0;
 /// River flow whose plume keeps reefs away, m³/s.
 const MUDDY_FLOW_M3_S: f64 = 2000.0;
 /// Deepest sea a reef grows in, m (sampled over a cell, so a little deeper than the 50 m
