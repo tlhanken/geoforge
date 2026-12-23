@@ -1,6 +1,9 @@
 //! The crust's thickness (proposal 0005, stage 2), which the elevation stands continents on:
 //! a column per cell from the geology's blocks, provinces and the push of its convergent edges.
 
+pub mod painted;
+pub mod ranges;
+
 use geoforge_core::grid::{Cell, Grid};
 use geoforge_core::shapes::Partition;
 use geoforge_products::surface::{Block, BlockKind, BoundarySegment, CrustType, GeologicProvince as G, Province};

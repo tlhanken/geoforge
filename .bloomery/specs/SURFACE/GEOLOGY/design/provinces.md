@@ -55,6 +55,14 @@ share, and the forearc and arc stay as they were. Given ages are by pair of plat
 takes the mean of those given on at least half its cells (fewer are a neighbouring pair's,
 met at a triple junction) and otherwise runs 40 Myr.
 
+## Painted ground
+
+Provinces given in place of the geology's own stand on the crust of their painted kind where
+they differ from those it draws (the Crust Thickness feature, Painted ground) and make the
+rocks. Edits within the layer are made in the order its products come from each other: the mantle
+and the past, then blocks, then provinces, then the crust and rocks, each on what those
+before it lead to.
+
 ## Plumes
 
 The mantle wells up at two antipodal places (Earth's under southern Africa and the South

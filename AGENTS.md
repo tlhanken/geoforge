@@ -10,7 +10,7 @@ Read these first, whatever agent you are:
 - `docs/ADDING_A_LAYER.md` — where a new product, derived view or almanac feature must be
   wired (renderer, report, Earth A/B page, tests), with file paths, and the process rules
   no test can check.
-- `docs/TODO.md` — the ordered queue; `docs/V2_ROADMAP.md` — the detail and findings;
+- `docs/TODO.md` — the ordered queue; `docs/DONE.md` — its record; `docs/V2_ROADMAP.md` — the detail and findings;
   `docs/V2_REALISM.md` — the scorecards against Earth.
 - `CLAUDE.md` — the development workflow (specify and design the API, then tests, then
   code), commands and the crate map; it applies to every agent.

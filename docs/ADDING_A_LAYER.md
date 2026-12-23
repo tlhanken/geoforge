@@ -86,4 +86,4 @@ Paths below are under `packages/rust/libs/`.
   comment with what they mean and where the value comes from.
 - `bloomery check` green: formatting, code health, Clippy, unused dependencies, the spec's
   structure and traceability, and every crate's tests.
-- Update `docs/TODO.md` (done and still needed) and `docs/V2_ROADMAP.md`.
+- Update `docs/TODO.md` (still needed), `docs/DONE.md` (done, with what it measured) and `docs/V2_ROADMAP.md`.

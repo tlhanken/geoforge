@@ -74,3 +74,10 @@ title = "Monsoons upwell along western shores"
 manual = false
 design = "design/currents.md#gyres"
 ears = { type = "ubiquitous", system = "geoforge-climate", action = "upwell cold water along a low-latitude western shore under the summer monsoon's poleward winds" }
+
+[[requirements]]
+id = "SURFACE-CLIMATE-CURRENTS-008"
+title = "Given winds and currents drive the sea"
+manual = false
+design = "design/currents.md#given-winds-and-currents"
+ears = { type = "state", state = "winds or currents are given", system = "geoforge-climate", action = "drive the currents by the given winds and the temperature of the sea by the given currents, leaving what was not changed as the model has it" }

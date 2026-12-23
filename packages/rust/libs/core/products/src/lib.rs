@@ -352,6 +352,11 @@ pub trait Generator {
     fn wants() -> &'static [ProductId] {
         &[]
     }
+    /// Products of this layer that others of it are made from, first to last: an edit to one
+    /// is made before those after it are drawn, so they follow it.
+    fn edit_order() -> &'static [ProductId] {
+        &[]
+    }
     /// # Errors
     /// Explains why the layer does not apply to this body.
     fn applies(body: &BodyContext) -> Result<(), Precondition>;

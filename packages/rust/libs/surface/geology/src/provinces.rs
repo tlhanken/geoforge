@@ -4,6 +4,7 @@
 //! of a boundary, the total here keeps v1's effective result. Continental collisions are not
 //! v1's: they are built asymmetrically (see [`Collision`]).
 
+pub use geoforge_crust::ranges::{ANDEAN_ARC_M, Collision};
 use geoforge_products::surface::{GeologicProvince as G, Province};
 use geoforge_surface_common::easing::smoothstep;
 
@@ -59,50 +60,6 @@ pub const COLLISION_MIN_RATE_CM_PER_YEAR: f64 = 0.5;
 /// A front's normal convergence is averaged over this distance, km, in steps of this, cm/yr.
 pub const FRONT_RATE_KM: f64 = 300.0;
 pub const FRONT_RATE_STEP_CM_PER_YEAR: f64 = 0.5;
-
-/// The shape of a continent–continent collision, across the boundary.
-///
-/// One plate goes under the other: its upper crust is stacked into a steep **front range**
-/// across the boundary (the Himalaya, the Zagros, the Alps), whose load bends the lower
-/// plate into a **foreland basin** (the Ganges plain, Mesopotamia). Behind the range the
-/// push may squeeze weak ground into a **plateau** (see [`PLATEAU_EXCESS`]) this high.
-///
-/// Faster convergence builds higher. On Earth at half a degree, with PB2002's normal rates:
-/// the Alps (~0.5 cm/yr) a 2 km range, the Himalaya (~4.5 cm/yr) a 4 km range before Tibet,
-/// 4.5 km above the continental base. Peaks rise above these means. Heights are for Earth's
-/// gravity; multiply by [`geoforge_surface_common::relief::relief_scale`].
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Collision {
-    /// Width of the front range on the upper plate, km.
-    pub range_km: f64,
-    /// Width of the foreland basin on the lower plate, km.
-    pub foreland_km: f64,
-    /// Crest of the front range above the continental base, m.
-    pub range_m: f64,
-    /// Plateau surface above the continental base (itself 0.3–0.9 km), m.
-    pub plateau_m: f64,
-    /// Deepest point of the foreland basin below the continental base, m (sediment-filled).
-    pub foreland_m: f64,
-}
-
-impl Collision {
-    #[must_use]
-    pub fn at_rate(rate_cm_yr: f64) -> Self {
-        let r = rate_cm_yr.max(0.0);
-        let ramp = |lo: f64, hi: f64| ((r - lo) / (hi - lo)).clamp(0.0, 1.0);
-        Self {
-            range_km: (100.0 + 25.0 * r).min(250.0),
-            foreland_km: (150.0 + 30.0 * r).min(350.0),
-            range_m: 2000.0 + 2000.0 * ramp(0.5, 4.0),
-            plateau_m: 4500.0 * smooth(ramp(2.0, 4.0)),
-            foreland_m: 250.0,
-        }
-    }
-}
-
-fn smooth(t: f64) -> f64 {
-    t * t * (3.0 - 2.0 * t)
-}
 
 /// Rift zone half-width range. v1 expanded 250–400 km on each side (500–800 km total),
 /// which turned short divergent stretches into discs; the East African rift system is

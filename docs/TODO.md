@@ -1,477 +1,67 @@
-# Open items, in order
+# What comes next, in order
 
-The working queue, highest payoff first. Detail and history live in `V2_ROADMAP.md` (section
-named in brackets) and the scorecards in `V2_REALISM.md`. Accuracy comes first for now:
-slower is fine. Speed is item 15.
+The working queue. What was done, and the measurements behind it, is in `DONE.md`; detail in
+`V2_ROADMAP.md`; scorecards in `V2_REALISM.md`. Reviewed as a whole on 22 December 2026: the
+aim is worlds that are believable, generated or painted, so painting and what is weakest come
+before more tuning on Earth. Take one item at a time; Earth's A/B page and error map go with
+every change to a layer.
 
-## Where to pick up (20 December 2026)
-`plates-forward` is merged into `v2-implementation`: generated worlds' plates run forward
-(`drift`, proposal 0009, the default), the partition stays for plate maps painted afresh,
-and edits of a run's world keep the run (`V2_PIPELINE`, Editing a layer). Tectonics and
-heights are frozen but for targeted fixes. The order agreed, one at a time:
-1. **Merge and freeze heights** — done.
-2. **The viewer** (item 17): a cell inspector (every layer's value at a place), legends and
-   overlays, then an interactive night sky from the sky data the `sky` command writes.
-3. **Monsoons** (items 5, 7): round 1 done (21 Dec 2026, item 5): each column's ITCZ
-   follows the strongest summer heating, the rain belt follows deep (high-ground) heating,
-   the cross-equatorial flow strengthens with the pull over open water, and air comes down
-   west of each monsoon. India and southern China rain again; the Arabian Sea's July
-   westerlies are right. Round 2 (21 Dec 2026): monsoon westerlies die away over the land
-   they cross from the sea, and the summer monsoon upwells cold water along low-latitude
-   western shores; the West African Sahel rains again (Niamey 436 mm, Kano 693). Rain itself
-   (22 Dec 2026, proposal 0010 stage 2): a closed water budget through the year in its own
-   crate; land log10-rain RMSE 0.43 → 0.31, 0.25 on observed winds. Still open: the tropical
-   winds, now the limit near the equator (East Africa: Nairobi 2450 mm, observed 870); the
-   central United States at half its rain; the north-eastern Sahara wet; steppe on
-   generated worlds a little wide (BW 17.2%, BS 14.0%; Earth 16.2, 11.0).
-4. **Rivers and drainage** (item 11): breach the lowest pass instead of filling; land
-   draining inland 8.7% (Earth 23.8%); the Great Basin drains to the sea; gorges block the
-   Congo and the Yangtze on Earth's map.
-5. **Population, first version** (new; a proposal first): carrying capacity from climate,
-   soil, fresh water and coast; density; settlements by rank and spacing, set by a
-   technology era; a stored product, so it can be painted.
-Then: the response on Earth's plates (proposal 0008: the Altiplano, Mongolia, the Tarim,
-hot-mantle plateaus; both methods gain); the rest of the climate gaps (item 4); round domes
-and plume heads drawn as perfect circles.
+## The queue
 
-Drift's status (`V2_REALISM`, follow-ups of 20 December): Earth outside the worlds'
-10th–90th on 7 of 28 measures (the partition 13); still short of land in active settings
-(19.9%, Earth 32.3%), islands and inland drainage. The climate's (Priority 1, stationary
-circulation): winds vs ERA 850 hPa divergence 2.09× → 0.86× (January), land rain bias
-+119 → +4 mm, `known_cases::earth_climate` 193/253.
+1. **Painted provinces shape the heights** — done (22 December 2026). The crust has two routes:
+   the world's past where the geology drew the provinces, the painted kind of ground where a
+   person did (`SURFACE/GEOLOGY/design/provinces.md`, Painted ground). Every paintable product
+   was tried; what is made from it changes.
+2. **Safety.**
+   - stored products are checked against their hash when read, so damage shows;
+   - files are written whole or not at all, and one program at a time writes to a world;
+   - the viewer refuses requests from other sites, limits what a request may cost, and runs one
+     generation at a time;
+   - `serde_json` and `crossbeam-epoch` past their advisories; no arithmetic overflow in a
+     debug build (`universe/halos.rs`);
+   - an 8-bit image brought in for a 16-bit field is reported;
+   - checks run on every push, and `bloomery check` in full (its Nix half has never run).
+3. **Rivers and drainage.** Breach the lowest pass instead of filling; land draining inland is
+   15.7% on generated worlds (Earth 23.8%); the Great Basin drains to the sea; on Earth's own
+   map gorges block the Congo and the Yangtze and the Nile dies inland; every big-river cell is
+   a wetland.
+4. **A relief map.** How many metres of height lie within each cell, peak to valley floor: at
+   20 km a cell a high plateau and a range of the same mean height look alike. A stored, paintable
+   product from the kind of ground, how thick and squeezed its crust is, its age, its rock and how
+   deeply rivers and ice have cut it, checked against the relief inside Earth's cells. Local maps
+   (item 8) are drawn from it. After rivers, whose cutting it reads.
+5. **A faster climate.** 30 s and more whatever the map's size, the longest wait after an edit:
+   the heat and rain budgets run on their own grid until they settle.
+6. **Painting in the viewer.** Plates, provinces and heights first: brush, import, regenerate,
+   without leaving the page. A proposal first.
+7. **Population, first version.** A proposal first: carrying capacity from climate, soil, fresh
+   water and coast; density; settlements by rank and spacing, set by a technology era; a stored
+   product, so it can be painted.
+8. **Local maps.** A proposal first: a region at a kilometre or finer that agrees with the world
+   it lies in: its heights from the world's and its relief, its rivers in at the edge, its deposits
+   and settlements where the world has them.
 
-The earlier queue (18 December), still standing:
-1. **Stationary circulation** (items 5, 7, 4): **done (20 Dec 2026)** — monsoon lows,
-   continental winter highs, subtropical highs, Walker cell, smooth quadratic land drag, and
-   unit-depth moisture flux convergence are in. Remaining follow-ups: Somali jet, East Asian
-   summer monsoon, steppe share, inland drainage, and item 4 temperature gaps.
-2. **Heights from the crust** (proposal 0005, `V2_ROADMAP` §8m): paused, to resume only for
-   misses the generated worlds share. Its open list (a–h) and the log are in §8m.
-3. **Inland mountains** (item 10): proposal 0004 is in (old blocks, inland ranges where
-   plate edges push weak ground; the Tian Shan now stands), and Tibet is the squeeze's, on
-   Earth's real blocks. It left the Rockies under 500 m, so the next step is plate-edge
-   width (deformation as wide as an old flat slab's) and slow collisions (the Alps), then
-   plateaus from light or thin blocks; then **river routing** (item 11).
-4. **Bloomery all the way** (item 18) is done; lock the flake and run `bloomery check` in full.
-Items further down that say "done" are kept as history.
+## Later, by component
 
-## 18. Bloomery all the way [proposal 0002] — done
-Bloomery's opinions, all taken:
-- **Specifications**: `.bloomery/specs/` holds 10 areas, 33 features and 334 EARS
-  requirements with their design documents, written from the 15 OpenSpec changes and the
-  code as it stands (the changes are in git history before commit a743338). Every test is
-  tied to requirement IDs (304 Rust tests, 24 Playwright tests) and every requirement has a
-  test; every crate is mapped to the features it owns (`requireCrateOwnership`); untied
-  tests are denied. OpenSpec, its skills and Node are gone; `CLAUDE.md`, `AGENTS.md` and
-  `docs/ADDING_A_LAYER.md` work through `bloomery spec`.
-- **The viewer's page**: Playwright tests in `packages/playwright/viewer`, run in Chromium by
-  the `viewer:playwright` check (Bloomery's `playwrightTest`) against universe 42 with its
-  default world generated. They found textures that never loaded: tiny_http's connection
-  pool could leave a new connection unserved behind idle keep-alive ones, so the viewer now
-  answers one request per connection with the standard library, and tiny_http is gone.
-- **Layout**: `packages/rust/{bins,libs}`, 32 crates by group; the name generator is its own
-  crate (`geoforge-names`).
-- **Code health**: 96.4, every crate at 87 or more and under the hard limits, baseline
-  committed in `.bloomery/code-health-summary.json`.
-- **Clippy**: no suppressions, inline or in the config.
-- **Dependencies**: each declared once in `[workspace.dependencies]` with
-  `default-features = false` and its features named; `noDefaultFeatures` on; no unused ones.
-- **Toolchain and formatting**: nixpkgs' `rustc` (no `rust-toolchain.toml`); Bloomery's
-  treefmt set (`nix fmt`), rustfmt keeping `rustfmt.toml`'s long lines.
-- **Commands**: `bloomery check` is the gate; `just check` and `just test` call it.
-- Still to do on a machine with Nix and the network: `nix flake lock` (or `bloomery sync
-  --update=nix`), commit `flake.lock`, and run `bloomery check` in full. Only the static
-  checks have run here, and the page's tests against a local Chrome rather than the
-  check's Nix Chromium.
+Wanted, not scheduled. Each is described in `DONE.md` or `V2_ROADMAP.md`.
 
-## 17. A visualization tool
-An interactive viewer for a world:
-- pan and zoom the layers;
-- toggle keys and overlays;
-- inspect a cell's values through every layer;
-- step through the almanac's days.
-
-## 12e. Compact objects, asteroids, fictional materials, nebulae, galaxy centres — done
-(OpenSpec `compact-objects`, `asteroids-and-fictional-materials`, `nebulae-and-galaxy-centres`)
-- Done: brown dwarfs (a quarter as many as stars), neutron stars and black holes in the
-  starfield, their spins, horizons and feeding told, and their systems open in the viewer;
-  belt members with spectral types, meteorite elements, porosity and families; a universe's
-  fictional materials (`exotics.toml`) as deposits and markers only; nebulae of five kinds
-  where their makers are (the just dead as stars of their own bins); galaxy centres (black
-  holes, active nuclei, jets) and globular clusters; nebulae and clusters on the star chart.
-- Also done since: belt sizes steepen past a knee (Sol's Kuiper belt has ~10 bodies over
-  1000 km, Trojans ~20 over 100 km; `PowerLaw::with_knee`); M dwarfs' bolometric correction
-  from nearby stars (they had come out 1–4 magnitudes too faint below ~3200 K).
-- Next, in the viewer: a "next habitable system" jump; a body's kind told as icy, ocean or
-  rocky (an icy moon now reads "rocky"); nebulae drawn on the star view's backdrop, not only
-  listed; the galaxy centre's black hole drawn so it shows against the bulge.
-- Next, in the cosmos: globular clusters' and the galaxy centre's stars generated one by
-  one; an active nucleus's light in other galaxies' brightness and a quasar's in the sky;
-  field core-collapse supernovae outside birth events counted once; fictional materials in
-  a system's star or rings; nebulae given an address if they ever gain stored edits (see the
-  change's design); the main belt's own knee near 100 km (its largest few are now slightly
-  too many).
-- Next: the climate items — winds, seasons, monsoons and the rain and temperature misses
-  (2, 4, 5, 7): land runs wet (rivers carry 1.6× Earth's water to the sea) and deserts small —
-  then the rest of mountains and rivers (10, 11), then speed (15).
-
-## 12d. Temperate defaults, habitable systems, moons and rings — done (OpenSpec `habitable-moons-rings`)
-- Done: a climate estimate before generating and habitability grades; default worlds are
-  temperate; the viewer circles habitable systems and marks bodies; moons (regular, inner,
-  captured, irregular, specks); rings on every giant; zodiacal light on the star chart.
-- Next: moons of dwarf planets and belt members; resonant moon chains; narrow ringlets; a
-  rocky planet's passing ring; the planet's own rings as an arc in its sky and their shadow;
-  a "next habitable system" jump in the viewer.
-
-## 12c. One universe per seed, and the viewer — done (OpenSpec `universe-addresses`)
-- Done: addresses for every galaxy, star's system and body, generated from the seed and
-  address alone; galaxy models from generated galaxies; default body by rule; universe
-  directories (`new --seed/--at`, `focus`, `visit` in the universe); true colour for every
-  body (`appearance` view); the viewer (`geoforge-viewer`), zoom universe → galaxy → stars → system →
-  body, search, layers on a globe or map, make and generate from the page.
-- Next: clouds over the true colour; stars' and galaxies' names searched farther out (an
-  index of what has been looked at); the real Earth's true colour from its data; the
-  viewer's galaxy view at the stars' own scale (sectors drawn as they come into view).
-
-## 16. Names
-Languages and cultures in `geoforge-names`.
-
-## 12. Galaxy sectors and the night sky — done (OpenSpec `galaxy-sectors`)
-- A galaxy of components (nucleus, bulge and bar, thin disk by age, arms, thick disk, halo,
-  dust) and morphologies (Sa–Sd barred or not, S0, E, dSph, dIrr, starburst); the Milky Way
-  from Bland-Hawthorn & Gerhard (2016) and Vallée (2015).
-- Stars that live in the galaxy: nested cubes sized by how far their stars are seen, each
-  cube generated from its seed, each star with an identity that seeds its system; young
-  stars in clusters and associations of 100 M☉ and more; dust clouds where stars form.
-- The sky read from them: neighbouring systems see each other; the real Earth's band runs
-  through Sagittarius and Cygnus; the Sun's place holds 8,500–9,200 naked-eye stars (9,110
-  observed), 18–26 brighter than 1.5 (22) and 320–360 systems within 10 pc (339), with the
-  galaxy-integrated IMF (α = 2.6 above 1 M☉). Systems are drawn from every component by mass
-  (a quarter of the Milky Way's in its bulge), with a place, a frame and a galaxy seed.
-- Edits: `geoforge star add|move|change|remove|cluster`, `stars near|export|import`,
-  `constellation add|remove|list` (drawn on the chart), `visit` (a new world at a star).
-- Still open: a Gould-Belt-like local excess of young stars around the Sun (the real sky's
-  young B stars); proper motions; a faster sky in a crowded core (cut to a brighter limit
-  today); generated galaxy-recipe seeds now draw different systems than before (the
-  realism tables' s-worlds predate this).
-
-## 12b. Above one galaxy — first part done (OpenSpec `universe-and-figures`)
-- Done: a universe of halos and galaxies in nested cubes, clustered, each galaxy with an
-  identity; a world's galaxy placed in it (the Sun's is the real one); other galaxies in
-  the night sky and its glow, rated by surface brightness; automatic constellations;
-  `geoforge universe`, `geoforge constellation auto`.
-- Open: visiting another galaxy's stars (a galaxy model scaled to a generated galaxy and
-  its sectors, so the zoom runs universe → galaxy → star → planet); superclusters'
-  filaments and voids beyond the lognormal field; a world holding more than one system.
-
-## 12c. Sky and almanac refinements [6, 8b]
-- A system's local environment: nebulae and supernova remnants (clusters and associations
-  come with 12).
-- Tides by date, proper motions, the Moon's periodic terms.
-- A tidal range map for worlds with moons: the forcing of each moon and the star (mass and
-  distance), the semidiurnal and diurnal parts, and the basins' response (resonance, wide
-  shelves amplifying it, as the Bay of Fundy and the Severn), giving mean and spring tidal
-  range along every coast; then the water level by date in the almanac.
-
-## 10. Mountains [8e] — partly done (OpenSpec `basins-swells-and-dying-rivers`)
-- Done: peaks held below a strength limit (9 km × 1/g); basins and swells on old stable
-  crust; dynamic lift 1200 m. High ground averages 22% of land (Earth 27% with its ice) but
-  varies 8–42% between worlds.
-- Arc height and width from slab age and dip, not noise.
-- A volcanic gap over a flat slab.
-- Some sutures as sag basins rather than belts (the Amazon).
-- Island arcs maturing to 2–2.5 km.
-- Great escarpments (optional).
-- Done (proposal 0004): continents are mosaics of old blocks (the `blocks` product);
-  sutures follow block boundaries; a converging edge pushes into the continent and raises
-  weak seams and terranes as basement ranges, graded by the push's excess so they fall away
-  from the pushing edge (Tian Shan 1356 → 1504 m, ETOPO1 1973). Block edges are drawn in
-  a warped space so they wander instead of running straight.
-- Next, plate-edge width: on PB2002 plates the Rockies stand at 148 m (observed 2335) and
-  the Colorado Plateau 219 (1873): North America's western margin pushes too weakly (~0.2
-  against terranes of 0.35), so the Laramide uplift needs deformation as wide as the old
-  flat slab's.
-- Then plateaus from light or thin blocks: Mongolia 342 m (1620), the Brazilian highlands
-  144 (734), southern Africa 58 (1248); land above 1 km is 3.3% of the surface (observed
-  7.3%).
-- Block strength from real history: the model's interior blocks are old and strong where
-  Earth's (the Central Asian belt) are young and weak; the West Siberian plain stands on
-  the interior swell (929 m, observed 80) where the real one sank over a rift.
-- Coasts (done): the slope keeps to the crust's edge and shelves widen and narrow along
-  margins, so bays are shallow shelf seas. Generated continents' outlines are the crust's
-  own, which tectonics draws as smooth blobs: fractal coasts now need a ragged crust edge.
-- Done: Earth's known case is given Earth's cratons and young terranes as an input
-  (`earth_blocks`, coarse outlines), and a collision's plateau is where its push squeezes
-  weak ground past its strength, bounded by cratons, which pass the push on: Tibet's
-  northern edge 35.5 → 36.3°N (37.4), mean above 4 km 5279 → 4916 m (4750), Tian Shan
-  1433 → 1908 (1985). Collisions stop where the lower plate brings ocean floor (the
-  Makran).
-- Next for collisions: Iran stands at 2.6 km (1.3) on PB2002's fast Arabia; the Tarim
-  sits near sea level (1.2 km); rivers wear the plateau's rim back a cell; boundary
-  segments are split by kind, not by crust, so a mostly-oceanic boundary with a short
-  collision (Taiwan) subducts along all of it.
-
-## 11. Rivers and lakes — partly done (OpenSpec `basins-swells-and-dying-rivers`)
-- Done: basins near Earth's sizes (the five largest drain 19% of land, Earth 14%; was 28%);
-  dry basins close where their rivers die out (16.5% of land endorheic, Earth 18%; was 7%);
-  Earth's reference for large rivers corrected to 16.
-- Too many large rivers remain (21–39 over 10 000 m³/s on five worlds at 512): the climate
-  gives land too much of the rain (item 7).
-- Breach the lowest pass instead of filling.
-- The wetland rule keys on discharge, so every big-river cell is wetland.
-- The Great Basin drains to the sea.
-- On Earth's own map (20 km ETOPO1) gorges block big rivers: the Congo carries 3 000–3 700
-  m³/s (observed 41 000) and the Yangtze 2 500–3 000 (30 000) even on observed rain; the
-  Nile 6 500–7 700 (2 800) and the Ob far too much.
-
-## 14. Other worlds — done but for giants' storms (OpenSpec `systems-and-worlds`, `other-worlds-2`)
-Done: brown dwarfs (a fifth of systems, cooling, M/L/T/Y); planets of wide companions;
-thermal-tide rotation of locked worlds, thick air included (Venus's 117-day day, backward
-half the time); binary evolution of close pairs (stable transfer, common envelope, mergers);
-a companion's light on the other star's planets; ice shells (Europa-like and Ganymede-like
-generators); locked oceans that superrotate and carry heat to the night side; fast spinners
-without an ice cliff or rain lines at their fronts, and a stack of gyres per basin, one pair
-per jet; giants' polar cyclones and hexagons; Titan's methane cycle (rivers, ~1% lakes near
-the poles) and a dunes view for any world with rivers. Open:
-- Storms that drift by date (a dated view of the bands).
-- Titan's dune belt reaches ±50°, not ±30°: the climate gives no methane rain, so the dunes
-  view sees only its lakes and rivers; Titan's pole-to-equator contrast is 12 K, not 3.
-- Titan's seas lie in both hemispheres equally (the orbit's asymmetry is not modelled), and
-  its rain does not follow the seasons.
-- Binary evolution: a second transfer (cataclysmic variables, type Ia supernovae), donors of
-  8 M☉ or more, and contact binaries are not modelled; the sky's stars still live as if
-  alone.
-- Mars's and Venus's dunes (sand from older water and wind abrasion).
-
-## 1. Earth A/B in Rust, every layer against a real baseline [8f] — command done
-Done: `geoforge compare REAL MODEL… --probe … --source …` writes the page. Every product
-the real world holds as observed (authored) data gets a section: the observed map, then each
-model's, one renderer and key; bias, RMSE and pattern correlation for quantities, direction
-agreement and speed ratio for winds and currents, class agreement and shares for biomes and
-Köppen (read from the observed climate); values at named stations, ranges and current boxes;
-the numbers embedded as JSON. A model's copy of an observed input is skipped. `ab.sh` calls
-it; `ab_page.py` is gone. Python stays only to turn observed files into world layers.
-
-Still needed, each an observed layer for the real world (sources in `REFERENCE_DATA.md`):
-- biomes (RESOLVE Ecoregions 2017), which the command already compares once imported;
-- ocean currents (OSCAR);
-- sea ice, as a product or view the real world can hold (NSIDC);
-- hazards (IBTrACS cyclones, USGS quakes, Smithsonian volcanoes);
-- the sky (HYG and the JPL ephemeris);
-- rivers drawn against Natural Earth or HydroRIVERS, and the discharges at the mouths, which
-  `check.py` still prints;
-- the observed Köppen map itself (Beck et al.), beside the one read from observed climate.
-
-## 2. Winds that feel the terrain [8e] — first step done
-Done: the surface winds are a layer of stable air up to 3.5 km above sea level, thinning
-over higher ground. A projection sent
-the air round ranges and through gaps (since 22 Dec 2026 the layer's own answer on a turning
-world does, `atmosphere/terrain.rs`: see item 5), keeping the rising and sinking the cells and monsoons
-set over flat ground. The highs' rising and sinking in the moisture model is read from the
-flat-ground winds. On the real-Earth chain, January direction agreement with ERA-Interim
-went from 78% to 80% of the ocean and from 72% to 75% of land below 1.5 km.
-
-Cost on the climate suite (now gaps with causes): Mongolia gets no rain and runs 4 °C warm,
-the Pampas dry out, the Great Plains are drenched, the central Sahara gets rain (not yet
-traced).
-
-Still needed:
-- an East Asian summer monsoon in the winds: July winds over China are easterly, so the
-  turned westerlies dry the interior;
-- surface friction over land, which slows the wind and turns it toward low pressure;
-- lee troughs and cold-air damming;
-- wind direction checked by region in `geoforge compare` (item 1).
-
-## 3. Ocean currents that conserve mass [7] — done
-- The gyres are drawn from the Sverdrup streamfunction on the cells' corners, with ψ = 0 on
-  every corner touching land (`flow::from_streamfunction`): exactly divergence-free, nothing
-  through a coast, and their east–west legs back.
-- The jets (coastal, separating, overturning) are projected so none runs into a coast; only
-  the overturning's sinking stays.
-- The wind drift is the Ekman layer and keeps its divergence: water it piles against a coast
-  sinks there, water it draws off one wells up.
-
-On the real-Earth chain the SST error fell from 2.55 to 2.47 °C, the Kuroshio runs north
-again (0.26 m/s), and the Labrador Sea is cold (−3 °C). Costs, now gaps: the Canary Current
-runs 6 °C cold, the Bering Sea stays open, the central Arctic opens in summer.
-
-Still needed:
-- a test that the flow through the Drake Passage and Indonesia is continuous (ψ is 0 on every
-  coast, so no gyre transport passes between continents; the circumpolar current is drift);
-- the flip that stops the western boundary current past its separation breaks the gyre's
-  closure locally: draw it into ψ instead.
-
-## 4. A seasonal climate [8e] — temperature done
-Done: the warmest and coldest months are computed apart (`climate::summer_winter`). Each
-half-year's continentality comes from that season's winds; sea air reaches three quarters as
-far inland in summer as in winter; a sea frozen in a season is barely maritime in it (the
-frozen-sea effect, for land; the sea's own air keeps the open-water reckoning the sea-ice
-view is set on); and a high-latitude interior gets the winter high's cold on top.
-
-On observed winds (the A/B page), against the earlier climate:
-- land temperature error 3.84 → 3.67 °C, range correlation 0.78 → 0.81, Köppen 36.5% →
-  38.4% of land in full class, 62.4% → 63.5% by group;
-- the range north of 50°N is within 1 °C (it was 6 °C short at 60–80°N);
-- Moscow 5.5 °C (observed 5.4, was 2.7), Yakutsk −7.9 °C with a 50 °C range (observed −8.7
-  and 57; was −5.3 and 46), Utqiagvik −9.7 °C (observed −11).
-
-On the model's own winds the climate suite went 190 → 185: its January winds bring little
-Atlantic air to Moscow and its July winds bring sea air into the Sahara.
-
-Still needed:
-- sea ice stored as a product and read back by the climate, not a view set on its numbers;
-- surface inversions in basins (Yakutsk, Verkhoyansk, Fairbanks);
-- Siberia's dry winters (Dw where Df belongs);
-- the Southern Hemisphere's continental ranges, 5–11 °C too wide at 20–50°S (Australia,
-  southern Africa, Argentina; before this change too);
-- Greenland's top, whose range is 51 °C on observed winds (observed 27).
-- Dry subtropical land is cold: Riyadh 19.9 °C on the model's winds, 22.3 on observed winds
-  (observed 26.5), Tehran 9.0 / 11.6 (18.5); on observed temperature and rain the
-  derived layers get Riyadh right, so it is the climate's own temperature.
-- Tropical highlands' seasons are too wide: the Brazilian highlands swing 14 °C (observed
-  4), the Altiplano 19 (6). The Cerrado leaves the tropical classes for it (a known gap in
-  `known_cases::earth_climate`).
-- Lima 28 °C on the model's winds (observed 19): no stratus deck, a weak Humboldt current.
-- Reykjavik −4.6 °C on the model's winds (1.8 on observed winds, observed 4.7): too little
-  Atlantic air reaches it.
-
-## 5. Monsoons and storm tracks [8e] — stationary waves done
-- Done (20 Dec 2026): stationary circulation (`geoforge-atmosphere::stationary`) builds
-  non-divergent rotational eddies (`flow::from_streamfunction`), damped Ekman inflow, Gill
-  (1980) equatorial Walker cell, Lindzen–Hou Hadley asymmetry, weak Ferrel/polar drifts, and
-  smooth quadratic 6° land drag. Against ERA 850 hPa: 3° div RMS 2.09× → 0.86× (Jan) and
-  1.83× → 0.71× (Jul); speed L/S 0.97 → 0.82 / 0.99 → 0.64 (obs 0.70 / 0.61); sea direction
-  83.8 → 88.4% / 89.6%.
-- Done (21 Dec 2026), monsoons round 1 (`Circulation::VERSION` 15, `Climate::VERSION` 17):
-  - each column's ITCZ moves toward the latitude of its strongest summer land heating
-    (subtropical, more over high ground, spread over ~8° so it reaches the seas beside a
-    large land but not open ocean), all the way for a large land's heating;
-  - the rain belt follows deep heating (ground above 1.5–4 km, as Tibet) to the ITCZ and lags
-    a lowland heat low by 0.7 of its pull (West Africa);
-  - the cross-equatorial cell blows faster over open water the further the rain belt is
-    pulled (up to 2.5×), at the zonal strength over land;
-  - air comes down west of each monsoon, poleward of its rain belt (Rodwell & Hoskins);
-  - poleward low-level flow over land counts as rising air, as over the sea;
-  - a column below the rain threshold still rains a little (a 6% sub-grid humidity spread).
-  On Earth's map with the model's winds: Köppen cell agreement 0.635 → 0.659, temperature
-  RMSE 3.89 → 3.83 °C, range 6.60 → 6.35 °C, land log10-rain RMSE 0.557 → 0.452; July northern
-  Indian Ocean wind (5.6, 0.8) → (12.7, 3.8) m/s, ERA (12.6, 2.9); Mumbai 211 → 2031 mm, Delhi
-  0 → 377, Dhaka 0 → 1015, Guangzhou 663 → 2505, Beijing 313 → 452. `known_cases::earth_climate`
-  193 → 197 of 253; Nairobi and the Mediterranean woodland share become gaps.
-- Done (21 Dec 2026), monsoons round 2 (`Circulation::VERSION` 16): between the equator and
-  the ITCZ a monsoon's westerlies die away over the land they cross from the sea to the west
-  (e-folding 600 km: West Africa's, off the Atlantic, but not India's, off the Arabian Sea);
-  the summer monsoon's poleward winds upwell cold water along low-latitude western shores
-  (Somalia, Oman; half an eastern shore's). Earth, model winds: Köppen cell agreement 0.659
-  → 0.663, station log-rain RMSE 1.19 → 1.01, land log10-rain RMSE 0.452 → 0.426; Niamey 20
-  → 436 mm, Kano 310 → 693, Timbuktu 3 → 37; `known_cases::earth_climate` 197 → 199 of 253
-  (Timbuktu's rain and the Sahel's savanna pass).
-- Done (22 Dec 2026), winds turned by high ground (`Circulation::VERSION` 17): the layer near
-  the ground answers high ground as a linear layer on a turning world does, so wind blowing at
-  a high coast runs along it as a jet. Winds coupled to the rain's heating (Matsuno–Gill) were
-  tried and rejected (`docs/V2_REALISM.md`).
-- Done (22 Dec 2026), temperature from a heat budget (`Climate::VERSION` 19, proposal 0011): land
-  warmest-month RMSE 6.4 → 3.1 °C, coldest 5.8 → 4.8; Köppen agreement 0.736 → 0.758. Open:
-  Tibet's winters, the south-western United States, the Norwegian Sea, eastern Canada and
-  Manchuria, Antarctic summer ice.
-- Still open:
-  - after the closed water budget (22 Dec 2026, `docs/V2_REALISM.md`): East Africa (Nairobi
-    2450 mm, Mogadishu 3290 on the 1024 map; 1200 on observed winds), from the winds;
-  - the central United States (Chicago 267 mm, observed 950), on observed winds too;
-  - the north-eastern Sahara (Cairo 216 mm, observed 25) and Sudan (Khartoum 420, observed 170);
-  - steppe on generated worlds a little wide (6 seeds: BW 17.2%, BS 14.0%; Earth 16.2, 11.0).
-
-## 6. An almanac for a place, with droughts [8d] — done
-- `geoforge almanac`: a year day by day at a place (sunrise and sunset, moons, weather,
-  events), its months' rain, SPI-3 and soil water; `place` reports drought frequency.
-- Slow rain anomalies (regional AR(1) plus an ENSO-like cycle) in all daily weather.
-- Still needed: SPI-6/12, drought onset and end, eclipses and meteor showers in the
-  almanac, a printable month page, and a faster drought record (20 years of daily weather
-  take ~8 s on a 1024-wide Earth).
-- The ENSO-like cycle comes from the widest equatorial sea, measured along the equator
-  (real Earth: the Pacific, 18,000 km from 118°E to 80°W): its two periods are Earth's
-  (2.5–5 and 4–7 years, drawn) scaled by that width, the delayed oscillator's basin-crossing
-  time; it weakens below 12,000 km and is gone under 4,000 km or with no shore on the
-  equator. Its warm phase wets the basin's east end and coast and dries its west end and
-  the lands beyond either end (on Earth: Guayaquil wetter; Jakarta, Darwin and Manaus
-  drier); elsewhere the sign stays a seeded pattern. Still to do: the far teleconnections
-  (southern Africa, India's monsoon, the Horn of Africa) from the circulation rather than
-  seeded, and the cycle's amplitude from the basin's thermocline tilt.
-- Soil water by day — done: a 150 mm bucket with a snowpack (3 mm/°C/day melt) runs in the
-  daily weather, started from two normal years; each day, the almanac, `weather`, `place`
-  (as the window starts) and the report's weather tables give it, and the drought months
-  read it. Finding: Moscow lies under 300 mm of snow water at the March equinox (580 in a
-  snowy year), where 35 cm of late-winter snow (Climate of Moscow) is about 100 mm; the
-  climate puts too much of Moscow's rain in winter (Jan–Mar 235 mm in that year, observed
-  136) and too little in summer.
-
-## 6b. Time types — done
-- `geoforge-core::time`: `Instant` and `Span` in SI seconds; a world's `Clock` (its mean
-  solar day and its year, constants); a `Calendar` trait with `Twelfths`, `Lunar` (a moon's
-  lunations from the ephemeris's new moons) and `Custom` (a world's `calendar.json`: named
-  months of whole days, a week, an era). Dates are whole days from the epoch, each in the
-  year and month it begins in, so calendar years differ by a day (leap years) while the
-  clock's year stays one orbit. OpenSpec change `time-and-calendars`.
-- `geoforge almanac --calendar world|twelfths|lunar|lunar:<moon>`; the report dates
-  fictional worlds' weather in their own calendar. Drought statistics stay on twelfths.
-- Still to do (tasks 3.x of the change): weather, storms, sky and the ephemeris take
-  `Instant` instead of Earth days, and commands take dates in a calendar.
-
-## 7. Rain and temperature misses [8e, 8l, V2_REALISM] — moisture convergence done
-- Done (OpenSpec `soil-water-and-bulk-evaporation`): land evaporates its soil water
-  (Budyko), the sea by the bulk formula; storm-track eddies at 8 × 10⁵ m²/s; the column's
-  capacity on 60% of the ground's swing; sinking air over land exports its vapour.
-- Done (20 Dec 2026): **moisture flux convergence** and two-pass Bjerknes Walker SST
-  feedback (`Climate::VERSION` 16, `rainout = 0.054`, unit-depth smoothed divergence tapered
-  above 500–2000 m, Sverdrup eddy subsidence from flat-ground winds). Earth A/B `chain` land
-  rain bias +119.3 → +3.7 mm (RMSE 836.6 → 663.7 mm), `air` linear `r` land 0.593 → 0.700 and
-  eq. ocean 0.171 → 0.473; `known_cases::earth_climate` 193/253 (67 → 60 gaps; London,
-  Phoenix, Dodge City, Ulaanbaatar, Nairobi, Utqiagvik, land mean, savanna, Cerrado, Great
-  Plains, Greece, Canary SST, Siberian high, Antarctic trough, South Atlantic cyclones closed);
-  12-seed `drift_clim` large rivers 26.4 → 17.7 (Earth 19, 58th pct), BW desert 14.2 → 16.7%
-  (Earth 16.4%, 50th pct).
-- Still open:
-  - Somali jet / Mumbai (627 mm), East Asian summer monsoon / Beijing (214 mm), Alice Springs
-    (0 mm), Summit Greenland (106 mm), Khartoum/Nile drainage on the 1° map.
-  - Steppe (BS 13.5% vs Earth 10.9%) and inland drainage (8.7% vs 23.8%) on generated worlds.
-  - London still wet on `ab-clim` 1024×512 (1198 mm); Lima 7 °C warm (no stratus deck).
-  - The Ob drains far too much on the 1°/1024 map (69 942 m³/s vs 12 500).
-  - Antarctic plateau ~17 °C warm, with double the seasonal range.
-
-## 8. Ocean leftovers [8e]
-- No Indonesian Throughflow or Leeuwin Current: the seas off western Australia and the
-  Timor Sea upwell.
-- The Brazil Current runs ~3 °C warm; the Kuroshio is slightly warm.
-- Upwelling that comes in one season (Somalia, Oman) cannot show in an annual anomaly.
-- Cyclones ignore wind shear, so the South Atlantic gets them.
-- On the model's winds the SST pattern correlates 0.49 with observed (0.97 on observed
-  winds): the Canary current runs −5.6 K (observed −3.0).
-
-## 9. Bugs seen on Thumi — done
-- The straight-edged wedge in the ocean-floor age map was a plate with no ridge, aged from
-  its own edges and jumping against its neighbours; its floor now carries on from the aged
-  floor beside it (20 km/Myr half rate inward), and ages past 180 Ma are capped rather than
-  restarted. The edges left are plate boundaries, where real ages jump too.
-- The cyclone map's blocks were the 2° storm grid read cell by cell; it is now read between
-  cell centres.
-
-## 13. Star systems [5] — done (OpenSpec `systems-and-worlds`)
-- Kepler-like compact chains (period ratios log-normal about 1.8, peas in a pod); packed
-  giants that scatter by Petrovich's criterion, merging close in and ejecting far out
-  (Safronov number); hot Jupiters by high-eccentricity migration, lonely.
-- A rocky world's tilt wanders unless a big moon steadies it.
-- Trojans where no heavier giant clears them.
-
-## 15. Speed: a lite generator
-Once the accurate model is settled, any of:
-- lighter algorithms;
-- smaller grids (generation time grows ~4× per doubling of width: 2.8 s at 256, 4.2 s at
-  512, 11 s at 1024, 41 s at 2048 on Thumi);
-- models trained on the accurate generator's output.
-
-Also:
-- cache the ground and views so commands start in under a second;
-- caps for derived views.
-
-Resolution consistency is tested (`a_seed_is_the_same_world_at_any_resolution`): on
-Thumi, land and sea at 256, 512 and 1024 agree with 2048 on 95%, 97% and 98% of cells.
+- **Heights and plates**: islands and land in active settings are short on generated worlds
+  (19.9% of land, Earth 32.3%); round domes and plume heads; on Earth's plates the Altiplano,
+  Mongolia, the Tarim, plateaus over hot mantle and the width of plate edges (the Rockies).
+- **Climate**: Tibet's winters 17 °C cold, the south-western United States 6 °C cold, the
+  Norwegian Sea 8 °C cold in winter; Chicago dry (267 mm, observed 950), Nairobi wet (2450, 870),
+  the eastern Sahara wet; Antarctic summer ice 13.4 million km² (3); steppe a little wide.
+- **Oceans**: the Indonesian Throughflow, Leeuwin Current, seasonal upwelling; a tidal range map.
+- **Earth A/B**: observed biomes, currents, sea ice, hazards and rivers as layers to compare.
+- **Other worlds**: giants' storms that drift by date; Titan's dunes and seasons; Mars's relief;
+  dunes on Mars and Venus.
+- **Weather and almanac**: far teleconnections; SPI-6 and -12; weather, storms and sky taking
+  `Instant`; eclipses and meteor showers in the almanac.
+- **Universe and viewer**: a "next habitable system" jump; a body told as icy, ocean or rocky;
+  nebulae on the star view's backdrop; clouds over true colour; proper motions.
+- **Names**: languages and cultures.
+- **Structure**: only `geoforge-store` should read or write files (the pipeline, the ephemeris's
+  charts, the viewer and the CLI still do); the geology crate is the largest and wants splitting.
+- **Docs**: old plans and reviews still tracked (`docs/CODE_REVIEW_STAGE2.md`,
+  `docs/STAGE_1_COMPLETE.md`, `docs/temp_subduction_zone_colors.md`, `docs/new_plan`,
+  `.claude/plan`) describe v1; `V2_ROADMAP.md`'s sections are out of order.

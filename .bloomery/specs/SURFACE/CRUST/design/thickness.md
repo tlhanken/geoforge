@@ -48,3 +48,19 @@ Thick crust flows toward thinner within its plate's continent, faster the thicke
 45 to 65 km, smoothing plateaus over ~150 km (the squeeze already spreads them as CRUST1.0
 has them) and keeping its volume; it flows around cratons, not into them, and not into
 forearcs or accretionary wedges, cold over their slabs. Past 70 km its root founders.
+
+## Painted ground
+
+The crust has two routes. Where the provinces are the geology's own it comes from the
+world's past, its blocks and its edges' push (above). Where they were painted, the paint is
+all that is known of the past, so continental ground stands on the crust of its painted kind:
+a range, a plateau, an arc or a basement uplift on a root for its height at its convergence
+rate and intensity (150 m to the km, whole 120 km inside the paint's edge or most of the way
+into a narrower one), a plateau never lower than one built at 3 cm/yr; an old belt on its
+fading root; a rift, a sag, a rifted margin or a back-arc on thinned crust; a flood basalt on
+4 km more; stable ground on its block's own, with whatever stood there gone. The lithosphere
+is as old as the painted province, and keeps no stretching of the past it replaces. Crust
+still piles no thicker than the body's gravity lets it. A cell takes the painted route only
+where its province is not the one the geology draws there, so a world with nothing painted is
+its past's alone and one repainted in part keeps its past elsewhere. Crust thickness given as
+its own map stands over both.

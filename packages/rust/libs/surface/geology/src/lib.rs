@@ -17,6 +17,7 @@ use geoforge_core::grid::{Cell, Grid, distance_field};
 use geoforge_core::key::Key;
 use geoforge_core::product::{LayerId, Precondition, ProductId};
 use geoforge_core::shapes::{Event, EventKind, Field, Partition, Place, Table, Timeline};
+use geoforge_crust::painted;
 use geoforge_products::surface::{Block, BlockKind, BoundaryKind, BoundarySegment, CrustType, GeologicProvince, Plate, Province};
 use geoforge_products::{Generator, ProductData, Products, RunContext};
 use geoforge_surface_common::easing::smoothstep;
@@ -48,12 +49,15 @@ impl Default for GeologyParams {
     }
 }
 
+/// What [`build`] makes.
+const BUILT: [ProductId; 7] = [ProductId::Provinces, ProductId::GeologyEvents, ProductId::Blocks, ProductId::CrustThickness, ProductId::Plumes, ProductId::Upwellings, ProductId::BoundaryAge];
+
 pub struct Geology;
 
 impl Generator for Geology {
     type Params = GeologyParams;
     const NAME: &'static str = "geology";
-    const VERSION: u32 = 41;
+    const VERSION: u32 = 42;
     const LAYER: LayerId = LayerId::Geology;
 
     fn needs() -> &'static [ProductId] {
@@ -61,6 +65,11 @@ impl Generator for Geology {
     }
     fn wants() -> &'static [ProductId] {
         &[ProductId::CrustAge, ProductId::DriftPast]
+    }
+    /// The mantle and the past make the blocks; they, the provinces; and those, the crust and
+    /// its rocks.
+    fn edit_order() -> &'static [ProductId] {
+        &[ProductId::Upwellings, ProductId::Plumes, ProductId::PastEvents, ProductId::BoundaryAge, ProductId::Blocks, ProductId::Provinces]
     }
     fn applies(body: &BodyContext) -> Result<(), Precondition> {
         geoforge_surface_common::preconditions::plate_tectonics(body)
@@ -70,34 +79,20 @@ impl Generator for Geology {
         let plates = inputs.plates().ok_or(Error::MissingInput(ProductId::Plates))?;
         let crust = inputs.crust_type().ok_or(Error::MissingInput(ProductId::CrustType))?;
         let mut out = Products::new();
-        let given = inputs.provinces().is_some() && inputs.geology_events().is_some() && inputs.blocks().is_some();
+        // With all it makes given, there is nothing to build.
+        let given = BUILT.into_iter().all(|p| inputs.contains(p));
         let segments = if given && inputs.past_events().is_some() { Vec::new() } else { boundaries::analyze(ctx.grid, plates, ctx.radius_km(), &p.boundaries) };
         let ground = past_ground(ctx, inputs, &crust.values);
         let (plumes, upwellings, past) = mantle_and_past(ctx, inputs, &ground, (plates, &segments));
         let roots = geoforge_history::roots(&ground, &past);
         let beta = inputs.stretching().map_or_else(|| geoforge_history::stretching(&ground, &past), |f| f.values.clone());
-        let added_km = geoforge_history::plume_crust(&ground, &past);
+        let mut paint = None;
         let provinces = if given {
             None
         } else {
-            let built = build(
-                &Plates {
-                    grid: ctx.grid,
-                    plates,
-                    crust: &crust.values,
-                    age: inputs.crust_age().map(|f| f.values.as_slice()),
-                    segments: &segments,
-                    plumes: Some(&plumes),
-                    upwellings: Some(&upwellings),
-                    boundary_age: inputs.boundary_age().map(|f| f.values.as_slice()),
-                    past: Some(geoforge_crust::Past { roots: &roots, beta: &beta, added_km: &added_km }),
-                    radius_km: ctx.radius_km(),
-                    relief: geoforge_surface_common::relief::relief_scale(ctx.body),
-                },
-                &Seeds { provinces: ctx.seed(ProductId::Provinces).value(), blocks: ctx.seed(ProductId::Blocks).value() },
-                inputs.blocks(),
-                p,
-            );
+            let past = geoforge_crust::Past { roots: &roots, beta: &beta, added_km: &geoforge_history::plume_crust(&ground, &past) };
+            let built;
+            (built, paint) = built_over(ctx, inputs, (plates, &crust.values, &segments), (&plumes, &upwellings, past), p);
             if inputs.geology_events().is_none() {
                 out.insert(ProductData::GeologyEvents(built.timeline));
             }
@@ -126,7 +121,7 @@ impl Generator for Geology {
             }
             (None, None) => unreachable!("built above when provinces are missing"),
         };
-        store_past(ctx, inputs, (&crust.values, &past, beta), &mut out);
+        store_past(ctx, inputs, (&crust.values, &past, beta), paint.as_ref(), &mut out);
         if inputs.lithology().is_none() || inputs.rock_age().is_none() {
             let catalog = geoforge_lithology::Catalog::new(&p.extra_rocks)?;
             let (lith, age) = geoforge_lithology::build(ctx.grid, &provinces, &crust.values, inputs.crust_age().map(|f| f.values.as_slice()), ctx.seed(ProductId::Lithology).value(), &catalog);
@@ -229,15 +224,61 @@ fn past_ground<'a>(ctx: &RunContext<'a>, inputs: &'a Products, crust: &'a [Crust
     geoforge_history::Ground { grid: ctx.grid, radius_km: ctx.radius_km(), crust, crust_age: inputs.crust_age().map(|f| f.values.as_slice()), blocks: None }
 }
 
+/// The geology built on what is given, and where its provinces were painted over: there the
+/// crust is the paint's (see [`painted`]).
+fn built_over<'a>(
+    ctx: &RunContext<'_>,
+    inputs: &'a Products,
+    (plates, crust, segments): (&Partition<Plate>, &[CrustType], &[BoundarySegment]),
+    (plumes, upwellings, past): (&[f32], &[f32], geoforge_crust::Past<'_>),
+    p: &GeologyParams,
+) -> (Built, Option<painted::Paint<'a>>) {
+    let relief = geoforge_surface_common::relief::relief_scale(ctx.body);
+    let on = Plates {
+        grid: ctx.grid,
+        plates,
+        crust,
+        age: inputs.crust_age().map(|f| f.values.as_slice()),
+        segments,
+        plumes: Some(plumes),
+        upwellings: Some(upwellings),
+        boundary_age: inputs.boundary_age().map(|f| f.values.as_slice()),
+        past: Some(past),
+        radius_km: ctx.radius_km(),
+        relief,
+    };
+    let seeds = Seeds { provinces: ctx.seed(ProductId::Provinces).value(), blocks: ctx.seed(ProductId::Blocks).value() };
+    let mut built = build(&on, &seeds, inputs.blocks(), p);
+    let paint = inputs.provinces().and_then(|given| painted::Paint::of(given, &built.provinces));
+    if let Some(paint) = &paint {
+        let ground = painted::Ground { grid: ctx.grid, owner: &plates.owner.values, crust, blocks: &built.blocks, radius_km: ctx.radius_km(), relief };
+        paint.crust(&ground, &mut built.thickness);
+    }
+    (built, paint)
+}
+
 /// Store what the geology compiles from the world's past, where none is given: its
-/// thermotectonic age, its stretching (`beta`, already compiled) and, to edit, the past drawn.
-fn store_past(ctx: &RunContext<'_>, inputs: &Products, (crust, past, beta): (&[CrustType], &geoforge_products::history::PastEvents, Vec<f32>), out: &mut Products) {
+/// thermotectonic age, its stretching (`beta`, already compiled), both as painted provinces
+/// leave them, and, to edit, the past drawn.
+fn store_past(
+    ctx: &RunContext<'_>,
+    inputs: &Products,
+    (crust, past, mut beta): (&[CrustType], &geoforge_products::history::PastEvents, Vec<f32>),
+    paint: Option<&painted::Paint<'_>>,
+    out: &mut Products,
+) {
     if inputs.thermotectonic_age().is_none() {
         let ground = geoforge_history::Ground { blocks: inputs.blocks().or_else(|| out.blocks()), ..past_ground(ctx, inputs, crust) };
-        let age = geoforge_history::thermotectonic_age(&ground, past);
+        let mut age = geoforge_history::thermotectonic_age(&ground, past);
+        if let Some(paint) = paint {
+            paint.reworked(&mut age);
+        }
         out.insert(ProductData::ThermotectonicAge(Field::from_values(ctx.grid.spec(), age)));
     }
     if inputs.stretching().is_none() {
+        if let Some(paint) = paint {
+            paint.unstretched(&mut beta);
+        }
         out.insert(ProductData::Stretching(Field::from_values(ctx.grid.spec(), beta)));
     }
     if inputs.past_events().is_none() {

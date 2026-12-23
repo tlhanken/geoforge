@@ -190,6 +190,15 @@ method is set: painted plates are used as given, with continents set on them; pa
 continents get partition plates. To paint plates and their directions from scratch,
 `export plates`, repaint, and `import plates`.
 
+**Geologic ground: two routes.** Paint `provinces` and the heights follow the paint: a
+`collision_orogen` stands ~2 km at 0.5 cm/yr and ~4 km from 4 cm/yr, an `orogenic_plateau` up to
+~4.5 km, a `volcanic_arc` 1–4 km by its rate, a `basement_uplift` ~1.2 km, `extended_crust` and
+`backarc_basin` sink below the sea, and `craton` or `platform` flattens what stood there. Set
+the rate, age and intensity in the row you add to `provinces.table.json`. Ground you leave
+alone keeps the crust its past gave it, so a world with nothing painted is the history's alone.
+Mountains need continental crust: over ocean, paint `crust_type` too. A heavier world's ranges
+are lower (its crust holds less), whatever is painted.
+
 Edit views:
 
 | Product kind | View |

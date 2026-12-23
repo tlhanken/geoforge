@@ -26,8 +26,13 @@ second run rebuilds nothing; reopening the world gives the same products.
 ## Edits
 
 Authored products replace the generator's output; patched products are generated, patched
-and fed back so the rest of their layer agrees. Downstream layers see the edit; a patch
-rides on top when the layer under it regenerates.
+and fed back so the rest of their layer agrees. A layer's edits are made in the order its
+products come from each other (its generator says which), the layer rebuilt between them, so
+an edited product and one made from it can both be edited. Downstream layers see the edit; a
+patch rides on top when the layer under it regenerates.
+
+Every product that others are made from can be painted, and what is made from it changes: a
+painted range stands as high as its kind, a painted belt under a painted range keeps both.
 
 ## Determinism
 

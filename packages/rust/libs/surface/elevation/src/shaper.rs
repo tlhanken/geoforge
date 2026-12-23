@@ -326,8 +326,9 @@ impl<'a> Shaper<'a> {
                     // A continental cordillera: ~1.5 km on a slow margin (the
                     // Cascades), ~4 km where convergence is fast (the Andes).
                     // Cordilleras vary less along strike than island arcs (±20%).
+                    let (slow_m, fast_m) = geoforge_geology::provinces::ANDEAN_ARC_M;
                     let fast = smoothstep(2.0, 8.0, prov.convergence_rate_cm_yr);
-                    base_cont + self.relief * (1000.0 + 3000.0 * fast) * (1.0 + 0.6 * (seg - 0.85)).clamp(0.75, 1.15)
+                    base_cont + self.relief * (slow_m + (fast_m - slow_m) * fast) * (1.0 + 0.6 * (seg - 0.85)).clamp(0.75, 1.15)
                 }
             }
         }

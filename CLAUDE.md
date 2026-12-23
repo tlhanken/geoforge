@@ -16,7 +16,8 @@ daily weather) are worked out from the stored world. Everything is deterministic
   partition's way.
 - Each layer is checked against real Earth (and Mars, the Moon) in the `known_cases` test
   (`earth_tectonics`, `earth_climate`, `planets`); scorecards and open gaps are in `docs/V2_REALISM.md`.
-- What comes next: `docs/TODO.md` (the ordered queue) and `docs/V2_ROADMAP.md` (the detail).
+- What comes next: `docs/TODO.md` (the ordered queue); what was done and measured:
+  `docs/DONE.md`; the detail: `docs/V2_ROADMAP.md`.
 - The specification is Bloomery's, in `.bloomery/specs/`: areas, features, design documents
   and EARS requirements, every test tied to the requirements it checks and every crate mapped
   to the features it owns (agent-agnostic entry: `AGENTS.md`). Adding a product, a view or an

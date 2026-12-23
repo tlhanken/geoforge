@@ -1,0 +1,23 @@
+schema_version = 1
+group = "PAINTED"
+
+[[requirements]]
+id = "SURFACE-CRUST-PAINTED-001"
+title = "Painted ranges raise the ground"
+manual = false
+design = "design/thickness.md#painted-ground"
+ears = { type = "state", state = "the province of continental ground is painted", system = "geoforge-crust", action = "give it the crust its kind, rate and intensity stand on in place of what its past left" }
+
+[[requirements]]
+id = "SURFACE-CRUST-PAINTED-002"
+title = "Unpainted ground keeps its past"
+manual = false
+design = "design/thickness.md#painted-ground"
+ears = { type = "ubiquitous", system = "geoforge-crust", action = "leave the crust, age and stretching of ground whose province is the one the geology draws there as its past made them" }
+
+[[requirements]]
+id = "SURFACE-CRUST-PAINTED-003"
+title = "Painted ground is as old as its province"
+manual = false
+design = "design/thickness.md#painted-ground"
+ears = { type = "state", state = "a province is painted", system = "geoforge-crust", action = "age its lithosphere by the painted province and drop the stretching of the past it replaces" }

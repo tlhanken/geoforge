@@ -149,6 +149,13 @@ impl Implementation {
     pub fn wants(self) -> &'static [ProductId] {
         dispatch!(self, G => G::wants())
     }
+    /// Where product `p` comes in the order this implementation's edits are made: those
+    /// others are made from first, then all the rest together.
+    #[must_use]
+    pub fn edit_rank(self, p: ProductId) -> usize {
+        let order = dispatch!(self, G => G::edit_order());
+        order.iter().position(|&q| q == p).unwrap_or(order.len())
+    }
     /// # Errors
     /// Why this implementation does not apply to the body.
     pub fn applies(self, body: &BodyContext) -> Result<(), Precondition> {

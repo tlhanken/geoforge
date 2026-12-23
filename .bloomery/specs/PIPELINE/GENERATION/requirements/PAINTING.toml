@@ -1,0 +1,16 @@
+schema_version = 1
+group = "PAINTING"
+
+[[requirements]]
+id = "PIPELINE-GENERATION-PAINTING-001"
+title = "A painted range stands on the heightmap"
+manual = false
+design = "design/generation.md#edits"
+ears = { type = "event", trigger = "a province painted on an exported map is imported", system = "geoforge-pipeline", action = "raise or sink the heightmap there as its kind of ground stands and leave the ground far from it as it was" }
+
+[[requirements]]
+id = "PIPELINE-GENERATION-PAINTING-002"
+title = "Edits of one layer add up"
+manual = false
+design = "design/generation.md#edits"
+ears = { type = "state", state = "several products of one layer are edited", system = "geoforge-pipeline", action = "make each edit on what the edits it depends on lead to" }

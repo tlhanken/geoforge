@@ -35,7 +35,7 @@ use geoforge_atmosphere::transport::semi_lagrangian;
 use geoforge_atmosphere::{Atmo, AtmoGrid, Radiation, Season, apply_land_drag, stationary_winds};
 use geoforge_body::BodyContext;
 use geoforge_core::Error;
-use geoforge_core::grid::Cell;
+use geoforge_core::grid::{Cell, Grid};
 use geoforge_core::product::{LayerId, Precondition, ProductId};
 use geoforge_core::shapes::Field;
 use geoforge_products::{Generator, ProductData, Products, RunContext};
@@ -801,11 +801,15 @@ pub struct Circulation;
 impl Generator for Circulation {
     type Params = CirculationParams;
     const NAME: &'static str = "circulation";
-    const VERSION: u32 = 17;
+    const VERSION: u32 = 18;
     const LAYER: LayerId = LayerId::Circulation;
 
     fn needs() -> &'static [ProductId] {
         &[ProductId::RoughElevation]
+    }
+    /// The winds drive the currents, and both warm and cool the sea.
+    fn edit_order() -> &'static [ProductId] {
+        &[ProductId::WindJan, ProductId::WindJul, ProductId::OceanCurrents]
     }
     fn applies(body: &BodyContext) -> Result<(), Precondition> {
         geoforge_surface_common::preconditions::surface_air(body)
@@ -840,53 +844,115 @@ impl Generator for Circulation {
         let sst0 = if has_sea { sst_anomaly(&atmo, &cur0, &ot0, [&jan0, &jul0], &base, r, p) } else { vec![0.0; g.len()] };
         // Pass 2 (Bjerknes coupling): feed SST anomalies back into the Walker cell and
         // subtropical highs, then refresh currents and SST.
-        let (jul, jan, cur, sst) = if has_sea && locked.is_none() {
+        let (mut jul, mut jan, mut cur, mut ot, mut sst) = if has_sea && locked.is_none() {
             let jul = season_winds_for_body(&atmo, body, 1.0, Some(&sst0), p);
             let jan = season_winds_for_body(&atmo, body, -1.0, Some(&sst0), p);
             let annual: Vec<(f64, f64)> = jul.iter().zip(&jan).map(|(a, b)| (0.5 * (a.0 + b.0), 0.5 * (a.1 + b.1))).collect();
             let (cur, ot) = currents(&atmo, &annual, r, p, jet.as_ref(), jets);
             let sst = sst_anomaly(&atmo, &cur, &ot, [&jan, &jul], &base, r, p);
-            (jul, jan, cur, sst)
+            (jul, jan, cur, ot, sst)
         } else {
-            (jul0, jan0, cur0, sst0)
+            (jul0, jan0, cur0, ot0, sst0)
         };
+        // Winds and currents given in place of these (painted, say) drive what follows them.
+        let (blown, drawn) = (paint_winds(&atmo, grid, inputs, &mut jul, &mut jan), has_sea && inputs.ocean_currents().is_some());
+        if has_sea && blown {
+            let annual: Vec<(f64, f64)> = jul.iter().zip(&jan).map(|(a, b)| (0.5 * (a.0 + b.0), 0.5 * (a.1 + b.1))).collect();
+            (cur, ot) = currents(&atmo, &annual, r, p, jet.as_ref(), jets);
+        }
+        if let Some(f) = inputs.ocean_currents().filter(|_| has_sea) {
+            paint_currents(&atmo, grid, (&f.values, elev), &mut cur);
+        }
+        if has_sea && (blown || drawn) {
+            sst = sst_anomaly(&atmo, &cur, &ot, [&jan, &jul], &base, r, p);
+        }
 
-        // To the world grid.
-        let n = grid.len();
-        struct Flow {
-            jan: [f32; 2],
-            jul: [f32; 2],
-            current: [f32; 2],
-            sst: f32,
-        }
-        let fine: Vec<Flow> = (0..n)
-            .into_par_iter()
-            .map(|i| {
-                let ll = grid.center(i as Cell).to_lat_lon();
-                let s2 = |f: &[(f64, f64)], k: f64| {
-                    let (x, y) = sample2(&g, f, ll.lat_deg, ll.lon_deg);
-                    [(x * k) as f32, (y * k) as f32]
-                };
-                let sea = is_sea(wet, f64::from(elev[i]));
-                let cu = if sea { s2(&cur, 1.0) } else { [0.0, 0.0] };
-                let sa = if sea { g.sample(&sst, ll.lat_deg, ll.lon_deg) as f32 } else { 0.0 };
-                Flow { jan: s2(&jan, WIND_REF_M_S), jul: s2(&jul, WIND_REF_M_S), current: cu, sst: sa }
-            })
-            .collect();
-        let spec = grid.spec();
-        if !inputs.contains(ProductId::WindJan) {
-            out.insert(ProductData::WindJan(Field::from_values(spec, fine.iter().map(|f| f.jan).collect())));
-        }
-        if !inputs.contains(ProductId::WindJul) {
-            out.insert(ProductData::WindJul(Field::from_values(spec, fine.iter().map(|f| f.jul).collect())));
-        }
-        if !inputs.contains(ProductId::OceanCurrents) {
-            out.insert(ProductData::OceanCurrents(Field::from_values(spec, fine.iter().map(|f| f.current).collect())));
-        }
-        if !inputs.contains(ProductId::SstAnomaly) {
-            out.insert(ProductData::SstAnomaly(Field::from_values(spec, fine.iter().map(|f| f.sst).collect())));
-        }
+        store(ctx, inputs, &atmo, [&jul, &jan, &cur], &sst, &mut out);
         Ok(out)
+    }
+}
+
+/// Store the winds, currents and sea-surface departures that are not given, on the world's grid.
+fn store(ctx: &RunContext<'_>, inputs: &Products, a: &Atmo, [jul, jan, cur]: [&[(f64, f64)]; 3], sst: &[f64], out: &mut Products) {
+    let (grid, g, wet) = (ctx.grid, &a.g, a.wet);
+    let elev = inputs.rough_elevation().map_or(&[][..], |f| &f.values);
+    // To the world grid.
+    let n = grid.len();
+    struct Flow {
+        jan: [f32; 2],
+        jul: [f32; 2],
+        current: [f32; 2],
+        sst: f32,
+    }
+    let fine: Vec<Flow> = (0..n)
+        .into_par_iter()
+        .map(|i| {
+            let ll = grid.center(i as Cell).to_lat_lon();
+            let s2 = |f: &[(f64, f64)], k: f64| {
+                let (x, y) = sample2(g, f, ll.lat_deg, ll.lon_deg);
+                [(x * k) as f32, (y * k) as f32]
+            };
+            let sea = is_sea(wet, f64::from(elev[i]));
+            let cu = if sea { s2(cur, 1.0) } else { [0.0, 0.0] };
+            let sa = if sea { g.sample(sst, ll.lat_deg, ll.lon_deg) as f32 } else { 0.0 };
+            Flow { jan: s2(jan, WIND_REF_M_S), jul: s2(jul, WIND_REF_M_S), current: cu, sst: sa }
+        })
+        .collect();
+    let spec = grid.spec();
+    if !inputs.contains(ProductId::WindJan) {
+        out.insert(ProductData::WindJan(Field::from_values(spec, fine.iter().map(|f| f.jan).collect())));
+    }
+    if !inputs.contains(ProductId::WindJul) {
+        out.insert(ProductData::WindJul(Field::from_values(spec, fine.iter().map(|f| f.jul).collect())));
+    }
+    if !inputs.contains(ProductId::OceanCurrents) {
+        out.insert(ProductData::OceanCurrents(Field::from_values(spec, fine.iter().map(|f| f.current).collect())));
+    }
+    if !inputs.contains(ProductId::SstAnomaly) {
+        out.insert(ProductData::SstAnomaly(Field::from_values(spec, fine.iter().map(|f| f.sst).collect())));
+    }
+}
+
+/// Bring the winds given in `inputs` onto the model's, July's and January's; whether any were.
+fn paint_winds(a: &Atmo, grid: &dyn Grid, inputs: &Products, jul: &mut [(f64, f64)], jan: &mut [(f64, f64)]) -> bool {
+    let mut any = false;
+    for (given, model) in [(inputs.wind_jul(), jul), (inputs.wind_jan(), jan)] {
+        if let Some(f) = given {
+            paint_over(a, grid, (&f.values, |_| true), WIND_REF_M_S, model);
+            any = true;
+        }
+    }
+    any
+}
+
+/// Bring currents `given` on the world's grid, m/s, onto the model's: a cell's are its sea's,
+/// not averaged with its shore.
+fn paint_currents(a: &Atmo, grid: &dyn Grid, (given, elev): (&[[f32; 2]], &[f32]), model: &mut [(f64, f64)]) {
+    let was = model.to_vec();
+    paint_over(a, grid, (given, |c| is_sea(a.wet, f64::from(elev[c]))), 1.0, model);
+    for ((c, m), land) in model.iter_mut().zip(&was).zip(&a.land).filter(|(_, l)| **l < 0.5) {
+        *c = (m.0 + (c.0 - m.0) / (1.0 - land), m.1 + (c.1 - m.1) / (1.0 - land));
+    }
+}
+
+/// Move `model`, vectors on the atmosphere grid in units of `scale`, by how far `given` on the
+/// world's grid differs from it, over the cells `held` says have any: nowhere where nothing
+/// was changed.
+fn paint_over(a: &Atmo, grid: &dyn Grid, (given, held): (&[[f32; 2]], impl Fn(usize) -> bool), scale: f64, model: &mut [(f64, f64)]) {
+    let change: Vec<[f32; 2]> = given
+        .iter()
+        .enumerate()
+        .map(|(c, v)| {
+            if !held(c) {
+                return [0.0; 2];
+            }
+            let ll = grid.center(c as Cell).to_lat_lon();
+            let (x, y) = sample2(&a.g, model, ll.lat_deg, ll.lon_deg);
+            [v[0] - (x * scale) as f32, v[1] - (y * scale) as f32]
+        })
+        .collect();
+    for (m, d) in model.iter_mut().zip(a.vectors_from_world(grid, &change, scale)) {
+        *m = (m.0 + d.0, m.1 + d.1);
     }
 }
 
@@ -986,6 +1052,54 @@ mod tests {
             *r = (r.0 + sst[i], r.1 + 1.0);
         }
         assert!(rings.iter().filter(|r| r.1 > 50.0).all(|r| (r.0 / r.1).abs() < 0.5 * spread), "rings {rings:?}");
+    }
+
+    /// Painting a wind moves the currents it drives, and painting a current warms or cools the
+    /// sea; what was left alone stays as it was.
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-CLIMATE-CURRENTS-008"))]
+    fn painted_winds_and_currents_drive_the_sea() {
+        let grid = geoforge_core::grid::GridSpec::Equirect { width: 120, height: 60 }.build().unwrap();
+        let body = geoforge_body::Archetype::Earth.context(geoforge_core::key::Key(1), "Earth");
+        let ctx = RunContext { root_seed: geoforge_core::seed::Seed(1), body: &body, grid: &grid };
+        let ll = |c: usize| grid.center(c as Cell).to_lat_lon();
+        // One ocean between two continents.
+        let elev: Vec<f32> = (0..grid.len()).map(|c| if (-60.0..40.0).contains(&ll(c).lon_deg) { -4000.0 } else { 300.0 }).collect();
+        let mut inputs = Products::new();
+        inputs.insert(ProductData::RoughElevation(Field::from_values(grid.spec(), elev)));
+        let p = CirculationParams { resolution_deg: 2.0, ..Default::default() };
+        let first = Circulation::run(&ctx, &inputs, &p).unwrap();
+        let run = |edit: ProductData| {
+            let mut with = inputs.clone();
+            with.insert(edit);
+            Circulation::run(&ctx, &with, &p).unwrap()
+        };
+        let mean = |f: &Field<f32>, inside: &dyn Fn(f64, f64) -> bool| {
+            let v: Vec<f64> = (0..grid.len()).filter(|&c| inside(ll(c).lat_deg, ll(c).lon_deg)).map(|c| f64::from(f.values[c])).collect();
+            v.iter().sum::<f64>() / v.len() as f64
+        };
+
+        // The same winds given back change nothing to speak of.
+        let same = run(ProductData::WindJan(first.wind_jan().unwrap().clone()));
+        let drift = same.sst_anomaly().unwrap().values.iter().zip(&first.sst_anomaly().unwrap().values).map(|(a, b)| (a - b).abs()).fold(0.0, f32::max);
+        assert!(drift < 0.05, "unpainted winds moved the sea {drift} °C");
+
+        // Doubled winds drive faster currents.
+        let mut gale = first.wind_jul().unwrap().clone();
+        gale.values.iter_mut().for_each(|v| *v = [2.0 * v[0], 2.0 * v[1]]);
+        let speed = |pr: &Products| pr.ocean_currents().unwrap().values.iter().map(|v| f64::from(v[0].hypot(v[1]))).sum::<f64>();
+        let (calm, blown) = (speed(&first), speed(&run(ProductData::WindJul(gale))));
+        assert!(blown > 1.1 * calm, "{calm} -> {blown}");
+
+        // A poleward current painted in the northern mid-latitudes warms them.
+        let painted = |lat: f64, lon: f64| (30.0..50.0).contains(&lat) && (-20.0..0.0).contains(&lon);
+        let mut warm = first.ocean_currents().unwrap().clone();
+        (0..grid.len()).filter(|&c| painted(ll(c).lat_deg, ll(c).lon_deg)).for_each(|c| warm.values[c] = [0.0, 0.5]);
+        let after = run(ProductData::OceanCurrents(warm));
+        let (was, now) = (mean(first.sst_anomaly().unwrap(), &painted), mean(after.sst_anomaly().unwrap(), &painted));
+        assert!(now > was + 1.0, "{was} -> {now} °C");
+        let south = |lat: f64, lon: f64| lat < -20.0 && (-60.0..40.0).contains(&lon);
+        assert!((mean(after.sst_anomaly().unwrap(), &south) - mean(first.sst_anomaly().unwrap(), &south)).abs() < 0.1);
     }
 
     /// A clockwise subtropical gyre in the north with a fast poleward western boundary

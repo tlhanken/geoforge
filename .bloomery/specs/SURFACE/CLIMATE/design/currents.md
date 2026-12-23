@@ -25,3 +25,10 @@ closed by a strait does not.
 
 A locked world's ocean carries the day side's heat across the terminators onto the night
 side, more to the east.
+
+## Given winds and currents
+
+Winds given in place of the model's (observed or painted) drive the currents, and given
+currents, or those the given winds drive, warm and cool the sea by what they carry and bring
+up. Given maps count by how far they stand from the model's, so ground and sea nobody
+painted keep the model's own.

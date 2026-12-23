@@ -499,12 +499,15 @@ impl LayerRun<'_> {
         }
         let all_user = lp.products.iter().all(|pp| inputs.contains(pp.product));
         let mut out = if all_user { Products::new() } else { self.run(&inputs)? };
-        if !patched.is_empty() {
-            for (p, rel) in &patched {
+        // After each edit the rest of the layer is rebuilt to agree with it, so an edit is
+        // made on what those before it lead to.
+        let rank = |p: ProductId| lp.implementation.map_or(0, |i| i.edit_rank(p));
+        patched.sort_by_key(|&(p, _)| rank(p));
+        for edits in patched.chunk_by(|a, b| rank(a.0) == rank(b.0)) {
+            for (p, rel) in edits {
                 let base = out.remove(*p).ok_or_else(|| PipelineError::Invalid(format!("{p}: the layer did not produce a base to patch")))?;
                 inputs.insert(self.patch(*p, rel, base, status, notes)?);
             }
-            // Rebuild the rest of the layer so it agrees with the edited products.
             let siblings_generated = lp.products.iter().any(|pp| !inputs.contains(pp.product));
             out = if siblings_generated { self.run(&inputs)? } else { Products::new() };
         }
