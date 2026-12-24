@@ -6,19 +6,19 @@ use std::f64::consts::TAU;
 
 /// Share of the low winds' speed at which heat is carried, and how fully their departure from
 /// the latitude's mean carries warmth across the annual gradient.
-const WIND_SHARE: f64 = 0.839;
-const GRADIENT_SHARE: f64 = 1.05;
+const WIND_SHARE: f64 = 0.784;
+const GRADIENT_SHARE: f64 = 1.2;
 /// Latitudes between which it comes to: nearer the equator wind blowing out of the cold sinks
 /// and warms as it goes.
 const SINKING_LAT: f64 = 20.0;
 const LEVEL_LAT: f64 = 50.0;
 /// Eddy mixing of heat everywhere and what storm tracks add, m²/s.
-const MIXING: f64 = 2.55e6;
-const MIXING_STORMS: f64 = 1.80e6;
+const MIXING: f64 = 2.86e6;
+const MIXING_STORMS: f64 = 2.12e6;
 /// Poleward temperature gradients (°C per 1112 km) from which storms mix, and at which they do
 /// so in full.
-const STORMS_FROM: f64 = 2.94;
-const STORMS_FULL: f64 = 10.7;
+const STORMS_FROM: f64 = 2.04;
+const STORMS_FULL: f64 = 11.2;
 /// When the northern summer solstice's winds are at their height, as a share of the year after
 /// the spring equinox.
 const WIND_PEAK: f64 = 0.329;

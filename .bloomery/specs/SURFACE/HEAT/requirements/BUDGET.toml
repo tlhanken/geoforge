@@ -70,3 +70,17 @@ title = "Threads do not change the temperatures"
 manual = false
 design = "design/budget.md#at-any-number-of-threads"
 ears = { type = "ubiquitous", system = "geoforge-heat", action = "give the same temperatures, to the last bit, on any number of threads" }
+
+[[requirements]]
+id = "SURFACE-HEAT-BUDGET-011"
+title = "Snow does not freeze high plains over"
+manual = false
+design = "design/budget.md#high-ground"
+ears = { type = "ubiquitous", system = "geoforge-heat", action = "keep a high plain in warm latitudes, reckoned at sea level, near the warmth of low ground there" }
+
+[[requirements]]
+id = "SURFACE-HEAT-BUDGET-012"
+title = "Ice sheets outlast the summer"
+manual = false
+design = "design/budget.md#snow-and-ice"
+ears = { type = "state", state = "the warmest month stays far below freezing", system = "geoforge-heat", action = "keep the ground's ice sheet all year" }

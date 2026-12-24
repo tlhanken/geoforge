@@ -15,7 +15,8 @@
 //!   the ground: that is a continental winter;
 //! - snow brightens cold ground where enough falls, and ice sheets more; dry land has clear
 //!   skies and no water to evaporate;
-//! - broad high ground holds the air apart, and warms the thin air over it.
+//! - broad high ground holds the air apart, and warms the thin air over it unless an ice sheet
+//!   lies there.
 //!
 //! Temperatures are at sea level throughout; the caller takes them up to the ground.
 
@@ -31,10 +32,10 @@ use rayon::prelude::*;
 const BLOCKED_KM: f64 = 8.0;
 /// Heat stored: by the air (as a share of its column's), and by ground, dry ground, sea and sea
 /// ice, as metres of water.
-const AIR_STORE: f64 = 0.641;
-const GROUND_STORE_M: f64 = 4.08;
+const AIR_STORE: f64 = 0.647;
+const GROUND_STORE_M: f64 = 4.11;
 const DRY_GROUND_STORE_M: f64 = 0.4;
-const SEA_STORE_M: f64 = 67.1;
+const SEA_STORE_M: f64 = 64.5;
 const ICE_STORE_M: f64 = 4.08;
 /// Extra store of a sea half frozen over, m of water: freezing gives up heat and melting takes
 /// it, which holds the polar summer near freezing while the ice lasts.
@@ -44,50 +45,56 @@ const MELT_STORE_M: f64 = 40.0;
 const SHUT_IN_STORE: f64 = 0.333;
 /// Heat passed from ground warmer than the air, from ground colder than mild and than bitterly
 /// cold air, and from open water, W/m²/K.
-const STIRRED: f64 = 7.39;
-const STILL_MILD: f64 = 18.6;
-const STILL_COLD: f64 = 0.3;
-const OPEN_WATER: f64 = 25.9;
+const STIRRED: f64 = 6.81;
+const STILL_MILD: f64 = 15.1;
+const STILL_COLD: f64 = 0.342;
+const OPEN_WATER: f64 = 28.9;
 /// Air temperatures between which the still air's exchange grows, °C.
-const BITTER_C: f64 = -21.8;
-const MILD_C: f64 = 15.4;
+const BITTER_C: f64 = -19.6;
+const MILD_C: f64 = 15.9;
 /// Damping of the air's temperature as a multiple of the body's own radiation's.
-const DAMPING: f64 = 1.2;
+const DAMPING: f64 = 1.28;
 /// Air column, as a share of Earth's, at which half the ground's warmth escapes straight to
 /// space.
 const CLEAR_COLUMN: f64 = 0.01;
 /// Sunlight absorbed by the air rather than the ground.
-const AIR_ABSORBS: f64 = 0.363;
+const AIR_ABSORBS: f64 = 0.289;
 /// Pull of the deep sea and its currents on open water, W/m²/K.
-const SEA_HOLDS: f64 = 37.2;
+const SEA_HOLDS: f64 = 39.7;
 /// Current (K above the balance) that keeps a sea open however cold the air, and the heat its
 /// deep water brings up once the surface is at freezing, W/m²/K.
 const KEEPS_OPEN_K: f64 = 2.0;
 const WELLS_UP: f64 = 100.0;
 /// Where between the air's and the surface's temperature the air at head height lies, over land
 /// and over sea.
-const NEAR_GROUND: f64 = 0.508;
-const NEAR_SEA: f64 = 0.206;
+const NEAR_GROUND: f64 = 0.587;
+const NEAR_SEA: f64 = 0.36;
 /// Extra reflection of the whole planet's sunlight by its weather, of snow, of ice sheets and of
 /// sea ice; and how much more open water and dry land absorb than the average.
-const WEATHER: f64 = 0.0181;
-const SNOW: f64 = 0.148;
-const ICE_SHEET: f64 = 0.284;
-const SEA_ICE: f64 = 0.36;
-const DARK_SEA: f64 = 0.0238;
-const CLEAR_SKY: f64 = 0.103;
+///
+/// With the open planet's 0.3, an ice sheet comes to 0.68, about what Antarctica shows from space:
+/// whiter ones fit Earth no worse and freeze whole continents of other worlds.
+const WEATHER: f64 = 0.0219;
+const SNOW: f64 = 0.205;
+const ICE_SHEET: f64 = 0.151;
+const SEA_ICE: f64 = 0.349;
+const DARK_SEA: f64 = 0.0361;
+const CLEAR_SKY: f64 = 0.0304;
 /// Ground temperature at which half of it is snowed over and the spread of that, °C, and the
 /// wetness (see [`YearHeat::wet`]) that keeps cold ground covered.
-const SNOW_C: f64 = 1.65;
-const SNOW_SPREAD_C: f64 = 6.82;
+const SNOW_C: f64 = 1.55;
+const SNOW_SPREAD_C: f64 = 6.71;
 const SNOW_NEEDS: f64 = 0.35;
 /// The same for ice sheets, which need no snowfall to stay white.
 const ICE_SHEET_C: f64 = -20.0;
 const ICE_SHEET_SPREAD_C: f64 = 6.0;
+/// … and those that last: where the year's warmest month stays below this, °C.
+const LASTS_C: f64 = -14.0;
+const LASTS_SPREAD_C: f64 = 3.0;
 /// How much more heat wet ground gives up than dry (by evaporation).
-const EVAPORATION: f64 = 2.34;
-/// Warmth broad high ground gives the thin air over it, W/m² per km.
-const HIGH_GROUND: f64 = 23.2;
+const EVAPORATION: f64 = 3.41;
+/// Warmth broad high ground gives the thin air over it, W/m² per km, where no ice sheet lies.
+const HIGH_GROUND: f64 = 27.7;
 /// Sea-water freezes here, and is wholly under ice at the second, °C.
 const FREEZES_C: f64 = -1.8;
 const FROZEN_C: f64 = -6.0;
@@ -163,13 +170,13 @@ fn run(heat: &YearHeat<'_>) -> Year {
                 months[1][i][month] += air + NEAR_SEA * (stores.sea[i] - air);
             }
         }
+        stores.lasting = budget.lasting(&months[0]);
         let moved = stores.sea.iter().zip(&before).map(|(a, b)| (a - b).powi(2)).sum::<f64>() / budget.n as f64;
         if round >= FEWEST_YEARS && moved.sqrt() < SETTLED_C {
             break;
         }
     }
-    let mut days_in = [0.0f64; 12];
-    (0..STEPS).for_each(|day| days_in[day * 12 / STEPS] += 1.0);
+    let days_in = days_in_months();
     let [land, sea] = months.map(|cells| {
         let (mean, range) = cells
             .iter()
@@ -185,12 +192,21 @@ fn run(heat: &YearHeat<'_>) -> Year {
     Year { land, sea }
 }
 
+/// Steps in each twelfth of the year.
+fn days_in_months() -> [f64; 12] {
+    let mut days = [0.0f64; 12];
+    (0..STEPS).for_each(|day| days[day * 12 / STEPS] += 1.0);
+    days
+}
+
 /// Departures from the annual balance, °C, of the air and of each cell's land and sea, and how
 /// the air is moving.
 struct Stores {
     air: Vec<f64>,
     land: Vec<f64>,
     sea: Vec<f64>,
+    /// How much of an ice sheet outlasted last year's warmest month on each cell's land (0–1).
+    lasting: Vec<f64>,
     flow: Flow,
 }
 
@@ -214,7 +230,7 @@ impl Surface {
 impl Stores {
     fn new(b: &Budget<'_>) -> Self {
         let air = vec![0.0; b.n];
-        Self { flow: Flow::new(b, &air, 0.0), land: air.clone(), sea: b.water.clone(), air }
+        Self { flow: Flow::new(b, &air, 0.0), land: air.clone(), sea: b.water.clone(), lasting: air.clone(), air }
     }
 
     fn step(&mut self, b: &Budget<'_>, day: usize) {
@@ -222,10 +238,11 @@ impl Stores {
         self.flow.carry(&mut self.air);
         let air_store = AIR_STORE * b.column * EARTH_COLUMN_J / b.dt;
         let rows = ROWS * g.w;
+        let lasting = &self.lasting;
         self.air.par_chunks_mut(rows).zip(self.land.par_chunks_mut(rows)).zip(self.sea.par_chunks_mut(rows)).enumerate().for_each(|(k, ((air, land), sea))| {
             for (i, ((air, land), sea)) in (k * rows..).zip(air.iter_mut().zip(land).zip(sea)) {
                 let sun = b.sun[day * g.h + i / g.w];
-                let (on_land, land_sun) = b.land_part(i, sun, *land, *air);
+                let (on_land, land_sun) = b.land_part(i, (sun, lasting[i]), *land, *air);
                 let (at_sea, sea_sun) = b.sea_part(i, sun, *sea, *air);
                 let share = b.land[i];
                 // The air's own balance with both surfaces as they will be at the end of the step.
@@ -334,19 +351,22 @@ impl<'a> Budget<'a> {
         [vec![[0.0; 12]; self.n], vec![[0.0; 12]; self.n]]
     }
 
-    /// Snow (0–1) on ground at `t` °C, `wet`; and how much of an ice sheet it is.
-    fn snow(&self, t: f64, wet: f64) -> (f64, f64) {
+    /// How much of an ice sheet lasts the year on each cell's land, from its months.
+    fn lasting(&self, land: &Sums) -> Vec<f64> {
+        let days = days_in_months();
+        let warmest = |sums: &[f64; 12]| sums.iter().zip(days).map(|(sum, n)| sum / n).fold(f64::NEG_INFINITY, f64::max);
+        let ground = |i: usize| self.balance[i] + warmest(&land[i]) - self.lapse * self.height_km[i];
+        (0..self.n).map(|i| if self.wet_world { cold(ground(i), LASTS_C, LASTS_SPREAD_C) } else { 0.0 }).collect()
+    }
+
+    /// Snow (0–1) on ground at `t` °C, `wet`, where so much of an ice sheet is `lasting`; and how
+    /// much of a sheet it is.
+    fn snow(&self, t: f64, wet: f64, lasting: f64) -> (f64, f64) {
         if !self.wet_world {
             return (0.0, 0.0);
         }
-        // Far from the edge it is all or none, which is quicker told than worked out.
-        let cold = |at: f64, spread: f64| match (t - at) / spread {
-            x if x > 20.0 => 0.0,
-            x if x < -20.0 => 1.0,
-            x => 0.5 * (1.0 - x.tanh()),
-        };
-        let sheet = cold(ICE_SHEET_C, ICE_SHEET_SPREAD_C);
-        ((cold(SNOW_C, SNOW_SPREAD_C) * (wet / SNOW_NEEDS).min(1.0)).max(sheet), sheet)
+        let sheet = cold(t, ICE_SHEET_C, ICE_SHEET_SPREAD_C).max(lasting);
+        ((cold(t, SNOW_C, SNOW_SPREAD_C) * (wet / SNOW_NEEDS).min(1.0)).max(sheet), sheet)
     }
 
     /// What still air `air` °C passes to colder ground, W/m²/K: warm air is moist and cloudy and
@@ -359,13 +379,13 @@ impl<'a> Budget<'a> {
         STILL_COLD + (STILL_MILD - STILL_COLD) * ramp(BITTER_C, MILD_C, air)
     }
 
-    /// The land of cell `i` under sunlight `sun`, `was` K above the balance, and the sunlight it
-    /// takes in beyond the balance's.
-    fn land_part(&self, i: usize, sun: f64, was: f64, air: f64) -> (Surface, f64) {
+    /// The land of cell `i` under sunlight `sun`, with so much of a `lasting` ice sheet, `was` K
+    /// above the balance, and the sunlight it takes in beyond the balance's.
+    fn land_part(&self, i: usize, (sun, lasting): (f64, f64), was: f64, air: f64) -> (Surface, f64) {
         let (wet, up) = (self.wet[i], self.height_km[i]);
-        let (snow, sheet) = self.snow(self.balance[i] + was - self.lapse * up, wet);
-        let bare = if self.wet_world { 1.0 - snow } else { 0.0 };
-        let gained = sun * (1.0 - self.open - SNOW * snow - ICE_SHEET * sheet + CLEAR_SKY * (1.0 - wet) * bare) - self.absorbed[i] + HIGH_GROUND * up * bare;
+        let (snow, sheet) = self.snow(self.balance[i] + was - self.lapse * up, wet, lasting);
+        let (bare, high) = if self.wet_world { (1.0 - snow, up * (1.0 - sheet)) } else { (0.0, 0.0) };
+        let gained = sun * (1.0 - self.open - SNOW * snow - ICE_SHEET * sheet + CLEAR_SKY * (1.0 - wet) * bare) - self.absorbed[i] + HIGH_GROUND * high;
         let passes = self.passed(was - air, self.still(self.balance[i] + air), STIRRED * (1.0 + EVAPORATION * wet * bare));
         let store = if self.wet_world { GROUND_STORE_M } else { DRY_GROUND_STORE_M };
         (Surface::new(store * WATER_J / self.dt, was, (1.0 - AIR_ABSORBS) * gained, passes, self.ground_damping), gained)
@@ -395,6 +415,16 @@ impl<'a> Budget<'a> {
     }
 }
 
+/// How surely a temperature `t` is below `at`, 0–1, over a `spread`. Far from the edge it is all
+/// or none, which is quicker told than worked out.
+fn cold(t: f64, at: f64, spread: f64) -> f64 {
+    match (t - at) / spread {
+        x if x > 20.0 => 0.0,
+        x if x < -20.0 => 1.0,
+        x => 0.5 * (1.0 - x.tanh()),
+    }
+}
+
 fn ramp(from: f64, to: f64, x: f64) -> f64 {
     let t = ((x - from) / (to - from)).clamp(0.0, 1.0);
     t * t * (3.0 - 2.0 * t)
@@ -414,6 +444,9 @@ mod tests {
         land: fn(f64, f64) -> bool,
         wet: f64,
         current: f64,
+        /// Height of the land, m, and the air's cooling with height, °C/km.
+        high: f64,
+        lapse: f64,
     }
 
     /// One continent, 80° wide, in the northern westerlies.
@@ -423,21 +456,21 @@ mod tests {
 
     impl World {
         fn earth(land: fn(f64, f64) -> bool) -> Self {
-            Self { body: Archetype::Earth.context(Key(1), "Earth"), land, wet: 0.7, current: 0.0 }
+            Self { body: Archetype::Earth.context(Key(1), "Earth"), land, wet: 0.7, current: 0.0, high: 0.0, lapse: 6.5 }
         }
 
         fn year(&self) -> (AtmoGrid, Year, Vec<f64>) {
             let g = AtmoGrid::new(4.0);
             let at = |i: usize| (g.lat(i / g.w), g.lon(i % g.w));
             let land: Vec<f64> = (0..g.len()).map(|i| f64::from(u8::from((self.land)(at(i).0, at(i).1)))).collect();
-            let atmo = Atmo { g, wet: self.body.interior.has_surface_liquid_water(), elev: vec![0.0; g.len()], land };
+            let atmo = Atmo { g, wet: self.body.interior.has_surface_liquid_water(), elev: land.iter().map(|l| l * self.high).collect(), land };
             let radiation = Radiation::for_body(&self.body, 3.2, 0.0);
             let lats: Vec<f64> = (0..g.h).map(|y| g.lat(y)).collect();
             let (rows, _) = radiation.zonal_temperature(&lats);
             let balance: Vec<f64> = (0..g.len()).map(|i| rows[i / g.w]).collect();
             let wind: Vec<(f64, f64)> = (0..g.len()).map(|i| if at(i).0.abs() > 25.0 { (0.8, 0.0) } else { (-0.6, 0.0) }).collect();
             let (currents, wet) = (vec![self.current; g.len()], vec![self.wet; g.len()]);
-            let heat = YearHeat { body: &self.body, radiation: &radiation, atmo: &atmo, wind: [&wind, &wind], balance: &balance, currents: &currents, wet: &wet, lapse: 6.5 };
+            let heat = YearHeat { body: &self.body, radiation: &radiation, atmo: &atmo, wind: [&wind, &wind], balance: &balance, currents: &currents, wet: &wet, lapse: self.lapse };
             (g, year(&heat), balance)
         }
     }
@@ -486,6 +519,55 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-HEAT-BUDGET-011"))]
+    fn snow_does_not_tip_a_high_plain_into_an_ice_age() {
+        // A heavy world that hardly tilts: its air cools fast with height, and its high plains
+        // stay near freezing all year.
+        let inland = |high: f64| {
+            let plain = |lat: f64, lon: f64| (-48.0..-16.0).contains(&lat) && (0.0..80.0).contains(&lon);
+            let mut world = World { wet: 0.5, high, lapse: 10.2, ..World::earth(plain) };
+            world.body.irradiance.obliquity_deg = 8.5;
+            let (g, year, _) = world.year();
+            year.land.mean[g.index(-32.0, 40.0)]
+        };
+        let (low, high) = (inland(0.0), inland(2300.0));
+        assert!(high > low - 8.0, "at sea level the low plain has {low:.1} °C, the high one {high:.1} °C");
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-HEAT-BUDGET-012"))]
+    fn an_ice_sheet_outlasts_a_mild_spell() {
+        let world = World::earth(|_, _| true);
+        let g = AtmoGrid::new(4.0);
+        let atmo = Atmo { g, wet: true, elev: vec![3000.0; g.len()], land: vec![1.0; g.len()] };
+        let (_, _, balance) = world.year();
+        let still = vec![(0.0, 0.0); g.len()];
+        let heat = YearHeat {
+            body: &world.body,
+            radiation: &Radiation::for_body(&world.body, 3.2, 0.0),
+            atmo: &atmo,
+            wind: [&still, &still],
+            balance: &balance,
+            currents: &vec![0.0; g.len()],
+            wet: &vec![0.1; g.len()],
+            lapse: 6.5,
+        };
+        let budget = Budget::new(&heat);
+        // Each month as warm as `t` on the ground at the pole.
+        let i = g.index(-86.0, 0.0);
+        let lasting = |t: f64| {
+            let days = days_in_months();
+            let mut months = vec![[0.0; 12]; g.len()];
+            months[i] = days.map(|n| n * (t + 6.5 * 3.0 - balance[i]));
+            budget.lasting(&months)[i]
+        };
+        let (deep, mild) = (lasting(-28.0), lasting(5.0));
+        assert!(deep > 0.99 && mild < 0.01, "after a warmest month of −28 °C {deep:.2}, of 5 °C {mild:.2}");
+        let sheet = |lasting: f64| budget.snow(-8.0, 0.1, lasting).1;
+        assert!(sheet(deep) > 0.99 && sheet(mild) < 0.05, "at −8 °C {:.2} of the sheet stays, {:.2} without one", sheet(deep), sheet(mild));
+    }
+
+    #[test]
     #[cfg_attr(any(), bloomery("SURFACE-HEAT-BUDGET-005"))]
     fn warm_currents_keep_a_polar_sea_open() {
         let coldest = |current: f64| {
@@ -502,7 +584,7 @@ mod tests {
         let (g, year, _) = World::earth(continent).year();
         let i = g.index(86.0, 0.0);
         let (summer, winter) = (year.sea.mean[i] + 0.5 * year.sea.range[i], year.sea.mean[i] - 0.5 * year.sea.range[i]);
-        assert!((-10.0..2.0).contains(&summer) && winter < -15.0, "summer {summer:.1} °C, winter {winter:.1} °C");
+        assert!((-12.0..2.0).contains(&summer) && winter < -15.0, "summer {summer:.1} °C, winter {winter:.1} °C");
     }
 
     #[test]

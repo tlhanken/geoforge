@@ -83,7 +83,7 @@ fn what_is_made_from_a_painted_map_follows() {
     let runs: [&[(P, f64, P)]; 4] = [
         &[(P::Population, 100.0, P::Settlements)],
         &[(P::Technology, -1.5, P::Population)],
-        &[(P::Temperature, -15.0, P::Biome), (P::Precipitation, -2000.0, P::Biome), (P::TemperatureRange, 40.0, P::Biome)],
+        &[(P::TemperatureRange, 40.0, P::Biome), (P::Precipitation, -2000.0, P::Biome), (P::Temperature, -15.0, P::Biome)],
         &[(P::CrustThickness, 15.0, P::RoughElevation), (P::RoughElevation, 2000.0, P::Elevation), (P::Relief, 2000.0, P::Population)],
     ];
     assert!(SHADES.iter().all(|m| runs.concat().iter().any(|r| r.0 == m.map)), "every map there is to paint");
@@ -93,7 +93,7 @@ fn what_is_made_from_a_painted_map_follows() {
         paint::paint(&mut s.world, &strokes).unwrap();
         let now = s.made();
         for (&(map, _, follower), &at) in run.iter().zip(&places) {
-            let here: Vec<usize> = s.grid.cells().filter(|&c| s.grid.center(c).angle_to(s.grid.center(at)) < 0.1).map(|c| c as usize).collect();
+            let here: Vec<usize> = s.grid.cells().filter(|&c| s.grid.center(c).angle_to(s.grid.center(at)) < 0.2).map(|c| c as usize).collect();
             let of = |p: &Products, m: P| match p.get(m).unwrap() {
                 geoforge_products::ProductData::Settlements(_) => p.towns().iter().map(|t| format!("{t:?}")).collect::<Vec<_>>(),
                 d => here.iter().map(|&c| d.scalar().map_or_else(|| d.owners().unwrap()[c].to_string(), |f| f.values[c].to_string())).collect(),

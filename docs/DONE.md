@@ -5,6 +5,19 @@ change measured and what it left open. Kept for its numbers and reasons; nothing
 scheduled. What comes next is in `TODO.md`, which carries over the open items still wanted.
 "Item N" in the realism notes and proposals means the numbers below.
 
+## 24 December 2026: plateaus that froze over
+
+Trevor: "Do 1. Is that a high altitude spot?" It was: 2,070 m, on a world where 1.58 g cools the
+air 10 °C a kilometre. Height made 21 °C of its cold and a runaway in the heat budget the rest.
+
+- Seed 11's plateau at 33° S: −47 → +12 °C, as much warmer than its height as Earth's own plains are.
+- Tibet 9 °C too cold → 1 °C too warm; land's annual error 3.19 → 3.02 °C (3.04 → 2.84 on observed
+  winds); rain at 35–65° falls in better places (pattern 0.54 → 0.67) and at 12–35° in slightly worse.
+- Refitted with a heavy made world beside Earth, since a fit to Earth alone brought the ice back.
+- `known_cases::earth_climate` 193 → 190 of 253: six gaps closed, nine cases lost, most by a hair.
+- Found on the way: the central United States and the Congo want better winds, not better rain.
+- Numbers, and what was tried and dropped: `V2_REALISM.md`.
+
 ## 24 December 2026: naming styles, and painting any map, peoples, homelands and towns
 
 Trevor: "Do 1" (painting in the viewer, stage 3), and "a basic namer, as well as themed namers for different

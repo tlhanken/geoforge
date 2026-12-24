@@ -76,3 +76,10 @@ title = "Threads do not change the rain"
 manual = false
 design = "design/budget.md#at-any-number-of-threads"
 ears = { type = "ubiquitous", system = "geoforge-rain", action = "give the same rain, to the last bit, on any number of threads" }
+
+[[requirements]]
+id = "SURFACE-RAIN-BUDGET-012"
+title = "Only the tropical cells take water back"
+manual = false
+design = "design/budget.md#the-water-budget"
+ears = { type = "ubiquitous", system = "geoforge-rain", action = "carry all of the wind's water across latitudes beyond the tropical cells, and a share of it within them" }

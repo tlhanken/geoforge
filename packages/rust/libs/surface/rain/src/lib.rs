@@ -23,8 +23,11 @@ pub fn w_sat(t: f64) -> f64 {
 
 /// The column's water travels at this share of the low-level wind.
 const WIND_SHARE: f64 = 0.794;
-/// … and across latitudes at this share of that: the return flow aloft carries some back.
+/// … and across latitudes, inside the tropical cells, at this share of that: their return flow
+/// aloft carries some back.
 const MERIDIONAL_SHARE: f64 = 0.642;
+/// How far either side of the cells' edge, in degrees, that return flow fades out.
+const CELL_EDGE_DEG: f64 = 7.5;
 /// Days a column takes to rain out what it holds beyond its threshold.
 const RAIN_DAYS: f64 = 2.81;
 /// Water a still column holds before it rains, as a share of saturation; less in the storm
@@ -136,6 +139,12 @@ pub struct YearAir<'a> {
 /// A year's rain, mm/yr at the rate of the northern-summer and northern-winter half-years.
 pub struct Year {
     pub rain: [Vec<f64>; 2],
+}
+
+/// Share of the wind across `lat` that carries water there, for tropical cells that end at
+/// `hadley` degrees: beyond them no overturning brings it back.
+fn across_share(lat: f64, hadley: f64) -> f64 {
+    MERIDIONAL_SHARE + (1.0 - MERIDIONAL_SHARE) * smoothstep(hadley - CELL_EDGE_DEG, hadley + CELL_EDGE_DEG, lat.abs())
 }
 
 /// Cells of margin round the budget's arrays: columns wrap, rows end at the poles.
@@ -391,7 +400,9 @@ impl<'a> Budget<'a> {
             }),
             north: f.fill(|y, x| {
                 let (i, j) = (id(y, x), id(y.saturating_sub(1), x));
-                self.steps.edge[y] * thin(i, j) * (WIND_SHARE * MERIDIONAL_SHARE * 0.5 * (wind[i].1 + wind[j].1) * dt / self.steps.dy).clamp(-0.35, 0.35)
+                self.steps.edge[y]
+                    * thin(i, j)
+                    * (WIND_SHARE * across_share(g.lat(y) + 0.5 * g.res, air.seasons[0].cells.hadley) * 0.5 * (wind[i].1 + wind[j].1) * dt / self.steps.dy).clamp(-0.35, 0.35)
             }),
             along: (0..g.h)
                 .into_par_iter()
@@ -802,6 +813,17 @@ mod tests {
         let seasons = [1.0, -1.0].map(|_| Season::zonal(geoforge_atmosphere::Cells::for_body(24.0, 6371.0, 0.0, 0.0), 0.0, a.g.w));
         let (t, sst) = (vec![temp; n], vec![0.0; n]);
         year(&YearAir { atmo: a, wind: [wind, wind], seasons: &seasons, temp: [&t, &t], sst_air: &sst, lapse: 6.5, radius_km: 6371.0, year_days: 100.0 }).rain[0].clone()
+    }
+
+    /// The return flow aloft belongs to the tropical cells: past their edge the wind carries all
+    /// its water across latitudes, and on a world that is one cell from pole to pole, hardly anywhere.
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-RAIN-BUDGET-012"))]
+    fn water_crosses_latitudes_freely_beyond_the_tropical_cells() {
+        let near = |a: f64, b: f64| (a - b).abs() < 1e-12;
+        assert!(near(across_share(0.0, 30.0), MERIDIONAL_SHARE) && near(across_share(-45.0, 30.0), 1.0));
+        assert!((MERIDIONAL_SHARE..1.0).contains(&across_share(30.0, 30.0)));
+        assert!(near(across_share(80.0, 90.0), MERIDIONAL_SHARE));
     }
 
     /// July's storm track runs near 51°N: deep in the continent the air rises much less than

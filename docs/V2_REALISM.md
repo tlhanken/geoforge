@@ -93,6 +93,70 @@ What changed (all specified and tied in Bloomery; `Tectonics::VERSION` 13 → 14
   noise (`ab-drift` → new: land per-cell MAE 335.6 → 337.1 m, regional 220.1 → 221.2 m, bias
   −29.7 → −26.9 m; sea per-cell 587.5 → 586.8 m, regional 371.5 → 370.7 m).
 
+### Follow-up: plateaus that froze over (24 December 2026)
+
+On seed 11 (1.58 g, tilted 8.5°) a flat plateau at 2,070 m and 33° S averaged −47 °C beside a
+warm sea. Height explained 21 °C of it (10.2 °C/km under that gravity). The rest was a runaway in
+the heat budget: the first snow took away the warmth high ground gives its thin air and
+whitened it, and once below −20 °C it counted as a sheet whiter than any on Earth; some 200 W/m²
+between bare and frozen ground. The same fault made Tibet 9 °C too cold. Now:
+
+- high ground keeps its warmth under snow and loses it only under an ice sheet;
+- snow and a sheet together reflect what Antarctica shows from space (0.68 with the open
+  planet's 0.3; it had been 0.75);
+- a sheet lies where it is bitterly cold, and all year where the warmest month stays below −14 °C;
+- water crosses latitudes with all of the wind beyond the tropical cells (the return flow aloft that takes a
+  third of it back belongs to the cells).
+
+The heat budget's constants were fitted again on alternate 30° sectors, held near their old
+values, with a cool, heavy world's 2.5 km plain in the loss beside Earth. That guard matters: a refit on Earth alone scored
+as well there and froze 6–14% of the low-latitude land of three made worlds. On the sectors it had not seen the
+prototype's error fell from 3.14 to 2.98 °C on own winds and 2.83 to 2.60 on observed ones.
+
+| Earth, 1024 × 512 | own winds, before | now | observed winds, before | now |
+|---|---|---|---|---|
+| land, annual mean, RMSE °C | 3.19 | 3.02 | 3.04 | 2.84 |
+| land, warmest month | 3.10 | 3.51 | 3.39 | 3.48 |
+| land, coldest month | 4.75 | 4.10 | 4.13 | 3.74 |
+| land, annual range | 4.85 | 4.68 | 4.49 | 4.45 |
+| land above 1500 m, annual mean (bias) | 5.90 (−4.8) | 4.16 (−2.0) | 5.93 (−4.6) | 4.29 (−2.6) |
+| land log10-rain RMSE (pattern) | 0.29 (0.82) | 0.30 (0.80) | 0.27 (0.85) | 0.25 (0.86) |
+| 35–65° | 0.24 (0.54) | 0.21 (0.67) | 0.25 (0.55) | 0.22 (0.65) |
+| 12–35° | 0.34 (0.84) | 0.36 (0.79) | 0.30 (0.87) | 0.30 (0.86) |
+| Köppen cell agreement | 0.758 | 0.758 | 0.748 | 0.750 |
+
+The warmest month is worse for Antarctica's sake (its summers 3.9 °C warm, were 1.7).
+
+| Low-latitude land (within 55°) | before | now |
+|---|---|---|
+| seed 11, 512 wide: over 12 °C colder than its height allows / the worst place | 16% / 46 °C | 0.1% / 13 °C |
+| seed 10, a cold heavy world: the same | 5.9% / 35 °C | 6.7% / 28 °C |
+
+On seed 11 plains at 1.5–2.5 km now run 6–10 °C warmer than height alone would have them; Earth's
+own run 6–8. On seed 10 ice lies where height alone averages −12 °C. Six worlds with Earth's body change
+little: BW 16.1 → 13.9%, BS 13.1 → 14.0%.
+
+`known_cases::earth_climate`: 193 → 190 of 253. Six gaps closed (Lhasa's and Utqiagvik's means, the Great
+Basin, California, Los Angeles's dry summers, the central Arctic's summer ice); nine cases were
+lost, recorded as gaps, five of them by a hair (London's range, Tehran, Yakutsk's and Lhasa's rain,
+the Australian high; the others are Beijing 4.6 °C warm, Buenos Aires's rain, the outback and
+the Sea of Okhotsk).
+Downstream four more are recorded: the Ganges plain feeds 15 people a km² (want 30; its rain is a third of the
+real), the Sahara's edge 0.8 (0.5), and Europe is one city short at 20,000 and at 40,000.
+
+Rain where it was worst, mm (observed; own winds before → now; observed winds before → now): northern Great Plains (697)
+397 → 560, 169 → 323; Kazakh steppe (428) 893 → 799, 454 → 431; middle Congo (1798) 1005 →
+1016, 2548 → 2535; Tibet (490) 300 → 140, 622 → 529.
+
+**What limits the rest.** The southern Plains stay at half their rain: July's modelled wind off
+the Gulf of Mexico is 1.1 m/s, observed 4.0. The middle Congo is dry on own winds and wet on
+observed ones. Both are the winds' faults, not the rain's. The south-western
+United States stays 5 °C cold on either.
+
+**Tried and dropped.** Still air stirred by sunlight (Antarctica 6 °C warm, the ice unmoved); sheets
+judged by the summer alone (Siberia 4 °C warm); storms mixing by the local gradient; snow's whiteness hidden by moist
+air; a rain threshold that follows the latitude's mean warmth outside the tropics.
+
 ### Follow-up: temperature from a heat budget (22 December 2026)
 
 Seasons come from a budget of heat stepped through the year (`geoforge-heat`, proposal 0011, with

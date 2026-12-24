@@ -20,7 +20,9 @@ and seas downwind of a continent keep their storms.
 The air's water is a closed budget stepped through the year, its seasons passing smoothly
 between the solstices: vapour leaves one cell only by entering the next, so none is made or
 lost on the way and the world's rain is what its sea and soil give up, with no total imposed.
-Winds that meet bring vapour together and it rains; winds that part dry the column. Storm
+Winds that meet bring vapour together and it rains; winds that part dry the column. Inside the
+tropical cells the return flow aloft takes back part of what the wind brings across latitudes;
+beyond them the wind keeps it all, so summer winds off a warm sea water the plains inland. Storm
 tracks mix vapour poleward where the temperature falls steeply toward the pole, on worlds that
 turn fast enough to have them, however strong the mixing is for the grid. The column over high
 ground is thin, so air driven up a range drops its water on the windward side and little is

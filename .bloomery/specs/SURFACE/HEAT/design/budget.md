@@ -20,9 +20,17 @@ to space; thick air evens everything out.
 
 ## Snow and ice
 
-Snow brightens cold ground where enough falls, and ice sheets more. The sea freezes, and then
+Snow brightens cold ground where enough falls, and ice sheets more, up to what Antarctica shows
+from space. Ground is under an ice sheet while it is bitterly cold, and all year where even its
+warmest month stays far below freezing. The sea freezes, and then
 swings like land; freezing and melting take heat, which keeps the polar summer from passing
 freezing while ice lasts. Where a warm current runs, its deep water keeps the sea open.
+
+## High ground
+
+Broad high ground warms the thin air over it, bare or snowed over; only an ice sheet does
+without. So a winter's snow never tips a high plain into an ice age: a plateau in warm latitudes
+is as much cooler as it is higher, and little more, whatever the world's gravity.
 
 ## Transport
 

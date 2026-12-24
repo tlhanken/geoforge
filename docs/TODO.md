@@ -11,13 +11,12 @@ every change to a layer.
 Done since the review, with their measurements in `DONE.md`: painted provinces, safety, rivers,
 relief, a faster climate, painting ground, heights and plates in the viewer, resources, the
 technology dial and density, cultures, towns, naming styles, painting any map, peoples, homelands
-and towns.
+and towns, plateaus that froze over.
 
-1. **The climate's worst faults**, because soils, biomes, crops and cultures all inherit them. First,
-   on made worlds, inland ice where none belongs: on seed 11 at 512 cells a continent's middle at 33° S and 2000 m
-   averages −46 °C beside a warm sea. Then, on Earth:
-   the dry central United States, the wet Kazakh steppe, the middle Congo's rain, the cold
-   south-western United States and Tibet.
+1. **The winds that bring the rain.** What is left of the climate's worst faults is theirs: July's
+   wind off the Gulf of Mexico is a quarter of the real one, so the southern Great Plains get
+   half their rain; the middle Congo is dry on the modelled winds and wet on real ones; the Sahel's rain lies too far east.
+   Then the south-western United States, 5 °C cold on real winds too.
 2. **Local maps.** A proposal first: a region at a kilometre or finer that agrees with the world
    it lies in: its heights from the world's and its relief, its rivers in at the edge, its deposits
    and towns where the world has them, and its villages and hamlets, as many as the world counts.
@@ -44,8 +43,8 @@ Wanted, not scheduled. Each is described in `DONE.md` or `V2_ROADMAP.md`.
 - **Heights and plates**: islands and land in active settings are short on generated worlds
   (19.9% of land, Earth 32.3%); round domes and plume heads; on Earth's plates the Altiplano,
   Mongolia, the Tarim, plateaus over hot mantle and the width of plate edges (the Rockies).
-- **Climate**: Tibet's winters 17 °C cold, the south-western United States 6 °C cold, the
-  Norwegian Sea 8 °C cold in winter; Chicago dry (267 mm, observed 950), the middle Congo dry (1290 mm, observed 1900),
+- **Climate**: the south-western United States 5 °C cold, Beijing 5 °C warm, the
+  Norwegian Sea 8 °C cold in winter; Chicago dry (435 mm, observed 950), Tibet dry (140, 490), the middle Congo dry (1016, 1798),
   Nairobi wet (2450, 870),
   the eastern Sahara wet; Antarctic summer ice 13.4 million km² (3); steppe a little wide.
 - **Oceans**: the Indonesian Throughflow, Leeuwin Current, seasonal upwelling; a tidal range map.

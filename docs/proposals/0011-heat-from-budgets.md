@@ -59,6 +59,8 @@ Canada and most of eastern Asia out of the fit.
 
 ## Open
 
-- Tibet's winters (17 °C cold), the south-western United States (6 °C cold), the Norwegian Sea
+- The south-western United States (5 °C cold), the Norwegian Sea
   (8 °C cold in winter), and the winters of eastern Canada and Manchuria (8–9 °C mild).
+- Closed on 24 December 2026: Tibet's cold, and plateaus of heavy worlds that froze over
+  (`docs/V2_REALISM.md`). Refit the constants with a made world in the loss, never on Earth alone.
 - Summer ice round Antarctica: the rule reads the air, and warm water melts it from below.
