@@ -4,7 +4,12 @@ use crate::spread::Country;
 use crate::technology::Means;
 use geoforge_analysis::ground::Ground;
 use geoforge_analysis::resources::{Soil, soil, timber};
+use geoforge_core::Error;
+use geoforge_core::product::ProductId;
 use geoforge_physics::evaporation::pet_mm;
+use geoforge_products::Products;
+use geoforge_products::surface::Living;
+use rayon::prelude::*;
 
 /// Crops start growing at this temperature and grow freely at the second, °C.
 const GROWS_C: (f64, f64) = (5.0, 18.0);
@@ -25,6 +30,9 @@ const NO_DRY_SEASON: (f64, f64) = (0.2, 0.6);
 /// Relief that takes away most of the fields, and most of the grazing, m.
 const FIELDS_RELIEF_M: f64 = 3000.0;
 const GRAZING_RELIEF_M: f64 = 1500.0;
+
+/// The share of the beasts wanderers could keep that a settled people keeps on open grass.
+const TIED: f64 = 0.5;
 
 /// A place's year for plants, each from 0 to 1.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -75,23 +83,96 @@ pub fn season(mean_c: f64, range_c: f64, rain_mm: f64, warm_share: f64) -> Seaso
     Season { crop, crop_watered, second, second_watered, ripens: share(degree_days, RIPENS), green: rainfed.iter().sum::<f64>() / 12.0, never_dry: share(driest, NO_DRY_SEASON) }
 }
 
-/// The people a square kilometre at `c` keeps when it is full, by the best living `means`
-/// knows: fields, herds or the wild. `relief_m` is the ground's relief within 20 km.
+/// What a place's ground, water and year give, whatever its people know.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Gives {
+    season: Season,
+    soil: Option<Soil>,
+    /// The share of a full great river there is to lead onto it.
+    river: f64,
+    /// The share of people its fevers would keep away.
+    fevers: f64,
+    /// How much of its fields its relief leaves.
+    level: f64,
+    /// How much of the best hunting it offers, and of the best grazing, which woods take away.
+    pub open: f64,
+    pub grass: f64,
+}
+
+/// What `c` gives; nothing at sea. `relief_m` is the ground's relief within 20 km.
 #[must_use]
-pub fn keeps(g: &Ground, c: usize, relief_m: f64, warm_share: f64, means: &Means) -> f64 {
-    let Some(ground) = soil(g, c) else { return 0.0 };
+pub fn gives(g: &Ground, c: usize, relief_m: f64, warm_share: f64) -> Option<Gives> {
+    let ground = soil(g, c)?;
     let (mean, range, rain) = (f64::from(g.temperature[c]), f64::from(g.temperature_range[c]), f64::from(g.precipitation[c]));
-    let s = season(mean, range, rain, warm_share);
-    let led = if ground == Soil::Fluvisol { (g.silt_river_m3_s[c] / WATERS_M3_S).min(1.0) * means.irrigation } else { 0.0 };
-    let between = |rain: f64, watered: f64| rain + (watered - rain) * led;
-    let crops = s.ripens * between(s.crop, s.crop_watered) * (1.0 + between(s.second, s.second_watered));
-    let fertility = if ground == Soil::Chernozem { means.sod } else { ground.fertility() };
-    let soil_share = if fertility > 0.0 { fertility.powf(means.soil) } else { 0.0 };
+    let season = season(mean, range, rain, warm_share);
     let hot = 1.0 / (1.0 + (-(g.coldest(c) - 18.0) / 1.5).exp());
-    let healthy = 1.0 - means.fever * hot * s.never_dry;
-    let fields = means.fields * crops * soil_share * healthy * (-relief_m / FIELDS_RELIEF_M).exp();
-    let open = means.herds.max(means.wild) * (1.5 * s.green).min(1.0) * (-relief_m / GRAZING_RELIEF_M).exp();
-    fields.max(open).max(means.anywhere)
+    let open = (1.5 * season.green).min(1.0) * (-relief_m / GRAZING_RELIEF_M).exp();
+    Some(Gives {
+        season,
+        soil: Some(ground),
+        river: if ground == Soil::Fluvisol { (g.silt_river_m3_s[c] / WATERS_M3_S).min(1.0) } else { 0.0 },
+        fevers: hot * season.never_dry,
+        level: (-relief_m / FIELDS_RELIEF_M).exp(),
+        open,
+        grass: open * (1.0 - timber(g, c).unwrap_or(0.0)),
+    })
+}
+
+#[cfg(test)]
+impl Gives {
+    /// Even ground on which a full season's crop comes in by the share `crop` and grass by `open`.
+    pub(crate) fn even(crop: f64, open: f64) -> Self {
+        let season = Season { crop, ripens: 1.0, ..Self::NONE.season };
+        Self { season, soil: Some(Soil::Fluvisol), level: 1.0, open, grass: open, ..Self::NONE }
+    }
+}
+
+/// What every cell gives.
+///
+/// # Errors
+/// If a product it reads is missing.
+pub fn all(g: &Ground, inputs: &Products) -> Result<Vec<Gives>, Error> {
+    let relief = inputs.relief().ok_or(Error::MissingInput(ProductId::Relief))?;
+    let warm_share = inputs.precipitation_warm_share().ok_or(Error::MissingInput(ProductId::PrecipitationWarmShare))?;
+    Ok((0..g.len()).into_par_iter().map(|c| gives(g, c, f64::from(relief.values[c]), f64::from(warm_share.values[c])).unwrap_or(Gives::NONE)).collect())
+}
+
+impl Gives {
+    /// Ground that gives nothing: the sea.
+    pub const NONE: Self = Self {
+        season: Season { crop: 0.0, crop_watered: 0.0, second: 0.0, second_watered: 0.0, ripens: 0.0, green: 0.0, never_dry: 0.0 },
+        soil: None,
+        river: 0.0,
+        fevers: 0.0,
+        level: 0.0,
+        open: 0.0,
+        grass: 0.0,
+    };
+
+    /// The people fields feed on a square kilometre.
+    #[must_use]
+    pub fn fields(&self, means: &Means) -> f64 {
+        let (s, led) = (&self.season, self.river * means.irrigation);
+        let between = |rain: f64, watered: f64| rain + (watered - rain) * led;
+        let crops = s.ripens * between(s.crop, s.crop_watered) * (1.0 + between(s.second, s.second_watered));
+        let fertility = self.soil.map_or(0.0, |k| if k == Soil::Chernozem { means.sod } else { k.fertility() });
+        let soil_share = if fertility > 0.0 { fertility.powf(means.soil) } else { 0.0 };
+        means.fields * crops * soil_share * (1.0 - means.fever * self.fevers) * self.level
+    }
+
+    /// The people a square kilometre keeps when it is full, living as they do.
+    #[must_use]
+    pub fn keeps(&self, living: Living, means: &Means) -> f64 {
+        let (herds, wild) = (means.herds * self.grass, means.wild * self.open);
+        let anywhere = if self.soil.is_some() { means.anywhere } else { 0.0 };
+        match living {
+            // Those tied to their fields graze only what lies about them.
+            Living::Farming => self.fields(means).max(TIED * herds).max(wild),
+            Living::Herding => herds.max(wild),
+            Living::Hunting => wild,
+        }
+        .max(anywhere)
+    }
 }
 
 /// What living at `c` is like, for telling how unlike another country it is: by its warmth, by

@@ -67,6 +67,7 @@ geoforge-store = { default-features = false, path = "packages/rust/libs/store/st
 geoforge-surface-common = { default-features = false, path = "packages/rust/libs/surface/common" }
 geoforge-systems = { default-features = false, path = "packages/rust/libs/cosmos/systems" }
 geoforge-tectonics = { default-features = false, path = "packages/rust/libs/surface/tectonics" }
+geoforge-towns = { default-features = false, path = "packages/rust/libs/analysis/towns" }
 geoforge-universe = { default-features = false, path = "packages/rust/libs/cosmos/universe" }
 geoforge-weather = { default-features = false, path = "packages/rust/libs/almanac/weather" }
 image = { default-features = false, features = ["png"], version = "0.24" }

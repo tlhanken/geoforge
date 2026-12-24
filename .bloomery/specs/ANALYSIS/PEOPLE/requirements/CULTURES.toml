@@ -79,3 +79,14 @@ design = "design/cultures.md#earth"
 type = "ubiquitous"
 system = "geoforge-people"
 action = "bring farming to places on Earth about when it came, and as many people as were alive in 1500"
+
+[[requirements]]
+id = "ANALYSIS-PEOPLE-CULTURES-008"
+title = "Farmers, herders and hunters"
+manual = false
+design = "design/cultures.md#livings"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-people"
+action = "give farmers, herders and hunters each the ground their living feeds them best on, and leave the rest wild"

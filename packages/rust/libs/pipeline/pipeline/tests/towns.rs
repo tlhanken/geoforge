@@ -1,0 +1,127 @@
+//! Towns on a plain world whose people, waters and deposits are set by hand.
+
+mod common;
+
+use common::even_land;
+use geoforge_body::{Archetype, BodyContext};
+use geoforge_core::geom::UnitVec3;
+use geoforge_core::grid::{AnyGrid, Cell, Grid, GridSpec};
+use geoforge_core::key::Key;
+use geoforge_core::seed::Seed;
+use geoforge_core::shapes::{Edge, Field, Network, Partition, Table};
+use geoforge_products::surface::{Culture, GiantDeposit, Living, RiverNode, RiverReach, Settlement};
+use geoforge_products::{Generator, ProductData, Products, RunContext};
+use geoforge_towns::{Towns, TownsParams};
+use std::collections::BTreeSet;
+
+const WIDTH: u32 = 360;
+
+fn grid() -> AnyGrid {
+    GridSpec::Equirect { width: WIDTH, height: WIDTH / 2 }.build().unwrap()
+}
+
+fn cell(g: &AnyGrid, lat: f64, lon: f64) -> Cell {
+    g.locate(UnitVec3::from_lat_lon(lat, lon))
+}
+
+/// Medieval farmers, 20 to a square kilometre within 25° of the equator and the prime meridian,
+/// nobody elsewhere; a great river runs along 10° north; copper lies in the south.
+fn world(g: &AnyGrid) -> Products {
+    let mut p = even_land(g);
+    let peopled = |c: Cell| {
+        let at = g.center(c).to_lat_lon();
+        at.lat_deg.abs() < 25.0 && at.lon_deg.abs() < 25.0
+    };
+    let of = |v: f32| Field::from_values(g.spec(), g.cells().map(|c| if peopled(c) { v } else { 0.0 }).collect());
+    p.insert(ProductData::Population(of(20.0)));
+    p.insert(ProductData::Technology(Field::filled(g.spec(), 3.0)));
+    let folk = Culture { name: "Folk".into(), family: "Folk".into(), color: [9; 3], mother: None, hearth: g.center(0), years: 5000.0, technology: 3.0, living: Living::Farming, language: vec![7] };
+    let owner = Field::from_values(g.spec(), g.cells().map(|c| u32::from(peopled(c))).collect());
+    p.insert(ProductData::Cultures(Partition { owner, table: Table { rows: [(Key(1), folk)].into() } }));
+    let mut rivers: Network<RiverNode, RiverReach> = Network::default();
+    for i in 0..40u64 {
+        rivers.nodes.insert(Key(i + 1), RiverNode { cell: cell(g, 10.5, i as f64 - 19.5), discharge_m3_s: 900.0 });
+        if i > 0 {
+            rivers.edges.push(Edge { from: Key(i), to: Key(i + 1), attrs: RiverReach { strahler_order: 6, discharge_m3_s: 900.0 } });
+        }
+    }
+    p.insert(ProductData::Rivers(rivers));
+    let ore = |lat_deg, depth_m| GiantDeposit { kind: "copper".into(), setting: "porphyry".into(), lat_deg, lon_deg: 0.5, ore_mt: 100.0, depth_m, age_ma: 50.0 };
+    p.insert(ProductData::Deposits(Table { rows: [(Key(1), ore(-15.5, 20.0)), (Key(2), ore(-5.5, 900.0))].into() }));
+    p
+}
+
+fn run(g: &AnyGrid, body: &BodyContext, p: &Products) -> Products {
+    let ctx = RunContext { root_seed: Seed(11), body, grid: g };
+    Towns::run(&ctx, p, &TownsParams::default()).unwrap()
+}
+
+#[test]
+#[cfg_attr(any(), bloomery("ANALYSIS-TOWNS-TOWNS-001"))]
+#[cfg_attr(any(), bloomery("ANALYSIS-TOWNS-TOWNS-002"))]
+#[cfg_attr(any(), bloomery("ANALYSIS-TOWNS-TOWNS-003"))]
+fn towns_stand_among_people_by_water_and_by_ore() {
+    let (g, body) = (grid(), Archetype::Earth.context(Key(1), "Earth"));
+    let made = run(&g, &body, &world(&g));
+    assert_eq!(made, run(&g, &body, &world(&g)), "the same each time");
+    let towns: Vec<&Settlement> = made.settlements().unwrap().rows.values().collect();
+    assert!(towns.len() > 100 && towns.iter().all(|t| t.people >= 2000.0 && t.lat_deg.abs() < 25.0 && t.lon_deg.abs() < 25.0));
+
+    // Few are great and many small, and about a tenth of all live in them.
+    assert!(towns.windows(2).all(|w| w[0].people >= w[1].people), "the greatest first");
+    assert!(towns[0].people > 5.0 * towns[towns.len() / 2].people);
+    let all = 20.0 * (50.0f64 * 111.2).powi(2);
+    let share = towns.iter().map(|t| t.people).sum::<f64>() / all;
+    assert!((0.05..0.15).contains(&share), "{share}");
+    assert_eq!(towns.iter().map(|t| &t.name).collect::<BTreeSet<_>>().len(), towns.len(), "no two of a name");
+
+    // More of them, and the greatest, on the river's row than on another's.
+    let in_row = |t: &Settlement, lat: f64| t.lat_deg.floor() + 0.5 == lat;
+    let on = |lat: f64| towns.iter().filter(|t| in_row(t, lat)).map(|t| t.people).sum::<f64>();
+    assert!(on(10.5) > 1.5 * on(0.5), "{} {}", on(10.5), on(0.5));
+    assert!(towns.iter().filter(|t| in_row(t, 10.5) && t.lon_deg.abs() < 19.0).all(|t| t.stands[0] == "river port"));
+
+    // The copper men can reach has its town; that a kilometre down has none for it.
+    let mines: Vec<&&Settlement> = towns.iter().filter(|t| t.stands.iter().any(|s| s == "copper mine")).collect();
+    assert!(mines.len() == 1 && in_row(mines[0], -15.5), "{mines:?}");
+    // They do not stand in rows, but where the river runs.
+    assert!(towns.iter().filter(|t| t.lat_deg.fract().abs() == 0.5).count() < towns.len() / 4);
+}
+
+#[test]
+#[cfg_attr(any(), bloomery("ANALYSIS-TOWNS-TOWNS-004"))]
+fn a_town_is_known_for_what_its_country_makes() {
+    let (g, body) = (grid(), Archetype::Earth.context(Key(1), "Earth"));
+    let made = run(&g, &body, &world(&g));
+    let towns = made.settlements().unwrap();
+    assert!(towns.rows.values().all(|t| (1..=3).contains(&t.makes.len()) && t.serves > 0.0));
+    let miners = towns.rows.values().find(|t| t.stands.iter().any(|s| s == "copper mine")).unwrap();
+    assert_eq!(miners.makes[0], "copper", "{miners:?}");
+}
+
+#[test]
+#[cfg_attr(any(), bloomery("ANALYSIS-TOWNS-TOWNS-005"))]
+#[cfg_attr(any(), bloomery("ANALYSIS-TOWNS-ROADS-002"))]
+fn towns_set_by_hand_stand_and_roads_join_them() {
+    let (g, body) = (grid(), Archetype::Earth.context(Key(1), "Earth"));
+    let mut p = world(&g);
+    let town = |name: &str, people, lat_deg, lon_deg| Settlement { name: name.into(), people, lat_deg, lon_deg, culture: None, stands: vec![], makes: vec![], serves: 0.0 };
+    let rows = [(Key(1), town("Westing", 40_000.0, 0.5, -9.5)), (Key(2), town("Middle", 3000.0, 0.5, 0.5)), (Key(3), town("Easting", 30_000.0, 0.5, 9.5))];
+    p.insert(ProductData::Settlements(Table { rows: rows.into() }));
+    let made = run(&g, &body, &p);
+    assert!(made.settlements().is_none(), "they stand as they were set");
+    let roads: Vec<_> = made.roads().unwrap().rows.values().collect();
+    let joins: BTreeSet<(u64, u64)> = roads.iter().map(|r| (r.from.0, r.to.0)).collect();
+    assert!(joins.contains(&(1, 2)) && joins.contains(&(2, 3)), "{joins:?}");
+    assert!(roads.iter().all(|r| r.by == "road" && (0.0..=1.0).contains(&r.trade) && r.path.len() > 5));
+}
+
+#[test]
+#[cfg_attr(any(), bloomery("ANALYSIS-TOWNS-TOWNS-001"))]
+fn where_nobody_lives_there_are_no_towns() {
+    let (g, body) = (grid(), Archetype::Earth.context(Key(1), "Earth"));
+    let mut p = world(&g);
+    p.insert(ProductData::Population(Field::filled(g.spec(), 0.0)));
+    let made = run(&g, &body, &p);
+    assert!(made.settlements().unwrap().rows.is_empty() && made.roads().unwrap().rows.is_empty());
+}

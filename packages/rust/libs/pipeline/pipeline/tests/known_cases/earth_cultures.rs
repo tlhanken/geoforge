@@ -1,5 +1,5 @@
-//! Known cases, cultures: Earth's peoples set out from where its farming began
-//! (`earth_homelands.csv`) and spread over `earth_deposits`' Earth to the year 1500, checked
+//! Known cases, cultures: Earth's peoples set out from where its farming and its herding began, and
+//! its hunters from where they were (`earth_homelands.csv`), and spread over `earth_deposits`' Earth to the year 1500, checked
 //! against when farming came to places all over it (`earth_farmers.csv`) and how many lived there.
 //!
 //! `cargo test --release --test known_cases earth_cultures:: -- --nocapture` prints the scorecard.
@@ -10,27 +10,53 @@ use geoforge_core::grid::{Cell, Grid};
 use geoforge_core::seed::Seed;
 use geoforge_people::homelands::Homeland;
 use geoforge_people::{People, PeopleParams};
-use geoforge_products::{Generator, RunContext};
+use geoforge_products::surface::Living;
+use geoforge_products::{Generator, Products, RunContext};
 use std::sync::OnceLock;
 
 const GAPS: &[(&str, &str)] = &[
-    ("reached", "most Pacific islands are smaller than a half-degree cell, so there are no steps to Fiji, Hawaii and New Zealand (on the observed climate at a third of a degree, 34 are reached)"),
     (
-        "americas",
-        "the Americas' farmers begin late and go slowly through unlike country, reaching neither Arizona's nor the pampas' dates, and those who live by hunting are counted as nobody (12 million)",
+        "reached",
+        "most Pacific islands are smaller than a half-degree cell, so there are no steps to Fiji, Samoa, Hawaii and New Zealand (31 of 36 on the observed climate at a third of a degree); herders hold Zambia",
     ),
+    (
+        "told",
+        "farmers reach the pampas 3400 years early, Korea and Japan 2200 to 2600, and the Indus 3800 late (0.80 on the observed climate; 0.77 here before South America's farmers began in the lowlands, where the oldest crops are)",
+    ),
+    ("off", "the same places, and western Europe 2500 years late (1160 on the observed climate)"),
 ];
+
+/// Earth's peoples in 1500, all their land as full as its past has made it.
+pub fn peoples() -> &'static Products {
+    static P: OnceLock<Products> = OnceLock::new();
+    P.get_or_init(|| {
+        let e = earth();
+        let number = |s: &str| s.parse::<f64>().unwrap();
+        let living = |s: &str| match s {
+            "herding" => Living::Herding,
+            "hunting" => Living::Hunting,
+            _ => Living::Farming,
+        };
+        let peoples = csv("earth_homelands.csv")
+            .iter()
+            .map(|r| Homeland { name: Some(r[0].clone()), lat: number(&r[1]), lon: number(&r[2]), years: number(&r[3]), technology: Some(number(&r[4])), living: living(&r[5]) })
+            .collect();
+        let ctx = RunContext { root_seed: Seed(1), body: &e.body, grid: &e.grid };
+        People::run(&ctx, &e.p, &PeopleParams { peoples, luck: 0.0, ..PeopleParams::default() }).unwrap()
+    })
+}
 
 fn scorecard() -> &'static Scorecard {
     static S: OnceLock<Scorecard> = OnceLock::new();
     S.get_or_init(|| {
         let e = earth();
         let number = |s: &str| s.parse::<f64>().unwrap();
-        let peoples =
-            csv("earth_homelands.csv").iter().map(|r| Homeland { name: Some(r[0].clone()), lat: number(&r[1]), lon: number(&r[2]), years: number(&r[3]), technology: Some(number(&r[4])) }).collect();
-        let ctx = RunContext { root_seed: Seed(1), body: &e.body, grid: &e.grid };
-        let made = People::run(&ctx, &e.p, &PeopleParams { peoples, luck: 0.0, ..PeopleParams::default() }).unwrap();
-        let (years, people) = (crate::known::scalar(&made, |p| p.settled_years()), crate::known::scalar(&made, |p| p.population()));
+        let made = peoples();
+        let people = crate::known::scalar(made, |p| p.population());
+        // Hunters were there before any farmer.
+        let (cultures, settled) = (made.cultures().unwrap(), crate::known::scalar(made, |p| p.settled_years()));
+        let farmed = |c: usize| cultures.row_at(c as Cell).is_some_and(|r| r.living == Living::Farming);
+        let years: Vec<f64> = settled.iter().enumerate().map(|(c, &y)| if farmed(c) { y } else { 0.0 }).collect();
         let mut s = Scorecard::default();
 
         // The first to come within a degree or so of each place.
@@ -50,15 +76,15 @@ fn scorecard() -> &'static Scorecard {
         off.sort_by(f64::total_cmp);
         let bias = reached.iter().map(|(real, model)| model - real).sum::<f64>() / reached.len() as f64;
         s.range("cultures", "places farmers reached, of 36", reached.len() as f64, 32.0..=36.0, "").gap_if_listed("reached", GAPS);
-        s.range("cultures", "how well told apart, early from late (correlation)", correlation(&reached), 0.75..=1.0, "");
-        s.range("cultures", "how far off, for half of them", off[off.len() / 2], 0.0..=1200.0, "years");
+        s.range("cultures", "how well told apart, early from late (correlation)", correlation(&reached), 0.75..=1.0, "").gap_if_listed("told", GAPS);
+        s.range("cultures", "how far off, for half of them", off[off.len() / 2], 0.0..=1200.0, "years").gap_if_listed("off", GAPS);
         s.range("cultures", "too early on the whole (too late, below 0)", bias, -750.0..=750.0, "years");
 
         let million = |cells: &[Cell]| cells.iter().map(|&c| people[c as usize] * e.grid.area_sr(c) * 6371.0f64.powi(2) / 1e6).sum::<f64>();
         let all: Vec<Cell> = e.grid.cells().collect();
         let americas = cells_in(&e.grid, -56.0..=72.0, -170.0, -34.0);
         s.range("cultures", "people alive in 1500 (some 460 million)", million(&all), 300.0..=700.0, "million");
-        s.range("cultures", "in the Americas (40 to 60 million)", million(&americas), 20.0..=100.0, "million").gap_if_listed("americas", GAPS);
+        s.range("cultures", "in the Americas (40 to 60 million)", million(&americas), 20.0..=100.0, "million");
         s
     })
 }

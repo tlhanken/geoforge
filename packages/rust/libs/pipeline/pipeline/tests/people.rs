@@ -1,18 +1,21 @@
 //! People end to end: a new world is medieval all over; half of it painted modern holds more
 //! people there and as many elsewhere, and knows its deposits; a painted density stands.
 
+mod common;
+
+use common::even_land;
 use geoforge_analysis::ground::Ground;
 use geoforge_body::{Archetype, Species};
 use geoforge_core::geom::UnitVec3;
-use geoforge_core::grid::{AnyGrid, Grid, GridSpec};
+use geoforge_core::grid::{Grid, GridSpec};
 use geoforge_core::key::Key;
 use geoforge_core::product::{LayerId, ProductId};
 use geoforge_core::seed::Seed;
-use geoforge_core::shapes::{Field, Network, Partition, Table};
 use geoforge_people::homelands::Homeland;
 use geoforge_people::{People, PeopleParams};
 use geoforge_pipeline::{self as pipe, GenerateOptions, NewWorld};
-use geoforge_products::{Generator, ProductData, Products, RunContext};
+use geoforge_products::surface::Living;
+use geoforge_products::{Generator, ProductData, RunContext};
 use geoforge_store::World;
 
 const WIDTH: u32 = 128;
@@ -31,13 +34,14 @@ fn paint_west(w: &mut World, product: ProductId, value: u16) {
 #[test]
 #[cfg_attr(any(), bloomery("ANALYSIS-PEOPLE-POPULATION-004"))]
 #[cfg_attr(any(), bloomery("ANALYSIS-PEOPLE-TECHNOLOGY-002"))]
+#[cfg_attr(any(), bloomery("ANALYSIS-TOWNS-TOWNS-006"))]
 fn the_density_follows_a_painted_technology() {
     let dir = std::env::temp_dir().join(format!("geoforge-people-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let grid = GridSpec::Equirect { width: WIDTH, height: WIDTH / 2 };
     let mut w = pipe::create_world(&dir, &NewWorld { recipe: geoforge_systems::Recipe::Habitable, seed: Seed(7), grid, body: None, system: None, focus: None }).unwrap();
     let (before, _) = pipe::generate(&mut w, &GenerateOptions::default(), |_| {}).unwrap();
-    assert!(before.technology().unwrap().values.iter().all(|&t| t == 3.0));
+    assert!(before.technology().unwrap().values.iter().all(|t| (1.0..=3.0).contains(t)), "none beyond what the world can do");
 
     // Half way up the technology map's 0 to 10: modern.
     paint_west(&mut w, ProductId::Technology, 32_768);
@@ -58,6 +62,9 @@ fn the_density_follows_a_painted_technology() {
     };
     let (modern, medieval) = (place(true), place(false));
     assert!(modern.culture.is_some() && modern.people.is_some_and(|n| n > 0.0));
+    let towns: Vec<f64> = modern.towns.iter().map(|t| t.town.people).collect();
+    assert!(!towns.is_empty() && towns.is_sorted_by(|a, b| a >= b) && modern.towns.iter().all(|t| t.km <= 300.0));
+    assert!(modern.countryside.is_some_and(|c| c.villages > 0.0));
     assert_eq!((modern.technology, medieval.technology), (Some("modern"), Some("medieval")));
     let knows = |r: &pipe::place::PlaceReport, late: bool| r.deposits.iter().filter(|d| ["uranium", "aluminium", "lithium", "rare_earths"].contains(&d.kind) == late).all(|d| d.known);
     assert!(knows(&modern, true) && knows(&modern, false));
@@ -97,7 +104,7 @@ fn peoples_part_into_families_of_cultures() {
     let body = Archetype::Earth.context(Key(1), "Earth");
     let mut p = even_land(&grid);
     let ctx = RunContext { root_seed: Seed(5), body: &body, grid: &grid };
-    let home = |name: &str, lat, lon, years| Homeland { name: Some(name.into()), lat, lon, years, technology: None };
+    let home = |name: &str, lat, lon, years| Homeland { name: Some(name.into()), lat, lon, years, technology: None, living: Living::Farming };
     let params = PeopleParams { peoples: vec![home("Ost", 40.0, 60.0, 9000.0), home("Vael", 40.0, -60.0, 7000.0)], breadth_km: 1500.0, luck: 0.0, ..PeopleParams::default() };
     let made = People::run(&ctx, &p, &params).unwrap();
     assert_eq!(made, People::run(&ctx, &p, &params).unwrap(), "the same each time");
@@ -128,35 +135,8 @@ fn peoples_part_into_families_of_cultures() {
     }
 
     // With none set by hand they are drawn, apart, on ground that feeds them.
-    let drawn = People::run(&ctx, &even_land(&grid), &PeopleParams { homelands: 5, ..PeopleParams::default() }).unwrap();
+    let drawn = People::run(&ctx, &even_land(&grid), &PeopleParams { homelands: 5, herders: 0, hunters: 0, ..PeopleParams::default() }).unwrap();
     let hearths: Vec<UnitVec3> = drawn.cultures().unwrap().table.rows.values().filter(|c| c.mother.is_none()).map(|c| c.hearth).collect();
     assert_eq!(hearths.len(), 5);
     assert!(hearths.iter().enumerate().all(|(i, a)| hearths[..i].iter().all(|b| a.angle_to(*b) * 6371.0 > 2000.0)));
-}
-
-/// Land all over, grass, mild and moist.
-fn even_land(grid: &AnyGrid) -> Products {
-    let field = |v: f32| Field::filled(grid.spec(), v);
-    let mut p = Products::new();
-    for (id, v) in [
-        (ProductId::RockAge, 500.0),
-        (ProductId::ThermotectonicAge, 500.0),
-        (ProductId::Elevation, 200.0),
-        (ProductId::Relief, 60.0),
-        (ProductId::Temperature, 12.0),
-        (ProductId::TemperatureRange, 15.0),
-        (ProductId::Precipitation, 800.0),
-        (ProductId::PrecipitationWarmShare, 0.5),
-    ] {
-        p.insert(ProductData::from_scalar(id, field(v)).unwrap());
-    }
-    let owner = |k| Field::filled(grid.spec(), k);
-    let forest = geoforge_biomes::Earth::TemperateForest;
-    p.insert(ProductData::Biome(Partition { owner: owner(forest.key().0 as u32), table: Table { rows: [(forest.key(), forest.class())].into() } }));
-    p.insert(ProductData::Provinces(Partition { owner: owner(0), table: Table::default() }));
-    p.insert(ProductData::Lithology(Partition { owner: owner(0), table: Table::default() }));
-    p.insert(ProductData::Lakes(Partition { owner: owner(0), table: Table::default() }));
-    p.insert(ProductData::Watersheds(Partition { owner: owner(0), table: Table::default() }));
-    p.insert(ProductData::Rivers(Network::default()));
-    p
 }

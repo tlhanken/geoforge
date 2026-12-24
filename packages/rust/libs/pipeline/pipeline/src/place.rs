@@ -45,10 +45,13 @@ pub struct PlaceReport {
     /// What the people at the centre can do, and how many live in the area; `None` where the
     /// people layer did not run.
     pub technology: Option<&'static str>,
-    /// Whose land the centre is: the culture, its family, and how many years ago it came to its
-    /// hearth.
-    pub culture: Option<(String, String, f64)>,
+    /// Whose land the centre is.
+    pub culture: Option<geoforge_products::surface::Culture>,
     pub people: Option<f64>,
+    /// The area's cities and towns, the greatest first, and about how many smaller places its other
+    /// people live in.
+    pub towns: Vec<geoforge_towns::TownHere>,
+    pub countryside: Option<geoforge_towns::Countryside>,
     pub from_day: f64,
     pub days: f64,
     pub deposits: Vec<DepositHere>,
@@ -126,6 +129,10 @@ pub fn report(world: &World, lat: f64, lon: f64, radius_km: f64, from_day: f64, 
         .deposits()
         .map(|t| t.rows.values().map(|d| (d.clone(), here.angle_to(UnitVec3::from_lat_lon(d.lat_deg, d.lon_deg)) * w.body.exterior.radius_km)).filter(|(_, km)| *km <= radius_km).collect())
         .unwrap_or_default();
+    let people: Option<f64> = w.products.population().map(|f| area.iter().map(|&k| f64::from(f.values[k as usize]) * g.area_km2(k as usize)).sum());
+    let towns = geoforge_towns::within(&w.products, here, radius_km, w.body.exterior.radius_km);
+    let in_towns: f64 = towns.iter().map(|t| t.town.people).sum();
+    let relief_m = w.products.relief().map_or(0.0, |r| f64::from(r.values[c]));
     Ok(PlaceReport {
         lat,
         lon,
@@ -138,8 +145,10 @@ pub fn report(world: &World, lat: f64, lon: f64, radius_km: f64, from_day: f64, 
         fertility: resources::soil(&g, c).map(|s| s.fertility()),
         timber: resources::timber(&g, c),
         technology: technology.map(geoforge_people::technology::name),
-        culture: w.products.cultures().and_then(|p| p.row_at(centre)).map(|r| (r.name.clone(), r.family.clone(), r.years)),
-        people: w.products.population().map(|f| area.iter().map(|&k| f64::from(f.values[k as usize]) * g.area_km2(k as usize)).sum()),
+        culture: w.products.cultures().and_then(|p| p.row_at(centre)).cloned(),
+        people,
+        countryside: people.map(|n| geoforge_towns::countryside((n - in_towns).max(0.0), relief_m)),
+        towns,
         from_day,
         days,
         deposits,

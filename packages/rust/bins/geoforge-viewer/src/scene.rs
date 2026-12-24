@@ -142,6 +142,9 @@ pub struct ExoticFind {
     pub address: Option<String>,
 }
 
+/// At most this many cities are pinned, the greatest.
+const PINNED: usize = 150;
+
 /// A fictional material's deposit on a body's surface.
 #[derive(Debug, Serialize)]
 pub struct Marker {
@@ -215,6 +218,8 @@ pub struct BodyScene {
     pub ring: Option<Ring>,
     /// Its fictional materials' deposits.
     pub deposits: Vec<Marker>,
+    /// Its greatest cities.
+    pub cities: Vec<geoforge_products::surface::Settlement>,
 }
 
 /// A map a body can show: its name, caption and the layer it is drawn under.
@@ -513,6 +518,7 @@ impl Viewer {
             job: held(&self.jobs).get(address).cloned(),
             ring: address.body.and_then(|k| rings::of(&sys, k)),
             deposits,
+            cities: self.loaded(address)?.and_then(|l| l.products.settlements().map(|t| t.rows.values().take(PINNED).cloned().collect())).unwrap_or_default(),
         })
     }
 }

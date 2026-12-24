@@ -136,9 +136,16 @@ fn print_place(r: &pipe::place::PlaceReport) {
     if let (Some(t), Some(n)) = (r.technology, r.people) {
         println!("people: about {} in {:.0} km², {:.1} on a km² ({t})", rounded(n), r.area_km2, n / r.area_km2);
     }
-    if let Some((name, family, years)) = &r.culture {
-        let kin = if name == family { String::new() } else { format!(" of the {family} family") };
-        println!("culture: {name}{kin}, {} years old", rounded(*years));
+    if let Some(c) = &r.culture {
+        let kin = if c.name == c.family { String::new() } else { format!(" of the {} family", c.family) };
+        println!("culture: {}{kin}, {}, {} years old", c.name, c.living.people(), rounded(c.years));
+    }
+    for t in &r.towns {
+        let town = &t.town;
+        println!("  {:<18} {:>9} people, {:>4.0} km off: {}; known for {}", town.name, rounded(town.people), t.km, town.stands.join(", "), town.makes.join(", ").replace('_', " "));
+    }
+    if let Some(c) = r.countryside.filter(|c| c.villages >= 1.0) {
+        println!("  about it some {} small market towns, {} villages and {} hamlets", rounded(c.small_towns), rounded(c.villages), rounded(c.hamlets));
     }
     if !r.deposits.is_empty() {
         println!("deposits: expected here, chance of any, how many a local map holds; settings at the centre");

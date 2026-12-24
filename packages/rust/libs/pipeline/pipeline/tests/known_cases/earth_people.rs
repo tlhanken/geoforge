@@ -12,7 +12,7 @@ use geoforge_core::key::Key;
 use geoforge_core::seed::Seed;
 use geoforge_core::shapes::{Field, Partition, Table};
 use geoforge_people::{People, PeopleParams};
-use geoforge_products::surface::Culture;
+use geoforge_products::surface::{Culture, Living};
 use geoforge_products::{Generator, ProductData, RunContext};
 use std::collections::BTreeMap;
 use std::ops::RangeInclusive;
@@ -57,7 +57,6 @@ const GAPS: &[(&str, &str)] = &[
     ("Mongolia", "the modelled steppe is too wet and mild (3.1 on the observed climate, just over)"),
     ("Arabia's interior", "herds are counted by the year's growth, and there it comes in a few weeks (1.3 on the observed climate)"),
     ("Central Australia", "a crop is counted by its mean year, and there most years fail (5.3 on the observed climate)"),
-    ("Yakutia", "summers just warm enough for a little barley (0.6 on the observed climate)"),
     ("The Amazon", "most of it is taken for river silt, better ground than it is (6.7 on the observed climate)"),
     ("The Congo basin", "the modelled Congo has a dry season (6.3 on the observed climate, in its range)"),
 ];
@@ -65,7 +64,7 @@ const GAPS: &[(&str, &str)] = &[
 /// How many each cell feeds: Earth held by one people for longer than it takes to fill.
 fn full(e: &Earth, technology: f64) -> Vec<f64> {
     let ctx = RunContext { root_seed: Seed(1), body: &e.body, grid: &e.grid };
-    let everywhere = Culture { name: "All".into(), family: "All".into(), color: [0; 3], mother: None, hearth: e.grid.center(0), years: 1e5, technology };
+    let everywhere = Culture { name: "All".into(), family: "All".into(), color: [0; 3], mother: None, hearth: e.grid.center(0), years: 1e5, technology, living: Living::Farming, language: vec![1] };
     let table = Table { rows: BTreeMap::from([(Key(1), everywhere)]) };
     let mut p = e.p.clone();
     p.insert(ProductData::Cultures(Partition { owner: Field::filled(e.grid.spec(), 1), table }));

@@ -1,0 +1,75 @@
+//! Cities, towns and the ways between them, drawn over a map.
+
+use geoforge_products::Products;
+use image::{Rgb, RgbImage};
+
+const CITY: [u8; 3] = [150, 20, 30];
+const TOWN: [u8; 3] = [60, 50, 50];
+const ROAD: [u8; 3] = [176, 120, 62];
+const RIVER_WAY: [u8; 3] = [44, 120, 180];
+const SEA_WAY: [u8; 3] = [120, 158, 196];
+
+pub(crate) const LEGEND: [(&str, [u8; 3]); 5] = [("City (10,000 and more)", CITY), ("Town", TOWN), ("Road", ROAD), ("River way", RIVER_WAY), ("Sea way", SEA_WAY)];
+/// From this many people a town is a city.
+const CITY_PEOPLE: f64 = 10_000.0;
+
+/// The ways between towns by how much passes on them, and the towns by their size, if wanted.
+pub(crate) fn draw(img: &mut RgbImage, ctx: &Products, with_towns: bool) {
+    let (w, h) = (f64::from(img.width()), f64::from(img.height()));
+    let at = |lat: f64, lon: f64| ((lon + 180.0) / 360.0 * w, (90.0 - lat) / 180.0 * h);
+    let mut roads: Vec<_> = ctx.roads().map(|t| t.rows.values().collect()).unwrap_or_default();
+    roads.sort_by(|a, b| a.trade.total_cmp(&b.trade));
+    for r in roads {
+        let colour = match r.by.as_str() {
+            "sea" => SEA_WAY,
+            "river" => RIVER_WAY,
+            _ => ROAD,
+        };
+        for ends in r.path.windows(2) {
+            let ((x0, y0), (x1, y1)) = (at(ends[0][0], ends[0][1]), at(ends[1][0], ends[1][1]));
+            // Not right across the map where a way passes its edge.
+            if (x1 - x0).abs() < w / 2.0 {
+                line(img, (x0, y0), (x1, y1), colour, 0.35 + 0.65 * f64::from(r.trade));
+            }
+        }
+    }
+    if with_towns {
+        let towns: Vec<_> = ctx.settlements().map(|t| t.rows.values().collect()).unwrap_or_default();
+        for t in towns.into_iter().rev() {
+            let (x, y) = at(t.lat_deg, t.lon_deg);
+            let city = t.people >= CITY_PEOPLE;
+            // Area by people, so the eye adds them up.
+            let radius = (t.people / CITY_PEOPLE).sqrt().clamp(0.5, 7.0) * w / 2000.0;
+            disc(img, (x, y), radius, if city { CITY } else { TOWN });
+        }
+    }
+}
+
+fn line(img: &mut RgbImage, a: (f64, f64), b: (f64, f64), colour: [u8; 3], strength: f64) {
+    let steps = (b.0 - a.0).abs().max((b.1 - a.1).abs()).ceil().max(1.0);
+    for k in 0..steps as u32 {
+        let t = f64::from(k) / steps;
+        blot(img, (a.0 + t * (b.0 - a.0)) as i64, (a.1 + t * (b.1 - a.1)) as i64, colour, strength);
+    }
+}
+
+fn disc(img: &mut RgbImage, at: (f64, f64), radius: f64, colour: [u8; 3]) {
+    let r = radius.ceil() as i64;
+    let (x, y) = (at.0 as i64, at.1 as i64);
+    for dy in -r..=r {
+        for dx in -r..=r {
+            // Soft at the edge.
+            let inside = (radius + 0.5 - (dx as f64).hypot(dy as f64)).clamp(0.0, 1.0);
+            blot(img, x + dx, y + dy, colour, inside);
+        }
+    }
+}
+
+/// Mix `colour` into a pixel by `strength`; the map joins at its sides.
+fn blot(img: &mut RgbImage, x: i64, y: i64, colour: [u8; 3], strength: f64) {
+    let (w, h) = (i64::from(img.width()), i64::from(img.height()));
+    if (0..h).contains(&y) && strength > 0.0 {
+        let Rgb(p) = img.get_pixel_mut(x.rem_euclid(w) as u32, y as u32);
+        *p = crate::blend(*p, colour, strength);
+    }
+}

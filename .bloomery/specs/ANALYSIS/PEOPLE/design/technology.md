@@ -7,6 +7,12 @@ ancient, medieval, industrial, modern, beyond. No era or date is known to the co
 starts with the same number everywhere, 3 (about 1300). A homeland or a culture can be given its own,
 and the map can be painted.
 
+## Lag
+
+What the world can do is what its oldest people can. A younger people lags by its youth, and a
+culture on land just reached by how new the land is. Hunters are tribal. Homelands set by hand do not
+lag.
+
 ## Means
 
 Each step is a row of numbers a world can change: the people a square kilometre of the best land

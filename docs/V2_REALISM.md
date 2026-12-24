@@ -840,17 +840,18 @@ as well. Against it those countries stood at half full (median), spread by a fac
 steps' fields follow the Old World's totals in HYDE (1 CE 0.53 of 1300's, 1900 3.7, 2000 13);
 tribal and beyond are guesses.
 
-`earth_people` takes every land as full, on the modelled climate: 13 of 22 cases pass.
+`earth_people` takes every land as full, on the modelled climate: 14 of 22 cases pass.
 England feeds 17 a km² (it held 13 in 1086 and 36 in 1290), France 25, the Po plain 33, the Ganges 32,
 Java 34, the Sahara 0.3, Tibet none; the whole Earth 1.0 billion at the ancient step, 2.0 medieval, 7.3
 industrial, 26 modern. Off: the Nile delta 37 (about 100 lived there), the Amazon 8, and seven more
 where the modelled climate is wrong or a dry land's bad years are not counted.
 
-`earth_cultures` starts Earth's farming peoples from eleven homelands at their dates and spreads them
-to 1500, on the modelled climate at half a degree. Farmers reach 31 of 36 places all over the
-world; early and late are told apart with a correlation of 0.77; half the arrivals are within 1085
-years, and on the whole they are 450 years late. On the observed climate at a third of a degree it is 34 of 36,
-0.81, 1130 years and 360 early. Three numbers were fitted to these arrivals (the pace on good
+`earth_cultures` starts Earth's farming peoples from eleven homelands at their dates, with hunters
+before them and herders on the steppe, and spreads them to 1500, on the modelled climate at half a degree. Farmers reach 30 of 36 places all over the
+world; early and late are told apart with a correlation of 0.71; half the arrivals are within 1390
+years, and on the whole they are 400 years late. On the observed climate at a third of a degree it is 31 of 36,
+0.80 and 1160 years. (With farmers alone, and South America's beginning in the Andes, it was 31, 0.77 and 1085: they now
+begin in the south-west Amazon, where the oldest crops are, reach the pampas far too early, and leave Zambia to herders.) Three numbers were fitted to these arrivals (the pace on good
 ground, the pace by boat, the years to learn a country), so they show that the rule can fit, not
 that it foretells. Measured spreads (Fort 2026, twenty of them) run at 0.5 to 2.5 km a year inland, 0.1
 in the Alps and over 7.5 by sea.
@@ -859,12 +860,21 @@ in the Alps and over 7.5 by sea.
   3% of what it could feed after 1000 to 2000 years, 16% after 3000 to 4000, 46% after 4000 to 5000,
   46 to 90% beyond. It takes the spread of 68 countries' fullness from a factor of 5.3 to 2.7. Within the
   Old World alone the tie is weak (correlation 0.3): most of it had been farmed long enough.
-- **477 million people in 1500** (some 460 lived), where an Earth full of Old World countries held 1.5
+- **508 million people in 1500** (some 460 lived), where an Earth full of Old World countries held 1.5
   billion. The fullness was fitted to the same year's countries, so this checks the sum, not
-  the rule. The Americas come out at 12 million (40 to 60 lived there): farmers begin late there,
-  spread slowly, and hunters are counted as nobody.
+  the rule. The Americas come out at 81 million (40 to 60 lived there; 12 before South America's
+  farmers began in the lowlands).
 - **Off**: farmers reach Korea and Japan 2000 to 2500 years early, the Indus 3800 late (its farmers were partly
   its own), Arizona late; the Pacific's islands are smaller than a cell.
+
+`earth_towns` puts towns among those people, on the same half-degree Earth, and holds them against
+Europe's cities in 1500 (de Vries 1984): 88 of 10,000 and more (95 were), 37 of 20,000 (43), 13 of
+40,000 (18), 4 of 100,000 (4); 9.5% of all people in towns (some 10%); the greatest city 700,000. Its cities lie by the sea
+1.8 times as often as its people do (1.6). The shares of people in each tier of town were set from England about 1300 and
+these counts, so the counts check that the rule can fit. Which places have the cities is not foretold: it says what
+sort of place, and luck and history pick among them. Three cases are gaps: England has 16 towns of 2000 (about 50 were), as a cell at half a degree is wider than a
+market's reach (33 at a third of a degree); nearly every cell of Europe has water beside it at that size; and the
+greatest cities stand on great rivers 1.2 times as often as people do (0.7 were).
 
 `earth_soils` checks eight lands' soils and the Amazon's: silt in the Nile delta (60%) and Bengal
 (75%), desert soil in the Sahara, no bare rock on the Philippines; five gaps, three of them the

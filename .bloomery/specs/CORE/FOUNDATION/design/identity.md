@@ -27,3 +27,7 @@ identity seeds the item made at it, and reads back as text and JSON.
 A world keeps its star edits beside the generated stars: removals, changes and additions,
 one record per star. Changing a star again replaces its change; removing a generated star
 drops its change; added stars take the next free number.
+
+## Products
+
+A product has one name, frozen, that names its files and seeds its draws and is how JSON tells it.

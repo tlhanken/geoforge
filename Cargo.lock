@@ -628,6 +628,7 @@ dependencies = [
  "geoforge-strokes",
  "geoforge-systems",
  "geoforge-tectonics",
+ "geoforge-towns",
  "geoforge-universe",
  "geoforge-weather",
  "image",
@@ -777,6 +778,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "geoforge-towns"
+version = "0.2.0"
+dependencies = [
+ "geoforge-analysis",
+ "geoforge-body",
+ "geoforge-core",
+ "geoforge-deposits",
+ "geoforge-names",
+ "geoforge-people",
+ "geoforge-products",
+ "geoforge-surface-common",
+ "rayon",
+ "serde",
+]
+
+[[package]]
 name = "geoforge-universe"
 version = "0.2.0"
 dependencies = [
@@ -805,6 +822,7 @@ dependencies = [
  "geoforge-galaxy",
  "geoforge-http",
  "geoforge-pipeline",
+ "geoforge-products",
  "geoforge-render",
  "geoforge-report",
  "geoforge-starfield",

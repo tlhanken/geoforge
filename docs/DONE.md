@@ -5,6 +5,23 @@ change measured and what it left open. Kept for its numbers and reasons; nothing
 scheduled. What comes next is in `TODO.md`, which carries over the open items still wanted.
 "Item N" in the realism notes and proposals means the numbers below.
 
+## 23 December 2026: cities and towns, herders, hunters and wilderness
+
+Trevor: "sizes of towns in certain regions", beside deposits, trade routes and water, telling "what
+cities/towns/villages/hamlets produce what resources", villages and hamlets left to the zoom in.
+
+- **A new layer, towns**, with two tables: `settlements` (name, people, culture, why it stands there,
+  what it makes, whom it serves) and `roads` (by road, river or sea, and how busy). On two made worlds 7600 and 5400
+  towns, 67 and 45 million people in them, 65 and 36 cities of 100,000. It takes 4 to 9 seconds. Shown on their own map, as pins on the viewer's globe,
+  under *What is here* and in `geoforge place`, which also counts small markets, villages and hamlets.
+- **Herders and hunters** are peoples like the farmers, each holding the ground its living suits;
+  what feeds none of them, or cannot be reached, is wilderness.
+- **Younger peoples lag** in what they can do; a setting turns it off.
+- Against Europe in 1500: 88 cities of 10,000 (95), 37 of 20,000 (43), 13 of 40,000 (18), 4 of
+  100,000 (4). Arrivals of farming got a little worse with hunters and herders in the way and South America's
+  homeland moved (0.71 from 0.77). Details and gaps: `V2_REALISM.md`, People.
+- Ships' ways first ran in steps of 45° from cell to cell; they now sail straight where water lets them.
+
 ## 23 December 2026: cultures
 Proposal 0013, `People::VERSION` 2. Trevor's rule: a people has a starting place and an age, and spreads,
 faster through country like its own.

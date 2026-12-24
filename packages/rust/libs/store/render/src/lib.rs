@@ -21,6 +21,8 @@ pub use maps::{CLASS_SEA, Gray16, chance_legend, gray_chances, gray_quantity, qu
 pub use sky::{SkyChart, SkyPatch, SkyPoint, render_sky, render_sky_key, star_rgb};
 pub use weather::render_weather;
 
+mod towns;
+
 use geoforge_body::BodyClass;
 use geoforge_core::grid::{AnyGrid, Cell, Grid, GridSpec};
 use geoforge_core::product::ProductId;
@@ -185,6 +187,7 @@ pub fn legend(p: ProductId, ctx: &Products, sea: bool) -> Option<Legend> {
         ProductData::Lakes(_) | ProductData::Rivers(_) => {
             Some(Legend::Classes(vec![("Lake".into(), LAKE), ("Salt lake (no outlet)".into(), SALT_LAKE), ("Stream".into(), STREAM), ("Great river".into(), GREAT_RIVER)]))
         }
+        ProductData::Settlements(_) | ProductData::Roads(_) => classes(towns::LEGEND.iter().map(|&(name, colour)| (name.into(), colour)).collect()),
         ProductData::Deposits(t) => classes(t.rows.values().map(|d| (d.kind.replace('_', " "), deposit_color(&d.kind))).collect()),
         _ => None,
     }
@@ -374,6 +377,12 @@ impl Canvas<'_> {
                 // Markers over the land, coloured by what they yield.
                 let mut img = self.backdrop([200, 212, 225], |v| blend(dry_elevation_color(v), [235, 235, 235], 0.5))?;
                 deposit_markers(&mut img, t);
+                img
+            }
+            // Roads under towns under cities, over the land.
+            ProductData::Settlements(_) | ProductData::Roads(_) => {
+                let mut img = self.backdrop([206, 217, 228], |v| blend(dry_elevation_color(v), [244, 243, 238], 0.72))?;
+                towns::draw(&mut img, ctx, p == ProductId::Settlements);
                 img
             }
             ProductData::TectonicEvents(_) | ProductData::GeologyEvents(_) | ProductData::PastEvents(_) | ProductData::DriftPast(_) => return Ok(None),

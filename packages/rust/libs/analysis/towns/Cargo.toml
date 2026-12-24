@@ -1,0 +1,19 @@
+[dependencies]
+geoforge-analysis = { workspace = true }
+geoforge-body = { workspace = true }
+geoforge-core = { workspace = true }
+geoforge-deposits = { workspace = true }
+geoforge-names = { workspace = true }
+geoforge-people = { workspace = true }
+geoforge-products = { workspace = true }
+geoforge-surface-common = { workspace = true }
+rayon = { workspace = true }
+serde = { workspace = true }
+
+[package]
+description = "Geoforge: cities and towns, the roads between them, and what each makes"
+edition.workspace = true
+license.workspace = true
+name = "geoforge-towns"
+rust-version.workspace = true
+version.workspace = true

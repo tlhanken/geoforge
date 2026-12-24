@@ -29,6 +29,7 @@ pub enum Implementation {
     Biomes,
     GiantDeposits,
     People,
+    Towns,
     GiantBands,
 }
 
@@ -104,6 +105,10 @@ macro_rules! dispatch {
                 type $g = geoforge_people::People;
                 $body
             }
+            Implementation::Towns => {
+                type $g = geoforge_towns::Towns;
+                $body
+            }
             Implementation::GiantBands => {
                 type $g = geoforge_bands::GiantBands;
                 $body
@@ -114,7 +119,7 @@ macro_rules! dispatch {
 
 impl Implementation {
     /// In order of preference within each layer.
-    pub const ALL: [Self; 18] = [
+    pub const ALL: [Self; 19] = [
         Self::Tectonics,
         Self::LidTectonics,
         Self::IceShellTectonics,
@@ -132,6 +137,7 @@ impl Implementation {
         Self::Biomes,
         Self::GiantDeposits,
         Self::People,
+        Self::Towns,
         Self::GiantBands,
     ];
 

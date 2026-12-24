@@ -78,6 +78,9 @@ fn solid(data: &ProductData, at: UnitVec3, cell: Cell, radius_km: f64) -> Option
     })
 }
 
+/// A town is read out this near it, radians: some 30 km on Earth.
+const BESIDE: f64 = 0.005;
+
 /// People on a square kilometre, in words where there are few.
 fn people(on_a_km2: f32) -> String {
     match on_a_km2 {
@@ -96,7 +99,12 @@ fn fluid(data: &ProductData, at: UnitVec3, cell: Cell) -> Option<(String, String
         ProductData::Cultures(p) => {
             let r = p.row_at(cell)?;
             let kin = if r.name == r.family { String::new() } else { format!(", of the {} family", r.family) };
-            ("Culture".into(), format!("{}{kin}, {} years old", r.name, num(r.years)))
+            ("Culture".into(), format!("{}{kin}, {}, {} years old", r.name, r.living.people(), num(r.years)))
+        }
+        ProductData::Settlements(t) => {
+            // The rows run from the greatest down.
+            let s = t.rows.values().find(|s| at.angle_to(UnitVec3::from_lat_lon(s.lat_deg, s.lon_deg)) < BESIDE)?;
+            ("Town".into(), format!("{}, {} people; {}; {}", s.name, num(s.people), s.stands.join(", "), s.makes.join(", ").replace('_', " ")))
         }
         ProductData::SettledYears(f) if f.values[c] > 0.0 => ("Settled".into(), format!("{} years ago", num(f64::from(f.values[c])))),
         ProductData::Technology(f) => (caption(), format!("{} ({:.1})", geoforge_people::technology::name(f64::from(f.values[c])), f.values[c])),

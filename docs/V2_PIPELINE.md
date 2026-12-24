@@ -109,6 +109,7 @@ exactly that layer and everything after it stale.
 | biomes | `biomes` | `biomes` | — | liquid water on the surface |
 | resources | `giant_deposits` | `giant_deposits` | — | liquid water on the surface |
 | people | `people` | `people` | — | liquid water on the surface and oxygen to breathe (0.11 bar, the highest towns') |
+| towns | `towns` | `towns` | — | as people |
 | bands | — | — | — | no solid surface, an atmosphere: `giant_bands` |
 
 So Earth runs everything; Mars and Venus get a surface, winds and a climate but no rivers
@@ -130,7 +131,8 @@ new kind of body is a new `Generator` registered in `packages/rust/libs/pipeline
 | hydrology | `rivers`, `lakes`, `watersheds` | network, partition, partition |
 | biomes | `biome` (biome catalog) | catalog partition |
 | resources | `deposits`: the giant deposits (kind, setting, place, ore in Mt, depth, host-rock age); edited as JSON | table |
-| people | `cultures`: who lives where, each with a name, family, mother culture, hearth, age and step of technology (0: nobody); `settled_years`: years since people came; `technology`: what the people of each place can do, 1 tribal, 2 ancient, 3 medieval (a new world's, everywhere), 4 industrial, 5 modern, 6 beyond, as their culture's row says; `population` (people/km²). Each follows a painted one before it | partition, field, field, field |
+| people | `cultures`: who lives where, each with a name, family, mother culture, living (farming, herding or hunting), hearth, age and step of technology (0: nobody, wilderness); `settled_years`: years since people came; `technology`: what the people of each place can do, 1 tribal, 2 ancient, 3 medieval (a new world's, everywhere), 4 industrial, 5 modern, 6 beyond, as their culture's row says; `population` (people/km²). Each follows a painted one before it | partition, field, field, field |
+| towns | `settlements`: cities and towns of 2000 people and more, each with a name, people, culture, why it stands there (harbour, river port, a mine, a market, a crossroads of trade…), up to three goods its country makes most outstandingly, and how many it serves; `roads`: the ways that carry most trade between them, by road, river or sea, and how much. Both edited as JSON; roads follow settlements set by hand | table, table |
 | bands | `zonal_wind` (m/s, eastward), `cloud_bands` (cloud-top brightness, 0 darkest belt – 1 brightest zone or oval) | fields |
 
 Derived values (plate boundaries, slope, sea level, flow directions) are recomputed, not stored.
@@ -386,7 +388,12 @@ product's randomness. `seed <dir> <product>` prints it.
   ```
 
   A later people with more technology takes the land it can feed half as many more on, and leaves the
-  rest to those there. How many: each month grows as it is warm and
+  rest to those there. Hunters came first, before the world began to learn, and need very little; herders
+  come half way through, on grass; so farmland, steppe, forest and cold come to border one
+  another, and land that feeds none of them, or that nobody could cross to, is wilderness. Younger peoples, and those on land just
+  reached, lag behind what the world can do. `herders` (3) and `hunters` (2) say how many peoples of each are drawn, `lag` (1) how far the
+  young lag (0: not at all); a homeland set by hand takes `living = "herding"` or `"hunting"` and does not lag.
+  How many: each month grows as it is warm and
   wet; a crop takes the best five months and what is left grows a second. Fields feed people by
   that, the soil, the relief and the fevers of hot land that is never dry, a great river watering the
   plain of its silt; herds and the wild by the year's growth. Land fills over some 5000 years from
@@ -394,6 +401,15 @@ product's randomness. `seed <dir> <product>` prints it.
   dial (`technology`), how full the middling region is once long settled (`settled`, 0.7), how much regions
   differ for no reason a map shows (`luck`, 1) and `steps`, a table of what each step means. For a
   world whose own life feeds nobody, lower its `wild` and `herds`.
+- **Towns** (`geoforge_towns`, a stored layer; proposal 0013). What a load costs to haul is counted in
+  kilometres of level road: hills lengthen it, boats go cheaper on rivers of 100 m³/s, ships
+  far cheaper within reach of land. Every country has market towns, none within 30 km of road of another; some of them serve the
+  towns within 110 km, some of those a region (400 km), a few a realm (1500 km), each tier sharing part of
+  the people it serves, so sizes fall away by rank. Towns stand by harbours, river mouths and river ports
+  oftener than their people, and grow more there; great deposits people know and can dig have towns of their own; the
+  busiest crossroads grow. `[params.towns]` holds `smallest` (2000 people), `in_towns` (the share of people in towns at each step:
+  none, 7%, 10%, 40%, 60%, 85%) and `haulage` (road, river and sea at each step). `geoforge place` lists an area's
+  towns and counts the small markets, villages and hamlets the rest live in.
 - **Hazards** (`geoforge_analysis::hazards`, derived views): earthquakes from each boundary's
   moment rate (μ·length·depth·slip·coupling) over a truncated Gutenberg–Richter law up to a
   corner magnitude by class (subduction 9.5, collision 8.5, continental transform 8, rifts

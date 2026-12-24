@@ -1,0 +1,34 @@
+group = "ROADS"
+
+[[requirements]]
+id = "ANALYSIS-TOWNS-ROADS-001"
+title = "Trade passes through"
+manual = false
+design = "design/haulage.md#trade"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-towns"
+action = "carry trade between towns through the places between them"
+
+[[requirements]]
+id = "ANALYSIS-TOWNS-ROADS-002"
+title = "Roads"
+manual = false
+design = "design/haulage.md#roads"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-towns"
+action = "join towns by the ways that carry the most, and each town by its best"
+
+[[requirements]]
+id = "ANALYSIS-TOWNS-ROADS-003"
+title = "Ships sail straight"
+manual = false
+design = "design/haulage.md#roads"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-towns"
+action = "run ways over open water straight, round land only as far as they must"

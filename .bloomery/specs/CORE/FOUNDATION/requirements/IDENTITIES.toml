@@ -43,3 +43,14 @@ design = "design/identity.md#star-edits"
 type = "ubiquitous"
 system = "geoforge-core"
 action = "keep at most one record per star in a world's star edits and number added stars in sequence"
+
+[[requirements]]
+id = "CORE-FOUNDATION-IDENTITIES-005"
+title = "Products named alike everywhere"
+manual = false
+design = "design/identity.md#products"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-core"
+action = "give each product one name, the same in its files, its seed and its JSON"

@@ -2,7 +2,7 @@
 
 - Proposal #: 0013
 - Start Date: 2026-12-23
-- Status: accepted (stage 1 and cultures implemented 23 December 2026)
+- Status: accepted (stages 1 to 3 implemented 23 December 2026)
 - Origin: TODO item 7; the review of 22 December 2026
 
 ## Summary
@@ -110,7 +110,11 @@ From *Worldbuilder's Log* 49 and 50, where people arrive on a world rather than 
 He leaves numbers of people unsaid, so that errors do not compound; here the density is the
 place where they are kept in step.
 
-### Where they gather
+### Where they gather (done)
+
+As built: `ANALYSIS/TOWNS/design/`. It differs from the plan below in that sizes come from tiers of
+towns sharing the people they serve, and the density keeps the townspeople in it: it is all who live in a
+country, in town or out.
 
 4. **Villages are too many to store** (England had 13,000 in 1086). The density says how many a
    place has and how large; local maps draw them, seeded by place, as they draw small deposits.
@@ -196,7 +200,8 @@ Tenochtitlan are not in the soil, and constants are not to be bent until they ar
 1. Done: `technology` and `population`, step 3 fitted and the others roughed in, on the maps, in the
    report and on the Earth A/B page; deposits marked as known or not.
 2. Done: homelands, spread and cultures.
-3. `settlements`, named in their culture's language, in the viewer as pins.
+3. Done: `settlements` and `roads`, named in their culture's language, in the viewer as pins; herders,
+   hunters and wilderness; younger peoples lag.
 4. The other steps fitted, each to its own date. Painting settlements and homelands.
 
 ## Alternatives Considered
@@ -212,12 +217,15 @@ Tenochtitlan are not in the soil, and constants are not to be bent until they ar
 1. No fixed eras: a world or a culture is set anywhere from tribal to science fiction; the
    default is about the 1300s; no magic to begin with (Trevor, 23 December 2026).
 
+2. Hunters and herders are cultures whose borders meet the farmers', and true wilderness exists
+   (Trevor, 23 December 2026).
+3. Later peoples lag, simply for now (Trevor, 23 December 2026).
+4. Cities and towns are world layers; villages and hamlets belong to local maps (Trevor, 23 December
+   2026).
+
 ## Open Questions
 
-1. **Hunters and foragers.** Land no farming people has reached is empty. Should a thin, older people
-   be there first, everywhere?
-2. **Uneven technology.** Drawn peoples all do what the world can. Should later and lonelier ones
-   lag, as on Earth?
+1. **States.** Should there be borders of rule, and capitals, which grew many of the greatest cities?
 
 ## Sources
 
@@ -236,5 +244,8 @@ Tenochtitlan are not in the soil, and constants are not to be bent until they ar
 - Fort 2026, *Journal of Archaeological Research*: twenty measured rates of spread.
 - Isern, Zilhão, Fort and Ammerman 2017, *PNAS*, doi:10.1073/pnas.1613413114.
 - Bellwood 2005, *First Farmers*: dates of farming's homelands and arrivals.
+- de Vries 1984, *European Urbanization 1500–1800*: cities of 10,000 and more.
+- Bosker and Buringh 2017, *Journal of Urban Economics*: what a place needs to seed a city.
+- Britnell in *The Cambridge Urban History of Britain* I: England's towns about 1300.
 - Tallavaara, Eronen, Luoto 2018, *PNAS*, doi:10.1073/pnas.1715638115.
 - Henderson, Squires, Storeygard, Weil 2018, *Quarterly Journal of Economics*, doi:10.1093/qje/qjx030.

@@ -305,6 +305,30 @@ pub struct Lake {
     pub endorheic: bool,
 }
 
+/// How a people lives, most of all.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Living {
+    #[default]
+    Farming,
+    /// Moving with their beasts.
+    Herding,
+    /// Hunting, fishing and gathering.
+    Hunting,
+}
+
+impl Living {
+    /// What its people are called.
+    #[must_use]
+    pub fn people(self) -> &'static str {
+        match self {
+            Living::Farming => "farmers",
+            Living::Herding => "herders",
+            Living::Hunting => "hunters",
+        }
+    }
+}
+
 /// A culture: people who speak alike and live much alike, on land of their own.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Culture {
@@ -321,6 +345,45 @@ pub struct Culture {
     pub years: f64,
     /// What its people can do, from 1 (tribal) to 6 (beyond).
     pub technology: f64,
+    #[serde(default)]
+    pub living: Living,
+    /// What its language comes of: the first number its family's, each after a daughter's.
+    #[serde(default)]
+    pub language: Vec<u64>,
+}
+
+/// A city or a town.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Settlement {
+    pub name: String,
+    pub people: f64,
+    pub lat_deg: f64,
+    pub lon_deg: f64,
+    /// Whose land it stands on.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub culture: Option<geoforge_core::key::Key>,
+    /// Why there: a harbour, a mine, a crossroads.
+    #[serde(default)]
+    pub stands: Vec<String>,
+    /// What the country about it makes more of than most, the most outstanding first.
+    #[serde(default)]
+    pub makes: Vec<String>,
+    /// How many people's market it is, in and about it.
+    #[serde(default)]
+    pub serves: f64,
+}
+
+/// A way between two towns that trade.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Road {
+    pub from: geoforge_core::key::Key,
+    pub to: geoforge_core::key::Key,
+    /// How most of it goes: `road`, `river` or `sea`.
+    pub by: String,
+    /// How much passes, against the world's busiest way, from 0 to 1.
+    pub trade: f32,
+    /// The places it runs through: latitude and longitude, degrees.
+    pub path: Vec<[f64; 2]>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

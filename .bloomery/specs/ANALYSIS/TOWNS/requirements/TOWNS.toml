@@ -1,0 +1,80 @@
+group = "TOWNS"
+
+[[requirements]]
+id = "ANALYSIS-TOWNS-TOWNS-001"
+title = "Sizes by rank"
+manual = false
+design = "design/towns.md#where-and-how-big"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-towns"
+action = "place few great towns and many small ones among the people they serve, and none where nobody lives"
+
+[[requirements]]
+id = "ANALYSIS-TOWNS-TOWNS-002"
+title = "Towns by water"
+manual = false
+design = "design/towns.md#waters"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-towns"
+action = "place more and greater towns by navigable water than away from it"
+
+[[requirements]]
+id = "ANALYSIS-TOWNS-TOWNS-003"
+title = "Mining towns"
+manual = false
+design = "design/towns.md#mines"
+
+[requirements.ears]
+type = "event"
+system = "geoforge-towns"
+trigger = "people can dig a great deposit"
+action = "put a town at it"
+
+[[requirements]]
+id = "ANALYSIS-TOWNS-TOWNS-004"
+title = "What a town makes"
+manual = false
+design = "design/towns.md#what-a-town-makes"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-towns"
+action = "tell up to three goods each town's country makes most outstandingly"
+
+[[requirements]]
+id = "ANALYSIS-TOWNS-TOWNS-005"
+title = "Towns set by hand"
+manual = false
+design = "design/towns.md#painting"
+
+[requirements.ears]
+type = "event"
+system = "geoforge-towns"
+trigger = "settlements are set by hand"
+action = "keep them and join them by roads"
+
+[[requirements]]
+id = "ANALYSIS-TOWNS-TOWNS-006"
+title = "Villages and hamlets"
+manual = false
+design = "design/towns.md#villages-and-hamlets"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-towns"
+action = "count the small towns, villages and hamlets a country's other people live in"
+
+[[requirements]]
+id = "ANALYSIS-TOWNS-TOWNS-007"
+title = "Earth's towns"
+manual = false
+design = "design/towns.md#earth"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-towns"
+action = "give Earth's Europe as many cities of each size as in 1500, by the sea as much oftener than its people"

@@ -89,3 +89,17 @@ test('overlays lie over any map, on globe and map', {
   await page.locator('[data-overlay=plates]').click();
   await expect.poll(() => overlays(page)).toEqual(['coast', 'grid']);
 });
+
+test('cities are pinned on globe and map', {
+  tag: ['@bloomery:VIEWER-PAGE-BODIES-016'],
+}, async ({ page }) => {
+  const body = await climateBody(page);
+  await open(page, link(body.address), body.name);
+  expect(body.cities.length).toBeGreaterThan(0);
+  const pins = async () => (await drawn(page)).sprites.filter((p) => p.rgb.join() === '200,30,40').length;
+  await expect.poll(pins).toBe(0);
+  await page.locator('[data-overlay=cities]').click();
+  await expect.poll(pins).toBe(body.cities.length);
+  await page.locator('#flat').click();
+  await expect.poll(pins).toBe(body.cities.length);
+});

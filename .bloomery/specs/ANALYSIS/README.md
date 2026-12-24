@@ -1,20 +1,21 @@
 ---
 id: ANALYSIS
 name: Analysis Area
-tagline: "What a generated surface means: climates, appearance, dunes, pressure, resources and people."
+tagline: "What a generated surface means: climates, appearance, dunes, pressure, resources, people and towns."
 description: |
   The analysis area reads a generated world and derives what it means: Köppen
   climates, true-colour appearance, sand seas, sea-level pressure, soils, timber,
-  deposits and people.
+  deposits, people and towns.
 ---
 
 # Analysis Area
 
 Analyses are derived views, computed on read and never stored, so an edit to the products
-they read is followed at once. Giant deposits and people are stored layers, so they can be edited.
+they read is followed at once. Giant deposits, people and towns are stored layers, so they can be edited.
 
 ## Features
 
 - [Derived Views](VIEWS/README.md): Köppen classes, appearance, dunes, pressure, soils and timber.
 - [Deposits](DEPOSITS/README.md): where ores, fuels, salts and stones are likely, and the giant deposits.
 - [People](PEOPLE/README.md): what people can do, and how many live where.
+- [Towns](TOWNS/README.md): cities and towns, what they make, and the roads between them.

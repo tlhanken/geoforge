@@ -13,6 +13,15 @@ Peoples spread from their homelands to the present, at 1.3 km a year over good g
 know. Ground unlike it, by warmth, water and woods, slows them until they have learned it. So
 does steep and barren ground. Ice and the barest desert keep nobody.
 
+## Livings
+
+Farmers, herders and hunters are peoples alike, each with ground it can live on. Hunters came
+first, before the world began to learn, need little and go fast. Herders come later, on grass, and
+go faster than farmers. Any people takes land where its living feeds half as many more than the
+one there, tries again as it learns more, and leaves the rest, so farmland, steppe, forest and cold
+come to border one another. Land too poor for any living, or that nobody could cross to, is
+wilderness.
+
 ## Seas
 
 Boats are faster than feet and get faster with technology. Water is crossed once boats can cross

@@ -74,6 +74,8 @@ pub(crate) fn encode(data: &ProductData) -> Result<(Option<Vec<u8>>, Option<serd
         ProductData::TectonicEvents(t) | ProductData::GeologyEvents(t) => (None, Some(serde_json::to_value(t)?)),
         ProductData::Rivers(n) => (None, Some(serde_json::to_value(n)?)),
         ProductData::Deposits(t) => (None, Some(serde_json::to_value(t)?)),
+        ProductData::Settlements(t) => (None, Some(serde_json::to_value(t)?)),
+        ProductData::Roads(t) => (None, Some(serde_json::to_value(t)?)),
         ProductData::PastEvents(t) | ProductData::DriftPast(t) => (None, Some(serde_json::to_value(t)?)),
         _ => unreachable!("fields handled above"),
     })
@@ -168,6 +170,8 @@ fn documented(p: ProductId, doc: Option<serde_json::Value>) -> Result<Option<Pro
         ProductId::GeologyEvents => ProductData::GeologyEvents(serde_json::from_value(body())?),
         ProductId::Rivers => ProductData::Rivers(serde_json::from_value(body())?),
         ProductId::Deposits => ProductData::Deposits(serde_json::from_value(body())?),
+        ProductId::Settlements => ProductData::Settlements(serde_json::from_value(body())?),
+        ProductId::Roads => ProductData::Roads(serde_json::from_value(body())?),
         ProductId::PastEvents => ProductData::PastEvents(serde_json::from_value(events())?),
         ProductId::DriftPast => ProductData::DriftPast(serde_json::from_value(events())?),
         _ => return Ok(None),

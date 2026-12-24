@@ -6,13 +6,20 @@
 //! and lost some 300 years going into rainforest (Grollemund and others 2015). Steep and
 //! barren ground slows everyone; boats are faster than feet.
 
+use crate::land::Gives;
+use crate::technology::{Means, means};
 use geoforge_core::grid::{Cell, Grid};
+use geoforge_products::surface::Living;
 use std::cmp::Ordering;
 use std::collections::BinaryHeap;
 
 /// The front's pace over good ground its people know, km a year: Fort (2026) lists 0.5 to 2.5
 /// inland for twenty spreads of farming, 1 to 1.3 for the most, unlike ground and all.
 const PACE_KM_YR: f64 = 1.3;
+/// How many times faster those go who have no fields: herders came to southern Africa at 1.4 to
+/// 3.3 km a year; hunters filled the Americas in some two thousand.
+const HERDS_GO: f64 = 2.5;
+const HUNTERS_GO: f64 = 4.0;
 /// The pace by boat, km a year: 7.5 to 10.6 round the western Mediterranean, over 8 for the
 /// Lapita.
 const BOAT_KM_YR: f64 = 7.0;
@@ -28,11 +35,16 @@ const LEARNS_YR: f64 = 1500.0;
 /// step of technology: 100 km to Australia, 900 to Fiji, 2600 to New Zealand.
 const CROSSES_KM: f64 = 100.0;
 const FARTHER: f64 = 4.0;
-/// Ground that feeds fewer than this on a square kilometre keeps nobody: ice, the highest
-/// plateaus, the barest desert.
-const NOBODY: f64 = 0.004;
+/// The fewest people a square kilometre must feed for farmers, herders and hunters to live on it:
+/// a village alone in a hundred is no country of farmers, and ice, the highest plateaus and the
+/// barest desert keep nobody.
+const FARMERS_NEED: f64 = 0.3;
+const HERDERS_NEED: f64 = 0.05;
+const HUNTERS_NEED: f64 = 0.004;
+/// How often a people barred from land tries again, years.
+const TRIES_YR: f64 = 500.0;
 /// A later people takes land on which it can feed this many times those living there, at this
-/// share of the pace.
+/// share of the pace. Hunters do not slow them.
 const OUTNUMBERS: f64 = 1.5;
 const TAKING: f64 = 0.5;
 
@@ -47,10 +59,9 @@ pub struct Land<'a> {
     pub sea: &'a [bool],
     pub relief_m: &'a [f32],
     pub country: &'a [Country],
-    /// People a square kilometre feeds, on each cell, at each whole step of technology.
-    pub feeds: &'a [Vec<f32>; 6],
-    /// The people a square kilometre of the best land feeds at each step.
-    pub best: [f64; 6],
+    /// What each cell gives, and what each whole step of technology makes of it.
+    pub gives: &'a [Gives],
+    pub steps: &'a [Means; 6],
     /// How far each sea cell is from land, km.
     pub shore_km: &'a [f64],
     /// How easy going each cell is for no reason a map shows, about 1.
@@ -65,6 +76,7 @@ pub struct Start {
     pub years: f64,
     /// What it can do today.
     pub technology: f64,
+    pub living: Living,
 }
 
 /// Who lives on each cell, and since when.
@@ -73,7 +85,7 @@ pub struct Settled {
     pub people: Vec<Option<u16>>,
     /// Years since they came.
     pub years: Vec<f64>,
-    /// Years since anyone came; 0 where nobody has.
+    /// Years since the first came who live as those there now do; 0 where nobody has.
     pub first: Vec<f64>,
     /// Where they came from: the cell before.
     pub from: Vec<Cell>,
@@ -108,16 +120,9 @@ impl Ord for Arrival {
 }
 
 /// What a people that can do `technology` today could do `ago` years ago: the world learns
-/// steadily from the least there is, `oldest` years ago.
+/// steadily from the least there is, `oldest` years ago and before.
 fn could(technology: f64, ago: f64, oldest: f64) -> f64 {
-    1.0 + (technology - 1.0) * (1.0 - ago / oldest)
-}
-
-/// A number known at each whole step of technology, at `level`.
-fn between(level: f64, at: impl Fn(usize) -> f64) -> f64 {
-    let x = level.clamp(1.0, 6.0) - 1.0;
-    let i = (x as usize).min(4);
-    at(i) + (at(i + 1) - at(i)) * (x - i as f64)
+    1.0 + (technology - 1.0) * (1.0 - ago / oldest).max(0.0)
 }
 
 /// How alike two countries are, from 1 (the same) to 0.
@@ -127,35 +132,46 @@ fn alike(a: &Country, b: &Country) -> f64 {
 }
 
 impl Land<'_> {
-    /// People a square kilometre at `c` feeds at `level` of technology.
-    fn feeds(&self, c: usize, level: f64) -> f64 {
-        between(level, |step| f64::from(self.feeds[step][c]))
+    /// People a square kilometre at `c` feeds, living as they do, at `level` of technology.
+    pub(crate) fn feeds(&self, c: usize, living: Living, level: f64) -> f64 {
+        self.gives[c].keeps(living, &means(self.steps, level))
     }
 
     /// How well the ground at `c` lets people at `level` in, whatever they know: 1 where it is
     /// good and even.
-    pub(crate) fn welcomes(&self, c: usize, level: f64) -> f64 {
+    pub(crate) fn welcomes(&self, c: usize, living: Living, level: f64) -> f64 {
+        let m = means(self.steps, level);
+        let best = match living {
+            Living::Farming => 2.0 * m.fields,
+            Living::Herding => m.herds,
+            Living::Hunting => m.wild,
+        };
         // Ground that feeds a tenth of what the best does is ground enough for a village.
-        let bears = (self.feeds(c, level) / (0.1 * between(level, |step| self.best[step]))).clamp(BARREN, 1.0);
+        let bears = (self.feeds(c, living, level) / (0.1 * best)).clamp(BARREN, 1.0);
         bears * (-f64::from(self.relief_m[c]) / STEEP_M).exp()
     }
 
     /// The pace at which people at `level` who know `knows` come to `c`, km a year. By boat they go
     /// from shore to shore, so an unlike coast slows them too.
-    fn pace(&self, c: usize, knows: &Country, level: f64) -> f64 {
+    fn pace(&self, c: usize, living: Living, knows: &Country, level: f64) -> f64 {
         if self.sea[c] {
             let shore = [self.country[c][0], self.country[c][1], knows[2]];
             return BOAT_KM_YR * ((level - 1.0) / 1.5).powf(2.5).clamp(0.05, 1.0) * alike(knows, &shore).max(STRANGE);
         }
-        PACE_KM_YR * self.welcomes(c, level) * alike(knows, &self.country[c]).max(STRANGE) * self.going[c]
+        let goes = match living {
+            Living::Farming => 1.0,
+            Living::Herding => HERDS_GO,
+            Living::Hunting => HUNTERS_GO,
+        };
+        PACE_KM_YR * goes * self.welcomes(c, living, level) * alike(knows, &self.country[c]).max(STRANGE) * self.going[c]
     }
 
     /// How long ago, as a share of the world's past, people who can do `technology` today had boats
-    /// for the water at `c`: 0 if they have none yet.
+    /// for the water at `c`: 0 if they have none yet, without end if they always had.
     fn boats(&self, c: usize, technology: f64) -> f64 {
         // A strait is as wide as twice the way from its middle to land.
         let needs = (2.0 * self.shore_km[c] / CROSSES_KM).max(1.0).ln() / FARTHER.ln();
-        if needs <= 0.0 { 1.0 } else { (1.0 - needs / (technology - 1.0).max(1e-9)).max(0.0) }
+        if needs <= 0.0 { f64::INFINITY } else { (1.0 - needs / (technology - 1.0).max(1e-9)).max(0.0) }
     }
 
     /// Every people spread from its start to the present.
@@ -163,25 +179,43 @@ impl Land<'_> {
     pub fn settle(&self, starts: &[Start]) -> Settled {
         let n = self.grid.len();
         let mut s = Settled { people: vec![None; n], years: vec![0.0; n], first: vec![0.0; n], from: (0..n as Cell).collect() };
-        let oldest = starts.iter().map(|s| s.years).fold(1.0, f64::max);
+        // Hunters came before the world began to learn.
+        let oldest = starts.iter().filter(|s| s.living != Living::Hunting).map(|s| s.years).fold(1.0, f64::max);
         let mut heap: BinaryHeap<Arrival> =
             starts.iter().enumerate().map(|(i, b)| Arrival { ago: b.years, cell: b.cell, from: b.cell, people: i as u16, knows: self.country[b.cell as usize] }).collect();
         while let Some(a) = heap.pop() {
             let c = a.cell as usize;
-            let level = |people: u16| could(starts[usize::from(people)].technology, a.ago, oldest);
-            let settled = s.first[c] > 0.0 && !self.sea[c];
-            match s.people[c] {
-                Some(p) if p == a.people => continue,
-                Some(p) if self.sea[c] && s.years[c] >= a.ago && p != a.people && level(a.people) <= level(p) => continue,
-                Some(p) if settled && self.feeds(c, level(a.people)) < OUTNUMBERS * self.feeds(c, level(p)) => continue,
-                _ => {}
+            let (own, there) = (&starts[usize::from(a.people)], s.people[c].map(|p| &starts[usize::from(p)]));
+            if s.people[c] == Some(a.people) {
+                continue;
+            }
+            let feeds = |of: &Start| self.feeds(c, of.living, could(of.technology, a.ago, oldest));
+            let barred = if self.sea[c] {
+                there.is_some_and(|p| could(own.technology, a.ago, oldest) <= could(p.technology, a.ago, oldest) && p.living != Living::Hunting)
+            } else {
+                {
+                    let need = match own.living {
+                        Living::Farming => FARMERS_NEED,
+                        Living::Herding => HERDERS_NEED,
+                        Living::Hunting => HUNTERS_NEED,
+                    };
+                    feeds(own) < there.map_or(0.0, |p| OUTNUMBERS * feeds(p)).max(need)
+                }
+            };
+            // A homeland is its people's whatever it is like.
+            if barred && a.from != a.cell {
+                // What cannot be lived on or taken now may be when they know more.
+                if !self.sea[c] && a.ago > TRIES_YR {
+                    heap.push(Arrival { ago: a.ago - TRIES_YR, ..a });
+                }
+                continue;
+            }
+            if there.is_none_or(|p| p.living != own.living) {
+                s.first[c] = a.ago;
             }
             s.people[c] = Some(a.people);
             s.years[c] = a.ago;
             s.from[c] = a.from;
-            if s.first[c] <= 0.0 {
-                s.first[c] = a.ago;
-            }
             let here = self.grid.center(a.cell);
             for next in self.grid.neighbors(a.cell).iter() {
                 let k = next as usize;
@@ -190,13 +224,13 @@ impl Land<'_> {
                 }
                 let km = here.angle_to(self.grid.center(next)) * self.radius_km;
                 // Wide water waits for the boats that can cross it.
-                let sets_out = if self.sea[k] { a.ago.min(oldest * self.boats(k, starts[usize::from(a.people)].technology)) } else { a.ago };
-                if !self.sea[k] && self.feeds(k, level(a.people)) < NOBODY {
+                let sets_out = if self.sea[k] { a.ago.min(oldest * self.boats(k, own.technology)) } else { a.ago };
+                if sets_out <= 0.0 {
                     continue;
                 }
-                let taking = if s.first[k] > 0.0 { TAKING } else { 1.0 };
-                let pace = self.pace(k, &a.knows, could(starts[usize::from(a.people)].technology, sets_out, oldest));
-                let ago = sets_out - km / (pace * taking);
+                let held = !self.sea[k] && s.people[k].is_some_and(|p| starts[usize::from(p)].living != Living::Hunting);
+                let pace = self.pace(k, own.living, &a.knows, could(own.technology, sets_out, oldest));
+                let ago = sets_out - km / (pace * if held { TAKING } else { 1.0 });
                 if ago <= 0.0 {
                     continue;
                 }
@@ -228,7 +262,7 @@ mod tests {
         sea: Vec<bool>,
         relief_m: Vec<f32>,
         country: Vec<Country>,
-        feeds: [Vec<f32>; 6],
+        gives: Vec<Gives>,
         shore_km: Vec<f64>,
         going: Vec<f64>,
     }
@@ -237,14 +271,22 @@ mod tests {
         fn new() -> Self {
             let n = WIDTH * WIDTH / 2;
             let grid = GridSpec::Equirect { width: WIDTH as u32, height: WIDTH as u32 / 2 }.build().unwrap();
-            let feeds = [1.0, 8.0, 15.0, 45.0, 130.0, 500.0].map(|f| vec![f; n]);
-            Self { grid, sea: vec![false; n], relief_m: vec![0.0; n], country: vec![SAVANNA; n], feeds, shore_km: vec![0.0; n], going: vec![1.0; n] }
+            Self { grid, sea: vec![false; n], relief_m: vec![0.0; n], country: vec![SAVANNA; n], gives: vec![Gives::even(0.5, 0.5); n], shore_km: vec![0.0; n], going: vec![1.0; n] }
         }
 
         fn settle(&self, starts: &[Start]) -> Settled {
-            let best = [6.0, 32.0, 60.0, 188.0, 540.0, 2000.0];
-            Land { grid: &self.grid, radius_km: 6371.0, sea: &self.sea, relief_m: &self.relief_m, country: &self.country, feeds: &self.feeds, best, shore_km: &self.shore_km, going: &self.going }
-                .settle(starts)
+            Land {
+                grid: &self.grid,
+                radius_km: 6371.0,
+                sea: &self.sea,
+                relief_m: &self.relief_m,
+                country: &self.country,
+                gives: &self.gives,
+                steps: &crate::MEANS,
+                shore_km: &self.shore_km,
+                going: &self.going,
+            }
+            .settle(starts)
         }
     }
 
@@ -254,7 +296,7 @@ mod tests {
     }
 
     fn start(x: usize, years: f64, technology: f64) -> Start {
-        Start { cell: at(x) as Cell, years, technology }
+        Start { cell: at(x) as Cell, years, technology, living: Living::Farming }
     }
 
     #[test]
@@ -303,17 +345,38 @@ mod tests {
     #[cfg_attr(any(), bloomery("ANALYSIS-PEOPLE-CULTURES-004"))]
     fn an_abler_people_takes_the_good_land() {
         let mut w = Even::new();
-        // From 40 east the ground is pasture, which plough and machine help little.
+        // From 40 east the ground is pasture, which a better plough does not help.
         for c in (0..w.sea.len()).filter(|c| c % WIDTH >= 40) {
-            for (step, feeds) in w.feeds.iter_mut().zip([1.0, 1.2, 1.3, 1.4, 1.5, 1.6]) {
-                step[c] = feeds;
-            }
+            w.gives[c] = Gives::even(0.0, 1.0);
         }
-        let s = w.settle(&[start(30, 12_000.0, 2.0), start(26, 6000.0, 4.0)]);
-        assert_eq!(s.people[at(30)], Some(1), "even the first people's homeland");
-        assert_eq!(s.people[at(44)], Some(0), "but not the pasture beyond");
-        assert!(s.first[at(30)] > 11_999.0 && s.years[at(30)] < 6000.0, "people have been there since the first");
-        let alike = w.settle(&[start(30, 12_000.0, 3.0), start(26, 6000.0, 3.0)]);
+        let s = w.settle(&[start(34, 12_000.0, 2.0), start(26, 6000.0, 3.0)]);
+        assert_eq!(s.people[at(30)], Some(1), "land the first had long held");
+        assert_eq!(s.people[at(41)], Some(0), "but not the pasture beyond");
+        assert!(s.first[at(30)] > s.years[at(30)], "people have been there since the first");
+        let alike = w.settle(&[start(34, 12_000.0, 3.0), start(26, 6000.0, 3.0)]);
         assert_eq!(alike.people[at(30)], Some(0), "no one gives way to their equals");
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("ANALYSIS-PEOPLE-CULTURES-008"))]
+    fn farmers_herders_and_hunters_each_keep_their_ground() {
+        let mut w = Even::new();
+        // Farmland to 34, open steppe to 44, then forest, then ice.
+        for c in 0..w.sea.len() {
+            w.gives[c] = match c % WIDTH {
+                20..34 => Gives::even(0.5, 0.5),
+                34..44 => Gives::even(0.02, 1.0),
+                44..50 => {
+                    let mut woods = Gives::even(0.0, 0.2);
+                    woods.grass = 0.01;
+                    woods
+                }
+                _ => Gives::even(0.0, 0.0),
+            };
+        }
+        let of = |living, x, years, technology| Start { living, ..start(x, years, technology) };
+        let s = w.settle(&[of(Living::Farming, 24, 10_000.0, 3.0), of(Living::Herding, 40, 5000.0, 3.0), of(Living::Hunting, 30, 20_000.0, 1.0)]);
+        assert_eq!([26, 32, 37, 42, 47, 55].map(|x| s.people[at(x)]), [Some(0), Some(0), Some(1), Some(1), Some(2), None]);
+        assert!(s.first[at(26)] <= 10_000.0, "farmers fill land from when they come, not from when hunters did");
     }
 }

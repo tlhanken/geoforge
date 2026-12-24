@@ -132,3 +132,10 @@ title = "Turning again"
 manual = false
 design = "design/page.md#bodies"
 ears = { type = "event", trigger = "the turn button or the space bar is pressed on a body", system = "geoforge-viewer", action = "start or stop the globe turning" }
+
+[[requirements]]
+id = "VIEWER-PAGE-BODIES-016"
+title = "Cities pinned"
+manual = false
+design = "design/page.md#bodies"
+ears = { type = "event", trigger = "cities are asked for on a peopled body", system = "geoforge-viewer", action = "pin its greatest cities, sized by their people and named under the pointer" }

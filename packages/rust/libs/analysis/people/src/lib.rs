@@ -20,6 +20,7 @@ pub mod land;
 pub mod spread;
 pub mod technology;
 
+use cultures::Peoples;
 use geoforge_analysis::ground::{Ground, READS};
 use geoforge_body::{BodyContext, Species};
 use geoforge_core::Error;
@@ -27,10 +28,11 @@ use geoforge_core::grid::{Cell, Grid, distance_field};
 use geoforge_core::product::{LayerId, Precondition, ProductId};
 use geoforge_core::seed::Seed;
 use geoforge_core::shapes::{Field, Partition};
-use geoforge_products::surface::Culture;
+use geoforge_products::surface::{Culture, Living};
 use geoforge_products::{Generator, ProductData, Products, RunContext};
 use geoforge_surface_common::noise::TerrainNoise;
 use homelands::Homeland;
+use land::Gives;
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 use spread::{Country, Land, Start};
@@ -52,6 +54,17 @@ const GROWS: f64 = 0.0013;
 /// How unevenly peoples get on for no reason a map shows, and over what distance, km.
 const GOING: f64 = 0.8;
 const GOING_KM: f64 = 1200.0;
+/// The youngest farming people drawn is this share of the oldest's age: maize, rice and wheat
+/// were all first sown within some 5000 years of each other.
+const YOUNGEST: f64 = 0.5;
+/// Herding peoples begin this far through the world's past from now, and hunters this many times
+/// as long ago as farmers.
+const HERDING: f64 = 0.5;
+const HUNTERS_FIRST: f64 = 2.0;
+/// What a people half as old as the oldest lacks of what that one can do beyond the tribal is half
+/// this share, and what a land just reached lacks of its people's this.
+const YOUNGER_LAGS: f64 = 0.6;
+const FRONTIER_LAGS: f64 = 0.4;
 /// The least oxygen people can live on, bar: the highest towns' (5100 m).
 const LEAST_OXYGEN_BAR: f64 = 0.11;
 
@@ -62,8 +75,14 @@ pub struct PeopleParams {
     pub technology: f64,
     /// How many years ago the oldest people began.
     pub years: f64,
-    /// How many homelands are drawn; Earth's farming began in some eight places.
+    /// How many homelands of farmers are drawn, of herders, and of hunters, who came first;
+    /// Earth's farming began in some eight places.
     pub homelands: u32,
+    pub herders: u32,
+    pub hunters: u32,
+    /// How far younger peoples and new lands lag behind what the world can do: 1 as a rule, 0 not
+    /// at all. Homelands set by hand do not lag.
+    pub lag: f64,
     /// How far a culture reaches from its hearth over good ground, km.
     pub breadth_km: f64,
     /// How full the middling region is once long settled, against what its land feeds.
@@ -80,7 +99,7 @@ pub struct PeopleParams {
 
 impl Default for PeopleParams {
     fn default() -> Self {
-        Self { technology: 3.0, years: 10_000.0, homelands: 8, breadth_km: 2500.0, settled: 0.7, luck: 1.0, steps: MEANS, peoples: Vec::new() }
+        Self { technology: 3.0, years: 10_000.0, homelands: 8, herders: 3, hunters: 2, lag: 1.0, breadth_km: 2500.0, settled: 0.7, luck: 1.0, steps: MEANS, peoples: Vec::new() }
     }
 }
 
@@ -89,7 +108,7 @@ pub struct People;
 impl Generator for People {
     type Params = PeopleParams;
     const NAME: &'static str = "people";
-    const VERSION: u32 = 2;
+    const VERSION: u32 = 3;
     const LAYER: LayerId = LayerId::People;
 
     fn needs() -> &'static [ProductId] {
@@ -107,15 +126,13 @@ impl Generator for People {
         let spec = ctx.grid.spec();
         let g = Ground::read(inputs, ctx.grid, ctx.body).ok_or(Error::MissingInput(ProductId::Biome))?;
         let relief = inputs.relief().ok_or(Error::MissingInput(ProductId::Relief))?;
-        let warm_share = inputs.precipitation_warm_share().ok_or(Error::MissingInput(ProductId::PrecipitationWarmShare))?;
-        let keeps = |c: usize, means: &Means| land::keeps(&g, c, f64::from(relief.values[c]), f64::from(warm_share.values[c]), means);
+        let gives = land::all(&g, inputs)?;
         let mut out = Products::new();
 
         let (cultures, settled) = match (inputs.cultures(), inputs.settled_years()) {
             (Some(c), Some(y)) => (c.clone(), y.clone()),
             (given, years) => {
-                let feeds = p.steps.each_ref().map(|means| (0..g.len()).into_par_iter().map(|c| keeps(c, means) as f32).collect());
-                let (made, first) = spread_out(ctx, &g, relief, &feeds, p);
+                let (made, first) = spread_out(ctx, &g, relief, &gives, p);
                 let cultures = given.cloned().unwrap_or(made);
                 let years = years.cloned().unwrap_or_else(|| Field::from_values(spec, first.iter().enumerate().map(|(c, &y)| since(&cultures, c, y)).collect()));
                 (cultures, years)
@@ -131,7 +148,9 @@ impl Generator for People {
                 .into_par_iter()
                 .map(|c| {
                     let since = f64::from(settled.values[c]);
-                    if since <= 0.0 { 0.0 } else { (keeps(c, &technology::means(&p.steps, f64::from(technology.values[c]))) * full[c] * filled(since)) as f32 }
+                    let living = cultures.row_at(c as Cell).map_or(Living::Farming, |r| r.living);
+                    let means = technology::means(&p.steps, f64::from(technology.values[c]));
+                    if since <= 0.0 { 0.0 } else { (gives[c].keeps(living, &means) * full[c] * filled(since)) as f32 }
                 })
                 .collect();
             out.insert(ProductData::Population(Field::from_values(spec, people)));
@@ -162,7 +181,7 @@ fn filled(years: f64) -> f64 {
 
 /// Peoples spread from their homelands and parted into cultures; and the years since anyone came
 /// to each cell.
-fn spread_out(ctx: &RunContext<'_>, g: &Ground<'_>, relief: &Field<f32>, feeds: &[Vec<f32>; 6], p: &PeopleParams) -> (Partition<Culture>, Vec<f64>) {
+fn spread_out(ctx: &RunContext<'_>, g: &Ground<'_>, relief: &Field<f32>, gives: &[Gives], p: &PeopleParams) -> (Partition<Culture>, Vec<f64>) {
     let radius_km = ctx.radius_km();
     let seed = ctx.seed(ProductId::Cultures);
     let country: Vec<Country> = (0..g.len()).into_par_iter().map(|c| land::country(g, c)).collect();
@@ -170,16 +189,39 @@ fn spread_out(ctx: &RunContext<'_>, g: &Ground<'_>, relief: &Field<f32>, feeds: 
     let going: Vec<f64> = (0..g.len()).into_par_iter().map(|c| (GOING * noise.fbm(ctx.grid.center(c as Cell), radius_km / GOING_KM, 4)).exp()).collect();
     let shore = distance_field(ctx.grid, ctx.grid.cells().filter(|&c| !g.sea[c as usize]), f64::INFINITY, |_| true);
     let shore_km: Vec<f64> = shore.into_iter().map(|d| d * radius_km).collect();
-    let land = Land { grid: ctx.grid, radius_km, sea: &g.sea, relief_m: &relief.values, country: &country, feeds, best: p.steps.map(|m| 2.0 * m.fields), shore_km: &shore_km, going: &going };
-    let (starts, names): (Vec<Start>, Vec<Option<String>>) = if p.peoples.is_empty() {
-        let drawn = homelands::drawn(&land, p.homelands as usize, p.years, p.technology, seed);
-        let names = vec![None; drawn.len()];
-        (drawn, names)
-    } else {
+    let land = Land { grid: ctx.grid, radius_km, sea: &g.sea, relief_m: &relief.values, country: &country, gives, steps: &p.steps, shore_km: &shore_km, going: &going };
+    let by_hand = !p.peoples.is_empty();
+    let (starts, names): (Vec<Start>, Vec<Option<String>>) = if by_hand {
         p.peoples.iter().filter_map(|h| Some((homelands::placed(&land, h, p.technology)?, h.name.clone()))).unzip()
+    } else {
+        first_peoples(&land, p, seed).into_iter().map(|s| (s, None)).unzip()
     };
     let settled = land.settle(&starts);
-    (cultures::cultures(&land, &settled, &starts, &names, p.breadth_km, seed), settled.first)
+    let peoples = Peoples { starts, names, breadth_km: p.breadth_km, lag: if by_hand { 0.0 } else { FRONTIER_LAGS * p.lag } };
+    (cultures::cultures(&land, &settled, &peoples, seed), settled.first)
+}
+
+/// What a people `age` times as old as the oldest can do today.
+fn younger(p: &PeopleParams, age: f64) -> f64 {
+    1.0 + (p.technology - 1.0) * (1.0 - p.lag * YOUNGER_LAGS * (1.0 - age))
+}
+
+/// The peoples a world draws: farmers, the first as old as the world's peoples are said to be;
+/// herders, who came later; and hunters, who were there before them all.
+fn first_peoples(land: &Land<'_>, p: &PeopleParams, seed: Seed) -> Vec<Start> {
+    let farmers = |i: usize, u: f64| {
+        let age = if i == 0 { 1.0 } else { YOUNGEST + (1.0 - YOUNGEST) * u };
+        (p.years * age, younger(p, age))
+    };
+    let herders = |_: usize, u: f64| {
+        let age = HERDING + 0.1 * u;
+        (p.years * age, younger(p, age))
+    };
+    let of = |living, count: u32, beginning: &dyn Fn(usize, f64) -> (f64, f64), label: &[u8]| homelands::drawn(land, living, count as usize, beginning, seed.child(label));
+    let mut all = of(Living::Farming, p.homelands, &farmers, b"farmers");
+    all.extend(of(Living::Herding, p.herders, &herders, b"herders"));
+    all.extend(of(Living::Hunting, p.hunters, &|_, _| (p.years * HUNTERS_FIRST, technology::LEAST), b"hunters"));
+    all
 }
 
 /// How full each place is, against what its land feeds.
@@ -201,6 +243,18 @@ fn fullness(grid: &dyn Grid, radius_km: f64, seed: Seed, p: &PeopleParams) -> Ve
 mod tests {
     use super::*;
     use geoforge_core::grid::GridSpec;
+
+    #[test]
+    #[cfg_attr(any(), bloomery("ANALYSIS-PEOPLE-TECHNOLOGY-003"))]
+    fn younger_peoples_lag() {
+        let of = |technology, lag| {
+            let p = PeopleParams { technology, lag, ..PeopleParams::default() };
+            (younger(&p, 1.0), younger(&p, 0.5))
+        };
+        assert_eq!(of(3.0, 0.0), (3.0, 3.0));
+        assert_eq!(of(3.0, 1.0), (3.0, 2.4));
+        assert_eq!(of(1.0, 1.0), (1.0, 1.0), "there is nothing to lack");
+    }
 
     #[test]
     #[cfg_attr(any(), bloomery("ANALYSIS-PEOPLE-POPULATION-006"))]

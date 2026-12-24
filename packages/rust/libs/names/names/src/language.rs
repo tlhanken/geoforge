@@ -65,6 +65,13 @@ impl Language {
         }
     }
 
+    /// The language `past` tells: the first of it a mother's seed, each after a daughter's.
+    #[must_use]
+    pub fn of(past: &[u64]) -> Self {
+        let (first, later) = past.split_first().map_or((0, past), |(f, l)| (*f, l));
+        later.iter().fold(Self::new(first), |l, &seed| l.daughter(seed))
+    }
+
     /// The language this one becomes among those who moved away: a few sounds shift.
     #[must_use]
     pub fn daughter(&self, seed: u64) -> Self {

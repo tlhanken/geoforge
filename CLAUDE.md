@@ -4,7 +4,7 @@
 
 ## Project Overview
 Geoforge makes a solar system and generates its focus world layer by layer — tectonics,
-geology, elevation, circulation, climate, erosion, hydrology, biomes, resources, people — with every
+geology, elevation, circulation, climate, erosion, hydrology, biomes, resources, people, towns — with every
 layer exportable to images and GIS files, editable or hand-drawn, and re-importable;
 downstream layers regenerate from the edits. Derived views (Köppen climates, soils and
 deposits, hazards, oceans, pressure) and time (orbits, calendar, eclipses, night sky, storms,
@@ -167,7 +167,7 @@ dependency order:
 | `names` | `names`: pronounceable names from a seed, and languages with daughters (no dependencies) |
 | `cosmos` | `draw` (seeded draws), `stars` (evolution, binaries, remnants), `galaxy`, `starfield` (stars by sectors with edits, population, the sky), `deep-sky` (nebulae, nuclei, constellations), `bodies` (what a world is made of, spin, belts, the Solar System, the `BodyContext` handoff), `systems` (the orbital tree, planets, moons, `Recipe`), `universe` (galaxies, address resolution, exotic deposits) |
 | `surface` | one crate per layer, each a `Generator`: `surface-common` (noise, preconditions, relief, easing, blurs), `tectonics`, `drift` (plates run forward from a supercontinent: the tectonics layer's second method, proposal 0009), `history` (a world's old blocks and its past as events, compiled into fields), `crust` (the crust's thickness), `lithology` (the rock catalogue and surface rocks), `geology`, `elevation`, `atmosphere` (the shared model), `heat` (the year's temperatures as a budget of heat), `rain` (the air's water as a closed budget through the year), `climate` (with circulation), `hydrology` (with erosion and the methane cycle), `biomes`, `bands` (giants), `lid` (rigid-lid and ice-shell worlds) |
-| `analysis` | `analysis`: derived readings of the surface: Köppen, soils and timber, hazards, oceans, pressure; `deposits`: where 21 kinds of ore, fuel, salt and stone are likely, and the giant-deposit generator; `people`: homelands, spread and cultures, what people can do (the technology dial) and how many live where (proposal 0013) |
+| `analysis` | `analysis`: derived readings of the surface: Köppen, soils and timber, hazards, oceans, pressure; `deposits`: where 21 kinds of ore, fuel, salt and stone are likely, and the giant-deposit generator; `people`: homelands, spread and cultures, what people can do (the technology dial) and how many live where (proposal 0013); `towns`: cities and towns, what they make, and the roads between them |
 | `store` | `files` (files written whole, one program changing a directory at a time), `store` (the universe and world directories: manifest, products, edit views and patches, derived cache), `render` (preview renders) |
 | `almanac` | `ephemeris` (orbits, calendars, eclipses, the night sky), `weather` (storms, daily weather, droughts, hazards near a place) |
 | `pipeline` | `pipeline` (registry, plan, provenance, generation, export/import, views, place reports), `report` (the report page, the Earth A/B page, realism stats, maps by name), `strokes` (brush strokes drawn on a world's ground and heights) |

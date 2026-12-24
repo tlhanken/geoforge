@@ -4,7 +4,7 @@
 pub mod history;
 pub mod surface;
 
-use crate::surface::{BiomeClass, Block, CrustType, Culture, GiantDeposit, Lake, Plate, Province, RiverNode, RiverReach, Rock, Watershed};
+use crate::surface::{BiomeClass, Block, CrustType, Culture, GiantDeposit, Lake, Plate, Province, RiverNode, RiverReach, Road, Rock, Settlement, Watershed};
 use geoforge_body::BodyContext;
 use geoforge_core::grid::Grid;
 use geoforge_core::product::{LayerId, Precondition, ProductId};
@@ -65,51 +65,28 @@ pub enum ProductData {
     SettledYears(Field<f32>),
     Technology(Field<f32>),
     Population(Field<f32>),
+    Settlements(Table<Settlement>),
+    Roads(Table<Road>),
 }
 
 impl ProductData {
     #[must_use]
     pub fn id(&self) -> ProductId {
-        match self {
-            ProductData::Plates(_) => ProductId::Plates,
-            ProductData::CrustType(_) => ProductId::CrustType,
-            ProductData::CrustAge(_) => ProductId::CrustAge,
-            ProductData::TectonicEvents(_) => ProductId::TectonicEvents,
-            ProductData::Provinces(_) => ProductId::Provinces,
-            ProductData::GeologyEvents(_) => ProductId::GeologyEvents,
-            ProductData::Lithology(_) => ProductId::Lithology,
-            ProductData::RockAge(_) => ProductId::RockAge,
-            ProductData::CrustThickness(_) => ProductId::CrustThickness,
-            ProductData::Plumes(_) => ProductId::Plumes,
-            ProductData::Upwellings(_) => ProductId::Upwellings,
-            ProductData::BoundaryAge(_) => ProductId::BoundaryAge,
-            ProductData::Blocks(_) => ProductId::Blocks,
-            ProductData::PastEvents(_) => ProductId::PastEvents,
-            ProductData::DriftPast(_) => ProductId::DriftPast,
-            ProductData::ThermotectonicAge(_) => ProductId::ThermotectonicAge,
-            ProductData::Stretching(_) => ProductId::Stretching,
-            ProductData::RoughElevation(_) => ProductId::RoughElevation,
-            ProductData::Elevation(_) => ProductId::Elevation,
-            ProductData::Relief(_) => ProductId::Relief,
-            ProductData::WindJan(_) => ProductId::WindJan,
-            ProductData::WindJul(_) => ProductId::WindJul,
-            ProductData::OceanCurrents(_) => ProductId::OceanCurrents,
-            ProductData::SstAnomaly(_) => ProductId::SstAnomaly,
-            ProductData::Temperature(_) => ProductId::Temperature,
-            ProductData::TemperatureRange(_) => ProductId::TemperatureRange,
-            ProductData::Precipitation(_) => ProductId::Precipitation,
-            ProductData::PrecipitationWarmShare(_) => ProductId::PrecipitationWarmShare,
-            ProductData::Rivers(_) => ProductId::Rivers,
-            ProductData::Lakes(_) => ProductId::Lakes,
-            ProductData::Watersheds(_) => ProductId::Watersheds,
-            ProductData::Biome(_) => ProductId::Biome,
-            ProductData::ZonalWind(_) => ProductId::ZonalWind,
-            ProductData::CloudBands(_) => ProductId::CloudBands,
-            ProductData::Deposits(_) => ProductId::Deposits,
-            ProductData::Cultures(_) => ProductId::Cultures,
-            ProductData::SettledYears(_) => ProductId::SettledYears,
-            ProductData::Technology(_) => ProductId::Technology,
-            ProductData::Population(_) => ProductId::Population,
+        /// Each product's data is named as the product is.
+        macro_rules! named_alike {
+            ($($name:ident)*) => {
+                match self {
+                    $(ProductData::$name(_) => ProductId::$name,)*
+                }
+            };
+        }
+        named_alike! {
+            Plates CrustType CrustAge TectonicEvents DriftPast Provinces GeologyEvents
+            Lithology RockAge Blocks PastEvents ThermotectonicAge Stretching CrustThickness
+            Plumes Upwellings BoundaryAge RoughElevation WindJan WindJul OceanCurrents
+            SstAnomaly Temperature TemperatureRange Precipitation PrecipitationWarmShare Elevation Relief
+            Rivers Lakes Watersheds Biome ZonalWind CloudBands Deposits
+            Cultures SettledYears Technology Population Settlements Roads
         }
     }
 
@@ -327,6 +304,8 @@ getters! {
     settled_years => SettledYears: Field<f32>,
     technology => Technology: Field<f32>,
     population => Population: Field<f32>,
+    settlements => Settlements: Table<Settlement>,
+    roads => Roads: Table<Road>,
 }
 
 impl Products {

@@ -63,11 +63,21 @@ function drawBody(s, reframe) {
 
 // ---------------------------------------------------------------- overlays
 
-export const OVERLAYS = [['coast', 'Coasts'], ['rivers', 'Rivers'], ['plates', 'Plates'], ['grid', 'Grid']];
+export const OVERLAYS = [['coast', 'Coasts'], ['rivers', 'Rivers'], ['plates', 'Plates'], ['cities', 'Cities'], ['grid', 'Grid']];
 
 // Lay overlay `name` over the map: a transparent picture from the server, or the grid of
 // latitude and longitude every 30°.
 function overlay(s, name, surface) {
+  if (name === 'cities') {
+    // By area for their people, and named under the pointer.
+    for (const c of s.cities) {
+      const at = state.flat ? onMap(c.lat_deg, c.lon_deg, 0.008) : onGlobe(c.lat_deg, c.lon_deg, 1.008);
+      const size = Math.min(0.05, 0.008 * Math.sqrt(c.people / 1e4));
+      const dot = sprite(DOT, [200, 30, 40], size, at, { parent: state.flat ? null : surface });
+      drawn.pickables.push({ object: dot, pick: () => pickPlace(s, { lat: c.lat_deg, lon: c.lon_deg }), label: () => `${c.name}: ${c.people.toLocaleString('en')} people` });
+    }
+    return;
+  }
   if (name === 'grid') {
     const pts = [];
     const at = (lat, lon) => (state.flat ? onMap(lat, lon, 0.006) : onGlobe(lat, lon, 1.003));

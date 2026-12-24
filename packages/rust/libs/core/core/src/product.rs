@@ -23,12 +23,14 @@ pub enum LayerId {
     Resources,
     /// What the people can do, and how many live where.
     People,
+    /// Cities, towns and the roads between them.
+    Towns,
     /// The banded cloud tops of a world without a surface (giants).
     Bands,
 }
 
 impl LayerId {
-    pub const ALL: [LayerId; 11] = [
+    pub const ALL: [LayerId; 12] = [
         LayerId::Tectonics,
         LayerId::Geology,
         LayerId::Elevation,
@@ -39,6 +41,7 @@ impl LayerId {
         LayerId::Biomes,
         LayerId::Resources,
         LayerId::People,
+        LayerId::Towns,
         LayerId::Bands,
     ];
     #[must_use]
@@ -54,6 +57,7 @@ impl LayerId {
             LayerId::Biomes => "biomes",
             LayerId::Resources => "resources",
             LayerId::People => "people",
+            LayerId::Towns => "towns",
             LayerId::Bands => "bands",
         }
     }
@@ -132,10 +136,12 @@ pub enum ProductId {
     SettledYears,
     Technology,
     Population,
+    Settlements,
+    Roads,
 }
 
 impl ProductId {
-    pub const ALL: [ProductId; 39] = [
+    pub const ALL: [ProductId; 41] = [
         ProductId::Plates,
         ProductId::CrustType,
         ProductId::CrustAge,
@@ -175,52 +181,59 @@ impl ProductId {
         ProductId::SettledYears,
         ProductId::Technology,
         ProductId::Population,
+        ProductId::Settlements,
+        ProductId::Roads,
+    ];
+
+    /// Their stable names, in the same order: used in file names and seed derivation. Frozen.
+    const NAMES: [&str; Self::ALL.len()] = [
+        "plates",
+        "crust_type",
+        "crust_age",
+        "tectonic_events",
+        "drift_past",
+        "provinces",
+        "geology_events",
+        "lithology",
+        "rock_age",
+        "blocks",
+        "past_events",
+        "thermotectonic_age",
+        "stretching",
+        "crust_thickness",
+        "plumes",
+        "upwellings",
+        "boundary_age",
+        "rough_elevation",
+        "wind_jan",
+        "wind_jul",
+        "ocean_currents",
+        "sst_anomaly",
+        "temperature",
+        "temperature_range",
+        "precipitation",
+        "precipitation_warm_share",
+        "elevation",
+        "relief",
+        "rivers",
+        "lakes",
+        "watersheds",
+        "biome",
+        "zonal_wind",
+        "cloud_bands",
+        "deposits",
+        "cultures",
+        "settled_years",
+        "technology",
+        "population",
+        "settlements",
+        "roads",
     ];
 
     /// Stable name: used in file names and seed derivation. Frozen.
     #[must_use]
     pub fn name(self) -> &'static str {
-        match self {
-            ProductId::Plates => "plates",
-            ProductId::CrustType => "crust_type",
-            ProductId::CrustAge => "crust_age",
-            ProductId::TectonicEvents => "tectonic_events",
-            ProductId::DriftPast => "drift_past",
-            ProductId::Provinces => "provinces",
-            ProductId::GeologyEvents => "geology_events",
-            ProductId::Lithology => "lithology",
-            ProductId::RockAge => "rock_age",
-            ProductId::Blocks => "blocks",
-            ProductId::PastEvents => "past_events",
-            ProductId::ThermotectonicAge => "thermotectonic_age",
-            ProductId::Stretching => "stretching",
-            ProductId::CrustThickness => "crust_thickness",
-            ProductId::Plumes => "plumes",
-            ProductId::Upwellings => "upwellings",
-            ProductId::BoundaryAge => "boundary_age",
-            ProductId::RoughElevation => "rough_elevation",
-            ProductId::Elevation => "elevation",
-            ProductId::Relief => "relief",
-            ProductId::WindJan => "wind_jan",
-            ProductId::WindJul => "wind_jul",
-            ProductId::OceanCurrents => "ocean_currents",
-            ProductId::SstAnomaly => "sst_anomaly",
-            ProductId::Temperature => "temperature",
-            ProductId::TemperatureRange => "temperature_range",
-            ProductId::Precipitation => "precipitation",
-            ProductId::PrecipitationWarmShare => "precipitation_warm_share",
-            ProductId::Rivers => "rivers",
-            ProductId::Lakes => "lakes",
-            ProductId::Watersheds => "watersheds",
-            ProductId::Biome => "biome",
-            ProductId::ZonalWind => "zonal_wind",
-            ProductId::CloudBands => "cloud_bands",
-            ProductId::Deposits => "deposits",
-            ProductId::Cultures => "cultures",
-            ProductId::SettledYears => "settled_years",
-            ProductId::Technology => "technology",
-            ProductId::Population => "population",
-        }
+        Self::NAMES[self as usize]
     }
 
     #[must_use]
@@ -253,6 +266,7 @@ impl ProductId {
             ProductId::ZonalWind | ProductId::CloudBands => LayerId::Bands,
             ProductId::Deposits => LayerId::Resources,
             ProductId::Cultures | ProductId::SettledYears | ProductId::Technology | ProductId::Population => LayerId::People,
+            ProductId::Settlements | ProductId::Roads => LayerId::Towns,
         }
     }
 
@@ -287,7 +301,7 @@ impl ProductId {
             | ProductId::Population => Shape::Field,
             ProductId::TectonicEvents | ProductId::GeologyEvents => Shape::Timeline,
             ProductId::Rivers => Shape::Network,
-            ProductId::Deposits | ProductId::PastEvents | ProductId::DriftPast => Shape::Table,
+            ProductId::Deposits | ProductId::PastEvents | ProductId::DriftPast | ProductId::Settlements | ProductId::Roads => Shape::Table,
         }
     }
 
@@ -480,4 +494,19 @@ pub enum Status {
         reason: String,
     },
     Missing,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    #[cfg_attr(any(), bloomery("CORE-FOUNDATION-IDENTITIES-005"))]
+    fn a_product_has_one_name() {
+        for (i, p) in ProductId::ALL.into_iter().enumerate() {
+            assert_eq!(p as usize, i);
+            assert_eq!(serde_json::to_value(p).unwrap(), p.name());
+            assert_eq!(ProductId::from_name(p.name()), Some(p));
+        }
+    }
 }
