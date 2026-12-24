@@ -56,7 +56,8 @@ Wanted, not scheduled. Each is described in `DONE.md` or `V2_ROADMAP.md`.
   `Instant`; eclipses and meteor showers in the almanac.
 - **Universe and viewer**: a "next habitable system" jump; a body told as icy, ocean or rocky;
   nebulae on the star view's backdrop; clouds over true colour; proper motions.
-- **Peoples**: states and their borders; nomads and townspeople sharing one land; technology that lags with loneliness and not only youth.
+- **Peoples**: farmers take steppe and outback that herders and hunters held (Australia, the Great Plains,
+  Kazakhstan); states and their borders; nomads and townspeople sharing one land; technology that lags with loneliness and not only youth.
 - **Towns**: the greatest stand by great rivers too often; capitals, holy places and forts; passes; what is traded for what.
 - **How much water a world has**, set for a made world: land painted at sea raises the sea a
   little, and stays so (Trevor, 23 December 2026); less water, or more, is how to move the

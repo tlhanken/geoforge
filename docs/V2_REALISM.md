@@ -864,6 +864,9 @@ in the Alps and over 7.5 by sea.
   billion. The fullness was fitted to the same year's countries, so this checks the sum, not
   the rule. The Americas come out at 81 million (40 to 60 lived there; 12 before South America's
   farmers began in the lowlands).
+- **Farmers hold too much**: Australia, the Great Plains, southern Canada and the Kazakh steppe, which hunters
+  and herders held in 1500. Herders keep the tundra, the western Sahara and Mongolia; hunters
+  Patagonia, eastern Brazil, Tibet and the far north.
 - **Off**: farmers reach Korea and Japan 2000 to 2500 years early, the Indus 3800 late (its farmers were partly
   its own), Arizona late; the Pacific's islands are smaller than a cell.
 
