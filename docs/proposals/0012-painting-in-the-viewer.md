@@ -2,7 +2,7 @@
 
 - Proposal #: 0012
 - Start Date: 2026-12-23
-- Status: accepted (stages 1 and 2 built)
+- Status: implemented (stages 1 to 3, 24 December 2026)
 - Origin: TODO item 6; the review of 22 December 2026
 
 ## Summary
@@ -98,3 +98,6 @@ painted range stands); Playwright: paint a range on a plain, Apply, read the hei
   draws the arrows and works out nothing; an arrow is 400 km long for each centimetre a year.
 - Giving away more than half the map means painting it afresh: the drift run's past no longer
   fits, the partition's way is taken, and the page says so.
+- Stage 3 took in peoples, homelands and towns too: peoples are brushed; towns and homelands are
+  pins. A paint request is `{strokes, homelands}`, as homelands are a setting and not a map.
+- Towns are edited row by row, so one moved by hand does not hold the others still.

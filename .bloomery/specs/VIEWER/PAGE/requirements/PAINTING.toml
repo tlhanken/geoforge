@@ -49,3 +49,31 @@ title = "Plates are given ground"
 manual = false
 design = "design/page.md#painting"
 ears = { type = "event", trigger = "a drag begins on a plate, or a new plate is asked for", system = "the viewer page", action = "give the brushed ground to that plate and show the arrows it leads to" }
+
+[[requirements]]
+id = "VIEWER-PAGE-PAINTING-008"
+title = "Any map of numbers is painted"
+manual = false
+design = "design/page.md#painting"
+ears = { type = "event", trigger = "a map is picked to paint", system = "the viewer page", action = "show it, and send the strokes that raise, lower or set it" }
+
+[[requirements]]
+id = "VIEWER-PAGE-PAINTING-009"
+title = "Peoples are painted"
+manual = false
+design = "design/page.md#painting"
+ears = { type = "ubiquitous", system = "the viewer page", action = "give land to a people or a new one with a naming style of its own, and offer to change one" }
+
+[[requirements]]
+id = "VIEWER-PAGE-PAINTING-010"
+title = "Towns are moved and changed"
+manual = false
+design = "design/page.md#painting"
+ears = { type = "ubiquitous", system = "the viewer page", action = "move towns by dragging their pins, and change, remove and found them" }
+
+[[requirements]]
+id = "VIEWER-PAGE-PAINTING-011"
+title = "Homelands are moved and set down"
+manual = false
+design = "design/page.md#painting"
+ears = { type = "ubiquitous", system = "the viewer page", action = "move homelands by dragging their pins, set new ones down and send them all" }

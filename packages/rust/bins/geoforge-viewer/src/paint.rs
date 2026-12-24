@@ -5,13 +5,10 @@ use crate::cache::Drawn;
 use crate::held::held;
 use crate::{Result, ViewError, Viewer};
 use geoforge_core::address::Address;
-use geoforge_pipeline::paint::{self, Brushes, Plates, Stroke};
 use geoforge_store::World;
+use geoforge_strokes::Plates;
+use geoforge_strokes::world::{self as paint, Brushes, Painting};
 use std::sync::Arc;
-
-fn strokes(body: &[u8]) -> Result<Vec<Stroke>> {
-    serde_json::from_slice(body).map_err(|e| ViewError(format!("not strokes: {e}")))
-}
 
 impl Viewer {
     /// What the made world of body `address` can be painted with.
@@ -28,17 +25,17 @@ impl Viewer {
     /// # Errors
     /// If it is not made or has no plates, or the strokes are not sound.
     pub fn plates(&self, address: &Address, body: &[u8]) -> Result<Plates> {
-        Ok(paint::plates(&self.made(address)?, &strokes(body)?)?)
+        Ok(paint::plates(&self.made(address)?, &Painting::read(body)?.strokes)?)
     }
 
-    /// Paint the world of body `address` by the strokes in `body` (JSON), and line it up to be
+    /// Paint the world of body `address` by the painting in `body` (JSON), and line it up to be
     /// generated.
     ///
     /// # Errors
     /// If it is not made or is being generated, or the strokes are not sound.
     pub fn paint(&self, address: &Address, body: &[u8]) -> Result<()> {
-        let strokes = strokes(body)?;
-        self.change(address, |w| paint::paint(w, &strokes).map(|_| ()))
+        let painting = Painting::read(body)?;
+        self.change(address, |w| painting.keep(w))
     }
 
     /// Take all paint off the world of body `address`, and line it up to be generated.
@@ -101,8 +98,8 @@ mod tests {
         let before = v.loaded(&body).unwrap().unwrap();
         let marked = |v: &Viewer| image::load_from_memory(&v.overlay(&body, "painted").unwrap().png).unwrap().to_rgba8().pixels().filter(|p| p[3] > 0).count();
         assert_eq!(marked(&v), 0);
-        v.paint(&body, br#"[{"tool":"ground","kind":"collision_orogen","rate_cm_yr":4,"age_ma":20,"radius_km":900,"path":[[10,20],[10,40]]}]"#).unwrap();
-        assert!(v.paint(&body, b"[]").is_err(), "it is about to be generated");
+        v.paint(&body, br#"{"strokes":[{"tool":"ground","kind":"collision_orogen","rate_cm_yr":4,"age_ma":20,"radius_km":900,"path":[[10,20],[10,40]]}]}"#).unwrap();
+        assert!(v.paint(&body, b"{}").is_err(), "it is about to be generated");
         v.generate(&body, 64).unwrap();
         let after = v.loaded(&body).unwrap().unwrap();
         assert!(after.stamp != before.stamp && after.products.rough_elevation() != before.products.rough_elevation() && after.products.biome() != before.products.biome());
@@ -120,9 +117,9 @@ mod tests {
     fn plates_are_told_and_left_alone() {
         let (dir, v, body) = generated("plates");
         let stamp = v.world(&body).unwrap().unwrap().stamp();
-        let had = v.plates(&body, b"[]").unwrap();
+        let had = v.plates(&body, b"{}").unwrap();
         let a = &had.plates[0];
-        let drive = format!(r#"[{{"tool":"drive","plate":{},"radius_km":100,"path":[[{},{}],[0,0]]}}]"#, a.plate, a.from.0, a.from.1);
+        let drive = format!(r#"{{"strokes":[{{"tool":"drive","plate":{},"radius_km":100,"path":[[{},{}],[0,0]]}}]}}"#, a.plate, a.from.0, a.from.1);
         assert!(v.brushes(&body).unwrap().plates && v.plates(&body, drive.as_bytes()).unwrap().plates[0] != had.plates[0]);
         assert!(v.plates(&body, b"nonsense").is_err());
         assert_eq!(v.world(&body).unwrap().unwrap().stamp(), stamp);
@@ -137,14 +134,14 @@ mod tests {
         let stamp = v.loaded(&body).unwrap().unwrap().stamp.clone();
         for bad in [
             &b"nonsense"[..],
-            br#"[{"tool":"dig","radius_km":100,"path":[[0,0]]}]"#,
-            br#"[{"tool":"raise","metres":1e9,"radius_km":100,"path":[[0,0]]}]"#,
-            br#"[{"tool":"smooth","radius_km":100,"path":[]}]"#,
+            br#"{"strokes":[{"tool":"dig","radius_km":100,"path":[[0,0]]}]}"#,
+            br#"{"strokes":[{"tool":"raise","by":1e9,"radius_km":100,"path":[[0,0]]}]}"#,
+            br#"{"strokes":[{"tool":"smooth","radius_km":100,"path":[]}]}"#,
         ] {
             assert!(v.paint(&body, bad).is_err());
         }
         let other = body.up_to(geoforge_core::address::Level::System).body(geoforge_core::key::Key(3));
-        assert!(v.brushes(&other).is_err() && v.paint(&other, b"[]").is_err(), "a body not made");
+        assert!(v.brushes(&other).is_err() && v.paint(&other, b"{}").is_err(), "a body not made");
         assert_eq!(v.world(&body).unwrap().unwrap().stamp(), stamp);
         assert!(v.queue(&body).unwrap(), "nothing under way");
         let _ = std::fs::remove_dir_all(&dir);

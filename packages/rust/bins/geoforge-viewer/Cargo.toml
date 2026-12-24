@@ -19,6 +19,7 @@ geoforge-report = { workspace = true }
 geoforge-starfield = { workspace = true }
 geoforge-stars = { workspace = true }
 geoforge-store = { workspace = true }
+geoforge-strokes = { workspace = true }
 geoforge-universe = { workspace = true }
 image = { workspace = true }
 rayon = { workspace = true }

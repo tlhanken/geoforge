@@ -10,22 +10,22 @@ every change to a layer.
 
 Done since the review, with their measurements in `DONE.md`: painted provinces, safety, rivers,
 relief, a faster climate, painting ground, heights and plates in the viewer, resources, the
-technology dial and density, cultures, towns.
+technology dial and density, cultures, towns, naming styles, painting any map, peoples, homelands
+and towns.
 
-1. **Painting in the viewer, stage 3** (proposal 0012): any map with one number a place (relief,
-   rain, temperature, crust thickness, technology, people), cultures, and homelands and towns as pins to
-   drag; cultures' names on their map.
-2. **The climate's worst faults**, because soils, biomes, crops and cultures all inherit them:
+1. **The climate's worst faults**, because soils, biomes, crops and cultures all inherit them. First,
+   on made worlds, inland ice where none belongs: on seed 11 at 512 cells a continent's middle at 33° S and 2000 m
+   averages −46 °C beside a warm sea. Then, on Earth:
    the dry central United States, the wet Kazakh steppe, the middle Congo's rain, the cold
    south-western United States and Tibet.
-3. **Local maps.** A proposal first: a region at a kilometre or finer that agrees with the world
+2. **Local maps.** A proposal first: a region at a kilometre or finer that agrees with the world
    it lies in: its heights from the world's and its relief, its rivers in at the edge, its deposits
    and towns where the world has them, and its villages and hamlets, as many as the world counts.
-4. **Heights**: ground above 3 km twice as rough as Earth's for want of flat plateaus, zigzag
+3. **Heights**: ground above 3 km twice as rough as Earth's for want of flat plateaus, zigzag
    ridges on plains, small round islands.
-5. **`bloomery check` in full** on a machine with Nix and the network (its Nix half has never run),
+4. **`bloomery check` in full** on a machine with Nix and the network (its Nix half has never run),
    then in the push checks.
-6. **Speed**: erosion and geology on more cores; later a fast way of generating, tested against the
+5. **Speed**: erosion and geology on more cores; later a fast way of generating, tested against the
    full one (Trevor, 23 December 2026).
 
 ## Later, by component
@@ -56,6 +56,8 @@ Wanted, not scheduled. Each is described in `DONE.md` or `V2_ROADMAP.md`.
   `Instant`; eclipses and meteor showers in the almanac.
 - **Universe and viewer**: a "next habitable system" jump; a body told as icy, ocean or rocky;
   nebulae on the star view's backdrop; clouds over true colour; proper motions.
+- **Names**: rivers, seas, ranges and continents named by the peoples beside them; constellations by the
+  people who look at them; cultures' names on their map.
 - **Peoples**: farmers take steppe and outback that herders and hunters held (Australia, the Great Plains,
   Kazakhstan); states and their borders; nomads and townspeople sharing one land; technology that lags with loneliness and not only youth.
 - **Towns**: the greatest stand by great rivers too often; capitals, holy places and forts; passes; what is traded for what.

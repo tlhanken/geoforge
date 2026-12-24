@@ -43,7 +43,7 @@ strokes add to edits whether or not the world was generated with them, erasing g
 made ground exactly, and paint all erased is no edit at all. A product reset goes back to
 the one the world made at once.
 
-A world shaped by plates offers kinds of ground; every world with rough heights offers those.
+A world shaped by plates offers kinds of ground; every world with maps of numbers offers those.
 Plates change hands and are driven as ground is painted, and what is made from them follows:
 their edges, and the ranges, trenches and rifts along these. The continents stay where they are.
 A world tells which way its plates go with strokes not yet kept, changing nothing.

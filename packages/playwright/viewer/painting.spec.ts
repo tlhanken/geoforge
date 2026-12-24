@@ -52,7 +52,7 @@ test('a world offers its ground and heights to paint', {
   await page.locator('#kind').selectOption('platform');
   await expect(page.locator('#rate')).toHaveCount(0);
   await page.locator('[data-tool="raise"]').click();
-  await expect(page.locator('#metres')).toBeVisible();
+  await expect(page.locator('#by')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.locator('#paint')).toHaveCount(0);
   await expect(page.locator('#panel h2')).toHaveText(body.name);
@@ -187,4 +187,111 @@ test('ground goes to a new plate, and to the one brushed from', {
   expect(grown.plates.length).toBe(cut.plates.length);
   expect(side * (own(grown.plates).from[0] - at[0])).toBeGreaterThan(2);
   expect(await tinted(page)).toBeGreaterThan(one);
+});
+
+/** The pins drawn, by where they lie on the flat map: latitude and longitude. */
+const pins = (page: Page) =>
+  page.evaluate(() => {
+    const out: [number, number][] = [];
+    (window as any).geoforge.scene.traverse((o: any) => { if (o.name === 'pins') for (const p of o.children) out.push([p.position.y * 90, p.position.x * 90]); });
+    return out;
+  });
+
+test('any map of numbers is painted over itself', {
+  tag: ['@bloomery:VIEWER-PAGE-PAINTING-008'],
+}, async ({ page }) => {
+  const body = await studio(page);
+  const { maps } = await api(page, `/api/brushes?at=${q(body.address)}`);
+  await page.locator('[data-tool="raise"]').click();
+  await expect(page.locator('#shade option')).toHaveText(maps.map((m: any) => m.name));
+  await page.locator('#shade').selectOption('precipitation');
+  await expect(page.locator('#layer')).toHaveValue('precipitation');
+  await expect(page.locator('#paint .slider output').first()).toContainText('mm');
+  await brush(page, [10, -60], [10, -20]);
+  expect(await tinted(page)).toBeGreaterThan(1000);
+  await page.locator('[data-tool="set"]').click();
+  await page.locator('#to').fill('300');
+  await brush(page, [-20, -60], [-20, -20]);
+  const [sent] = await Promise.all([page.waitForRequest((r) => r.url().includes('/api/paint')), page.route('**/api/paint*', (r) => r.fulfill({ json: {} })), page.locator('#apply').click()]);
+  const { strokes } = sent.postDataJSON();
+  expect(strokes.map((s: any) => [s.tool, s.map, s.by ?? s.to])).toEqual([['raise', 'precipitation', 500], ['set', 'precipitation', 300]]);
+  // With a tool that has no map of its own, the one before comes back.
+  await page.locator('[data-tool="ground"]').click();
+  await expect(page.locator('#layer')).toHaveValue('rough_elevation');
+});
+
+test('peoples and towns are set down, and stand when applied', {
+  tag: ['@bloomery:VIEWER-PAGE-PAINTING-009', '@bloomery:VIEWER-PAGE-PAINTING-010'],
+}, async ({ page }) => {
+  test.setTimeout(300_000);
+  const body = await studio(page);
+  await page.locator('[data-tool="people"]').click();
+  await expect(page.locator('#layer')).toHaveValue('cultures');
+  await page.locator('#making').click();
+  await page.locator('#folkname').fill('Moonfolk');
+  await page.locator('#folknamer').selectOption('hawaiian');
+  const city = body.cities.filter((c: any) => Math.abs(c.lat_deg) < 60 && Math.abs(c.lon_deg) < 150)[0];
+  const at: [number, number] = [city.lat_deg, city.lon_deg];
+  await brush(page, at, [at[0], at[1] + 3]);
+  await expect(page.locator('#paint')).toContainText('1 stroke not applied yet');
+  expect(await tinted(page)).toBeGreaterThan(500);
+  // The city's people are changed with no ground painted.
+  await page.locator('#changing').click();
+  await expect(page.locator('#folkfamily')).toBeVisible();
+
+  await page.locator('[data-tool="town"]').click();
+  await expect(page.locator('#layer')).toHaveValue('settlements');
+  await expect.poll(async () => (await pins(page)).length).toBe(body.cities.length);
+  // Picked, the city is given another name.
+  const a = await onScreen(page, ...at);
+  await page.mouse.click(a.x, a.y);
+  await expect(page.locator('#pinname')).toHaveValue(city.name);
+  await page.locator('#pinname').fill('Alltown');
+  await page.locator('#pinsave').click();
+  await expect(page.locator('#paint')).toContainText('2 strokes not applied yet');
+  // Another is dragged east of it, and back again by undo.
+  const other = body.cities.filter((c: any) => c !== city && Math.abs(c.lat_deg) < 60 && Math.abs(c.lon_deg) < 120).at(-1);
+  await brush(page, [other.lat_deg, other.lon_deg], [other.lat_deg, other.lon_deg + 12]);
+  const near = async (lon: number) => (await pins(page)).filter((p) => Math.abs(p[0] - other.lat_deg) < 1 && Math.abs(p[1] - lon) < 1.5).length;
+  await expect.poll(() => near(other.lon_deg + 12)).toBeGreaterThan(0);
+  await page.locator('#undo').click();
+  await expect(page.locator('#paint')).toContainText('2 strokes not applied yet');
+
+  await page.locator('#apply').click();
+  const read = async () => (await api(page, `/api/here?at=${q(body.address)}&lat=${at[0]}&lon=${at[1]}`)).readings;
+  const told = async (name: string) => (await read()).find((r: any) => r.name === name)?.value ?? '';
+  await expect.poll(async () => (await scene(page, body.address)).job, { timeout: 120_000 }).toBe('done');
+  expect(await told('Culture')).toContain('Moonfolk');
+  expect(await told('Culture')).toContain('hawaiian names');
+  expect(await told('Town')).toContain('Alltown');
+  await expect(page.locator('#unpaint')).toBeEnabled();
+  await page.locator('#unpaint').click();
+  await page.locator('#unpaint').click();
+  await expect.poll(async () => (await scene(page, body.address)).job, { timeout: 120_000 }).toBe('done');
+  expect(await told('Town')).toContain(city.name);
+});
+
+test('homelands are pins to drag, set down and take away', {
+  tag: ['@bloomery:VIEWER-PAGE-PAINTING-011'],
+}, async ({ page }) => {
+  const body = await studio(page);
+  const { homelands } = await api(page, `/api/brushes?at=${q(body.address)}`);
+  await page.locator('[data-tool="homeland"]').click();
+  await expect.poll(async () => (await pins(page)).length).toBe(homelands.length);
+  const i = homelands.findIndex((h: any) => Math.abs(h.lat) < 60 && Math.abs(h.lon) < 120);
+  const h = homelands[i];
+  await brush(page, [h.lat, h.lon], [h.lat + 10, h.lon + 10]);
+  await page.locator('#adding').click();
+  await page.locator('#pinname').fill('Firstfolk');
+  await page.locator('#pinnamer').selectOption('silvan');
+  const at = await onScreen(page, -75, 0);
+  await page.mouse.click(at.x, at.y);
+  await expect(page.locator('#paint')).toContainText('2 strokes not applied yet');
+  await expect.poll(async () => (await pins(page)).length).toBe(homelands.length + 1);
+  const [sent] = await Promise.all([page.waitForRequest((r) => r.url().includes('/api/paint')), page.route('**/api/paint*', (r) => r.fulfill({ json: {} })), page.locator('#apply').click()]);
+  const list = sent.postDataJSON().homelands;
+  expect(list.length).toBe(homelands.length + 1);
+  expect(Math.abs(list[i].lat - h.lat - 10) + Math.abs(list[i].lon - h.lon - 10)).toBeLessThan(1);
+  expect(list[i].namer).toBe(h.namer);
+  expect(list.at(-1)).toMatchObject({ name: 'Firstfolk', namer: 'silvan', living: 'farming' });
 });

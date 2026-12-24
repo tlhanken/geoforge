@@ -69,6 +69,25 @@ pub enum ProductData {
     Roads(Table<Road>),
 }
 
+/// Do the same with a partition's owners and rows, whatever they are of; `else` for data that is
+/// no partition.
+#[macro_export]
+macro_rules! with_partition {
+    ($data:expr, $p:ident => $do:expr, else $other:expr) => {
+        match $data {
+            $crate::ProductData::Biome($p) => $do,
+            $crate::ProductData::Lithology($p) => $do,
+            $crate::ProductData::Plates($p) => $do,
+            $crate::ProductData::Blocks($p) => $do,
+            $crate::ProductData::Provinces($p) => $do,
+            $crate::ProductData::Lakes($p) => $do,
+            $crate::ProductData::Watersheds($p) => $do,
+            $crate::ProductData::Cultures($p) => $do,
+            _ => $other,
+        }
+    };
+}
+
 impl ProductData {
     #[must_use]
     pub fn id(&self) -> ProductId {
@@ -93,18 +112,7 @@ impl ProductData {
     /// Each cell's owner in a partition or catalog product.
     #[must_use]
     pub fn owners(&self) -> Option<&[u32]> {
-        let owner = match self {
-            ProductData::Biome(p) => &p.owner,
-            ProductData::Lithology(p) => &p.owner,
-            ProductData::Plates(p) => &p.owner,
-            ProductData::Blocks(p) => &p.owner,
-            ProductData::Provinces(p) => &p.owner,
-            ProductData::Lakes(p) => &p.owner,
-            ProductData::Watersheds(p) => &p.owner,
-            ProductData::Cultures(p) => &p.owner,
-            _ => return None,
-        };
-        Some(&owner.values)
+        Some(&with_partition!(self, p => &p.owner, else return None).values)
     }
 
     /// The values of a continuous (f32) field product.
@@ -230,18 +238,10 @@ impl ProductData {
         if let Some(f) = self.vector() {
             return Some(f.grid);
         }
-        match self {
-            ProductData::CrustType(f) => Some(f.grid),
-            ProductData::Plates(p) => Some(p.owner.grid),
-            ProductData::Lithology(p) => Some(p.owner.grid),
-            ProductData::Blocks(p) => Some(p.owner.grid),
-            ProductData::Biome(p) => Some(p.owner.grid),
-            ProductData::Provinces(p) => Some(p.owner.grid),
-            ProductData::Lakes(p) => Some(p.owner.grid),
-            ProductData::Watersheds(p) => Some(p.owner.grid),
-            ProductData::Cultures(p) => Some(p.owner.grid),
-            _ => None,
+        if let ProductData::CrustType(f) = self {
+            return Some(f.grid);
         }
+        with_partition!(self, p => Some(p.owner.grid), else None)
     }
 }
 
@@ -249,6 +249,16 @@ impl ProductData {
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Products {
     map: BTreeMap<ProductId, ProductData>,
+}
+
+impl Products {
+    /// The cities and towns, the greatest first.
+    #[must_use]
+    pub fn towns(&self) -> Vec<&surface::Settlement> {
+        let mut all: Vec<_> = self.settlements().map(|t| t.rows.values().collect()).unwrap_or_default();
+        all.sort_by(|a: &&surface::Settlement, b| b.people.total_cmp(&a.people));
+        all
+    }
 }
 
 macro_rules! getters {

@@ -67,6 +67,16 @@ which way and how fast its plate goes, and brushing elsewhere gives ground to th
 touched, or to a new one. The arrows are the server's, as the strokes so far leave them; it
 says too when the plates are painted so far anew that the world's past no longer fits.
 
+Any map of one number a place is raised, lowered, set, levelled or smoothed over itself, within
+its ends. A tool that has a map of its own brings it up, and the one before comes back after.
+
+Peoples are given land from their own by brushing, a new one is brushed on with a name, a naming
+style, a living and what it can do, and a press changes one, with all its family if wanted.
+
+Towns and homelands are pins: dragged to move them, picked to change or remove them, and new ones
+set down with a press. A drag on none turns the globe. The world can be told to draw its homelands
+itself again.
+
 Strokes show at once as a tint and are kept, body by body, until they are applied, undone or
 discarded. Applying sends them, and the map of the rough heights shows the new ground as soon
 as it is made, while climate, rivers and biomes follow. Removing all paint is asked twice.

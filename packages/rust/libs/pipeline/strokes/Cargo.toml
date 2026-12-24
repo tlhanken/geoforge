@@ -1,10 +1,20 @@
 [dependencies]
 geoforge-core = { workspace = true }
+geoforge-files = { workspace = true }
+geoforge-names = { workspace = true }
+geoforge-people = { workspace = true }
+geoforge-pipeline = { workspace = true }
 geoforge-products = { workspace = true }
+geoforge-store = { workspace = true }
 geoforge-surface-common = { workspace = true }
 geoforge-tectonics = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
+
+[dev-dependencies]
+geoforge-body = { workspace = true }
+geoforge-systems = { workspace = true }
+image = { workspace = true }
 
 [package]
 description = "Geoforge strokes: ground and heights brushed onto a world's maps, as paths on the globe"

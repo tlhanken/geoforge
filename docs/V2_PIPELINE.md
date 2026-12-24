@@ -131,7 +131,7 @@ new kind of body is a new `Generator` registered in `packages/rust/libs/pipeline
 | hydrology | `rivers`, `lakes`, `watersheds` | network, partition, partition |
 | biomes | `biome` (biome catalog) | catalog partition |
 | resources | `deposits`: the giant deposits (kind, setting, place, ore in Mt, depth, host-rock age); edited as JSON | table |
-| people | `cultures`: who lives where, each with a name, family, mother culture, living (farming, herding or hunting), hearth, age and step of technology (0: nobody, wilderness); `settled_years`: years since people came; `technology`: what the people of each place can do, 1 tribal, 2 ancient, 3 medieval (a new world's, everywhere), 4 industrial, 5 modern, 6 beyond, as their culture's row says; `population` (people/km²). Each follows a painted one before it | partition, field, field, field |
+| people | `cultures`: who lives where, each with a name, family, mother culture, living (farming, herding or hunting), hearth, age and step of technology (0: nobody, wilderness); `settled_years`: years since people came; `technology`: what the people of each place can do, 1 tribal, 2 ancient, 3 medieval (a new world's, everywhere), 4 industrial, 5 modern, 6 beyond, as their culture's row says; `population` (people/km²). Each follows a painted one before it. A culture's key is where it began, plus one | partition, field, field, field |
 | towns | `settlements`: cities and towns of 2000 people and more, each with a name, people, culture, why it stands there (harbour, river port, a mine, a market, a crossroads of trade…), up to three goods its country makes most outstandingly, and how many it serves; `roads`: the ways that carry most trade between them, by road, river or sea, and how much. Both edited as JSON; roads follow settlements set by hand | table, table |
 | bands | `zonal_wind` (m/s, eastward), `cloud_bands` (cloud-top brightness, 0 darkest belt – 1 brightest zone or oval) | fields |
 
@@ -204,8 +204,10 @@ Paint land on the ocean and it rises from it, on its own continental crust, and 
 land digs a sea, without moving a plate. A heavier world's ranges
 are lower (its crust holds less), whatever is painted.
 
-**In the viewer.** Open a generated world, press Paint, brush ground and heights on the globe or the
-map and press Apply. The strokes are kept as the same edits as below, so both ways mix.
+**In the viewer.** Open a generated world, press Paint, and brush on the globe or the map: kinds of
+ground, plates, any of eight maps (crust thickness, heights, relief, temperature, seasons, rain, technology,
+people), and the land of peoples, new or old, each with a naming style. Towns and homelands are pins to drag,
+change, add and remove. Then press Apply. The strokes are kept as the same edits as below, so both ways mix.
 
 Edit views:
 
@@ -410,6 +412,40 @@ product's randomness. `seed <dir> <product>` prints it.
   busiest crossroads grow. `[params.towns]` holds `smallest` (2000 people), `in_towns` (the share of people in towns at each step:
   none, 7%, 10%, 40%, 60%, 85%) and `haulage` (road, river and sea at each step). `geoforge place` lists an area's
   towns and counts the small markets, villages and hamlets the rest live in.
+- **Names** (`geoforge_names`, no dependencies). Two namers. The **plain** one names whatever no
+  people named: galaxies, stars and their systems, worlds, nebulae, constellations, asteroid families
+  and storms. **Styles** name peoples and places: 33 come with it, 29 that sound like languages of
+  Earth (hawaiian, norse, saxon, german, welsh, gaelic, latin, greek, french, spanish, slavic, finnish,
+  turkic, mongol, arabic, persian, akkadian, indic, tamil, chinese, japanese, korean, malay, swahili,
+  yoruba, nahuatl, maya, quechua, inuit) and four of nobody's (silvan, delver, harsh, hissing), and
+  `invented` draws another each time. Every people gets one, no two alike while there are any left;
+  its cultures take daughters of it, a few sounds shifted as real languages' do (Hawaiian k to
+  Tahitian t); towns are named for a harbour, river or mine they stand by. `geoforge names` shows
+  them all, `geoforge names hawaiian` one, with its text. A style is that text, so anyone can
+  write one:
+
+  ```toml
+  [params.people]
+  # Only these, dealt to the world's peoples; left out, all there are.
+  namers = ["hawaiian", "norse", """
+  name moonfolk
+  starts l*3 m*2 n s -
+  vowels a*3 i u ae
+  joins l*2 ll m n nn sh
+  ends -*3 n l
+  syllables 2*3 3
+  harbour -une
+  river lua-
+  shifts l>r s>h
+  """]
+  ```
+
+  `starts` begin a word, `joins` stand between its vowels and `ends` close it; `*3` is three times as common and
+  `-` alone nothing; `harbour`, `river`, `mine`, `town` and `people` end a name (`-une`) or begin it (`lua-`);
+  `shifts` are what its daughters' sounds may turn into, and `spelling` letters written another way (`si>shi`).
+
+  A homeland takes `namer = "norse"`, and a culture's row holds its own under `namer`, to change by
+  hand or in the viewer.
 - **Hazards** (`geoforge_analysis::hazards`, derived views): earthquakes from each boundary's
   moment rate (μ·length·depth·slip·coupling) over a truncated Gutenberg–Richter law up to a
   corner magnitude by class (subduction 9.5, collision 8.5, continental transform 8, rifts

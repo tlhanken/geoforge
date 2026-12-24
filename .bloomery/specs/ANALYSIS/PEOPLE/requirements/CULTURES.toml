@@ -90,3 +90,14 @@ design = "design/cultures.md#livings"
 type = "ubiquitous"
 system = "geoforge-people"
 action = "give farmers, herders and hunters each the ground their living feeds them best on, and leave the rest wild"
+
+[[requirements]]
+id = "ANALYSIS-PEOPLE-CULTURES-009"
+title = "Each people's names sound their own way"
+manual = false
+design = "design/cultures.md#names"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-people"
+action = "give each people a naming style no other has while there are styles left, of those the world allows"

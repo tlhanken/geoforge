@@ -11,6 +11,7 @@ geoforge-body = { workspace = true }
 geoforge-core = { workspace = true }
 geoforge-ephemeris = { workspace = true }
 geoforge-galaxy = { workspace = true }
+geoforge-names = { workspace = true }
 geoforge-physics = { workspace = true }
 geoforge-pipeline = { workspace = true }
 geoforge-render = { workspace = true }

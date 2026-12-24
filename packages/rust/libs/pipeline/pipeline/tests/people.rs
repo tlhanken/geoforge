@@ -104,7 +104,7 @@ fn peoples_part_into_families_of_cultures() {
     let body = Archetype::Earth.context(Key(1), "Earth");
     let mut p = even_land(&grid);
     let ctx = RunContext { root_seed: Seed(5), body: &body, grid: &grid };
-    let home = |name: &str, lat, lon, years| Homeland { name: Some(name.into()), lat, lon, years, technology: None, living: Living::Farming };
+    let home = |name: &str, lat, lon, years| Homeland { name: Some(name.into()), lat, lon, years, technology: None, living: Living::Farming, namer: None };
     let params = PeopleParams { peoples: vec![home("Ost", 40.0, 60.0, 9000.0), home("Vael", 40.0, -60.0, 7000.0)], breadth_km: 1500.0, luck: 0.0, ..PeopleParams::default() };
     let made = People::run(&ctx, &p, &params).unwrap();
     assert_eq!(made, People::run(&ctx, &p, &params).unwrap(), "the same each time");

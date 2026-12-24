@@ -32,7 +32,8 @@ Towns that much trade passes grow, and the busiest tenth are told as crossroads.
 
 ## Names
 
-A town is named in the language of the culture whose land it stands on, and no two alike.
+A town is named in the style of the culture whose land it stands on, for the harbour, river or
+mine it stands by, and no two alike.
 
 ## Places
 

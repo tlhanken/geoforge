@@ -1,16 +1,16 @@
-//! Painting a world: brush strokes ([`geoforge_strokes`]) drawn on its plates, ground and
-//! heights and kept as edits, the same as those an exported map brings back.
+//! Painting a made world: strokes drawn on its maps, peoples and towns and kept as edits, the
+//! same as those an exported map brings back; and its homelands, which are a setting.
 
-use crate::{Implementation, PipelineError, Result, bases_dir, filler, load_patch, registry, reset};
+use crate::{Canvas, GROUNDS, Ground, PAINTED, Plates, SHADES, Shade, Stroke, Tool};
 use geoforge_core::grid::Grid;
 use geoforge_core::product::{Hash, LayerId, ProductId, Source};
 use geoforge_files::write_whole;
+use geoforge_people::homelands::Homeland;
+use geoforge_pipeline::{Implementation, PipelineError, Result, bases_dir, filler, load_patch, registry, reset};
 use geoforge_products::surface::Category;
 use geoforge_products::{ProductData, Products};
 use geoforge_store::edit::{self, View};
 use geoforge_store::{World, codec};
-use geoforge_strokes::{Canvas, GROUNDS, Ground, PAINTED, Tool};
-pub use geoforge_strokes::{Plates, Stroke};
 
 /// What there is to paint a world with.
 #[derive(Debug, Clone, serde::Serialize)]
@@ -19,6 +19,16 @@ pub struct Brushes {
     pub grounds: Vec<Offered>,
     pub heights: bool,
     pub plates: bool,
+    /// The maps of one number a place.
+    pub maps: Vec<Shade>,
+    /// The key the next culture painted takes, where there are peoples.
+    pub new_culture: Option<u32>,
+    /// The naming styles there are for one.
+    pub namers: Vec<&'static str>,
+    /// Where its peoples begin, set by hand or as the world drew them.
+    pub homelands: Vec<Homeland>,
+    pub homelands_by_hand: bool,
+    pub towns: bool,
     /// The world's radius, which a brush's size is measured against.
     pub radius_km: f64,
 }
@@ -40,7 +50,23 @@ pub fn brushes(world: &World) -> Result<Brushes> {
     let plates = registry::select(LayerId::Geology, &body).is_ok_and(|i| i == Implementation::Geology);
     let has = |p| plates && world.has_product(p);
     let grounds = if has(ProductId::Provinces) { GROUNDS.map(|ground| Offered { ground, colour: ground.kind.color() }).to_vec() } else { Vec::new() };
-    Ok(Brushes { grounds, heights: world.has_product(ProductId::RoughElevation), plates: has(ProductId::Plates), radius_km: body.exterior.radius_km })
+    let maps = SHADES.into_iter().filter(|s| world.has_product(s.map)).collect();
+    let peopled = world.has_product(ProductId::Cultures);
+    let cultures = if peopled { under_paint(world, ProductId::Cultures, &edit::no_fill())? } else { None };
+    let new_culture = cultures.as_ref().map(|(_, painted)| crate::peoples::next(painted));
+    let by_hand = homelands_set(world);
+    Ok(Brushes {
+        grounds,
+        heights: world.has_product(ProductId::RoughElevation),
+        plates: has(ProductId::Plates),
+        maps,
+        new_culture,
+        namers: geoforge_names::Style::names().collect(),
+        homelands_by_hand: !by_hand.is_empty(),
+        homelands: if by_hand.is_empty() { cultures.as_ref().map(|(made, _)| begun(made)).unwrap_or_default() } else { by_hand },
+        towns: world.has_product(ProductId::Settlements),
+        radius_km: body.exterior.radius_km,
+    })
 }
 
 /// Draw `strokes` on `world`'s maps and keep them as edits, on top of those it has. Returns the
@@ -50,22 +76,25 @@ pub fn brushes(world: &World) -> Result<Brushes> {
 /// # Errors
 /// If a stroke is not sound, the world has nothing to paint, or on IO errors.
 pub fn paint(world: &mut World, strokes: &[Stroke]) -> Result<Vec<(ProductId, usize)>> {
-    geoforge_strokes::check(strokes).map_err(PipelineError::Invalid)?;
+    crate::check(strokes).map_err(PipelineError::Invalid)?;
     let has = brushes(world)?;
-    let possible = |t: &Tool| match t {
-        Tool::Ground { .. } => !has.grounds.is_empty(),
-        Tool::Plate { .. } | Tool::Drive { .. } => has.plates,
-        Tool::Raise { .. } | Tool::Level | Tool::Smooth => has.heights,
-        Tool::Erase => true,
+    let possible = |t: &Tool| match t.map() {
+        Some(ProductId::Provinces) => !has.grounds.is_empty(),
+        Some(ProductId::Plates) => has.plates,
+        Some(map) => world.has_product(map),
+        None => true,
     };
-    if !strokes.iter().all(|s| possible(&s.tool)) {
-        return Err(PipelineError::Invalid("this world has no such ground, plates or heights to paint: generate it first".into()));
+    if let Some(s) = strokes.iter().find(|s| !possible(&s.tool)) {
+        return Err(PipelineError::Invalid(format!("this world has no {} to paint: generate it first", s.tool.map().map_or("map", ProductId::name))));
     }
     let _lock = world.lock()?;
     let (body, grid, ctx) = (world.load_body()?, world.manifest.grid.build()?, world.load_products()?);
     let fill = filler(world.manifest.root_seed, &body, &grid, &ctx);
-    let mut canvas = Canvas { grid: &grid, radius_km: body.exterior.radius_km, made: Products::new(), painted: Products::new() };
-    for p in PAINTED {
+    let land = ctx.elevation().map_or_else(|| vec![true; grid.len()], |z| z.values.iter().map(|&z| z > 0.0).collect());
+    let mut canvas = Canvas { grid: &grid, radius_km: body.exterior.radius_km, seed: world.manifest.root_seed, land, made: Products::new(), painted: Products::new() };
+    // Towns are named by the peoples under them.
+    let touched = |p: ProductId| strokes.iter().any(|s| s.tool.map().is_none_or(|m| m == p || (m, p) == (ProductId::Settlements, ProductId::Cultures)));
+    for p in PAINTED.into_iter().filter(|&p| touched(p)) {
         if let Some((made, painted)) = under_paint(world, p, &fill)? {
             canvas.made.insert(made);
             canvas.painted.insert(painted);
@@ -87,9 +116,9 @@ pub fn paint(world: &mut World, strokes: &[Stroke]) -> Result<Vec<(ProductId, us
 /// # Errors
 /// If a stroke is not sound, the world has no plates, or on unreadable files.
 pub fn plates(world: &World, strokes: &[Stroke]) -> Result<Plates> {
-    geoforge_strokes::check(strokes).map_err(PipelineError::Invalid)?;
+    crate::check(strokes).map_err(PipelineError::Invalid)?;
     let (body, grid, none) = (world.load_body()?, world.manifest.grid.build()?, Products::new());
-    let mut canvas = Canvas { grid: &grid, radius_km: body.exterior.radius_km, made: Products::new(), painted: Products::new() };
+    let mut canvas = Canvas { grid: &grid, radius_km: body.exterior.radius_km, seed: world.manifest.root_seed, land: Vec::new(), made: Products::new(), painted: Products::new() };
     if let Some((made, painted)) = under_paint(world, ProductId::Plates, &filler(world.manifest.root_seed, &body, &grid, &none))? {
         canvas.made.insert(made);
         canvas.painted.insert(painted);
@@ -140,6 +169,10 @@ fn keep(world: &mut World, made: &ProductData, painted: &ProductData) -> Result<
         }
         Source::Generate { params } | Source::Patched { params, .. } if changed == 0 => {
             let _ = std::fs::remove_file(&file);
+            // What is stored is at once what was made, or the next stroke would take the paint for it.
+            if let Some(provenance) = world.manifest.provenance.get(p.name()) {
+                world.save_product(made, *provenance)?;
+            }
             Source::Generate { params }
         }
         Source::Generate { params } | Source::Patched { params, .. } => {
@@ -178,7 +211,7 @@ pub fn painted(world: &World) -> Result<Vec<bool>> {
     Ok(on)
 }
 
-/// Take all paint off `world`'s plates, ground and heights; maps given whole stay.
+/// Take all paint off `world`; maps given whole and homelands stay.
 ///
 /// # Errors
 /// On IO errors.
@@ -186,5 +219,91 @@ pub fn unpaint(world: &mut World) -> Result<()> {
     for (p, _) in painted_maps(world) {
         reset(world, p)?;
     }
+    Ok(())
+}
+
+/// What the page sends: strokes, and the homelands if they changed.
+#[derive(Debug, Clone, Default, PartialEq, serde::Deserialize)]
+pub struct Painting {
+    #[serde(default)]
+    pub strokes: Vec<Stroke>,
+    #[serde(default)]
+    pub homelands: Option<Vec<Homeland>>,
+}
+
+impl Painting {
+    /// From JSON.
+    ///
+    /// # Errors
+    /// If it is not a painting.
+    pub fn read(body: &[u8]) -> Result<Self> {
+        serde_json::from_slice(body).map_err(|e| PipelineError::Invalid(format!("not strokes: {e}")))
+    }
+
+    /// Paint `world` by it: all of it or, if any is not sound, none.
+    ///
+    /// # Errors
+    /// As [`paint`] and [`settle`].
+    pub fn keep(&self, world: &mut World) -> Result<()> {
+        if let Some(homelands) = &self.homelands {
+            check_homelands(homelands)?;
+        }
+        paint(world, &self.strokes)?;
+        self.homelands.as_ref().map_or(Ok(()), |h| settle(world, h))
+    }
+}
+
+/// The most homelands a world has.
+const MOST_HOMELANDS: usize = 100;
+/// The setting they are.
+const SETTING: &str = "peoples";
+
+/// The homelands set by hand.
+fn homelands_set(world: &World) -> Vec<Homeland> {
+    let set = world.manifest.params.get(Implementation::People.name()).and_then(|p| p.get(SETTING));
+    set.and_then(|h| serde_json::from_value(h.clone()).ok()).unwrap_or_default()
+}
+
+/// The homelands the cultures a world `made` began at.
+fn begun(made: &ProductData) -> Vec<Homeland> {
+    let ProductData::Cultures(p) = made else { return Vec::new() };
+    let first = p.table.rows.values().filter(|r| r.mother.is_none() && r.name == r.family);
+    first
+        .map(|r| {
+            let at = r.hearth.to_lat_lon();
+            Homeland { name: Some(r.name.clone()), lat: at.lat_deg, lon: at.lon_deg, years: r.years, technology: Some(r.technology), living: r.living, namer: Some(r.namer.clone()) }
+        })
+        .collect()
+}
+
+fn check_homelands(homelands: &[Homeland]) -> Result<()> {
+    let sound = |h: &Homeland| {
+        let folk = crate::Folk { name: h.name.clone(), namer: h.namer.clone(), living: None, technology: h.technology };
+        folk.check()?;
+        let within = |v: f64, most: f64| (-most..=most).contains(&v);
+        if within(h.lat, 90.0) && within(h.lon, 360.0) && (1.0..=1e6).contains(&h.years) { Ok(()) } else { Err("a homeland lies on the globe and began from 1 to a million years ago".to_string()) }
+    };
+    if homelands.len() > MOST_HOMELANDS {
+        return Err(PipelineError::Invalid(format!("at most {MOST_HOMELANDS} homelands")));
+    }
+    homelands.iter().try_for_each(sound).map_err(PipelineError::Invalid)
+}
+
+/// Set where `world`'s peoples begin; with none, the world draws them again.
+///
+/// # Errors
+/// If a homeland is not sound, or on IO errors.
+pub fn settle(world: &mut World, homelands: &[Homeland]) -> Result<()> {
+    check_homelands(homelands)?;
+    let _lock = world.lock()?;
+    let own = world.manifest.params.entry(Implementation::People.name().into()).or_insert_with(|| serde_json::json!({}));
+    if let Some(own) = own.as_object_mut() {
+        if homelands.is_empty() {
+            own.remove(SETTING);
+        } else {
+            own.insert(SETTING.into(), serde_json::to_value(homelands)?);
+        }
+    }
+    world.save_manifest()?;
     Ok(())
 }

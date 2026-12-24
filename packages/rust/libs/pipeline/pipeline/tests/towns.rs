@@ -24,6 +24,30 @@ fn cell(g: &AnyGrid, lat: f64, lon: f64) -> Cell {
     g.locate(UnitVec3::from_lat_lon(lat, lon))
 }
 
+/// Towns are named as the people there name things, and for what stands there.
+#[test]
+#[cfg_attr(any(), bloomery("ANALYSIS-TOWNS-TOWNS-008"))]
+fn towns_are_named_in_their_culture_s_style() {
+    let (g, body) = (grid(), Archetype::Earth.context(Key(1), "Earth"));
+    let named = |namer: &str| {
+        let mut p = world(&g);
+        let mut folk = p.cultures().unwrap().clone();
+        folk.table.rows.values_mut().for_each(|r| r.namer = namer.into());
+        p.insert(ProductData::Cultures(folk));
+        Towns::run(&RunContext { root_seed: Seed(11), body: &body, grid: &g }, &p, &TownsParams::default())
+    };
+    let made = |namer| named(namer).unwrap().settlements().unwrap().rows.values().cloned().collect::<Vec<Settlement>>();
+    assert!(made("hawaiian").iter().all(|t| t.name.to_lowercase().chars().all(|c| "aeiouhklmnpw'".contains(c))));
+    assert!(made("name moonfolk; starts l; vowels a i; ends -; syllables 3*5 4 5 6").iter().all(|t| t.name.to_lowercase().chars().all(|c| "lai".contains(c))));
+    let norse = made("norse");
+    let names: std::collections::BTreeSet<&str> = norse.iter().map(|t| t.name.as_str()).collect();
+    assert_eq!(names.len(), norse.len(), "no two alike");
+    let mine = |t: &&Settlement| t.stands[0].ends_with(" mine");
+    let berg = |t: &&Settlement| t.name.ends_with("berg") || t.name.ends_with("fjell");
+    assert!(norse.iter().any(|t| t.stands[0] == "river port" && t.name.ends_with("os")) && norse.iter().filter(berg).all(|t| mine(&t)));
+    assert!(named("nurse").unwrap_err().to_string().contains("Folk"), "it says whose");
+}
+
 /// Medieval farmers, 20 to a square kilometre within 25° of the equator and the prime meridian,
 /// nobody elsewhere; a great river runs along 10° north; copper lies in the south.
 fn world(g: &AnyGrid) -> Products {
@@ -35,7 +59,7 @@ fn world(g: &AnyGrid) -> Products {
     let of = |v: f32| Field::from_values(g.spec(), g.cells().map(|c| if peopled(c) { v } else { 0.0 }).collect());
     p.insert(ProductData::Population(of(20.0)));
     p.insert(ProductData::Technology(Field::filled(g.spec(), 3.0)));
-    let folk = Culture { name: "Folk".into(), family: "Folk".into(), color: [9; 3], mother: None, hearth: g.center(0), years: 5000.0, technology: 3.0, living: Living::Farming, language: vec![7] };
+    let folk = Culture { name: "Folk".into(), family: "Folk".into(), color: [9; 3], mother: None, hearth: g.center(0), years: 5000.0, technology: 3.0, living: Living::Farming, namer: "norse".into() };
     let owner = Field::from_values(g.spec(), g.cells().map(|c| u32::from(peopled(c))).collect());
     p.insert(ProductData::Cultures(Partition { owner, table: Table { rows: [(Key(1), folk)].into() } }));
     let mut rivers: Network<RiverNode, RiverReach> = Network::default();
@@ -64,7 +88,7 @@ fn towns_stand_among_people_by_water_and_by_ore() {
     let (g, body) = (grid(), Archetype::Earth.context(Key(1), "Earth"));
     let made = run(&g, &body, &world(&g));
     assert_eq!(made, run(&g, &body, &world(&g)), "the same each time");
-    let towns: Vec<&Settlement> = made.settlements().unwrap().rows.values().collect();
+    let towns: Vec<&Settlement> = made.towns();
     assert!(towns.len() > 100 && towns.iter().all(|t| t.people >= 2000.0 && t.lat_deg.abs() < 25.0 && t.lon_deg.abs() < 25.0));
 
     // Few are great and many small, and about a tenth of all live in them.
@@ -111,7 +135,7 @@ fn towns_set_by_hand_stand_and_roads_join_them() {
     let made = run(&g, &body, &p);
     assert!(made.settlements().is_none(), "they stand as they were set");
     let roads: Vec<_> = made.roads().unwrap().rows.values().collect();
-    let joins: BTreeSet<(u64, u64)> = roads.iter().map(|r| (r.from.0, r.to.0)).collect();
+    let joins: BTreeSet<(u64, u64)> = roads.iter().map(|r| (r.from.0.min(r.to.0), r.from.0.max(r.to.0))).collect();
     assert!(joins.contains(&(1, 2)) && joins.contains(&(2, 3)), "{joins:?}");
     assert!(roads.iter().all(|r| r.by == "road" && (0.0..=1.0).contains(&r.trade) && r.path.len() > 5));
 }

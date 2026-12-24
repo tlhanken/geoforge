@@ -36,7 +36,7 @@ fn scorecard() -> &'static Scorecard {
         let everyone: f64 = e.grid.cells().map(|c| f64::from(people.values[c as usize]) * e.grid.area_sr(c) * 6371.0f64.powi(2)).sum();
         let ctx = RunContext { root_seed: Seed(1), body: &e.body, grid: &e.grid };
         let made = Towns::run(&ctx, &p, &TownsParams::default()).unwrap();
-        let towns: Vec<&Settlement> = made.settlements().unwrap().rows.values().collect();
+        let towns: Vec<&Settlement> = made.towns();
         let within = |[south, north, west, east]: [f64; 4], least: f64| -> Vec<&Settlement> {
             towns.iter().copied().filter(|t| (south..north).contains(&t.lat_deg) && (west..east).contains(&t.lon_deg) && t.people >= least).collect()
         };

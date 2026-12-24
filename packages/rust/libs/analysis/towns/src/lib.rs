@@ -27,7 +27,7 @@ use geoforge_core::product::{LayerId, Precondition, ProductId};
 use geoforge_core::seed::{Seed, unit};
 use geoforge_core::shapes::Table;
 use geoforge_deposits::Deposit;
-use geoforge_names::Language;
+use geoforge_names::{Naming, Style};
 use geoforge_people::land::Gives;
 use geoforge_people::{People, land, technology};
 use geoforge_products::surface::{Road, Settlement};
@@ -102,7 +102,7 @@ const READS: [ProductId; 17] = {
 impl Generator for Towns {
     type Params = TownsParams;
     const NAME: &'static str = "towns";
-    const VERSION: u32 = 1;
+    const VERSION: u32 = 3;
     const LAYER: LayerId = LayerId::Towns;
 
     fn needs() -> &'static [ProductId] {
@@ -140,6 +140,8 @@ struct World<'a> {
     inputs: &'a Products,
     density: &'a [f32],
     technology: &'a [f32],
+    /// How each culture's names sound.
+    styles: std::collections::BTreeMap<Key, Style>,
     /// People on each cell.
     people: Vec<f64>,
 }
@@ -169,7 +171,10 @@ impl<'a> World<'a> {
         let terrain = Terrain { grid: ctx.grid, radius_km: ctx.radius_km(), sea: &ground.sea, relief_m: &relief.values, river_m3_s: &sites.river_m3_s, shore_km: &shore_km };
         let ways = Ways::new(&terrain, &p.haulage, |c| if ground.sea[c] { best } else { f64::from(technology[c]) });
         let people = (0..ground.len()).map(|c| f64::from(density[c]) * ground.area_km2(c)).collect();
-        Ok(Self { grid: ctx.grid, seed: ctx.seed(ProductId::Settlements), gives, sites, ways, inputs, density, technology, people, ground })
+        let seed = ctx.seed(ProductId::Settlements);
+        let styled = inputs.cultures().map(|p| p.table.rows.iter()).into_iter().flatten().filter(|(_, r)| !r.namer.is_empty());
+        let styles = styled.map(|(k, r)| Ok((*k, Style::of(&r.namer, seed.0).map_err(|e| Error::Invalid(format!("the namer of {}: {e}", r.name)))?))).collect::<Result<_, Error>>()?;
+        Ok(Self { grid: ctx.grid, seed, gives, sites, ways, inputs, density, technology, styles, people, ground })
     }
 
     /// The great deposits people know how to reach, by cell.
@@ -321,7 +326,7 @@ impl<'a> World<'a> {
             }
             let [lat_deg, lon_deg] = hundredths(self.spot(t.cell));
             let row = Settlement {
-                name: self.name(t.cell, &mut used),
+                name: self.name(t, &mut used),
                 people: two_figures(t.size),
                 lat_deg,
                 lon_deg,
@@ -330,7 +335,8 @@ impl<'a> World<'a> {
                 makes,
                 serves: two_figures(serves[i]),
             };
-            (Key(i as u64 + 1), row)
+            // By its place, so a town keeps its key while others come and go.
+            (Key(u64::from(t.cell) + 1), row)
         });
         Table { rows: rows.collect() }
     }
@@ -352,18 +358,23 @@ impl<'a> World<'a> {
         Some(centre.travel(360.0 * unit(own.child(b"way")), off)).filter(|&p| self.grid.locate(p) == c).unwrap_or(centre)
     }
 
-    /// A name in the language of whoever lives at `c`, that no greater town has.
-    fn name(&self, c: Cell, used: &mut std::collections::BTreeSet<String>) -> String {
-        let culture = self.inputs.cultures().and_then(|p| p.row_at(c));
-        let tongue = culture.map_or_else(|| Language::new(0), |r| Language::of(&r.language));
+    /// A name as whoever lives there would give for what the town stands by, that no greater one has.
+    fn name(&self, t: &Place, used: &mut std::collections::BTreeSet<String>) -> String {
+        let c = t.cell;
+        let style = self.inputs.cultures().and_then(|p| p.owner_of(c)).and_then(|k| self.styles.get(&k));
         let own = self.seed.child_u64(b"name", u64::from(c));
-        (0..50).map(|k| tongue.name(own.child_u64(b"try", k).0)).find(|n| used.insert(n.clone())).unwrap_or_else(|| tongue.name(own.0))
+        let naming = if t.mines.is_empty() { self.sites.draw[c as usize].map_or(Naming::Town, sites::Draw::naming) } else { Naming::Mine };
+        let name = |s: u64| style.map_or_else(|| geoforge_names::name(s), |style| style.name(naming, s));
+        (0..50).map(|k| name(own.child_u64(b"try", k).0)).find(|n| used.insert(n.clone())).unwrap_or_else(|| name(own.0))
     }
 
     /// The ways between towns that carry the most, and each town's best.
     fn roads(&self, towns: &Table<Settlement>) -> Table<Road> {
-        let keys: Vec<Key> = towns.rows.keys().copied().collect();
-        let places: Vec<Place> = towns.rows.values().map(|t| Place { cell: self.grid.locate(UnitVec3::from_lat_lon(t.lat_deg, t.lon_deg)), size: t.people, mines: Vec::new() }).collect();
+        // The greatest first: they are the ones that trade.
+        let mut keys: Vec<Key> = towns.rows.keys().copied().collect();
+        keys.sort_by(|a, b| towns.rows[b].people.total_cmp(&towns.rows[a].people));
+        let places: Vec<Place> =
+            keys.iter().map(|k| &towns.rows[k]).map(|t| Place { cell: self.grid.locate(UnitVec3::from_lat_lon(t.lat_deg, t.lon_deg)), size: t.people, mines: Vec::new() }).collect();
         let cells: Vec<Cell> = places.iter().map(|p| p.cell).collect();
         let near = self.ways.nearest(&cells);
         let web = self.web(&near, places.len());
@@ -463,8 +474,7 @@ pub struct TownHere {
 #[must_use]
 pub fn within(p: &Products, here: UnitVec3, radius_km: f64, world_km: f64) -> Vec<TownHere> {
     let off = |t: &Settlement| here.angle_to(UnitVec3::from_lat_lon(t.lat_deg, t.lon_deg)) * world_km;
-    let all = p.settlements().map(|t| t.rows.values()).into_iter().flatten();
-    all.map(|t| TownHere { town: t.clone(), km: off(t) }).filter(|t| t.km <= radius_km).collect()
+    p.towns().into_iter().map(|t| TownHere { town: t.clone(), km: off(t) }).filter(|t| t.km <= radius_km).collect()
 }
 
 /// Relief at which a country's people live scattered, m.

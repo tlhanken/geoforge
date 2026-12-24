@@ -1,9 +1,9 @@
 // A body: a turning globe or a flat map of any of its layers with the map's key, its
 // fictional deposits pinned, what every layer holds at a place picked on it, and making and
 // generating it.
-import { THREE, $, api, aim, camera, controls, drawn, esc, fresh, go, panel, q, relink, renderer, side, sprite, state, texture, tip, views, DIAMOND, DOT } from '/core.js';
+import { THREE, $, api, aim, camera, controls, drawn, esc, fresh, go, panel, q, relink, renderer, side, sprite, state, texture, tip, views, citySize, DIAMOND, DOT, PIN } from '/core.js';
 import { addRing, facts, head } from '/levels.js';
-import { begin, close, isPainting, paintButtons, paintOver, paintPanel } from '/paint.js';
+import { begin, close, drawsTowns, isPainting, paintButtons, paintOver, paintPanel } from '/paint.js';
 
 // Where latitude and longitude lie on the globe (radius `r`) and on the map (4 by 2), and back.
 export const onGlobe = (lat, lon, r = 1) => {
@@ -69,11 +69,11 @@ export const OVERLAYS = [['coast', 'Coasts'], ['rivers', 'Rivers'], ['plates', '
 // latitude and longitude every 30°.
 function overlay(s, name, surface) {
   if (name === 'cities') {
+    if (drawsTowns(s)) return;
     // By area for their people, and named under the pointer.
     for (const c of s.cities) {
       const at = state.flat ? onMap(c.lat_deg, c.lon_deg, 0.008) : onGlobe(c.lat_deg, c.lon_deg, 1.008);
-      const size = Math.min(0.05, 0.008 * Math.sqrt(c.people / 1e4));
-      const dot = sprite(DOT, [200, 30, 40], size, at, { parent: state.flat ? null : surface });
+      const dot = sprite(PIN, [200, 30, 40], citySize(c.people), at, { parent: state.flat ? null : surface });
       drawn.pickables.push({ object: dot, pick: () => pickPlace(s, { lat: c.lat_deg, lon: c.lon_deg }), label: () => `${c.name}: ${c.people.toLocaleString('en')} people` });
     }
     return;
@@ -177,7 +177,7 @@ function bodyPanel(s) {
   const painting = isPainting(s);
   const note = s.job && s.job !== 'done' ? `Generating: ${esc(s.job)}` : s.made ? (s.layers.length > 1 ? 'Generated here: every layer can be shown.' : 'Made, not generated yet: true colour is drawn from what it is.') : 'Not made: true colour is drawn from what it is.';
   p.innerHTML = head(s.name, s.address) +
-    `<div class="row">${layerPicker(s)}<button id="sphere" class="${state.flat ? '' : 'on'}" title="Globe (G)">Globe</button><button id="flat" class="${state.flat ? 'on' : ''}" title="Map (M)">Map</button>${state.flat ? '' : `<button id="spin" class="${state.spin ? 'on' : ''}" title="Turn the globe (space)">Turn</button>`}${s.made && !s.here ? '<button id="sky" title="The night sky from 30°N, 0°E: pick a place for its own">Sky</button>' : ''}${s.made && s.layers.length > 1 && !painting ? '<button id="painting" title="Paint ground, plates and heights (P)">Paint</button>' : ''}</div>` +
+    `<div class="row">${layerPicker(s)}<button id="sphere" class="${state.flat ? '' : 'on'}" title="Globe (G)">Globe</button><button id="flat" class="${state.flat ? 'on' : ''}" title="Map (M)">Map</button>${state.flat ? '' : `<button id="spin" class="${state.spin ? 'on' : ''}" title="Turn the globe (space)">Turn</button>`}${s.made && !s.here ? '<button id="sky" title="The night sky from 30°N, 0°E: pick a place for its own">Sky</button>' : ''}${s.made && s.layers.length > 1 && !painting ? '<button id="painting" title="Paint ground, plates, any map, peoples and towns (P)">Paint</button>' : ''}</div>` +
     (s.made && s.layers.length > 1 ? `<div class="row" id="overlays">${OVERLAYS.map(([n, label]) => `<button data-overlay="${n}" class="${state.overlays.has(n) ? 'on' : ''}">${label}</button>`).join('')}</div>` : '') +
     (painting ? paintPanel(s) : '') +
     (s.here ? herePanel(s) : '') +

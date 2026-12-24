@@ -19,11 +19,13 @@ The kinds offered are those a person thinks in: a range, a plateau, a volcanic a
 mountains, a worn-down range, a plain, a rift valley, a shelf and the deep sea. Each tells how it
 stands, and has a slider only where the setting shows.
 
-## Heights
+## Maps
 
-Raise and lower add metres at the brush's middle, fading to none at its edge. Level brings the
-ground to the height it had where the stroke began. Smooth takes out bumps smaller than about
-half the brush. Ground stays within 12 km of the sea, up and down.
+Eight maps of one number a place are painted: crust thickness, heights, relief, temperature,
+seasons, rain, technology and people. Raise and lower add so much at the brush's middle, fading
+to none at its edge, and set brings it to a number. Level brings the map to what it was where the
+stroke began. Smooth takes out bumps smaller than about half the brush. Each map keeps
+within its ends, heights within 12 km of the sea, up and down.
 
 ## Plates
 
@@ -36,10 +38,23 @@ plate) toward where it goes, 400 km long for each centimetre a year, up to 15. T
 every plate's arrow as the strokes so far leave it, and whether so much of the map is painted
 anew that the world's past no longer fits it.
 
+## Peoples
+
+A culture stroke gives the land under it, and no sea, to one culture: the one the stroke begins
+on, or a new one, made as it is told to be (its name, how its names sound, its living, what it can
+do) and for the rest as the world would draw it. A people stroke changes the culture it begins
+on, or with it all its family, whose names then sound akin; one that names things another way gets
+a new name.
+
+## Towns
+
+A town is founded on land, named by the people there if not by the painter. The town nearest to
+where a stroke begins, within 300 km, is moved, renamed, resized or razed. None stands at sea.
+
 ## Erasing
 
 Erasing gives the cells under the brush back what the world made there, exactly. A plate whose middle is
-erased goes its own way again.
+erased goes its own way again, a changed people under the brush is as it was, and so are the towns.
 
 ## Sound strokes
 

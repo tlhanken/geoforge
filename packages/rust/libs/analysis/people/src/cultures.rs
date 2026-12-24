@@ -9,7 +9,7 @@ use geoforge_core::grid::Cell;
 use geoforge_core::key::Key;
 use geoforge_core::seed::{Seed, unit};
 use geoforge_core::shapes::{Field, Partition, Table};
-use geoforge_names::Language;
+use geoforge_names::{Naming, Style};
 use geoforge_products::surface::{Culture, Living};
 use std::cmp::Ordering;
 use std::collections::BinaryHeap;
@@ -34,6 +34,8 @@ pub struct Peoples {
     pub starts: Vec<Start>,
     /// What the first culture of each is called, where it was said.
     pub names: Vec<Option<String>>,
+    /// How the names of each sound, and its daughters' much alike.
+    pub styles: Vec<Style>,
     /// How far a culture reaches from its hearth, km.
     pub breadth_km: f64,
     /// What people can do reaches the newest land less by this share.
@@ -87,6 +89,11 @@ struct Hearth {
     cell: Cell,
     people: u16,
     mother: Option<usize>,
+}
+
+/// A culture's key, by where it began, so it keeps it while others come and go.
+fn key(h: &Hearth) -> Key {
+    Key(u64::from(h.cell) + 1)
 }
 
 /// The settled land shared out: each cell to the nearest hearth of its own people.
@@ -203,20 +210,21 @@ fn absorb(land: &Land<'_>, mut owner: Vec<Option<usize>>, hearths: &[Hearth]) ->
 /// The cultures' names, colours and pasts, for those that hold land.
 fn rows(land: &Land<'_>, settled: &Settled, peoples: &Peoples, owner: Vec<Option<usize>>, hearths: &[Hearth], seed: Seed) -> Partition<Culture> {
     let holds: std::collections::BTreeSet<usize> = owner.iter().flatten().copied().collect();
-    let mut tongues: Vec<Vec<u64>> = Vec::new();
+    let mut tongues: Vec<Style> = Vec::new();
     let mut names: Vec<String> = Vec::new();
     let mut table: Table<Culture> = Table::default();
     for (i, h) in hearths.iter().enumerate() {
         let own = seed.child_u64(b"culture", i as u64);
         let people = usize::from(h.people);
-        // Short enough for any JSON reader to keep whole.
-        let short = |s: Seed| s.0 >> 32;
-        let mut tongue = h.mother.map(|m| tongues[m].clone()).unwrap_or_default();
-        tongue.push(short(if h.mother.is_some() { own.child(b"language") } else { seed.child_u64(b"language", u64::from(h.people)) }));
+        let tongue = h.mother.map_or_else(|| peoples.styles[people].clone(), |m| tongues[m].daughter(own.child(b"namer").0));
         let first = h.mother.is_none();
-        let name = peoples.names[people].clone().filter(|_| first).unwrap_or_else(|| Language::of(&tongue).name(own.child(b"name").0));
-        tongues.push(tongue.clone());
+        let name = peoples.names[people].clone().filter(|_| first).unwrap_or_else(|| {
+            let another = |k| tongue.name(Naming::People, own.child_u64(b"name", k).0);
+            (0..50).map(another).find(|n| !names.contains(n)).unwrap_or_else(|| another(0))
+        });
         names.push(name);
+        let namer = tongue.to_string();
+        tongues.push(tongue);
         if !holds.contains(&i) {
             continue;
         }
@@ -224,21 +232,21 @@ fn rows(land: &Land<'_>, settled: &Settled, peoples: &Peoples, owner: Vec<Option
         // The nearest forebear that still holds land.
         let mother = std::iter::successors(h.mother, |&m| hearths[m].mother).find(|m| holds.contains(m));
         table.rows.insert(
-            Key(i as u64 + 1),
+            key(h),
             Culture {
                 name: names[i].clone(),
                 family: names[family].clone(),
                 color: colour(people, peoples.starts.len(), own, first),
-                mother: mother.map(|m| Key(m as u64 + 1)),
+                mother: mother.map(|m| key(&hearths[m])),
                 hearth: land.grid.center(h.cell),
                 years: settled.years[h.cell as usize].round(),
                 technology: 1.0 + (peoples.starts[people].technology - 1.0) * (1.0 - peoples.lag * (1.0 - crate::filled(settled.years[h.cell as usize]))),
                 living: peoples.starts[people].living,
-                language: tongue,
+                namer,
             },
         );
     }
-    let owner = owner.into_iter().map(|o| o.map_or(0, |i| i as u32 + 1)).collect();
+    let owner = owner.into_iter().map(|o| o.map_or(0, |i| hearths[i].cell + 1)).collect();
     Partition { owner: Field::from_values(land.grid.spec(), owner), table }
 }
 
@@ -257,7 +265,7 @@ fn colour(family: usize, families: usize, seed: Seed, first: bool) -> [u8; 3] {
 /// A culture painted where none was: a family of its own, for the pipeline to give its row.
 #[must_use]
 pub fn painted(hearth: UnitVec3, seed: Seed) -> Culture {
-    let language = vec![seed.child(b"language").0 >> 32];
-    let name = Language::of(&language).name(seed.child(b"name").0);
-    Culture { family: name.clone(), name, color: colour(0, 1, seed, false), mother: None, hearth, years: PAINTED_YR, technology: 3.0, living: Living::Farming, language }
+    let style = crate::namers::dealt(&[], 1, seed.child(b"namer")).map_or_else(|_| Style::invented(seed.0), |mut s| s.remove(0));
+    let name = style.name(Naming::People, seed.child(b"name").0);
+    Culture { family: name.clone(), name, color: colour(0, 1, seed, false), mother: None, hearth, years: PAINTED_YR, technology: 3.0, living: Living::Farming, namer: style.to_string() }
 }

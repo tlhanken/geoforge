@@ -3,14 +3,42 @@ group = "LANGUAGES"
 
 [[requirements]]
 id = "NAMES-GENERATOR-LANGUAGES-001"
-title = "Languages"
+title = "Styles"
 manual = false
-design = "design/names.md#languages"
-ears = { type = "ubiquitous", system = "geoforge-names", action = "make names that can be said in a language drawn from a seed, the same each time" }
+design = "design/names.md#styles"
+ears = { type = "ubiquitous", system = "geoforge-names", action = "make names that can be said in any style, the same each time for a seed" }
 
 [[requirements]]
 id = "NAMES-GENERATOR-LANGUAGES-002"
-title = "Daughter languages"
+title = "Daughter styles"
 manual = false
-design = "design/names.md#languages"
-ears = { type = "ubiquitous", system = "geoforge-names", action = "keep most of a language's sounds in its daughters" }
+design = "design/names.md#daughters"
+ears = { type = "ubiquitous", system = "geoforge-names", action = "keep most of a style's sounds in its daughters" }
+
+[[requirements]]
+id = "NAMES-GENERATOR-LANGUAGES-003"
+title = "A style keeps to its sounds"
+manual = false
+design = "design/names.md#styles"
+ears = { type = "ubiquitous", system = "geoforge-names", action = "use in a style's names only the sounds the style allows" }
+
+[[requirements]]
+id = "NAMES-GENERATOR-LANGUAGES-004"
+title = "Styles told apart"
+manual = false
+design = "design/names.md#themes"
+ears = { type = "ubiquitous", system = "geoforge-names", action = "make names in one style that can be told from those in any other" }
+
+[[requirements]]
+id = "NAMES-GENERATOR-LANGUAGES-005"
+title = "Places called for what they are"
+manual = false
+design = "design/names.md#styles"
+ears = { type = "ubiquitous", system = "geoforge-names", action = "give about half of a people's harbours, rivers, mines and towns an ending or a beginning that says so" }
+
+[[requirements]]
+id = "NAMES-GENERATOR-LANGUAGES-006"
+title = "Styles as text"
+manual = false
+design = "design/names.md#text"
+ears = { type = "ubiquitous", system = "geoforge-names", action = "read and write a style as text, and tell what is wrong with one that is not" }

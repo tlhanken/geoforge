@@ -39,11 +39,18 @@ A people parts into cultures as it goes: land far enough from where a culture be
 hills and unlikeness of country, begins another. Each has a hearth, an age, and the culture its
 founders left as its mother; those of one homeland are a family. Land goes to the nearest hearth
 of its people, so borders follow ranges, shores and changes of country. A culture too small to be
-one joins its mother. A family's names are in one language and its daughters.
+one joins its mother.
+
+## Names
+
+Each people has a naming style of `geoforge-names`, and its cultures the daughters of it. Styles are
+dealt so that no two peoples sound alike while there are styles left: from all there are, or from
+those a world names; or a homeland set by hand has its own. A culture's row holds its style as
+text, so any culture's can be changed.
 
 ## Painting
 
-A painted culture's technology is what its land can do. A new one gets a name and a language of its
+A painted culture's technology is what its land can do. A new one gets a name and a naming style of its
 own, and land painted where nobody had come is settled.
 
 ## Earth

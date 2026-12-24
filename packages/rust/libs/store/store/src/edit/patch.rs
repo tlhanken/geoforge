@@ -99,11 +99,12 @@ pub fn diff(baseline: &ProductData, view: &View) -> Result<Patch> {
         }
         (ProductData::CrustType(f), ViewValues::U8(v)) => PatchValues::Set(set_diff(f.values.iter().map(|c| c.to_u8()), v.iter().copied(), &mut cells)),
         (d, ViewValues::U32(v)) if d.owners().is_some() => PatchValues::Set(set_diff(d.owners().expect("partition").iter().copied(), v.iter().copied(), &mut cells)),
+        (ProductData::Settlements(_), ViewValues::Doc(_)) => PatchValues::Set(Vec::new()),
         _ => return Err(StoreError::Invalid(format!("{}: only raster views can be imported as patches; import documents as authored", p.name()))),
     };
     // Rows the edit added or changed.
     let mut rows = BTreeMap::new();
-    if p.shape() == Shape::Partition {
+    if matches!(p.shape(), Shape::Partition | Shape::Table) {
         let (_, doc) = codec::encode(baseline)?;
         let base_rows: BTreeMap<String, serde_json::Value> = serde_json::from_value(doc.unwrap_or_default())?;
         for (k, r) in &view.table {
@@ -111,6 +112,9 @@ pub fn diff(baseline: &ProductData, view: &View) -> Result<Patch> {
             if r.as_ref() != before {
                 rows.insert(*k, r.clone());
             }
+        }
+        if p.shape() == Shape::Table {
+            rows.extend(base_rows.keys().filter_map(|k| Some((Key(k.parse().ok()?), None))).filter(|(k, _)| !view.table.contains_key(k)));
         }
     }
     Ok(Patch { product: p, base, runs: runs_of(&cells), values, rows })
@@ -171,14 +175,8 @@ pub fn apply(data: &mut ProductData, patch: &Patch, fill: &Fill) -> Result<Appli
             }
         }
         (ProductData::CrustType(f), PatchValues::Set(s)) => orphaned += set_cat(&mut f.values, patch.cells(), s),
-        (ProductData::Biome(pt), PatchValues::Set(s)) => orphaned += set_part(p, &mut pt.owner, &mut pt.table.rows, patch, s, fill)?,
-        (ProductData::Lithology(pt), PatchValues::Set(s)) => orphaned += set_part(p, &mut pt.owner, &mut pt.table.rows, patch, s, fill)?,
-        (ProductData::Plates(pt), PatchValues::Set(s)) => orphaned += set_part(p, &mut pt.owner, &mut pt.table.rows, patch, s, fill)?,
-        (ProductData::Blocks(pt), PatchValues::Set(s)) => orphaned += set_part(p, &mut pt.owner, &mut pt.table.rows, patch, s, fill)?,
-        (ProductData::Provinces(pt), PatchValues::Set(s)) => orphaned += set_part(p, &mut pt.owner, &mut pt.table.rows, patch, s, fill)?,
-        (ProductData::Lakes(pt), PatchValues::Set(s)) => orphaned += set_part(p, &mut pt.owner, &mut pt.table.rows, patch, s, fill)?,
-        (ProductData::Cultures(pt), PatchValues::Set(s)) => orphaned += set_part(p, &mut pt.owner, &mut pt.table.rows, patch, s, fill)?,
-        (ProductData::Watersheds(pt), PatchValues::Set(s)) => orphaned += set_part(p, &mut pt.owner, &mut pt.table.rows, patch, s, fill)?,
+        (ProductData::Settlements(t), PatchValues::Set(_)) => set_rows(&mut t.rows, patch, true)?,
+        (data, PatchValues::Set(s)) if data.owners().is_some() => with_partition!(data, pt => orphaned += set_part(p, &mut pt.owner, &mut pt.table.rows, patch, s, fill)?, else ()),
         _ => return Err(StoreError::Invalid(format!("{}: patch values do not fit the product", p.name()))),
     }
     Ok(Applied { rebased, orphaned })
@@ -195,6 +193,18 @@ fn set_cat<C: Category>(values: &mut [C], cells: impl Iterator<Item = u32>, s: &
     orphaned
 }
 
+/// Set the rows a patch has, and with `gone` drop those it says are no more.
+fn set_rows<E: serde::de::DeserializeOwned>(rows: &mut BTreeMap<Key, E>, patch: &Patch, gone: bool) -> Result<()> {
+    for (k, r) in &patch.rows {
+        match r {
+            Some(r) => drop(rows.insert(*k, serde_json::from_value(r.clone())?)),
+            None if gone => drop(rows.remove(k)),
+            None => {}
+        }
+    }
+    Ok(())
+}
+
 fn set_part<E: serde::de::DeserializeOwned>(p: ProductId, owner: &mut Field<u32>, rows: &mut BTreeMap<Key, E>, patch: &Patch, s: &[u32], fill: &Fill) -> Result<usize> {
     let mut orphaned = 0;
     let mut prev: BTreeMap<Cell, u32> = BTreeMap::new();
@@ -207,11 +217,7 @@ fn set_part<E: serde::de::DeserializeOwned>(p: ProductId, owner: &mut Field<u32>
             None => orphaned += 1,
         }
     }
-    for (k, r) in &patch.rows {
-        if let Some(r) = r {
-            rows.insert(*k, serde_json::from_value(r.clone())?);
-        }
-    }
+    set_rows(rows, patch, false)?;
     // Keys that own cells but have no row: fill, else give the cells back to their base owner.
     let mut need: BTreeMap<u32, Vec<Cell>> = BTreeMap::new();
     for (c, &o) in owner.values.iter().enumerate() {

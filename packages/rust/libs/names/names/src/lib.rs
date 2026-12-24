@@ -5,15 +5,24 @@
 //! assert_eq!(geoforge_names::name(12345), geoforge_names::name(12345));
 //! ```
 //!
-//! [`name`] has one sound set: 16 onsets and 8 nuclei, two or three open syllables ("Thumi",
-//! "Kibedo"). A [`Language`] has sounds and a shape of word of its own, and daughters that sound
-//! like it.
+//! [`name`] is the plain namer, with one sound set: 16 onsets and 8 nuclei, two or three open
+//! syllables ("Thumi", "Kibedo"). A [`Style`] makes names that belong together: some come with the
+//! crate ([`Style::names`]), some sounding like languages of Earth, any number are drawn from a
+//! seed ([`Style::invented`]), and anyone can write one in a few lines.
+//!
+//! ```
+//! use geoforge_names::{Naming, Style};
+//! let norse = Style::named("norse").unwrap();
+//! println!("{}", norse.name(Naming::Harbour, 7));
+//! ```
 //!
 //! The derivation of [`name`] (SplitMix64 mixing, the labels, the draw order) is **frozen**:
 //! changing it renames everything already generated. The golden test pins it.
 
-mod language;
-pub use language::Language;
+mod invented;
+mod style;
+mod themes;
+pub use style::{Naming, Sounds, Style};
 
 const ONSETS: [&str; 16] = ["k", "t", "v", "s", "r", "m", "n", "l", "d", "th", "z", "b", "h", "sh", "g", "p"];
 const NUCLEI: [&str; 8] = ["a", "e", "i", "o", "u", "ae", "ai", "or"];

@@ -5,6 +5,28 @@ change measured and what it left open. Kept for its numbers and reasons; nothing
 scheduled. What comes next is in `TODO.md`, which carries over the open items still wanted.
 "Item N" in the realism notes and proposals means the numbers below.
 
+## 24 December 2026: naming styles, and painting any map, peoples, homelands and towns
+
+Trevor: "Do 1" (painting in the viewer, stage 3), and "a basic namer, as well as themed namers for different
+languages. Allowed vowel/consonant blocks or flavors. For example, a Hawaiian namer. We can then distribute
+cultures to have certain namers".
+
+- **Naming styles** (`geoforge-names`): 33 come with it, any number are drawn, and one is a few lines of
+  text anyone can write: what starts, joins and ends words, how many syllables, endings for harbours, rivers, mines and
+  towns, and what its sounds turn into among daughters. From ten names a simple reader tells
+  which of the 34 it is more than 95 times in 100. Every people gets its own; its cultures, daughters of it.
+  `geoforge names` shows them. The plain namer is unchanged and names the sky and storms.
+- **Any of eight maps** is raised, lowered, set, levelled and smoothed in the viewer; what is made from it follows.
+- **Peoples** are given land, made and changed, one or a whole family; **homelands** and **towns** are
+  pins to drag, change, add and remove. A moved town is an edit of that town alone: the rest still follow
+  the world.
+- Cultures and towns are now known by where they lie and not their rank, so edits still mean the same one after
+  a change upstream.
+- Mended: strokes made after erasing all paint, before the world was generated again, took the paint for the
+  world's own.
+- The painting of worlds moved from the pipeline crate to the strokes crate.
+- Terrain and climate are unchanged, so their scores stand.
+
 ## 23 December 2026: cities and towns, herders, hunters and wilderness
 
 Trevor: "sizes of towns in certain regions", beside deposits, trade routes and water, telling "what

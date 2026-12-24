@@ -150,7 +150,7 @@ mod tests {
         let owner = grid.cells().map(|c| if grid.center(c).to_lat_lon().lon_deg < 0.0 { 1 } else { 2 }).collect();
         let mut made = Products::new();
         made.insert(ProductData::Plates(Partition { owner: Field::from_values(grid.spec(), owner), table }));
-        Canvas { grid, radius_km: R, painted: made.clone(), made }
+        Canvas { grid, radius_km: R, seed: geoforge_core::seed::Seed(5), land: Vec::new(), painted: made.clone(), made }
     }
 
     fn grid() -> EquirectGrid {

@@ -19,7 +19,7 @@ ears = { type = "ubiquitous", system = "geoforge-strokes", action = "paint all a
 id = "PIPELINE-PAINTING-STROKES-003"
 title = "Heights rise, level and smooth"
 manual = false
-design = "design/strokes.md#heights"
+design = "design/strokes.md#maps"
 ears = { type = "ubiquitous", system = "geoforge-strokes", action = "raise, lower, level and smooth the heights under a stroke, fading to its edge" }
 
 [[requirements]]
@@ -70,3 +70,10 @@ title = "An erased plate goes its own way"
 manual = false
 design = "design/strokes.md#erasing"
 ears = { type = "event", trigger = "the middle of a driven plate is erased", system = "geoforge-strokes", action = "give the plate back the way the world gave it" }
+
+[[requirements]]
+id = "PIPELINE-PAINTING-STROKES-011"
+title = "Any map of numbers"
+manual = false
+design = "design/strokes.md#maps"
+ears = { type = "ubiquitous", system = "geoforge-strokes", action = "raise, lower, set, level and smooth any map of one number a place there is to paint, within its ends" }

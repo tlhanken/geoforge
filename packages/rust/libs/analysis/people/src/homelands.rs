@@ -22,6 +22,9 @@ pub struct Homeland {
     pub technology: Option<f64>,
     #[serde(default)]
     pub living: Living,
+    /// How its names sound: a naming style, by name or as text; drawn if left out.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub namer: Option<String>,
 }
 
 /// Homelands drawn lie at least this far apart, km, while there is land for it.

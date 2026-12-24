@@ -5,7 +5,7 @@ What `geoforge` offers.
 ## Surface
 
 The commands are `new`, `focus`, `generate`, `plan`, `status`, `export`, `import`, `reset`,
-`render`, `show`, `place`, `positions`, `sky`, `weather`, `almanac`, `weather-map`, `seed`,
+`render`, `show`, `place`, `positions`, `sky`, `weather`, `almanac`, `weather-map`, `names`, `seed`,
 `stats`, `compare`, `report`, `star`, `stars`, `constellation`, `universe`, `visit` and
 `census`, each with its own help.
 

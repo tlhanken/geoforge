@@ -340,6 +340,7 @@ dependencies = [
  "geoforge-core",
  "geoforge-ephemeris",
  "geoforge-galaxy",
+ "geoforge-names",
  "geoforge-physics",
  "geoforge-pipeline",
  "geoforge-render",
@@ -625,7 +626,6 @@ dependencies = [
  "geoforge-starfield",
  "geoforge-stars",
  "geoforge-store",
- "geoforge-strokes",
  "geoforge-systems",
  "geoforge-tectonics",
  "geoforge-towns",
@@ -732,10 +732,18 @@ dependencies = [
 name = "geoforge-strokes"
 version = "0.2.0"
 dependencies = [
+ "geoforge-body",
  "geoforge-core",
+ "geoforge-files",
+ "geoforge-names",
+ "geoforge-people",
+ "geoforge-pipeline",
  "geoforge-products",
+ "geoforge-store",
  "geoforge-surface-common",
+ "geoforge-systems",
  "geoforge-tectonics",
+ "image",
  "serde",
  "serde_json",
 ]
@@ -828,6 +836,7 @@ dependencies = [
  "geoforge-starfield",
  "geoforge-stars",
  "geoforge-store",
+ "geoforge-strokes",
  "geoforge-universe",
  "image",
  "rayon",

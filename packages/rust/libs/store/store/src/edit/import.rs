@@ -34,7 +34,7 @@ impl View {
     /// `data` as a view of itself, to be told apart from what it was ([`diff`]).
     ///
     /// # Errors
-    /// If it is no raster, or on serialization errors.
+    /// If it is neither a raster nor a table edited row by row, or on serialization errors.
     pub fn of(data: &ProductData) -> Result<Self> {
         let product = data.id();
         let mut table = BTreeMap::new();
@@ -44,13 +44,12 @@ impl View {
             ViewValues::V2(f.values.clone())
         } else if let ProductData::CrustType(f) = data {
             ViewValues::U8(f.values.iter().map(|c| c.to_u8()).collect())
-        } else if let Some(owner) = data.owners() {
-            let (_, rows) = codec::encode(data)?;
-            let rows: BTreeMap<String, serde_json::Value> = serde_json::from_value(rows.unwrap_or_default())?;
+        } else if let (Some(rows), true) = (codec::encode(data)?.1, data.owners().is_some() || matches!(data, ProductData::Settlements(_))) {
+            let rows: BTreeMap<String, serde_json::Value> = serde_json::from_value(rows)?;
             table = rows.into_iter().filter_map(|(k, row)| Some((Key(k.parse().ok()?), Some(row)))).collect();
-            ViewValues::U32(owner.to_vec())
+            data.owners().map_or(ViewValues::Doc(serde_json::Value::Null), |owner| ViewValues::U32(owner.to_vec()))
         } else {
-            return Err(StoreError::Invalid(format!("{} is not a raster", product.name())));
+            return Err(StoreError::Invalid(format!("{} is not edited by the cell or the row", product.name())));
         };
         Ok(Self { product, values, table, snapped: 0, resampled_from: None, cap_cells: 0, coarse: None })
     }

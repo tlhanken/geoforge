@@ -65,6 +65,9 @@
   #paint .slider { display: grid; grid-template-columns: 5em 1fr 5.5em; gap: 8px; align-items: center; margin: 6px 0; color: var(--dim); }
   #paint .slider input { width: 100%; accent-color: var(--accent); }
   #paint .slider output { color: var(--text); font-variant-numeric: tabular-nums; }
+  #paint .field { display: grid; grid-template-columns: 6em 1fr; gap: 8px; align-items: center; margin: 6px 0; color: var(--dim); }
+  #paint .field input, #paint .field select { min-width: 0; width: 100%; font: inherit; color: var(--text); background: #1a2238; border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; }
+  #paint .check { display: flex; gap: 6px; align-items: center; margin: 6px 0; color: var(--dim); }
   #paint .chip { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
   button:disabled { opacity: 0.4; cursor: default; }
   #busy { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); color: var(--dim); z-index: 2; display: none; }

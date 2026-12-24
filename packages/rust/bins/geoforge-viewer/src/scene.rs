@@ -518,7 +518,7 @@ impl Viewer {
             job: held(&self.jobs).get(address).cloned(),
             ring: address.body.and_then(|k| rings::of(&sys, k)),
             deposits,
-            cities: self.loaded(address)?.and_then(|l| l.products.settlements().map(|t| t.rows.values().take(PINNED).cloned().collect())).unwrap_or_default(),
+            cities: self.loaded(address)?.map_or_else(Vec::new, |l| l.products.towns().into_iter().take(PINNED).cloned().collect()),
         })
     }
 }

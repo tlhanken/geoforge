@@ -34,8 +34,7 @@ pub(crate) fn draw(img: &mut RgbImage, ctx: &Products, with_towns: bool) {
         }
     }
     if with_towns {
-        let towns: Vec<_> = ctx.settlements().map(|t| t.rows.values().collect()).unwrap_or_default();
-        for t in towns.into_iter().rev() {
+        for t in ctx.towns().into_iter().rev() {
             let (x, y) = at(t.lat_deg, t.lon_deg);
             let city = t.people >= CITY_PEOPLE;
             // Area by people, so the eye adds them up.

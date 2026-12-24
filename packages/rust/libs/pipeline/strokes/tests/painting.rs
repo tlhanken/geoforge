@@ -7,12 +7,11 @@ use geoforge_core::grid::{Cell, Grid, GridSpec, distance_field};
 use geoforge_core::key::Key;
 use geoforge_core::product::{LayerId, ProductId};
 use geoforge_core::seed::Seed;
-use geoforge_pipeline::paint::{self, Stroke};
 use geoforge_pipeline::{self as pipe, GenerateOptions, NewWorld};
 use geoforge_products::Products;
 use geoforge_products::surface::{CrustType, GeologicProvince as G};
 use geoforge_store::World;
-use geoforge_strokes::{GROUNDS, Tool};
+use geoforge_strokes::{GROUNDS, Stroke, Tool, world as paint};
 use serde_json::{Value, json};
 use std::path::Path;
 
@@ -252,7 +251,7 @@ fn brushed_ground_stands_on_land_and_at_sea() {
     let (land, sea) = s.land_and_sea();
     let mut brushed = |kind: G, rate: f64, at: (f64, f64)| {
         let edited = paint::paint(&mut s.world, &[ground(kind, rate, at)]).unwrap();
-        assert!(edited.iter().all(|&(p, cells)| if p == ProductId::Provinces { cells > 25 } else { cells == 0 }) && edited.len() == 3, "{edited:?}");
+        assert!(matches!(edited[..], [(ProductId::Provinces, cells)] if cells > 25), "{edited:?}");
         let p = heights(&mut s.world);
         let (height, moved) = s.after(&p, at);
         assert!(moved < 40.0, "{kind:?} at {at:?}: the far side moved {moved:.0} m");
@@ -278,7 +277,7 @@ fn brushed_ground_stands_on_land_and_at_sea() {
 fn strokes_add_to_a_worlds_edits() {
     let mut s = Studio::new("strokes");
     let (land, _) = s.land_and_sea();
-    let raise = |metres: f64, at: (f64, f64)| Stroke { tool: Tool::Raise { metres }, radius_km: 500.0, path: vec![at] };
+    let raise = |metres: f64, at: (f64, f64)| Stroke { tool: Tool::Raise { by: metres, map: ProductId::RoughElevation }, radius_km: 500.0, path: vec![at] };
     let at = |p: &Products, (lat, lon): (f64, f64)| {
         let g = p.rough_elevation().unwrap().grid.build().unwrap();
         f64::from(p.rough_elevation().unwrap().values[g.locate(UnitVec3::from_lat_lon(lat, lon)) as usize])
@@ -306,7 +305,7 @@ fn strokes_add_to_a_worlds_edits() {
 fn reset_forgets_an_edit_at_once() {
     let mut s = Studio::new("reset");
     let (land, _) = s.land_and_sea();
-    paint::paint(&mut s.world, &[Stroke { tool: Tool::Raise { metres: 900.0 }, radius_km: 500.0, path: vec![land] }]).unwrap();
+    paint::paint(&mut s.world, &[Stroke { tool: Tool::Raise { by: 900.0, map: ProductId::RoughElevation }, radius_km: 500.0, path: vec![land] }]).unwrap();
     assert!(heights(&mut s.world) != s.first);
     pipe::reset(&mut s.world, ProductId::RoughElevation).unwrap();
     assert_eq!(s.world.load_products().unwrap().rough_elevation(), s.first.rough_elevation());

@@ -76,6 +76,18 @@ export const DOT = spot((g) => {
   g.fillStyle = grad;
   g.fillRect(0, 0, 64, 64);
 });
+// A crisp disc with a dark rim, to pin what lies at a place.
+export const PIN = spot((g) => {
+  g.beginPath();
+  g.arc(32, 32, 27, 0, 2 * Math.PI);
+  g.fillStyle = 'rgba(255,255,255,1)';
+  g.fill();
+  g.strokeStyle = 'rgba(20,20,30,0.9)';
+  g.lineWidth = 7;
+  g.stroke();
+});
+// How big a city is pinned, by area for its people.
+export const citySize = (people) => Math.max(0.006, Math.min(0.028, 0.0042 * Math.sqrt(people / 1e4)));
 // A thin ring, to circle the stars whose systems hold a world with open water.
 export const RING = spot((g) => {
   g.strokeStyle = 'rgba(255,255,255,1)';

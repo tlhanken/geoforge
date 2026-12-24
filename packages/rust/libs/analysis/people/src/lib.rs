@@ -17,6 +17,7 @@
 pub mod cultures;
 pub mod homelands;
 pub mod land;
+pub mod namers;
 pub mod spread;
 pub mod technology;
 
@@ -90,6 +91,10 @@ pub struct PeopleParams {
     /// How much regions differ in fullness beyond what their land and past explain: 1 as on
     /// Earth, 0 not at all.
     pub luck: f64,
+    /// The naming styles its peoples' names are drawn from, by name or as text; all there are if
+    /// empty.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub namers: Vec<String>,
     /// What each whole step of technology means.
     pub steps: [Means; 6],
     /// The homelands, set by hand; none are drawn if there are any here.
@@ -99,7 +104,7 @@ pub struct PeopleParams {
 
 impl Default for PeopleParams {
     fn default() -> Self {
-        Self { technology: 3.0, years: 10_000.0, homelands: 8, herders: 3, hunters: 2, lag: 1.0, breadth_km: 2500.0, settled: 0.7, luck: 1.0, steps: MEANS, peoples: Vec::new() }
+        Self { technology: 3.0, years: 10_000.0, homelands: 8, herders: 3, hunters: 2, lag: 1.0, breadth_km: 2500.0, settled: 0.7, luck: 1.0, namers: Vec::new(), steps: MEANS, peoples: Vec::new() }
     }
 }
 
@@ -108,7 +113,7 @@ pub struct People;
 impl Generator for People {
     type Params = PeopleParams;
     const NAME: &'static str = "people";
-    const VERSION: u32 = 3;
+    const VERSION: u32 = 4;
     const LAYER: LayerId = LayerId::People;
 
     fn needs() -> &'static [ProductId] {
@@ -132,7 +137,7 @@ impl Generator for People {
         let (cultures, settled) = match (inputs.cultures(), inputs.settled_years()) {
             (Some(c), Some(y)) => (c.clone(), y.clone()),
             (given, years) => {
-                let (made, first) = spread_out(ctx, &g, relief, &gives, p);
+                let (made, first) = spread_out(ctx, &g, relief, &gives, p)?;
                 let cultures = given.cloned().unwrap_or(made);
                 let years = years.cloned().unwrap_or_else(|| Field::from_values(spec, first.iter().enumerate().map(|(c, &y)| since(&cultures, c, y)).collect()));
                 (cultures, years)
@@ -181,7 +186,7 @@ fn filled(years: f64) -> f64 {
 
 /// Peoples spread from their homelands and parted into cultures; and the years since anyone came
 /// to each cell.
-fn spread_out(ctx: &RunContext<'_>, g: &Ground<'_>, relief: &Field<f32>, gives: &[Gives], p: &PeopleParams) -> (Partition<Culture>, Vec<f64>) {
+fn spread_out(ctx: &RunContext<'_>, g: &Ground<'_>, relief: &Field<f32>, gives: &[Gives], p: &PeopleParams) -> Result<(Partition<Culture>, Vec<f64>), Error> {
     let radius_km = ctx.radius_km();
     let seed = ctx.seed(ProductId::Cultures);
     let country: Vec<Country> = (0..g.len()).into_par_iter().map(|c| land::country(g, c)).collect();
@@ -191,14 +196,23 @@ fn spread_out(ctx: &RunContext<'_>, g: &Ground<'_>, relief: &Field<f32>, gives: 
     let shore_km: Vec<f64> = shore.into_iter().map(|d| d * radius_km).collect();
     let land = Land { grid: ctx.grid, radius_km, sea: &g.sea, relief_m: &relief.values, country: &country, gives, steps: &p.steps, shore_km: &shore_km, going: &going };
     let by_hand = !p.peoples.is_empty();
-    let (starts, names): (Vec<Start>, Vec<Option<String>>) = if by_hand {
-        p.peoples.iter().filter_map(|h| Some((homelands::placed(&land, h, p.technology)?, h.name.clone()))).unzip()
+    let given: Vec<(Start, Option<&Homeland>)> = if by_hand {
+        p.peoples.iter().filter_map(|h| Some((homelands::placed(&land, h, p.technology)?, Some(h)))).collect()
     } else {
-        first_peoples(&land, p, seed).into_iter().map(|s| (s, None)).unzip()
+        first_peoples(&land, p, seed).into_iter().map(|s| (s, None)).collect()
     };
+    let named = seed.child(b"namers");
+    let drawn = namers::dealt(&p.namers, given.len(), named)?;
+    let styles = given
+        .iter()
+        .zip(drawn)
+        .map(|((_, h), drawn)| h.and_then(|h| h.namer.as_deref()).map_or(Ok(drawn), |own| geoforge_names::Style::of(own, named.0).map_err(|e| Error::Invalid(format!("a homeland's namer: {e}")))))
+        .collect::<Result<_, Error>>()?;
+    let names = given.iter().map(|(_, h)| h.and_then(|h| h.name.clone())).collect();
+    let starts = given.into_iter().map(|g| g.0).collect::<Vec<_>>();
     let settled = land.settle(&starts);
-    let peoples = Peoples { starts, names, breadth_km: p.breadth_km, lag: if by_hand { 0.0 } else { FRONTIER_LAGS * p.lag } };
-    (cultures::cultures(&land, &settled, &peoples, seed), settled.first)
+    let peoples = Peoples { starts, names, styles, breadth_km: p.breadth_km, lag: if by_hand { 0.0 } else { FRONTIER_LAGS * p.lag } };
+    Ok((cultures::cultures(&land, &settled, &peoples, seed), settled.first))
 }
 
 /// What a people `age` times as old as the oldest can do today.

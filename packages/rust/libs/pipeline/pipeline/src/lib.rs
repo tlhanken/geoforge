@@ -13,7 +13,6 @@
 //!   the edit. Downstream layers always see the edited version.
 
 pub mod loaded;
-pub mod paint;
 pub mod place;
 pub mod registry;
 pub mod views;
@@ -369,7 +368,11 @@ pub fn edit_status(world: &World) -> BTreeMap<String, EditStatus> {
     std::fs::read_to_string(status_path(world)).ok().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default()
 }
 
-fn load_patch(world: &World, rel: &str) -> Result<Patch> {
+/// The patch a world keeps at `rel`, under its body's directory.
+///
+/// # Errors
+/// If it is unreadable.
+pub fn load_patch(world: &World, rel: &str) -> Result<Patch> {
     Ok(serde_json::from_str(&std::fs::read_to_string(world.body_dir().join(rel))?)?)
 }
 
@@ -564,7 +567,9 @@ fn storm_field_for(world: &World, views: &[View], stored: &Products, grid: &AnyG
 }
 
 /// Where edited products are kept as they were made.
-fn bases_dir(world: &World) -> PathBuf {
+/// Where the products a world made are kept as they were before its edits.
+#[must_use]
+pub fn bases_dir(world: &World) -> PathBuf {
     world.root.join("cache").join("bases")
 }
 

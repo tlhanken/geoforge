@@ -99,11 +99,11 @@ fn fluid(data: &ProductData, at: UnitVec3, cell: Cell) -> Option<(String, String
         ProductData::Cultures(p) => {
             let r = p.row_at(cell)?;
             let kin = if r.name == r.family { String::new() } else { format!(", of the {} family", r.family) };
-            ("Culture".into(), format!("{}{kin}, {}, {} years old", r.name, r.living.people(), num(r.years)))
+            let sound = r.namer.trim_start_matches("name ").split([';', '\n', ' ']).next().filter(|n| !n.is_empty()).map(|n| format!("; {n} names")).unwrap_or_default();
+            ("Culture".into(), format!("{}{kin}, {}, {} years old{sound}", r.name, r.living.people(), num(r.years)))
         }
         ProductData::Settlements(t) => {
-            // The rows run from the greatest down.
-            let s = t.rows.values().find(|s| at.angle_to(UnitVec3::from_lat_lon(s.lat_deg, s.lon_deg)) < BESIDE)?;
+            let s = t.rows.values().filter(|s| at.angle_to(UnitVec3::from_lat_lon(s.lat_deg, s.lon_deg)) < BESIDE).max_by(|a, b| a.people.total_cmp(&b.people))?;
             ("Town".into(), format!("{}, {} people; {}; {}", s.name, num(s.people), s.stands.join(", "), s.makes.join(", ").replace('_', " ")))
         }
         ProductData::SettledYears(f) if f.values[c] > 0.0 => ("Settled".into(), format!("{} years ago", num(f64::from(f.values[c])))),

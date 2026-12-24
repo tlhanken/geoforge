@@ -18,7 +18,7 @@ let asked = 0;
 export async function ask(s, strokes) {
   const mine = ++asked;
   try {
-    const answer = await api(`/api/plates?at=${q(s.address)}`, 'POST', strokes);
+    const answer = await api(`/api/plates?at=${q(s.address)}`, 'POST', { strokes });
     if (mine === asked) told.set(s.address, answer);
     return mine === asked;
   } catch (e) { tip(e.message); return false; }
@@ -84,20 +84,22 @@ export function drawArrows(s, surface, held = null) {
   redraw();
 }
 
+// How far from the pointer the place `p` is seen, pixels; not at all from behind the globe.
+export function seen(p, e, surface) {
+  const v = state.flat ? onMap(...p) : surface.localToWorld(onGlobe(...p));
+  if (!state.flat && v.dot(camera.position.clone().sub(v)) <= 0) return Infinity;
+  v.project(camera);
+  return Math.hypot((v.x + 1) / 2 * window.innerWidth - e.clientX, (1 - v.y) / 2 * window.innerHeight - e.clientY);
+}
+
 // The plate whose arrow lies under the pointer, within a few pixels.
 export function arrowAt(s, e, surface) {
   if (!surface || !plates(s)) return null;
-  const on = (p) => {
-    const v = state.flat ? onMap(...p) : surface.localToWorld(onGlobe(...p));
-    if (!state.flat && v.dot(camera.position.clone().sub(v)) <= 0) return Infinity;
-    v.project(camera);
-    return Math.hypot((v.x + 1) / 2 * window.innerWidth - e.clientX, (1 - v.y) / 2 * window.innerHeight - e.clientY);
-  };
   let best = null, near = 14;
   for (const arrow of plates(s).plates) {
     const [a, b] = [vec(arrow.from), vec(arrow.to)];
     for (let k = 0; k <= 8; k++) {
-      const d = on(place(a.map((x, i) => x * (1 - k / 8) + b[i] * k / 8)));
+      const d = seen(place(a.map((x, i) => x * (1 - k / 8) + b[i] * k / 8)), e, surface);
       if (d < near) [best, near] = [arrow, d];
     }
   }

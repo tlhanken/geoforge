@@ -22,10 +22,10 @@
 //! GET  /api/skyglow?at=ADDRESS[&v=STAMP]   its galaxy's glow and zodiacal light as PNG
 //! POST /api/make?at=ADDRESS                make the body's world (and focus it)
 //! POST /api/generate?at=ADDRESS            generate its layers, in the background
-//! GET  /api/brushes?at=ADDRESS             what a made world is painted with (paint::Brushes)
+//! GET  /api/brushes?at=ADDRESS             what a made world is painted with (world::Brushes)
 //! POST /api/plates?at=ADDRESS              which way its plates go under the strokes sent
-//!                                         (paint::Plates); the world stays as it is
-//! POST /api/paint?at=ADDRESS               paint it by the strokes sent ([paint::Stroke]), and
+//!                                         (strokes::Plates); the world stays as it is
+//! POST /api/paint?at=ADDRESS               paint it by what is sent (world::Painting), and
 //!                                         generate it
 //! POST /api/unpaint?at=ADDRESS             take all its paint off, and generate it
 //! ```
@@ -45,12 +45,13 @@ use std::sync::Arc;
 
 const PAGE: &str = include_str!("../web/index.html");
 /// The page's modules, by path.
-const MODULES: [(&str, &str); 8] = [
+const MODULES: [(&str, &str); 9] = [
     ("/app.js", include_str!("../web/app.js")),
     ("/core.js", include_str!("../web/core.js")),
     ("/levels.js", include_str!("../web/levels.js")),
     ("/body.js", include_str!("../web/body.js")),
     ("/paint.js", include_str!("../web/paint.js")),
+    ("/pins.js", include_str!("../web/pins.js")),
     ("/plates.js", include_str!("../web/plates.js")),
     ("/sky.js", include_str!("../web/sky.js")),
     ("/three.js", include_str!("../web/three.js")),

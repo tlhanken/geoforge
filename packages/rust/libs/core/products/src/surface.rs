@@ -347,9 +347,9 @@ pub struct Culture {
     pub technology: f64,
     #[serde(default)]
     pub living: Living,
-    /// What its language comes of: the first number its family's, each after a daughter's.
+    /// How its names sound: a naming style of `geoforge-names`, its name or its text.
     #[serde(default)]
-    pub language: Vec<u64>,
+    pub namer: String,
 }
 
 /// A city or a town.

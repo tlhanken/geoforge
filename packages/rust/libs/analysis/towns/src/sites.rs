@@ -4,6 +4,7 @@ use crate::haul::BOATS_M3_S;
 use geoforge_analysis::ground::Ground;
 use geoforge_core::grid::Cell;
 use geoforge_core::shapes::Network;
+use geoforge_names::Naming;
 use geoforge_products::surface::{RiverNode, RiverReach};
 
 /// A tributary that carries small boats, m³/s.
@@ -28,6 +29,15 @@ impl Draw {
             Draw::Harbour => "harbour",
             Draw::RiverPort => "river port",
             Draw::Lake => "lake shore",
+        }
+    }
+
+    /// What a town there is named for.
+    #[must_use]
+    pub fn naming(self) -> Naming {
+        match self {
+            Draw::RiverMouth | Draw::Harbour => Naming::Harbour,
+            Draw::Confluence | Draw::RiverPort | Draw::Lake => Naming::River,
         }
     }
 

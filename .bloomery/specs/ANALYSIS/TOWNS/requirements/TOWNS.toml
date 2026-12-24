@@ -78,3 +78,14 @@ design = "design/towns.md#earth"
 type = "ubiquitous"
 system = "geoforge-towns"
 action = "give Earth's Europe as many cities of each size as in 1500, by the sea as much oftener than its people"
+
+[[requirements]]
+id = "ANALYSIS-TOWNS-TOWNS-008"
+title = "Towns named by their people"
+manual = false
+design = "design/towns.md#names"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-towns"
+action = "name each town in the style of the culture there, for the harbour, river or mine it stands by"

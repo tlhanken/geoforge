@@ -39,7 +39,15 @@ pub fn peoples() -> &'static Products {
         };
         let peoples = csv("earth_homelands.csv")
             .iter()
-            .map(|r| Homeland { name: Some(r[0].clone()), lat: number(&r[1]), lon: number(&r[2]), years: number(&r[3]), technology: Some(number(&r[4])), living: living(&r[5]) })
+            .map(|r| Homeland {
+                name: Some(r[0].clone()),
+                lat: number(&r[1]),
+                lon: number(&r[2]),
+                years: number(&r[3]),
+                technology: Some(number(&r[4])),
+                living: living(&r[5]),
+                namer: Some(r[6].clone()),
+            })
             .collect();
         let ctx = RunContext { root_seed: Seed(1), body: &e.body, grid: &e.grid };
         People::run(&ctx, &e.p, &PeopleParams { peoples, luck: 0.0, ..PeopleParams::default() }).unwrap()

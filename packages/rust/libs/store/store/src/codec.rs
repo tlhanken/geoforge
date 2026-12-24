@@ -9,8 +9,8 @@ use geoforge_core::grid::GridSpec;
 use geoforge_core::product::{Envelope, Hash, ProductId, Shape, ValueType};
 use geoforge_core::shapes::{Field, Partition, Table};
 use geoforge_files::write_whole;
-use geoforge_products::ProductData;
 use geoforge_products::surface::{Category, CrustType};
+use geoforge_products::{ProductData, with_partition};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use std::path::Path;
 
@@ -61,16 +61,12 @@ pub(crate) fn encode(data: &ProductData) -> Result<(Option<Vec<u8>>, Option<serd
     if let Some(f) = data.vector() {
         return Ok((Some(v2_bytes(&f.values)), None));
     }
+    if let Some(owner) = data.owners() {
+        let rows = with_partition!(data, p => serde_json::to_value(&p.table)?, else serde_json::Value::Null);
+        return Ok((Some(u32_bytes(owner)), Some(rows)));
+    }
     Ok(match data {
         ProductData::CrustType(f) => (Some(cat_bytes(&f.values)), None),
-        ProductData::Plates(p) => (Some(u32_bytes(&p.owner.values)), Some(serde_json::to_value(&p.table)?)),
-        ProductData::Blocks(p) => (Some(u32_bytes(&p.owner.values)), Some(serde_json::to_value(&p.table)?)),
-        ProductData::Lithology(p) => (Some(u32_bytes(&p.owner.values)), Some(serde_json::to_value(&p.table)?)),
-        ProductData::Biome(p) => (Some(u32_bytes(&p.owner.values)), Some(serde_json::to_value(&p.table)?)),
-        ProductData::Provinces(p) => (Some(u32_bytes(&p.owner.values)), Some(serde_json::to_value(&p.table)?)),
-        ProductData::Lakes(p) => (Some(u32_bytes(&p.owner.values)), Some(serde_json::to_value(&p.table)?)),
-        ProductData::Cultures(p) => (Some(u32_bytes(&p.owner.values)), Some(serde_json::to_value(&p.table)?)),
-        ProductData::Watersheds(p) => (Some(u32_bytes(&p.owner.values)), Some(serde_json::to_value(&p.table)?)),
         ProductData::TectonicEvents(t) | ProductData::GeologyEvents(t) => (None, Some(serde_json::to_value(t)?)),
         ProductData::Rivers(n) => (None, Some(serde_json::to_value(n)?)),
         ProductData::Deposits(t) => (None, Some(serde_json::to_value(t)?)),
@@ -228,17 +224,7 @@ pub fn validate(data: &ProductData) -> Result<()> {
     {
         return Err(StoreError::Invalid("vector field contains non-finite values".into()));
     }
-    match data {
-        ProductData::Plates(p) => p.validate()?,
-        ProductData::Blocks(p) => p.validate()?,
-        ProductData::Provinces(p) => p.validate()?,
-        ProductData::Lithology(p) => p.validate()?,
-        ProductData::Biome(p) => p.validate()?,
-        ProductData::Lakes(p) => p.validate()?,
-        ProductData::Cultures(p) => p.validate()?,
-        ProductData::Watersheds(p) => p.validate()?,
-        _ => {}
-    }
+    with_partition!(data, p => p.validate()?, else ());
     Ok(())
 }
 

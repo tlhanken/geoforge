@@ -1,11 +1,11 @@
 ---
 id: PAINTING
 name: Painting
-tagline: Brush strokes on a world's ground and heights.
+tagline: Brush strokes on a world's ground, maps, peoples and towns.
 description: |
   The painting feature draws brush strokes, given as a tool and a path on the
-  globe, on a world's own grid: kinds of ground, and heights raised, levelled,
-  smoothed or given back.
+  globe, on a world's own grid: kinds of ground, any map of one number a place,
+  plates, peoples and towns; and keeps them as the world's edits.
 ---
 
 # Painting
@@ -20,11 +20,15 @@ Owned by `packages/rust/libs/pipeline/strokes`.
 - Draw strokes on a world's grid.
 - Name the kinds of ground there are to paint with.
 - Refuse strokes that are not sound.
+- Tell what a made world can be painted with, and keep what is painted as its edits.
+- Set where its peoples begin.
 
 ## Design documents
 
 - [Strokes](design/strokes.md)
+- [Worlds](design/worlds.md)
 
 ## Requirement groups
 
 - `STROKES`
+- `WORLDS`

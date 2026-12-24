@@ -1,19 +1,19 @@
-name,lat,lon,years_before_1500,technology,living
-Fertile Crescent,37,39,10050,3,farming
-Yellow River,34.5,112,6550,3,farming
-Yangtze,29.5,111.8,6550,3,farming
-New Guinea,-6,144,6550,1.5,farming
-Mesoamerica,18.3,-99.5,5550,2,farming
-Southwest Amazon,-13,-65,5550,2,farming
-Eastern Woodlands,37.5,-88,4050,1.6,farming
-Sahel,16,-3,4350,2.5,farming
-Benue,6.5,10.5,4550,2.3,farming
-Ethiopia,9,39,5050,2.7,farming
-Deccan,15.5,76.5,4550,3,farming
-First Africans,-3,36,20000,1,hunting
-First Siberians,56,95,20000,1,hunting
-First Americans,45,-110,14000,1,hunting
-First Australians,-15,130,20000,1,hunting
-Pontic steppe,48,45,4600,2.8,herding
-Nubian herders,15,33,6000,2.2,herding
-Mongolian herders,47,103,3500,2.8,herding
+name,lat,lon,years_before_1500,technology,living,namer
+Fertile Crescent,37,39,10050,3,farming,akkadian
+Yellow River,34.5,112,6550,3,farming,chinese
+Yangtze,29.5,111.8,6550,3,farming,malay
+New Guinea,-6,144,6550,1.5,farming,hawaiian
+Mesoamerica,18.3,-99.5,5550,2,farming,nahuatl
+Southwest Amazon,-13,-65,5550,2,farming,quechua
+Eastern Woodlands,37.5,-88,4050,1.6,farming,invented
+Sahel,16,-3,4350,2.5,farming,yoruba
+Benue,6.5,10.5,4550,2.3,farming,swahili
+Ethiopia,9,39,5050,2.7,farming,arabic
+Deccan,15.5,76.5,4550,3,farming,tamil
+First Africans,-3,36,20000,1,hunting,invented
+First Siberians,56,95,20000,1,hunting,inuit
+First Americans,45,-110,14000,1,hunting,invented
+First Australians,-15,130,20000,1,hunting,invented
+Pontic steppe,48,45,4600,2.8,herding,slavic
+Nubian herders,15,33,6000,2.2,herding,invented
+Mongolian herders,47,103,3500,2.8,herding,mongol

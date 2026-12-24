@@ -2,19 +2,31 @@
 //! globe. A [`Canvas`] draws them on the world's own grid, so a stroke means the same on a grid
 //! of any size and is as round at the pole as at the equator.
 //!
+//! They change the ground's kinds and plates, any map of one number a place ([`SHADES`]), whose
+//! the land is and what its peoples are like, and the towns. [`world`] draws them on a made world
+//! and keeps them as its edits.
+//!
 //! The canvas holds each map twice: as the world made it, and as it is with everything painted
 //! so far. What a stroke erases goes back to the first.
 
 mod ground;
+mod maps;
+mod peoples;
 mod plates;
+mod towns;
+pub mod world;
 
 pub use ground::{GROUNDS, Ground, Slider};
+pub use maps::{SHADES, Shade, shade};
+pub use peoples::{Folk, LONGEST_NAME};
 pub use plates::{Arrow, KM_PER_CM_YR, MOST_CM_YR, NewPlate, Plates};
+pub use towns::PEOPLE;
 
 use geoforge_core::UnitVec3;
 use geoforge_core::grid::{Cell, Grid};
 use geoforge_core::key::Key;
 use geoforge_core::product::ProductId;
+use geoforge_core::seed::Seed;
 use geoforge_core::shapes::Partition;
 use geoforge_products::surface::{GeologicProvince, Province};
 use geoforge_products::{ProductData, Products};
@@ -26,12 +38,22 @@ use std::cmp::Reverse;
 use std::collections::{BinaryHeap, HashMap, HashSet};
 
 /// The maps strokes change, those others are made from first.
-pub const PAINTED: [ProductId; 3] = [ProductId::Plates, ProductId::Provinces, ProductId::RoughElevation];
+pub const PAINTED: [ProductId; 12] = [
+    ProductId::Plates,
+    ProductId::Provinces,
+    ProductId::CrustThickness,
+    ProductId::RoughElevation,
+    ProductId::Relief,
+    ProductId::Temperature,
+    ProductId::TemperatureRange,
+    ProductId::Precipitation,
+    ProductId::Cultures,
+    ProductId::Technology,
+    ProductId::Population,
+    ProductId::Settlements,
+];
 /// The brush's radius, km.
 pub const RADIUS_KM: (f64, f64) = (20.0, 2000.0);
-/// The most a stroke raises or lowers the ground, m, and how high and deep ground goes.
-pub const MOST_RAISED_M: f64 = 6000.0;
-const HEIGHTS_M: (f32, f32) = (-12_000.0, 12_000.0);
 /// The most strokes taken at once, and points in them all.
 pub const MOST_STROKES: usize = 1000;
 pub const MOST_POINTS: usize = 100_000;
@@ -56,7 +78,7 @@ pub struct Stroke {
 }
 
 /// What a brush does.
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "tool", rename_all = "snake_case")]
 pub enum Tool {
     /// Make the ground of a kind.
@@ -76,14 +98,81 @@ pub enum Tool {
     /// Set a plate moving from the path's first place toward its last, a centimetre a year for
     /// every [`KM_PER_CM_YR`].
     Drive { plate: u32 },
-    /// Raise the ground by so many metres, or lower it.
-    Raise { metres: f64 },
-    /// Bring the ground to the height it has where the stroke began.
-    Level,
-    /// Take the bumps out of the ground.
-    Smooth,
+    /// Raise a map by so much, or lower it. The heights' own, if none is told.
+    Raise {
+        by: f64,
+        #[serde(default = "heights")]
+        map: ProductId,
+    },
+    /// Make a map so much.
+    Set {
+        to: f64,
+        #[serde(default = "heights")]
+        map: ProductId,
+    },
+    /// Bring a map to what it is where the stroke began.
+    Level {
+        #[serde(default = "heights")]
+        map: ProductId,
+    },
+    /// Take the bumps out of a map.
+    Smooth {
+        #[serde(default = "heights")]
+        map: ProductId,
+    },
+    /// Give the land to a culture, or to the one the stroke begins on. One of a new key is made,
+    /// like the folk told.
+    Culture {
+        #[serde(default)]
+        culture: Option<u32>,
+        #[serde(flatten)]
+        folk: Folk,
+    },
+    /// Make the culture the stroke begins on, or with it all its family, like the folk told.
+    People {
+        #[serde(default)]
+        family: bool,
+        #[serde(flatten)]
+        folk: Folk,
+    },
+    /// Found a town.
+    Found {
+        #[serde(default)]
+        name: Option<String>,
+        people: f64,
+    },
+    /// Move the town nearest to the path's first place to its last.
+    MoveTown,
+    /// Change the town nearest to where the stroke begins.
+    ChangeTown {
+        #[serde(default)]
+        name: Option<String>,
+        #[serde(default)]
+        people: Option<f64>,
+    },
+    /// Take away the town nearest to where the stroke begins.
+    Raze,
     /// Take the paint off, of every kind.
     Erase,
+}
+
+fn heights() -> ProductId {
+    ProductId::RoughElevation
+}
+
+impl Tool {
+    /// The map it changes, but for erasing, which changes them all.
+    #[must_use]
+    pub fn map(&self) -> Option<ProductId> {
+        Some(match self {
+            Tool::Ground { .. } => ProductId::Provinces,
+            Tool::Plate { .. } | Tool::Drive { .. } => ProductId::Plates,
+            Tool::Raise { map, .. } | Tool::Set { map, .. } | Tool::Level { map } | Tool::Smooth { map } => *map,
+            Tool::Culture { .. } | Tool::People { .. } => ProductId::Cultures,
+            Tool::Found { .. } | Tool::MoveTown | Tool::ChangeTown { .. } | Tool::Raze => ProductId::Settlements,
+            Tool::Erase => return None,
+        })
+    }
 }
 
 impl Stroke {
@@ -99,19 +188,26 @@ impl Stroke {
             within(lat, (-90.0, 90.0), "a latitude")?;
             within(lon, (-360.0, 360.0), "a longitude")?;
         }
-        match self.tool {
-            Tool::Ground { kind, rate_cm_yr, age_ma } => {
+        let shade = |map: ProductId| shade(map).ok_or_else(|| format!("{map} is no map to paint"));
+        let people = |n: f64| within(n, PEOPLE, "a town's people");
+        match &self.tool {
+            &Tool::Ground { kind, rate_cm_yr, age_ma } => {
                 if !GROUNDS.iter().any(|g| g.kind == kind) {
                     return Err(format!("{kind:?} is no ground to paint with"));
                 }
                 within(rate_cm_yr, (0.0, 20.0), "a rate, cm a year,")?;
                 within(age_ma, (0.0, 4500.0), "an age, million years,")
             }
-            Tool::Raise { metres } => within(metres, (-MOST_RAISED_M, MOST_RAISED_M), "a rise, m,"),
+            &Tool::Raise { by, map } => shade(map).and_then(|s| within(by, (s.low - s.high, s.high - s.low), "a rise")),
+            &Tool::Set { to, map } => shade(map).and_then(|s| within(to, (s.low, s.high), s.name)),
+            &Tool::Level { map } | &Tool::Smooth { map } => shade(map).map(drop),
+            Tool::Culture { culture: Some(0), .. } => Err("no culture is numbered 0".into()),
+            Tool::Culture { folk, .. } | Tool::People { folk, .. } => folk.check(),
+            Tool::Found { name, people: n } => peoples::named(name.as_deref()).and_then(|()| people(*n)),
+            Tool::ChangeTown { name, people: n } => peoples::named(name.as_deref()).and_then(|()| n.map_or(Ok(()), people)),
             Tool::Plate { plate: Some(0) } | Tool::Drive { plate: 0 } => Err("no plate is numbered 0".into()),
             Tool::Drive { .. } if self.path.len() != 2 => Err("a plate is driven from one place toward another".into()),
-            Tool::Plate { .. } | Tool::Drive { .. } => Ok(()),
-            Tool::Level | Tool::Smooth | Tool::Erase => Ok(()),
+            Tool::Plate { .. } | Tool::Drive { .. } | Tool::MoveTown | Tool::Raze | Tool::Erase => Ok(()),
         }
     }
 }
@@ -131,6 +227,10 @@ pub fn check(strokes: &[Stroke]) -> Result<(), String> {
 pub struct Canvas<'a> {
     pub grid: &'a dyn Grid,
     pub radius_km: f64,
+    /// What names and colours are drawn from.
+    pub seed: Seed,
+    /// Which cells are land.
+    pub land: Vec<bool>,
     /// The maps as the world made them.
     pub made: Products,
     /// The maps as painted.
@@ -141,29 +241,40 @@ impl Canvas<'_> {
     /// Draw `stroke`.
     pub fn draw(&mut self, stroke: &Stroke) {
         let under = self.under(stroke);
-        match stroke.tool {
-            Tool::Ground { kind, rate_cm_yr, age_ma } => {
+        let (first, last) = (stroke.path[0], stroke.path[stroke.path.len() - 1]);
+        match &stroke.tool {
+            &Tool::Ground { kind, rate_cm_yr, age_ma } => {
                 let ground = self.ragged(&under, stroke.radius_km);
                 self.ground(&ground, kind, rate_cm_yr, age_ma);
             }
-            Tool::Plate { plate } => {
+            &Tool::Plate { plate } => {
                 let ground = self.ragged(&under, stroke.radius_km);
-                self.plate(&ground, plate, stroke.path[0]);
+                self.plate(&ground, plate, first);
             }
-            Tool::Drive { plate } => self.drive(plate, &stroke.path),
-            Tool::Raise { metres } => self.heights(&under, |h, share, _| h + share * metres),
-            Tool::Level => {
-                let begins = stroke.path.first().map(|&(lat, lon)| self.grid.locate(UnitVec3::from_lat_lon(lat, lon)) as usize);
-                let height = begins.and_then(|c| self.painted.rough_elevation().map(|f| f64::from(f.values[c])));
-                self.heights(&under, |h, share, _| h + share * (height.unwrap_or(h) - h));
+            &Tool::Drive { plate } => self.drive(plate, &stroke.path),
+            &Tool::Raise { by, map } => self.shade(map, &under, |v, share, _| v + share * by),
+            &Tool::Set { to, map } => self.shade(map, &under, |v, share, _| v + share * (to - v)),
+            &Tool::Level { map } => {
+                let begins = self.grid.locate(UnitVec3::from_lat_lon(first.0, first.1)) as usize;
+                let there = self.painted.get(map).and_then(ProductData::scalar).map(|f| f64::from(f.values[begins]));
+                self.shade(map, &under, |v, share, _| v + share * (there.unwrap_or(v) - v));
             }
-            Tool::Smooth => {
-                let blurred = self.painted.rough_elevation().map(|f| {
-                    let heights: Vec<f64> = f.values.iter().map(|&v| f64::from(v)).collect();
-                    Blur::new(self.grid, stroke.radius_km / 2.0, self.radius_km).apply(&heights)
+            &Tool::Smooth { map } => {
+                let blurred = self.painted.get(map).and_then(ProductData::scalar).map(|f| {
+                    let values: Vec<f64> = f.values.iter().map(|&v| f64::from(v)).collect();
+                    Blur::new(self.grid, stroke.radius_km / 2.0, self.radius_km).apply(&values)
                 });
-                self.heights(&under, |h, share, c| h + share * (blurred.as_ref().map_or(h, |b| b[c]) - h));
+                self.shade(map, &under, |v, share, c| v + share * (blurred.as_ref().map_or(v, |b| b[c]) - v));
             }
+            Tool::Culture { culture, folk } => {
+                let land = self.ragged(&under, stroke.radius_km);
+                self.culture(&land, *culture, first, folk);
+            }
+            Tool::People { family, folk } => self.people(first, folk, *family),
+            Tool::Found { name, people } => self.found(first, name.as_deref(), *people),
+            Tool::MoveTown => self.move_town(first, last),
+            Tool::ChangeTown { name, people } => self.change_town(first, name.as_deref(), *people),
+            Tool::Raze => self.raze(first),
             Tool::Erase => self.erase(&under),
         }
     }
@@ -206,14 +317,16 @@ impl Canvas<'_> {
         under.iter().filter(|&&(c, away)| under.len() == 1 || inside(c, away)).map(|&(c, _)| c).collect()
     }
 
-    /// Change the heights under a stroke: `to(height, share of the brush's strength, cell)`.
-    fn heights(&mut self, under: &[(usize, f64)], to: impl Fn(f64, f64, usize) -> f64) {
-        let Some(ProductData::RoughElevation(mut f)) = self.painted.remove(ProductId::RoughElevation) else { return };
-        for &(c, away) in under {
-            let share = 1.0 - smoothstep(FULL, 1.0, away);
-            f.values[c] = (to(f64::from(f.values[c]), share, c) as f32).clamp(HEIGHTS_M.0, HEIGHTS_M.1);
+    /// Change a map of numbers under a stroke: `to(value, share of the brush's strength, cell)`.
+    fn shade(&mut self, map: ProductId, under: &[(usize, f64)], to: impl Fn(f64, f64, usize) -> f64) {
+        let (Some(mut data), Some(shade)) = (self.painted.remove(map), shade(map)) else { return };
+        if let Some(f) = data.scalar_mut() {
+            for &(c, away) in under {
+                let share = 1.0 - smoothstep(FULL, 1.0, away);
+                f.values[c] = to(f64::from(f.values[c]), share, c).clamp(shade.low, shade.high) as f32;
+            }
         }
-        self.painted.insert(ProductData::RoughElevation(f));
+        self.painted.insert(data);
     }
 
     /// Make the ground under a stroke of `kind`.
@@ -230,26 +343,29 @@ impl Canvas<'_> {
     /// Give the cells under a stroke back what the world made there.
     fn erase(&mut self, under: &[(usize, f64)]) {
         for p in PAINTED {
-            match (self.painted.remove(p), self.made.get(p)) {
-                (Some(ProductData::RoughElevation(mut f)), Some(ProductData::RoughElevation(made))) => {
-                    under.iter().for_each(|&(c, _)| f.values[c] = made.values[c]);
-                    self.painted.insert(ProductData::RoughElevation(f));
+            let Some(mut data) = self.painted.remove(p) else { continue };
+            match (&mut data, self.made.get(p)) {
+                (ProductData::Provinces(p), Some(ProductData::Provinces(made))) => give_back(p, made, under),
+                (ProductData::Cultures(p), Some(ProductData::Cultures(made))) => {
+                    give_back(p, made, under);
+                    // A changed people under the brush is as it was.
+                    let there: HashSet<Key> = under.iter().filter_map(|&(c, _)| made.owner_of(c as Cell)).collect();
+                    p.table.rows.extend(there.into_iter().filter_map(|k| Some((k, made.table.get(k)?.clone()))));
                 }
-                (Some(ProductData::Provinces(mut p)), Some(ProductData::Provinces(made))) => {
-                    give_back(&mut p, made, under);
-                    self.painted.insert(ProductData::Provinces(p));
+                (ProductData::Plates(p), Some(ProductData::Plates(made))) => {
+                    plates::undrive(self.grid, p, made, under);
+                    give_back(p, made, under);
                 }
-                (Some(ProductData::Plates(mut p)), Some(ProductData::Plates(made))) => {
-                    plates::undrive(self.grid, &mut p, made, under);
-                    give_back(&mut p, made, under);
-                    self.painted.insert(ProductData::Plates(p));
+                (data, Some(made)) => {
+                    if let (Some(f), Some(made)) = (data.scalar_mut(), made.scalar()) {
+                        under.iter().for_each(|&(c, _)| f.values[c] = made.values[c]);
+                    }
                 }
-                (Some(other), _) => {
-                    self.painted.insert(other);
-                }
-                (None, _) => {}
+                (_, None) => {}
             }
+            self.painted.insert(data);
         }
+        self.give_back_towns(under);
     }
 }
 
@@ -331,11 +447,15 @@ mod tests {
             },
         );
         made.insert(ProductData::Provinces(Partition { owner: Field::from_values(grid.spec(), vec![1; grid.len()]), table }));
-        Canvas { grid, radius_km: R, painted: made.clone(), made }
+        Canvas { grid, radius_km: R, seed: Seed(5), land: vec![true; grid.len()], painted: made.clone(), made }
     }
 
     fn stroke(tool: Tool, radius_km: f64, path: &[(f64, f64)]) -> Stroke {
         Stroke { tool, radius_km, path: path.to_vec() }
+    }
+
+    fn raise(by: f64) -> Tool {
+        Tool::Raise { by, map: heights() }
     }
 
     const RANGE: Tool = Tool::Ground { kind: GeologicProvince::CollisionOrogen, rate_cm_yr: 3.0, age_ma: 20.0 };
@@ -370,7 +490,7 @@ mod tests {
                 let (nearest, farthest) = (edge.iter().copied().fold(9.0, f64::min), edge.iter().copied().fold(0.0, f64::max));
                 assert!(farthest <= 1.0 && farthest - nearest > 0.1, "{width} wide at {at:?}: its edge lies {nearest:.2} to {farthest:.2} of the brush out");
                 // Heights change over the whole brush.
-                c.draw(&stroke(Tool::Raise { metres: 1000.0 }, 800.0, &[at]));
+                c.draw(&stroke(raise(1000.0), 800.0, &[at]));
                 let (now, was) = (&c.painted.rough_elevation().unwrap().values, &c.made.rough_elevation().unwrap().values);
                 let raised = grid.cells().filter(|&k| now[k as usize] != was[k as usize]).map(|k| grid.area_sr(k)).sum::<f64>() * R * R / 1e6;
                 assert!((raised / cap - 1.0).abs() < 0.08, "{width} wide at {at:?}: raised {raised:.2} of {cap:.2} million km²");
@@ -400,16 +520,16 @@ mod tests {
         let grid = map(360);
         let mut c = canvas(&grid);
         let there = [(0.0, 20.0)];
-        c.draw(&stroke(Tool::Raise { metres: 1000.0 }, 1000.0, &there));
+        c.draw(&stroke(raise(1000.0), 1000.0, &there));
         assert!((c.height(0.0, 20.0) - 1305.0).abs() < 10.0 && (c.height(0.0, 60.0) - 705.0).abs() < 1.0, "{} m", c.height(0.0, 20.0));
         let halfway = c.height(6.0, 20.0) - 305.0;
         assert!((100.0..900.0).contains(&halfway), "fades to its edge: {halfway:.0} m");
-        c.draw(&stroke(Tool::Smooth, 1000.0, &there));
+        c.draw(&stroke(Tool::Smooth { map: heights() }, 1000.0, &there));
         assert!((500.0..1200.0).contains(&c.height(0.0, 20.0)), "smoothed: {} m", c.height(0.0, 20.0));
-        c.draw(&stroke(Tool::Level, 800.0, &[(0.0, 60.0), (0.0, 20.0)]));
+        c.draw(&stroke(Tool::Level { map: heights() }, 800.0, &[(0.0, 60.0), (0.0, 20.0)]));
         assert!((c.height(0.0, 20.0) - 705.0).abs() < 1.0 && (c.height(0.0, 40.0) - 705.0).abs() < 1.0, "level with where it began: {} m", c.height(0.0, 20.0));
-        c.draw(&stroke(Tool::Raise { metres: 6000.0 }, 800.0, &there));
-        c.draw(&stroke(Tool::Raise { metres: 6000.0 }, 800.0, &there));
+        c.draw(&stroke(raise(6000.0), 800.0, &there));
+        c.draw(&stroke(raise(6000.0), 800.0, &there));
         assert!(c.height(0.0, 20.0) <= 12_000.0, "no higher than ground goes");
     }
 
@@ -420,7 +540,7 @@ mod tests {
         let mut c = canvas(&grid);
         let path = [(40.0, 0.0), (50.0, 40.0)];
         c.draw(&stroke(RANGE, 300.0, &path));
-        c.draw(&stroke(Tool::Raise { metres: -500.0 }, 300.0, &path));
+        c.draw(&stroke(raise(-500.0), 300.0, &path));
         c.draw(&stroke(Tool::Erase, 400.0, &path[..1]));
         assert!(c.area() > 0.0 && c.height(40.0, 0.0) == 105.0, "erased where it went alone");
         c.draw(&stroke(Tool::Erase, 400.0, &path));
@@ -451,7 +571,7 @@ mod tests {
             Stroke { path: vec![(91.0, 0.0)], ..sound.clone() },
             Stroke { path: vec![(0.0, f64::NAN)], ..sound.clone() },
             Stroke { radius_km: 1e9, ..sound.clone() },
-            Stroke { tool: Tool::Raise { metres: f64::INFINITY }, ..sound.clone() },
+            Stroke { tool: raise(f64::INFINITY), ..sound.clone() },
             Stroke { tool: Tool::Ground { kind: GeologicProvince::OceanTrench, rate_cm_yr: 0.0, age_ma: 0.0 }, ..sound.clone() },
         ];
         assert!(unsound.iter().all(|s| s.check().is_err()));
@@ -459,5 +579,34 @@ mod tests {
         assert!(check(&[Stroke { path: vec![(0.0, 0.0); MOST_POINTS + 1], ..sound }]).is_err());
         let read: Stroke = serde_json::from_str(r#"{"tool":"ground","kind":"platform","radius_km":100,"path":[[1,2],[3,4]]}"#).unwrap();
         assert_eq!(read.path, [(1.0, 2.0), (3.0, 4.0)]);
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("PIPELINE-PAINTING-STROKES-011"))]
+    fn any_map_is_painted_within_its_ends() {
+        let grid = map(90);
+        for shade in SHADES {
+            let mut c = canvas(&grid);
+            let mid = 0.5 * (shade.low + shade.high);
+            let flat = ProductData::from_scalar(shade.map, Field::from_values(grid.spec(), vec![mid as f32; grid.len()])).unwrap();
+            c.made.insert(flat.clone());
+            c.painted.insert(flat);
+            let mut now = |tool: Tool| {
+                c.draw(&stroke(tool, 1500.0, &[(0.0, 0.0)]));
+                f64::from(c.painted.get(shade.map).unwrap().scalar().unwrap().values[grid.locate(UnitVec3::from_lat_lon(0.0, 0.0)) as usize])
+            };
+            let near = |a: f64, b: f64| (a - b).abs() < 0.01 * (shade.high - shade.low);
+            assert!(near(now(Tool::Raise { by: shade.by, map: shade.map }), mid + shade.by), "{}", shade.name);
+            assert!(near(now(Tool::Set { to: shade.low, map: shade.map }), shade.low));
+            assert!(now(Tool::Raise { by: shade.low - shade.high, map: shade.map }) >= shade.low - 1e-3, "no lower than it goes");
+        }
+        let sound = |tool: Tool| stroke(tool, 300.0, &[(0.0, 0.0)]).check();
+        assert!(sound(Tool::Set { to: 99.0, map: ProductId::Technology }).is_err() && sound(Tool::Level { map: ProductId::Biome }).is_err());
+        assert!(sound(Tool::People { family: false, folk: Folk { namer: Some("nurse".into()), ..Folk::default() } }).unwrap_err().contains("norse"));
+        assert!(sound(Tool::Found { name: Some(" ".into()), people: 500.0 }).is_err() && sound(Tool::Found { name: None, people: 1.0 }).is_err());
+        assert!(
+            sound(Tool::Culture { culture: Some(0), folk: Folk::default() }).is_err()
+                && sound(Tool::Culture { culture: Some(FIRST_KEY), folk: Folk { technology: Some(7.0), ..Folk::default() } }).is_err()
+        );
     }
 }

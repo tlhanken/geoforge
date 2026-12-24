@@ -1,0 +1,44 @@
+schema_version = 1
+group = "WORLDS"
+
+[[requirements]]
+id = "PIPELINE-PAINTING-WORLDS-001"
+title = "What is made from a painted map follows"
+manual = false
+design = "design/worlds.md#edits"
+ears = { type = "event", trigger = "a map is painted", system = "geoforge-strokes", action = "make again what is made from it, and with the paint off give the world back as it was" }
+
+[[requirements]]
+id = "PIPELINE-PAINTING-WORLDS-002"
+title = "Land goes to a new people"
+manual = false
+design = "design/strokes.md#peoples"
+ears = { type = "event", trigger = "land is given to a new culture", system = "geoforge-strokes", action = "make it as told, on land alone, its towns named its own way" }
+
+[[requirements]]
+id = "PIPELINE-PAINTING-WORLDS-003"
+title = "A people is changed"
+manual = false
+design = "design/strokes.md#peoples"
+ears = { type = "event", trigger = "a people is changed", system = "geoforge-strokes", action = "make it, or all its family, as told, and leave its land" }
+
+[[requirements]]
+id = "PIPELINE-PAINTING-WORLDS-004"
+title = "Towns set by hand"
+manual = false
+design = "design/strokes.md#towns"
+ears = { type = "ubiquitous", system = "geoforge-strokes", action = "found, move, change and raze towns, the rest following the world as before" }
+
+[[requirements]]
+id = "PIPELINE-PAINTING-WORLDS-005"
+title = "Homelands told and set"
+manual = false
+design = "design/worlds.md#homelands"
+ears = { type = "ubiquitous", system = "geoforge-strokes", action = "tell where a world's peoples begin, and spread them from the homelands it is given" }
+
+[[requirements]]
+id = "PIPELINE-PAINTING-WORLDS-006"
+title = "Unsound homelands are refused"
+manual = false
+design = "design/worlds.md#homelands"
+ears = { type = "unwanted_behavior", trigger = "a homeland lies off the globe, has no age or no such naming style", system = "geoforge-strokes", action = "refuse them all and leave the world as it was" }

@@ -167,6 +167,24 @@ pub fn seed(dir: &Path, name: &str, owner: Option<u64>) -> R<()> {
     Ok(())
 }
 
+/// A few names in one style, for each thing named, or in every one.
+pub fn names(style: Option<&str>, seed: u64, count: u64) -> R<()> {
+    use geoforge_names::{Naming, Style};
+    let few = |s: &Style, naming| (0..count).map(|k| s.name(naming, seed.wrapping_mul(1000).wrapping_add(k))).collect::<Vec<_>>().join(", ");
+    let Some(style) = style else {
+        for name in Style::names().chain(["invented"]) {
+            println!("{name:10} {}", few(&Style::of(name, seed)?, Naming::Town));
+        }
+        return Ok(());
+    };
+    let style = Style::of(style, seed)?;
+    for (of, naming) in [("words", Naming::Word), ("peoples", Naming::People), ("towns", Naming::Town), ("harbours", Naming::Harbour), ("rivers", Naming::River), ("mines", Naming::Mine)] {
+        println!("{of:10} {}", few(&style, naming));
+    }
+    println!("{:10} {}\n\n{}", "a daughter", few(&style.daughter(seed), Naming::Town), style.to_string().replace("; ", "\n"));
+    Ok(())
+}
+
 pub fn stats(dir: &Path) -> R<()> {
     let w = World::open(dir)?;
     let products = w.load_products()?;

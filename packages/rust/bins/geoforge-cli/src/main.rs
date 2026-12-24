@@ -274,6 +274,15 @@ enum Cmd {
         #[arg(long, default_value_t = 1440)]
         width: u32,
     },
+    /// Try the naming styles: a few names in each, or in one, given by its name or its text.
+    Names {
+        /// A style (`norse`), `invented` for one drawn from the seed, or a style's own text.
+        style: Option<String>,
+        #[arg(long, default_value_t = 1)]
+        seed: u64,
+        #[arg(long, default_value_t = 8)]
+        count: u64,
+    },
     /// Print the seed a product is generated from.
     Seed {
         /// The world directory.
@@ -552,6 +561,7 @@ fn run(cli: Cli) -> R<()> {
         Cmd::Weather { dir, lat, lon, day, days, json } => almanac::weather(&dir, lat, lon, day, days, json),
         Cmd::Almanac { dir, lat, lon, year, calendar, json } => almanac::almanac(&dir, lat, lon, year, &calendar, json),
         Cmd::WeatherMap { dir, day, to, width } => almanac::weather_map(&dir, day, to, width),
+        Cmd::Names { style, seed, count } => world::names(style.as_deref(), seed, count),
         Cmd::Seed { dir, product, owner } => world::seed(&dir, &product, owner),
         Cmd::Stats { dir } => world::stats(&dir),
         Cmd::Report { dir, to, width, full } => world::report(&dir, to, width, full),
@@ -577,8 +587,7 @@ mod tests {
     #[cfg_attr(any(), bloomery("CLI-COMMANDS-COMMANDS-002"))]
     fn every_command_is_offered() {
         let names: Vec<String> = Cli::command().get_subcommands().map(|c| c.get_name().to_owned()).collect();
-        let want =
-            "new focus generate plan status export import reset render show place positions sky weather almanac weather-map seed stats compare report star stars constellation universe visit census";
+        let want = "new focus generate plan status export import reset render show place positions sky weather almanac weather-map names seed stats compare report star stars constellation universe visit census";
         assert_eq!(names.join(" "), want);
     }
 

@@ -9,8 +9,8 @@ description: |
 
 # Name Generator
 
-`geoforge-names` exposes `name(seed)`, with one sound set, and `Language`, with sounds of its own
-and daughters that sound like it.
+`geoforge-names` exposes `name(seed)`, the plain namer with one sound set, and `Style`, with sounds
+of its own, endings for places, and daughters that sound like it.
 
 Owned by `packages/rust/libs/names/names`.
 
@@ -18,6 +18,7 @@ Owned by `packages/rust/libs/names/names`.
 
 - Name a seed the same way on every machine.
 - Keep names short, capitalised and pronounceable.
+- Make names that belong together, in styles that come with it, are drawn, or are written by hand.
 
 ## Design documents
 
