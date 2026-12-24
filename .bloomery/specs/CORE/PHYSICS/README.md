@@ -31,5 +31,6 @@ Owned by `packages/rust/libs/core/physics`.
 
 - `RADIATION`
 - `BALANCE`
+- `EVAPORATION`
 - `MAGNETISM`
 - `TIME`

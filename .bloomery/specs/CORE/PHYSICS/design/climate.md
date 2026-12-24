@@ -9,6 +9,11 @@ absorption of dense gas and water vapour over surface water. The constants are f
 that Earth emits 231 W/m² at 15 °C with a slope of 2.09 W/m²/K, and Mars, Venus and Titan
 reach their observed temperatures. More CO₂ is warmer.
 
+## Evaporation
+
+Warm air takes more water from wet ground: about 1650 mm a year at 25 °C, 720 at 10 °C, none
+below −5 °C.
+
 ## Energy balance
 
 Absorbed starlight by latitude balances outgoing longwave and poleward transport C·(T − T̄),

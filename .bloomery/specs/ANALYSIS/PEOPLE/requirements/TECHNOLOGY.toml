@@ -1,0 +1,23 @@
+group = "TECHNOLOGY"
+
+[[requirements]]
+id = "ANALYSIS-PEOPLE-TECHNOLOGY-001"
+title = "The technology dial"
+manual = false
+design = "design/technology.md#means"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-people"
+action = "give what people can do at any point of the dial from tribal to beyond, between the steps either side"
+
+[[requirements]]
+id = "ANALYSIS-PEOPLE-TECHNOLOGY-002"
+title = "Deposits their people know"
+manual = false
+design = "design/technology.md#means"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-people"
+action = "tell which of a place's deposits its people know how to work"

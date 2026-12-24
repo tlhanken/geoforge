@@ -3,7 +3,7 @@
 
 use crate::koppen::{self, Koppen, KoppenRules};
 use geoforge_body::BodyContext;
-use geoforge_core::grid::{Cell, Grid};
+use geoforge_core::grid::{Cell, Grid, distance_field};
 use geoforge_core::product::ProductId;
 use geoforge_physics::energy_balance::{EARTH_HEAT_TRANSPORT, Radiation};
 use geoforge_products::Products;
@@ -43,17 +43,20 @@ pub struct Ground<'a> {
     pub closed_basin: Vec<bool>,
     /// Biome slug, "" where none.
     pub biome: Vec<&'a str>,
-    /// Steepest drop to a neighbour, m per km.
+    /// Steepest drop to a neighbour, m per km; to the water's edge, not the sea floor.
     pub slope: Vec<f64>,
+    /// The flow of the great river whose silt the flat ground here is, m³/s; 0 elsewhere.
+    pub silt_river_m3_s: Vec<f64>,
 }
 
 /// The products a [`Ground`] reads.
-pub const READS: [ProductId; 13] = [
+pub const READS: [ProductId; 14] = [
     ProductId::Provinces,
     ProductId::Lithology,
     ProductId::RockAge,
     ProductId::ThermotectonicAge,
     ProductId::Elevation,
+    ProductId::Relief,
     ProductId::Temperature,
     ProductId::TemperatureRange,
     ProductId::Precipitation,
@@ -86,7 +89,9 @@ impl<'a> Ground<'a> {
         let sea_world = body.interior.has_surface_liquid_water();
         let lat: Vec<f64> = (0..n).map(|c| grid.center(c as Cell).to_lat_lon().lat_deg).collect();
         let spacing_km = grid.spacing_rad() * radius_km;
-        let slope = (0..n).map(|c| grid.neighbors(c as Cell).iter().map(|nb| (elev[c] - elev[nb as usize]).max(0.0)).fold(0.0, f64::max) / spacing_km).collect();
+        // Land stands above the water, not above the sea floor under it.
+        let foot = |e: f64| if sea_world { e.max(0.0) } else { e };
+        let slope = (0..n).map(|c| grid.neighbors(c as Cell).iter().map(|nb| (elev[c] - foot(elev[nb as usize])).max(0.0)).fold(0.0, f64::max) / spacing_km).collect();
         let (climate, temperature, temperature_range, precipitation) = match (p.temperature(), p.temperature_range(), p.precipitation()) {
             (Some(t), Some(r), Some(w)) => (true, Cow::Borrowed(t.values.as_slice()), Cow::Borrowed(r.values.as_slice()), Cow::Borrowed(w.values.as_slice())),
             _ => {
@@ -95,6 +100,7 @@ impl<'a> Ground<'a> {
             }
         };
         let (river_order, salt_lake, closed_basin) = waters(p, n);
+        let silt_river_m3_s = silt_rivers(p, grid, radius_km, &elev);
         Some(Self {
             grid,
             radius_km,
@@ -116,6 +122,7 @@ impl<'a> Ground<'a> {
             lat,
             elevation: elev,
             slope,
+            silt_river_m3_s,
         })
     }
 
@@ -204,6 +211,37 @@ fn waters(p: &Products, n: usize) -> (Vec<u8>, Vec<bool>, Vec<bool>) {
     let salt_lake = p.lakes().map_or_else(|| vec![false; n], |lakes| (0..n).map(|c| lakes.row_at(c as Cell).is_some_and(|l| l.endorheic)).collect());
     let closed_basin = p.watersheds().map_or_else(|| vec![false; n], |w| (0..n).map(|c| w.row_at(c as Cell).is_some_and(|w| !w.reaches_sea)).collect());
     (river_order, salt_lake, closed_basin)
+}
+
+/// The least flow that lays down a plain of its own, m³/s.
+const GREAT_RIVER_M3_S: f64 = 300.0;
+/// Relief within 20 km below which ground is a plain, m: the Ganges' is 20 to 40, the hills
+/// beside it over 100.
+const PLAIN_M: f32 = 50.0;
+/// How far over a plain a river's silt lies, km.
+const SILT_KM: f64 = 100.0;
+
+/// The flow of the great river that laid each cell's plain, the nearest over flat ground; 0
+/// where there is none, or no relief to tell plains by.
+fn silt_rivers(p: &Products, grid: &dyn Grid, radius_km: f64, elev: &[f64]) -> Vec<f64> {
+    let mut flow = vec![0.0; grid.len()];
+    let (Some(relief), Some(rivers)) = (p.relief(), p.rivers()) else { return flow };
+    for node in rivers.nodes.rows.values().filter(|n| n.discharge_m3_s >= GREAT_RIVER_M3_S && elev[n.cell as usize] >= 0.0) {
+        let q = &mut flow[node.cell as usize];
+        *q = q.max(node.discharge_m3_s);
+    }
+    let great: Vec<Cell> = grid.cells().filter(|&c| flow[c as usize] > 0.0).collect();
+    let plain = |c: Cell| elev[c as usize] >= 0.0 && relief.values[c as usize] < PLAIN_M;
+    let away = distance_field(grid, great, SILT_KM / radius_km, plain);
+    let mut out: Vec<Cell> = grid.cells().filter(|&c| away[c as usize].is_finite()).collect();
+    out.sort_by(|&a, &b| away[a as usize].total_cmp(&away[b as usize]));
+    for c in out {
+        if flow[c as usize] == 0.0 {
+            let toward = grid.neighbors(c).iter().filter(|&n| flow[n as usize] > 0.0).min_by(|&a, &b| away[a as usize].total_cmp(&away[b as usize]));
+            flow[c as usize] = toward.map_or(0.0, |n| flow[n as usize]);
+        }
+    }
+    flow
 }
 
 /// Annual mean temperature (°C) and seasonal range (°C) at each latitude from the body's

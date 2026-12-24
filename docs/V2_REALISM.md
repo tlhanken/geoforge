@@ -831,6 +831,30 @@ the share of land rated below them averages 0.60 or more for 16 of 21 kinds (cha
 salt 0.89, diamonds and bauxite 0.81, iron 0.77); lead–zinc, toolstone, nickel, rare earths and
 lithium do not stand out. The rates themselves are orders of magnitude.
 
+### People
+
+The medieval step is fitted to the populations of some fifty Old World countries in 1500 (McEvedy
+and Jones by way of Clio-Infra), on the observed climate: four constants, by what a land feeds,
+which should be at least what it held. Fitted to half the countries, the other half come out about
+as well. Against it those countries stood at half full (median), spread by a factor of 2.6. The other
+steps' fields follow the Old World's totals in HYDE (1 CE 0.53 of 1300's, 1900 3.7, 2000 13);
+tribal and beyond are guesses.
+
+`earth_people` takes every land as full, on the modelled climate: 13 of 22 cases pass.
+England feeds 17 a km² (it held 13 in 1086 and 36 in 1290), France 25, the Po plain 33, the Ganges 32,
+Java 34, the Sahara 0.3, Tibet none; the whole Earth 1.0 billion at the ancient step, 2.0 medieval, 7.3
+industrial, 26 modern. Off: the Nile delta 37 (about 100 lived there), the Amazon 8, and seven more
+where the modelled climate is wrong or a dry land's bad years are not counted.
+
+An Earth settled throughout as the Old World was would hold 1.5 billion people at the medieval
+step, where some 400 million lived in 1300: the Americas, much of Africa, south-east Asia and the
+steppes held far fewer than they could feed. That is history, not land; homelands and spread
+(proposal 0013, stage 3) are to bring it. Until then `settled` lowers a world's numbers.
+
+`earth_soils` checks eight lands' soils and the Amazon's: silt in the Nile delta (60%) and Bengal
+(75%), desert soil in the Sahara, no bare rock on the Philippines; five gaps, three of them the
+modelled climate's.
+
 ### Magnetic fields
 
 `geoforge_core::magnetism`'s tests: Earth 30 µT, magnetopause 9.5 radii (observed ~10),

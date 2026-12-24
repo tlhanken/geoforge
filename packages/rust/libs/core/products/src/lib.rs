@@ -61,6 +61,8 @@ pub enum ProductData {
     ZonalWind(Field<f32>),
     CloudBands(Field<f32>),
     Deposits(Table<GiantDeposit>),
+    Technology(Field<f32>),
+    Population(Field<f32>),
 }
 
 impl ProductData {
@@ -102,6 +104,8 @@ impl ProductData {
             ProductData::ZonalWind(_) => ProductId::ZonalWind,
             ProductData::CloudBands(_) => ProductId::CloudBands,
             ProductData::Deposits(_) => ProductId::Deposits,
+            ProductData::Technology(_) => ProductId::Technology,
+            ProductData::Population(_) => ProductId::Population,
         }
     }
 
@@ -142,7 +146,9 @@ impl ProductData {
             | ProductData::Precipitation(f)
             | ProductData::PrecipitationWarmShare(f)
             | ProductData::ZonalWind(f)
-            | ProductData::CloudBands(f) => Some(f),
+            | ProductData::CloudBands(f)
+            | ProductData::Technology(f)
+            | ProductData::Population(f) => Some(f),
             _ => None,
         }
     }
@@ -167,7 +173,9 @@ impl ProductData {
             | ProductData::Precipitation(f)
             | ProductData::PrecipitationWarmShare(f)
             | ProductData::ZonalWind(f)
-            | ProductData::CloudBands(f) => Some(f),
+            | ProductData::CloudBands(f)
+            | ProductData::Technology(f)
+            | ProductData::Population(f) => Some(f),
             _ => None,
         }
     }
@@ -194,6 +202,8 @@ impl ProductData {
             ProductId::PrecipitationWarmShare => ProductData::PrecipitationWarmShare(f),
             ProductId::ZonalWind => ProductData::ZonalWind(f),
             ProductId::CloudBands => ProductData::CloudBands(f),
+            ProductId::Technology => ProductData::Technology(f),
+            ProductId::Population => ProductData::Population(f),
             _ => return None,
         })
     }
@@ -304,6 +314,8 @@ getters! {
     zonal_wind => ZonalWind: Field<f32>,
     cloud_bands => CloudBands: Field<f32>,
     deposits => Deposits: Table<GiantDeposit>,
+    technology => Technology: Field<f32>,
+    population => Population: Field<f32>,
 }
 
 impl Products {

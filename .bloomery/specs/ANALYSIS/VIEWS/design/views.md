@@ -27,5 +27,10 @@ mean the world's surface pressure: winds circling anticlockwise in the north mak
 
 ## Resources
 
+Soils follow the climate, the rock and the water: silt on flat ground within 100 km of a great
+river, by easy ground, young ash about volcanoes, black soil under grassland, and in the tropics
+leached soil where rain outruns the sun's drying and better soil where a dry season spares it.
+Ground is steep by its fall to the water's edge, not to the sea floor.
+
 The tree line falls with
 latitude: 4000 m in the tropics, about 2000 m in the Alps, none at the poles.

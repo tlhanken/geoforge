@@ -10,3 +10,10 @@ design = "design/views.md#resources"
 type = "ubiquitous"
 system = "geoforge-analysis"
 action = "lower the tree line with latitude from 4000 m in the tropics to none at the poles"
+
+[[requirements]]
+id = "ANALYSIS-VIEWS-RESOURCES-004"
+title = "Soils of known lands"
+manual = false
+design = "design/views.md#resources"
+ears = { type = "ubiquitous", system = "geoforge-analysis", action = "give river plains silt, the tropics soils by their dry season, and islands no bare rock for the depth of the sea beside them" }

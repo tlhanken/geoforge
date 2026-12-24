@@ -117,7 +117,9 @@ impl Values {
             | ProductData::Elevation(f)
             | ProductData::Relief(f)
             | ProductData::ZonalWind(f)
-            | ProductData::CloudBands(f) => scalar(&f.values),
+            | ProductData::CloudBands(f)
+            | ProductData::Technology(f)
+            | ProductData::Population(f) => scalar(&f.values),
             ProductData::WindJan(f) | ProductData::WindJul(f) | ProductData::OceanCurrents(f) => vector(&f.values),
             ProductData::Biome(b) => Some(Values::Classes(b.owner.values.iter().map(|&k| b.table.get(geoforge_core::key::Key(u64::from(k))).map(|c| c.slug.clone())).collect())),
             _ => None,
@@ -145,7 +147,14 @@ enum Over {
 fn over(p: ProductId) -> Over {
     match p {
         ProductId::SstAnomaly | ProductId::OceanCurrents => Over::Sea,
-        ProductId::Temperature | ProductId::TemperatureRange | ProductId::Precipitation | ProductId::PrecipitationWarmShare | ProductId::Relief | ProductId::Biome => Over::Land,
+        ProductId::Temperature
+        | ProductId::TemperatureRange
+        | ProductId::Precipitation
+        | ProductId::PrecipitationWarmShare
+        | ProductId::Relief
+        | ProductId::Biome
+        | ProductId::Technology
+        | ProductId::Population => Over::Land,
         _ => Over::All,
     }
 }

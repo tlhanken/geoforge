@@ -24,10 +24,11 @@ every change to a layer.
    mostly on one core.
 6. **Painting in the viewer** (proposal 0012). Ground, heights, plates and their
    directions are done (23 December 2026, `DONE.md`). Left: any map with one number a place
-   (relief, rain, temperature, crust thickness).
+   (relief, rain, temperature, crust thickness, technology, people).
 7. **Population** (proposal 0013). People on a km² and towns, from what the land feeds and what its
    people can do: a technology dial from tribal to science fiction, about 1300 by default,
-   paintable. Stage 1 is the dial and the density.
+   paintable. Stage 1, the dial and the density, is done (23 December 2026, `DONE.md`). Next is
+   stage 2: towns, named, with why each stands where it does.
 8. **Local maps.** A proposal first: a region at a kilometre or finer that agrees with the world
    it lies in: its heights from the world's and its relief, its rivers in at the edge, its deposits
    and settlements where the world has them.
@@ -39,6 +40,10 @@ Wanted, not scheduled. Each is described in `DONE.md` or `V2_ROADMAP.md`.
 - **Earth's own blocks**: southern England, Belgium, Missouri and northern Alaska are drawn as
   bare 3.5 billion year old shield (generated worlds are not: their shields are all older than
   2.4 billion years), which hides their chalk, lead and flint.
+- **Soils**: all flat ground within 100 km of a great river counts as its silt, so the Amazon is
+  80% silt (Earth about a sixth); the Ukrainian steppe is given forest and forest soil.
+- **Native life** (`ideas/native-life.md`): a biosphere of a world's own, and how much of it people
+  can eat.
 - **Basins inside continents** (West Siberia, Permian, Michigan) are seldom made, on Earth's plates
   or generated ones, so oil lies almost only along margins and in front of ranges.
 - **Heights and plates**: ground above 3 km is twice as rough as Earth's, for want of flat plateaus;

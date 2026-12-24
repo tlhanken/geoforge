@@ -2,6 +2,7 @@
 //! and rivers (derived views, never stored). Ores and fuels are `geoforge-deposits`'.
 
 use crate::ground::Ground;
+use geoforge_physics::evaporation::pet_mm;
 use geoforge_products::surface::GeologicProvince as P;
 
 /// Peat: cold or cool, wet, flat ground (Artifexian keys it to non-dry-summer temperate and
@@ -26,11 +27,24 @@ pub enum Soil {
     Podzol,
     ForestSoil,
     Regolith,
+    Lixisol,
 }
 
 impl Soil {
-    pub const ALL: [Self; 11] =
-        [Self::BareRockAndIce, Self::Cryosol, Self::Histosol, Self::Andosol, Self::Fluvisol, Self::Aridisol, Self::Chernozem, Self::Ferralsol, Self::Podzol, Self::ForestSoil, Self::Regolith];
+    pub const ALL: [Self; 12] = [
+        Self::BareRockAndIce,
+        Self::Cryosol,
+        Self::Histosol,
+        Self::Andosol,
+        Self::Fluvisol,
+        Self::Aridisol,
+        Self::Chernozem,
+        Self::Ferralsol,
+        Self::Lixisol,
+        Self::Podzol,
+        Self::ForestSoil,
+        Self::Regolith,
+    ];
 
     #[must_use]
     pub fn code(self) -> &'static str {
@@ -63,6 +77,7 @@ impl Soil {
             Self::Aridisol => ("aridisol", "Aridisol (desert)", [235, 210, 160], 0.1),
             Self::Chernozem => ("chernozem", "Chernozem (black grassland soil)", [40, 35, 30], 1.0),
             Self::Ferralsol => ("ferralsol", "Ferralsol (leached tropical)", [200, 90, 40], 0.3),
+            Self::Lixisol => ("lixisol", "Lixisol and vertisol (tropics with a dry season)", [215, 140, 80], 0.5),
             Self::Podzol => ("podzol", "Podzol (acid forest soil)", [150, 150, 130], 0.3),
             Self::ForestSoil => ("luvisol", "Luvisol and cambisol (temperate forest soils)", [150, 110, 70], 0.7),
             Self::Regolith => ("regolith", "Regolith (dust and broken rock)", [160, 150, 140], 0.0),
@@ -84,7 +99,8 @@ pub fn soil(g: &Ground, c: usize) -> Option<Soil> {
         return None;
     }
     let code = g.code(c);
-    let volcanic = (matches!(g.rock[c], "arc_volcanic" | "flood_basalt") && f64::from(g.rock_age[c]) < 10.0)
+    let volcanic = (g.rock[c] == "arc_volcanic" && g.province_is(c, &[P::VolcanicArc]))
+        || (matches!(g.rock[c], "arc_volcanic" | "flood_basalt") && f64::from(g.rock_age[c]) < 10.0)
         || (g.province_is(c, &[P::VolcanicArc, P::HotspotTrack, P::ContinentalHotspotTrack]) && f64::from(g.rock_age[c]) < 5.0);
     Some(match code {
         "EF" => Soil::BareRockAndIce,
@@ -93,10 +109,12 @@ pub fn soil(g: &Ground, c: usize) -> Option<Soil> {
         _ if g.temperature[c] < -2.0 => Soil::Cryosol,
         _ if peaty(g, c) && g.biome[c] == "wetland" => Soil::Histosol,
         _ if volcanic => Soil::Andosol,
-        _ if g.river_order[c] >= 4 && g.slope[c] < 1.0 => Soil::Fluvisol,
+        _ if g.silt_river_m3_s[c] > 0.0 => Soil::Fluvisol,
         _ if g.group(c) == 'B' => Soil::Aridisol,
         _ if g.biome[c] == "temperate_grassland" => Soil::Chernozem,
-        _ if g.group(c) == 'A' => Soil::Ferralsol,
+        // Rain that outruns the sun's drying washes the ground poor; a dry season spares it.
+        _ if g.group(c) == 'A' && f64::from(g.precipitation[c]) > 0.9 * pet_mm(f64::from(g.temperature[c])) => Soil::Ferralsol,
+        _ if g.group(c) == 'A' => Soil::Lixisol,
         _ if g.biome[c] == "boreal_forest" || matches!(code, "Dfc" | "Dfd" | "Dwc" | "Dwd" | "Dsc" | "Dsd" | "Cfc") => Soil::Podzol,
         _ => Soil::ForestSoil,
     })

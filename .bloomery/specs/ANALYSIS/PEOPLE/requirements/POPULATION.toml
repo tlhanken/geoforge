@@ -1,0 +1,58 @@
+group = "POPULATION"
+
+[[requirements]]
+id = "ANALYSIS-PEOPLE-POPULATION-001"
+title = "The growing season"
+manual = false
+design = "design/population.md#the-growing-season"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-people"
+action = "grow a place's crops by the warmth and water of its months"
+
+[[requirements]]
+id = "ANALYSIS-PEOPLE-POPULATION-002"
+title = "How full a land is"
+manual = false
+design = "design/population.md#how-full-it-is"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-people"
+action = "draw how full each place is from the seed, about the settled share"
+
+[[requirements]]
+id = "ANALYSIS-PEOPLE-POPULATION-003"
+title = "People live where they do on Earth"
+manual = false
+design = "design/population.md#what-the-land-feeds"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-people"
+action = "feed Earth's crowded lands the many who lived there and its empty ones next to none"
+
+[[requirements]]
+id = "ANALYSIS-PEOPLE-POPULATION-004"
+title = "Painted people"
+manual = false
+design = "design/population.md#painting"
+
+[requirements.ears]
+type = "event"
+system = "geoforge-people"
+trigger = "a technology or population map is painted"
+action = "keep it, and have the density follow a painted technology"
+
+[[requirements]]
+id = "ANALYSIS-PEOPLE-POPULATION-005"
+title = "Where people can live"
+manual = false
+design = "design/population.md"
+
+[requirements.ears]
+type = "state"
+system = "geoforge-people"
+state = "a world has no open water or no oxygen to breathe"
+action = "put nobody on it"

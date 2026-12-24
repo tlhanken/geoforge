@@ -2,7 +2,7 @@
 
 - Proposal #: 0013
 - Start Date: 2026-12-23
-- Status: draft
+- Status: draft (stage 1 implemented 23 December 2026)
 - Origin: TODO item 7; the review of 22 December 2026
 
 ## Summary
@@ -34,19 +34,20 @@ change:
 
 | What it sets | 1 tribal | 2 ancient | 3 medieval | 4 industrial | 5 modern | 6 beyond |
 |---|---|---|---|---|---|---|
-| Livings | forage, fish, herd | + plough, irrigate | + heavy plough on clay | + machines | + irrigation from deep wells | food without land |
-| What good ploughland feeds | – | less | 40–70 people per km² of it | more | most | not the limit |
-| How much poor soil matters | – | fully | fully | less (fertiliser) | little | not at all |
+| Livings | forage, fish, herd, garden plots | + plough, irrigate | + heavy plough on clay | + machines | + irrigation from deep wells | food without land |
+| People the best land feeds, per km² of country and crop | 3 | 16 | 30 | 94 | 270 | 1000 |
+| How much poor soil matters | fully | fully | fully | less (fertiliser) | little | not at all |
 | Moving a load: land against river against sea | carried | carts dear, boats cheap | the same, a little better | rail | road, air | no matter |
 | Share of people in towns | none | few | about one in ten | a third or more | most | most |
 | How deep mines go | the surface | tens of metres | about 100 m | 1 km | 3 km and under the sea | any |
 | Cold, heat, fever | keep people out | the same | the same | less | little | domes |
 
-Only column 3 has numbers behind it so far (below); the others are fitted when they are built,
-each against its own date.
+Column 3 is fitted to the countries of 1500; the fields of 2, 4 and 5 to the Old World's totals in 1 CE,
+1900 and 2000 (HYDE). Columns 1 and 6 are guesses. Hauling, towns and mines come with stage 2.
 
 **What the ground holds never changes; what people can use of it does.** The deposit maps stay as
-they are, and a view shows what is workable: kinds a people knows, no deeper than it can dig.
+they are, and a place's report marks the kinds its people do not know. How deep they can dig
+comes with towns, which is when a mine matters.
 
 | Known from | Kinds |
 |---|---|
@@ -78,8 +79,27 @@ plants; elsewhere it applies from step 6 alone.
    beside it. A cell takes the best it can.
 2. **Its own luck.** Neighbouring lands as good as each other differ by a factor of two or three
    for reasons no map holds. A smooth noise, seeded, as wide as on Domesday's map (below).
-3. **How full it is.** A new world is full. Later, people may spread from homelands over land and
-   along coasts, ground reached late being emptier.
+3. **How full it is.** Against what they could feed, the Old World's countries of 1500 stood at half,
+   spread by a factor of 2.6 either way and none much over 1.6 times. A new world is settled as
+   they were. Later, people may spread from homelands (below), ground reached late being emptier.
+
+### Homelands (stage 3)
+
+From *Worldbuilder's Log* 49 and 50, where people arrive on a world rather than arise on it:
+
+- A people begins at a place: forgiving, habitable ground, off ice, desert and live volcanoes,
+  best with a barrier at its back and a coast ahead. Set by hand, or drawn from the best ground.
+- It spreads in waves, each with a step of technology. A later wave takes the best land; the
+  earlier people are left in scattered pockets, on hills, islands and poor ground, less advanced
+  and speaking something older. That is a map of peoples and of technology at once, and what
+  cultures and languages would be hung on.
+- Iron needs fuel: a mine works where wood or coal is within reach. A check for towns.
+- **Food decides.** On a world with life of its own little of it may be edible, or only after
+  work (fermented, or passed through a tame beast). `wild` and `herds` in the table of steps already
+  say how much; a map of it waits for native life (`docs/ideas/native-life.md`).
+
+He leaves numbers of people unsaid, so that errors do not compound; here the density is the
+place where they are kept in step.
 
 ### Where they gather
 
@@ -142,8 +162,8 @@ towns. England went from about 1.7 million people in 1086 to 4.75 million in 129
   factor of two of its rule. Its densities run high: France's peak is taken as usual, where
   England had half and Scotland and Norway a tenth. Its table of trades (a shoemaker for every 150
   people, a blacksmith for 1,500, an inn for 2,000) is what a town's page in local maps wants.
-- **Worldbuilder's Log** (Artifexian): the repository's notes stop at Log 48. Log 49, *Humans*, is
-  where this layer begins and its notes are still to come.
+- **Worldbuilder's Log** (Artifexian) 49 and 50, *Humans*: where people come from and in what
+  order, not how many; see Homelands.
 
 ### Checked against Earth
 
@@ -164,8 +184,8 @@ Tenochtitlan are not in the soil, and constants are not to be bent until they ar
 
 ### Stages, each useful alone
 
-1. `technology` and `population`, step 3 fitted and the others roughed in, on the maps, in the
-   report and on the Earth A/B page; the view of what is workable.
+1. Done: `technology` and `population`, step 3 fitted and the others roughed in, on the maps, in the
+   report and on the Earth A/B page; deposits marked as known or not.
 2. `settlements`, named, in the viewer as pins.
 3. The other steps fitted, each to its own date. Homelands and spread. Painting settlements.
 

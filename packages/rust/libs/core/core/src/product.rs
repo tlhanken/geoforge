@@ -21,13 +21,26 @@ pub enum LayerId {
     Biomes,
     /// The giant ore deposits, drawn from where the ground favours them.
     Resources,
+    /// What the people can do, and how many live where.
+    People,
     /// The banded cloud tops of a world without a surface (giants).
     Bands,
 }
 
 impl LayerId {
-    pub const ALL: [LayerId; 10] =
-        [LayerId::Tectonics, LayerId::Geology, LayerId::Elevation, LayerId::Circulation, LayerId::Climate, LayerId::Erosion, LayerId::Hydrology, LayerId::Biomes, LayerId::Resources, LayerId::Bands];
+    pub const ALL: [LayerId; 11] = [
+        LayerId::Tectonics,
+        LayerId::Geology,
+        LayerId::Elevation,
+        LayerId::Circulation,
+        LayerId::Climate,
+        LayerId::Erosion,
+        LayerId::Hydrology,
+        LayerId::Biomes,
+        LayerId::Resources,
+        LayerId::People,
+        LayerId::Bands,
+    ];
     #[must_use]
     pub fn name(self) -> &'static str {
         match self {
@@ -40,6 +53,7 @@ impl LayerId {
             LayerId::Hydrology => "hydrology",
             LayerId::Biomes => "biomes",
             LayerId::Resources => "resources",
+            LayerId::People => "people",
             LayerId::Bands => "bands",
         }
     }
@@ -114,10 +128,12 @@ pub enum ProductId {
     ZonalWind,
     CloudBands,
     Deposits,
+    Technology,
+    Population,
 }
 
 impl ProductId {
-    pub const ALL: [ProductId; 35] = [
+    pub const ALL: [ProductId; 37] = [
         ProductId::Plates,
         ProductId::CrustType,
         ProductId::CrustAge,
@@ -153,6 +169,8 @@ impl ProductId {
         ProductId::ZonalWind,
         ProductId::CloudBands,
         ProductId::Deposits,
+        ProductId::Technology,
+        ProductId::Population,
     ];
 
     /// Stable name: used in file names and seed derivation. Frozen.
@@ -194,6 +212,8 @@ impl ProductId {
             ProductId::ZonalWind => "zonal_wind",
             ProductId::CloudBands => "cloud_bands",
             ProductId::Deposits => "deposits",
+            ProductId::Technology => "technology",
+            ProductId::Population => "population",
         }
     }
 
@@ -226,6 +246,7 @@ impl ProductId {
             ProductId::Biome => LayerId::Biomes,
             ProductId::ZonalWind | ProductId::CloudBands => LayerId::Bands,
             ProductId::Deposits => LayerId::Resources,
+            ProductId::Technology | ProductId::Population => LayerId::People,
         }
     }
 
@@ -254,7 +275,9 @@ impl ProductId {
             | ProductId::Precipitation
             | ProductId::PrecipitationWarmShare
             | ProductId::ZonalWind
-            | ProductId::CloudBands => Shape::Field,
+            | ProductId::CloudBands
+            | ProductId::Technology
+            | ProductId::Population => Shape::Field,
             ProductId::TectonicEvents | ProductId::GeologyEvents => Shape::Timeline,
             ProductId::Rivers => Shape::Network,
             ProductId::Deposits | ProductId::PastEvents | ProductId::DriftPast => Shape::Table,
@@ -313,6 +336,7 @@ impl ProductId {
             ProductId::Precipitation => "mm/yr",
             ProductId::PrecipitationWarmShare => "fraction",
             ProductId::ZonalWind => "m/s",
+            ProductId::Population => "people/km²",
             _ => "",
         }
     }

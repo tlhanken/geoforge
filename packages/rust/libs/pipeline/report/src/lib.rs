@@ -56,7 +56,7 @@ pub const LITE: [&str; 13] = ["appearance", "plates", "provinces", "lithology", 
 
 /// The maps, by layer in the order the pipeline makes them, each derived view after the layer
 /// it is read from: anchor, heading, and product or view names.
-pub const GROUPS: [(&str, &str, &[&str]); 11] = [
+pub const GROUPS: [(&str, &str, &[&str]); 12] = [
     ("appearance", "From space", &["appearance"]),
     ("tectonics", "Tectonics", &["plates", "earthquakes", "volcanoes", "tsunamis"]),
     ("geology", "Geology", &["provinces", "lithology", "rock_age", "blocks", "thermotectonic_age", "stretching", "crust_thickness", "plumes", "upwellings", "boundary_age"]),
@@ -98,11 +98,12 @@ pub const GROUPS: [(&str, &str, &[&str]); 11] = [
             "potash",
         ],
     ),
+    ("people", "People", &["population", "technology"]),
     ("space", "Space weather", &["auroras"]),
 ];
 
 /// Each map's caption, by name.
-const CAPTIONS: [(&str, &str); 55] = [
+const CAPTIONS: [(&str, &str); 57] = [
     ("appearance", "True colour from space, without clouds: seas by depth, sea ice, land by what covers it, snow"),
     ("rough_elevation", "Elevation from the plates, before erosion"),
     ("elevation", "Elevation after erosion"),
@@ -137,6 +138,8 @@ const CAPTIONS: [(&str, &str); 55] = [
     ("soil", "Soil groups"),
     ("fertility", "Soil fertility"),
     ("timber", "Timber"),
+    ("population", "People on a square kilometre"),
+    ("technology", "What the people can do"),
     ("deposits", "Giant deposits: ores, fuels, salts and stones"),
     ("earthquakes", "Earthquakes M6+ in 10 years"),
     ("volcanoes", "Eruptions in 10 years"),

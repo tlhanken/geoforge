@@ -108,6 +108,7 @@ exactly that layer and everything after it stale.
 | hydrology | `hydrology` | `hydrology` | `methane_cycle` (Titan) | liquid water on the surface; or methane in the air and ground cold enough for it to pool |
 | biomes | `biomes` | `biomes` | — | liquid water on the surface |
 | resources | `giant_deposits` | `giant_deposits` | — | liquid water on the surface |
+| people | `people` | `people` | — | liquid water on the surface and oxygen to breathe (0.11 bar, the highest towns') |
 | bands | — | — | — | no solid surface, an atmosphere: `giant_bands` |
 
 So Earth runs everything; Mars and Venus get a surface, winds and a climate but no rivers
@@ -129,6 +130,7 @@ new kind of body is a new `Generator` registered in `packages/rust/libs/pipeline
 | hydrology | `rivers`, `lakes`, `watersheds` | network, partition, partition |
 | biomes | `biome` (biome catalog) | catalog partition |
 | resources | `deposits`: the giant deposits (kind, setting, place, ore in Mt, depth, host-rock age); edited as JSON | table |
+| people | `technology`: what the people of each place can do, 1 tribal, 2 ancient, 3 medieval (a new world's, everywhere), 4 industrial, 5 modern, 6 beyond; `population` (people/km²), which follows a painted technology | field, field |
 | bands | `zonal_wind` (m/s, eastward), `cloud_bands` (cloud-top brightness, 0 darkest belt – 1 brightest zone or oval) | fields |
 
 Derived values (plate boundaries, slope, sea level, flow directions) are recomputed, not stored.
@@ -364,8 +366,15 @@ product's randomness. `seed <dir> <product>` prints it.
   resources layer stores only the giant deposits: one per 50 expected deposits of a kind
   (at most 12), placed in proportion to λ, with log-normal sizes about the kind's typical
   giant (copper 1500 Mt of ore, gold 80 Mt, …). Soils:
-  ten WRB groups with a fertility; timber by biome below Artifexian's tree line (4000 m to
+  eleven WRB groups with a fertility; timber by biome below Artifexian's tree line (4000 m to
   30°, −130 m/° to 50°, −75 m/° beyond).
+- **People** (`geoforge_people`, a stored layer; proposal 0013): each month grows as it is warm and
+  wet; a crop takes the best five months and what is left grows a second. Fields feed people by
+  that, the soil, the relief and the fevers of hot land that is never dry, a great river watering the
+  plain of its silt; herds and the wild by the year's growth. `[params.people]` holds the
+  dial (`technology`), how full the middling region is (`settled`, 0.5), how much regions
+  differ for no reason a map shows (`luck`, 1) and `steps`, a table of what each step means. For a
+  world whose own life feeds nobody, lower its `wild` and `herds`.
 - **Hazards** (`geoforge_analysis::hazards`, derived views): earthquakes from each boundary's
   moment rate (μ·length·depth·slip·coupling) over a truncated Gutenberg–Richter law up to a
   corner magnitude by class (subduction 9.5, collision 8.5, continental transform 8, rifts

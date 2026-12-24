@@ -36,6 +36,8 @@ struct Info {
     name: &'static str,
     /// Typical ore of a giant deposit, million tonnes.
     giant_ore_mt: f64,
+    /// The step of technology that first works it.
+    known_from: f64,
     settings: &'static [Setting],
 }
 
@@ -65,30 +67,30 @@ impl Deposit {
     ];
 
     fn info(self) -> Info {
-        let (slug, name, giant_ore_mt, settings) = match self {
-            Self::Iron => ("iron", "Iron", 2000.0, IRON),
-            Self::Copper => ("copper", "Copper", 1500.0, COPPER),
-            Self::Tin => ("tin", "Tin", 50.0, TIN),
-            Self::LeadZincSilver => ("lead_zinc_silver", "Lead, zinc and silver", 150.0, LEAD_ZINC_SILVER),
-            Self::Gold => ("gold", "Gold", 80.0, GOLD),
-            Self::Coal => ("coal", "Coal", 10_000.0, COAL),
-            Self::Salt => ("salt", "Salt", 20_000.0, SALT),
-            Self::Peat => ("peat", "Peat", 500.0, PEAT),
-            Self::Gemstones => ("gemstones", "Gemstones", 20.0, GEMSTONES),
-            Self::Diamonds => ("diamonds", "Diamonds", 100.0, DIAMONDS),
-            Self::Toolstone => ("toolstone", "Flint, chert and obsidian", 100.0, TOOLSTONE),
-            Self::Sulfur => ("sulfur", "Sulfur", 100.0, SULFUR),
-            Self::Saltpeter => ("saltpeter", "Saltpeter", 200.0, SALTPETER),
-            Self::Petroleum => ("petroleum", "Oil and gas", 1000.0, PETROLEUM),
-            Self::Uranium => ("uranium", "Uranium", 50.0, URANIUM),
-            Self::Aluminium => ("aluminium", "Aluminium", 1000.0, ALUMINIUM),
-            Self::NickelChromiumPlatinum => ("nickel_chromium_platinum", "Nickel, chromium and platinum", 300.0, NICKEL_CHROMIUM_PLATINUM),
-            Self::RareEarths => ("rare_earths", "Rare earths", 100.0, RARE_EARTHS),
-            Self::Lithium => ("lithium", "Lithium", 200.0, LITHIUM),
-            Self::Phosphate => ("phosphate", "Phosphate", 2000.0, PHOSPHATE),
-            Self::Potash => ("potash", "Potash", 2000.0, POTASH),
+        let (slug, name, giant_ore_mt, known_from, settings) = match self {
+            Self::Iron => ("iron", "Iron", 2000.0, 2.0, IRON),
+            Self::Copper => ("copper", "Copper", 1500.0, 2.0, COPPER),
+            Self::Tin => ("tin", "Tin", 50.0, 2.0, TIN),
+            Self::LeadZincSilver => ("lead_zinc_silver", "Lead, zinc and silver", 150.0, 2.0, LEAD_ZINC_SILVER),
+            Self::Gold => ("gold", "Gold", 80.0, 1.0, GOLD),
+            Self::Coal => ("coal", "Coal", 10_000.0, 3.0, COAL),
+            Self::Salt => ("salt", "Salt", 20_000.0, 1.0, SALT),
+            Self::Peat => ("peat", "Peat", 500.0, 3.0, PEAT),
+            Self::Gemstones => ("gemstones", "Gemstones", 20.0, 1.0, GEMSTONES),
+            Self::Diamonds => ("diamonds", "Diamonds", 100.0, 3.0, DIAMONDS),
+            Self::Toolstone => ("toolstone", "Flint, chert and obsidian", 100.0, 1.0, TOOLSTONE),
+            Self::Sulfur => ("sulfur", "Sulfur", 100.0, 3.0, SULFUR),
+            Self::Saltpeter => ("saltpeter", "Saltpeter", 200.0, 3.0, SALTPETER),
+            Self::Petroleum => ("petroleum", "Oil and gas", 1000.0, 4.0, PETROLEUM),
+            Self::Uranium => ("uranium", "Uranium", 50.0, 5.0, URANIUM),
+            Self::Aluminium => ("aluminium", "Aluminium", 1000.0, 5.0, ALUMINIUM),
+            Self::NickelChromiumPlatinum => ("nickel_chromium_platinum", "Nickel, chromium and platinum", 300.0, 4.0, NICKEL_CHROMIUM_PLATINUM),
+            Self::RareEarths => ("rare_earths", "Rare earths", 100.0, 5.0, RARE_EARTHS),
+            Self::Lithium => ("lithium", "Lithium", 200.0, 5.0, LITHIUM),
+            Self::Phosphate => ("phosphate", "Phosphate", 2000.0, 4.0, PHOSPHATE),
+            Self::Potash => ("potash", "Potash", 2000.0, 4.0, POTASH),
         };
-        Info { slug, name, giant_ore_mt, settings }
+        Info { slug, name, giant_ore_mt, known_from, settings }
     }
 
     #[must_use]
@@ -117,6 +119,13 @@ impl Deposit {
     #[must_use]
     pub fn giant_ore_mt(self) -> f64 {
         self.info().giant_ore_mt
+    }
+
+    /// The step of technology that first works it (1 tribal, 2 ancient, 3 medieval, 4
+    /// industrial, 5 modern); people below it may walk over it unknowing.
+    #[must_use]
+    pub fn known_from(self) -> f64 {
+        self.info().known_from
     }
 
     /// Whether it washes out of its hills into the rivers below: heavy or hard, and lasting.

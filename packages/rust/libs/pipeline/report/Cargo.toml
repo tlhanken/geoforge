@@ -4,6 +4,7 @@ geoforge-body = { workspace = true }
 geoforge-core = { workspace = true }
 geoforge-deposits = { workspace = true }
 geoforge-ephemeris = { workspace = true }
+geoforge-people = { workspace = true }
 geoforge-pipeline = { workspace = true }
 geoforge-products = { workspace = true }
 geoforge-render = { workspace = true }

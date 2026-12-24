@@ -117,17 +117,31 @@ pub fn weather_map(dir: &Path, day: f64, to: Option<PathBuf>, width: u32) -> R<(
     Ok(())
 }
 
+/// A count to two figures: more would claim too much.
+fn rounded(n: f64) -> String {
+    let unit = 10f64.powf(n.max(1.0).log10().floor() - 1.0).max(1.0);
+    let mut s = format!("{:.0}", (n / unit).round() * unit);
+    for at in (1..s.len()).rev().filter(|i| (s.len() - i) % 3 == 0).collect::<Vec<_>>() {
+        s.insert(at, ',');
+    }
+    s
+}
+
 fn print_place(r: &pipe::place::PlaceReport) {
     println!("{:.2}°, {:.2}° within {:.0} km ({:.0} km²): {} {:.0} m", r.lat, r.lon, r.radius_km, r.area_km2, if r.at_sea { "sea," } else { "land," }, r.elevation_m);
     if let Some(k) = r.koppen {
         let soil = r.soil.unwrap_or("—");
         println!("climate {k}; soil {soil} (fertility {:.1}); timber {:.1}", r.fertility.unwrap_or(0.0), r.timber.unwrap_or(0.0));
     }
+    if let (Some(t), Some(n)) = (r.technology, r.people) {
+        println!("people: about {} in {:.0} km², {:.1} on a km² ({t})", rounded(n), r.area_km2, n / r.area_km2);
+    }
     if !r.deposits.is_empty() {
         println!("deposits: expected here, chance of any, how many a local map holds; settings at the centre");
         for d in &r.deposits {
             let settings = d.settings.iter().map(|(n, l)| format!("{n} {l:.2}")).collect::<Vec<_>>().join(", ");
-            println!("  {:<18} {:>6.2} {:>5.0}% {:>3}  {settings}", d.kind, d.expected, 100.0 * d.chance, d.drawn);
+            let known = if d.known { "" } else { " (not known to its people)" };
+            println!("  {:<24} {:>6.2} {:>5.0}% {:>3}  {settings}{known}", d.kind, d.expected, 100.0 * d.chance, d.drawn);
         }
     }
     for (d, km) in &r.giants {

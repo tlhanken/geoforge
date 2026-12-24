@@ -1,0 +1,17 @@
+[dependencies]
+geoforge-analysis = { workspace = true }
+geoforge-body = { workspace = true }
+geoforge-core = { workspace = true }
+geoforge-physics = { workspace = true }
+geoforge-products = { workspace = true }
+geoforge-surface-common = { workspace = true }
+rayon = { workspace = true }
+serde = { workspace = true }
+
+[package]
+description = "Geoforge: people: what they can do, and how many live where"
+edition.workspace = true
+license.workspace = true
+name = "geoforge-people"
+rust-version.workspace = true
+version.workspace = true

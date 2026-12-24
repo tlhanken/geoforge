@@ -99,9 +99,15 @@ const BOUNDARY_AGE: [(f64, [u8; 3]); 4] = [(0.0, [30, 30, 40]), (10.0, [80, 140,
 const PLUMES: [(f64, [u8; 3]); 3] = [(0.0, [30, 30, 40]), (0.5, [200, 80, 30]), (1.0, [255, 220, 80])];
 const RELIEF: [(f64, [u8; 3]); 7] =
     [(0.0, [38, 66, 58]), (50.0, [94, 134, 88]), (150.0, [178, 188, 116]), (400.0, [222, 182, 104]), (1000.0, [190, 108, 66]), (2000.0, [126, 56, 60]), (4000.0, [244, 236, 236])];
+/// People on a square kilometre: wastes, foragers and herders, farms, crowded farms, towns.
+const POPULATION: [(f64, [u8; 3]); 8] =
+    [(0.0, [232, 230, 222]), (0.1, [222, 218, 196]), (1.0, [236, 214, 142]), (5.0, [240, 176, 88]), (15.0, [222, 112, 58]), (40.0, [168, 44, 60]), (150.0, [96, 18, 74]), (1000.0, [30, 6, 40])];
+const TECHNOLOGY: [(f64, [u8; 3]); 6] = [(1.0, [150, 170, 110]), (2.0, [206, 170, 90]), (3.0, [170, 96, 60]), (4.0, [110, 110, 120]), (5.0, [70, 130, 190]), (6.0, [130, 90, 210])];
 const CRUST_THICKNESS: [(f64, [u8; 3]); 6] = [(5.0, [40, 70, 150]), (20.0, [120, 170, 210]), (32.0, [235, 230, 200]), (42.0, [200, 170, 110]), (55.0, [170, 80, 50]), (70.0, [90, 20, 40])];
 const SST_ANOMALY: [(f64, [u8; 3]); 5] = [(-8.0, [30, 60, 160]), (-3.0, [120, 170, 225]), (0.0, [245, 245, 245]), (3.0, [245, 170, 120]), (8.0, [170, 30, 30])];
 const WARM_SHARE: [(f64, [u8; 3]); 5] = [(0.15, [180, 90, 40]), (0.35, [235, 200, 120]), (0.5, [240, 240, 230]), (0.65, [140, 200, 150]), (0.85, [40, 110, 160])];
+/// The sea on the maps of people.
+const PEOPLED_SEA: [u8; 3] = [196, 210, 222];
 /// Lakes (open and closed) and rivers (smallest and largest drawn) over the land.
 const LAKE: [u8; 3] = [50, 110, 200];
 const SALT_LAKE: [u8; 3] = [120, 170, 190];
@@ -154,6 +160,8 @@ pub fn legend(p: ProductId, ctx: &Products, sea: bool) -> Option<Legend> {
         ProductData::ThermotectonicAge(_) => ramp_of(&THERMOTECTONIC_AGE, "Ma since last heated"),
         ProductData::Stretching(_) => ramp_of(&STRETCHING, "β"),
         ProductData::Relief(_) => ramp_of(&RELIEF, "m from valley floor to peak within 20 km"),
+        ProductData::Population(_) => ramp_of(&POPULATION, "people per km²"),
+        ProductData::Technology(_) => ramp_of(&TECHNOLOGY, "1 tribal, 2 ancient, 3 medieval, 4 industrial, 5 modern, 6 beyond"),
         ProductData::CrustThickness(_) => ramp_of(&CRUST_THICKNESS, "km"),
         ProductData::Plumes(_) | ProductData::Upwellings(_) => ramp_of(&PLUMES, ""),
         ProductData::BoundaryAge(_) => ramp_of(&BOUNDARY_AGE, "Ma"),
@@ -326,6 +334,8 @@ impl Canvas<'_> {
             | ProductData::Plumes(_)
             | ProductData::Upwellings(_)
             | ProductData::BoundaryAge(_) => return self.plain(data),
+            ProductData::Population(f) => image_of(spec, |i| if self.is_sea(i) { PEOPLED_SEA } else { ramp(&POPULATION, f64::from(f.values[i])) })?,
+            ProductData::Technology(f) => image_of(spec, |i| if self.is_sea(i) { PEOPLED_SEA } else { ramp(&TECHNOLOGY, f64::from(f.values[i])) })?,
             ProductData::Relief(f) => image_of(spec, |i| if self.is_sea(i) { [40, 50, 75] } else { ramp(&RELIEF, f64::from(f.values[i])) })?,
             ProductData::SstAnomaly(f) => image_of(spec, |i| if self.is_sea(i) { ramp(&SST_ANOMALY, f64::from(f.values[i])) } else { [215, 210, 200] })?,
             ProductData::PrecipitationWarmShare(f) => image_of(spec, |i| if self.is_sea(i) { [40, 50, 75] } else { self.lit(i, ramp(&WARM_SHARE, f64::from(f.values[i]))) })?,

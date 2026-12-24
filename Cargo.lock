@@ -576,6 +576,20 @@ name = "geoforge-names"
 version = "0.2.0"
 
 [[package]]
+name = "geoforge-people"
+version = "0.2.0"
+dependencies = [
+ "geoforge-analysis",
+ "geoforge-body",
+ "geoforge-core",
+ "geoforge-physics",
+ "geoforge-products",
+ "geoforge-surface-common",
+ "rayon",
+ "serde",
+]
+
+[[package]]
 name = "geoforge-physics"
 version = "0.2.0"
 dependencies = [
@@ -604,6 +618,7 @@ dependencies = [
  "geoforge-geology",
  "geoforge-hydrology",
  "geoforge-lid",
+ "geoforge-people",
  "geoforge-products",
  "geoforge-render",
  "geoforge-starfield",
@@ -659,6 +674,7 @@ dependencies = [
  "geoforge-core",
  "geoforge-deposits",
  "geoforge-ephemeris",
+ "geoforge-people",
  "geoforge-pipeline",
  "geoforge-products",
  "geoforge-render",

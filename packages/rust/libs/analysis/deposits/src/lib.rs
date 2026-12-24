@@ -122,7 +122,7 @@ pub struct GiantDeposits;
 impl Generator for GiantDeposits {
     type Params = DepositsParams;
     const NAME: &'static str = "giant_deposits";
-    const VERSION: u32 = 2;
+    const VERSION: u32 = 3;
     const LAYER: LayerId = LayerId::Resources;
 
     fn needs() -> &'static [ProductId] {

@@ -5,6 +5,20 @@ change measured and what it left open. Kept for its numbers and reasons; nothing
 scheduled. What comes next is in `TODO.md`, which carries over the open items still wanted.
 "Item N" in the realism notes and proposals means the numbers below.
 
+## 23 December 2026: people, stage 1: the technology dial and the density
+Proposal 0013. A layer `people` (`geoforge-people`) with two maps, `technology` and `population`.
+- **The dial** runs from 1 (tribal) to 6 (beyond) and each step is a row of numbers a world can
+  change. A new world is 3 everywhere; painted, the density follows, and a painted density stands.
+- **The density**: what the land feeds by months of warmth and water, soil, relief and fever, times
+  how full it is, drawn from the seed. 0.4 s at 1024 wide.
+- **The place report** counts the people round a place and marks the deposits they do not know.
+- Fitted to 1500's countries; `earth_people` and `earth_soils` check it (`V2_REALISM.md`, People).
+- **Found on the way**: soils had India 45% leached tropical, no silt in Egypt, and 22% of the
+  Philippines bare rock, because steepness was measured to the sea floor. Rivers' silt plains,
+  the tropics' dry season and the water's edge mended them.
+- Fevers first spared all silt and put 49 people on every km² of the Amazon; they now go by
+  whether a year has a dry month (Amazon 8, Java 34, Bengal unhurt).
+
 ## 23 December 2026: twelve more resources, and a check against Earth
 
 A crate of its own, `geoforge-deposits`, rates 21 kinds where there were nine. New: diamonds (until

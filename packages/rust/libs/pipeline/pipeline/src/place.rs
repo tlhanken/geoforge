@@ -18,6 +18,8 @@ use serde::Serialize;
 #[derive(Debug, Clone, Serialize)]
 pub struct DepositHere {
     pub kind: &'static str,
+    /// Whether the people at the centre know how to work it; so on a world without people.
+    pub known: bool,
     /// Expected deposits in the area.
     pub expected: f64,
     /// Chance the area holds at least one.
@@ -40,6 +42,10 @@ pub struct PlaceReport {
     pub soil: Option<&'static str>,
     pub fertility: Option<f64>,
     pub timber: Option<f64>,
+    /// What the people at the centre can do, and how many live in the area; `None` where the
+    /// people layer did not run.
+    pub technology: Option<&'static str>,
+    pub people: Option<f64>,
     pub from_day: f64,
     pub days: f64,
     pub deposits: Vec<DepositHere>,
@@ -88,6 +94,7 @@ pub fn report(world: &World, lat: f64, lon: f64, radius_km: f64, from_day: f64, 
     let c = centre as usize;
     let sum = |field: &[f64]| area.iter().map(|&k| field[k as usize] * g.area_km2(k as usize) / 1e4).sum::<f64>();
 
+    let technology = w.products.technology().map(|f| f64::from(f.values[c]));
     let deposit_seed = world.manifest.root_seed.child(b"deposits");
     let deposits = Deposit::ALL
         .into_iter()
@@ -96,7 +103,14 @@ pub fn report(world: &World, lat: f64, lon: f64, radius_km: f64, from_day: f64, 
             let kind_seed = deposit_seed.child(d.slug().as_bytes());
             let drawn = area.iter().map(|&k| geoforge_deposits::draw_count(lambda[k as usize] * g.area_km2(k as usize) / 1e4, kind_seed.child_u64(b"cell", u64::from(k)))).sum();
             let expected = sum(&lambda);
-            DepositHere { kind: d.slug(), expected, chance: 1.0 - (-expected).exp(), drawn, settings: geoforge_deposits::settings_at(&g, d, c) }
+            DepositHere {
+                kind: d.slug(),
+                known: technology.is_none_or(|t| t + 0.5 >= d.known_from()),
+                expected,
+                chance: 1.0 - (-expected).exp(),
+                drawn,
+                settings: geoforge_deposits::settings_at(&g, d, c),
+            }
         })
         .filter(|d| d.expected > 0.0)
         .collect();
@@ -118,6 +132,8 @@ pub fn report(world: &World, lat: f64, lon: f64, radius_km: f64, from_day: f64, 
         soil: resources::soil(&g, c).map(|s| s.name()),
         fertility: resources::soil(&g, c).map(|s| s.fertility()),
         timber: resources::timber(&g, c),
+        technology: technology.map(geoforge_people::technology::name),
+        people: w.products.population().map(|f| area.iter().map(|&k| f64::from(f.values[k as usize]) * g.area_km2(k as usize)).sum()),
         from_day,
         days,
         deposits,

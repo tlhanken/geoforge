@@ -39,6 +39,7 @@ use geoforge_core::Error;
 use geoforge_core::grid::{Cell, distance_field};
 use geoforge_core::product::{LayerId, Precondition, ProductId};
 use geoforge_core::shapes::Field;
+pub use geoforge_physics::evaporation::pet_mm;
 use geoforge_products::{Generator, ProductData, Products, RunContext};
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
@@ -421,13 +422,6 @@ fn interpolate(xs: &[f64], f: &[f64], x: f64) -> f64 {
     let k = idx.windows(2).find(|w| x <= xs[w[1]]).expect("x inside the samples");
     let (a, b) = (k[0], k[1]);
     f[a] + (f[b] - f[a]) * (x - xs[a]) / (xs[b] - xs[a])
-}
-
-/// Potential evapotranspiration, mm/yr, from mean annual temperature (Thornthwaite-like,
-/// calibrated to ~1650 mm at 25 °C, ~720 mm at 10 °C and ~190 mm at 0 °C).
-#[must_use]
-pub fn pet_mm(t: f64) -> f64 {
-    if t <= -5.0 { 0.0 } else { 28.0 * (t + 5.0).powf(1.2) }
 }
 
 #[cfg(test)]

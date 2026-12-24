@@ -78,12 +78,23 @@ fn solid(data: &ProductData, at: UnitVec3, cell: Cell, radius_km: f64) -> Option
     })
 }
 
-/// The heights', air's and water's layers at `cell`.
+/// People on a square kilometre, in words where there are few.
+fn people(on_a_km2: f32) -> String {
+    match on_a_km2 {
+        d if d <= 0.0 => "nobody".into(),
+        d if d < 1.0 => format!("one on every {} km²", num(1.0 / f64::from(d))),
+        d => num(f64::from(d)),
+    }
+}
+
+/// The heights', air's, water's and people's layers at `cell`.
 fn fluid(data: &ProductData, at: UnitVec3, cell: Cell) -> Option<(String, String)> {
     let c = cell as usize;
     let caption = || crate::caption(data.id().name());
     Some(match data {
         ProductData::RoughElevation(f) | ProductData::Elevation(f) => (caption(), height(f.values[c])),
+        ProductData::Technology(f) => (caption(), format!("{} ({:.1})", geoforge_people::technology::name(f64::from(f.values[c])), f.values[c])),
+        ProductData::Population(f) => (caption(), people(f.values[c])),
         ProductData::Relief(f) => ("Relief within 20 km".into(), format!("{} m", num(f64::from(f.values[c])))),
         ProductData::WindJan(f) | ProductData::WindJul(f) => {
             let (speed, bearing) = along(at, east_north(at, f.values[c]));
