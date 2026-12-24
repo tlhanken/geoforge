@@ -9,8 +9,8 @@ description: |
 
 # Name Generator
 
-`geoforge-names` exposes `name(seed)`. It has one sound set; per-language sound inventories
-are future work.
+`geoforge-names` exposes `name(seed)`, with one sound set, and `Language`, with sounds of its own
+and daughters that sound like it.
 
 Owned by `packages/rust/libs/names/names`.
 
@@ -26,3 +26,4 @@ Owned by `packages/rust/libs/names/names`.
 ## Requirement groups
 
 - `NAMES`
+- `LANGUAGES`

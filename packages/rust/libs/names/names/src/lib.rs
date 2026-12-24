@@ -5,12 +5,15 @@
 //! assert_eq!(geoforge_names::name(12345), geoforge_names::name(12345));
 //! ```
 //!
-//! For now there is one sound set: 16 onsets and 8 nuclei, two or three open syllables
-//! ("Thumi", "Kibedo"). Languages with their own sound inventories, syllable shapes and
-//! spelling, per world, culture or region, are planned.
+//! [`name`] has one sound set: 16 onsets and 8 nuclei, two or three open syllables ("Thumi",
+//! "Kibedo"). A [`Language`] has sounds and a shape of word of its own, and daughters that sound
+//! like it.
 //!
-//! The derivation (SplitMix64 mixing, the labels, the draw order) is **frozen**: changing it
-//! renames everything already generated. The golden test pins it.
+//! The derivation of [`name`] (SplitMix64 mixing, the labels, the draw order) is **frozen**:
+//! changing it renames everything already generated. The golden test pins it.
+
+mod language;
+pub use language::Language;
 
 const ONSETS: [&str; 16] = ["k", "t", "v", "s", "r", "m", "n", "l", "d", "th", "z", "b", "h", "sh", "g", "p"];
 const NUCLEI: [&str; 8] = ["a", "e", "i", "o", "u", "ae", "ai", "or"];
@@ -30,6 +33,10 @@ pub fn name(seed: u64) -> String {
         s.push_str(ONSETS[(u() * ONSETS.len() as f64) as usize % ONSETS.len()]);
         s.push_str(NUCLEI[(u() * NUCLEI.len() as f64) as usize % NUCLEI.len()]);
     }
+    capitalised(&s)
+}
+
+fn capitalised(s: &str) -> String {
     let mut c = s.chars();
     c.next().map(|f| f.to_uppercase().collect::<String>() + c.as_str()).unwrap_or_default()
 }

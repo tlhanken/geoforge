@@ -2,7 +2,7 @@
 
 - Proposal #: 0013
 - Start Date: 2026-12-23
-- Status: draft (stage 1 implemented 23 December 2026)
+- Status: accepted (stage 1 and cultures implemented 23 December 2026)
 - Origin: TODO item 7; the review of 22 December 2026
 
 ## Summary
@@ -83,7 +83,16 @@ plants; elsewhere it applies from step 6 alone.
    spread by a factor of 2.6 either way and none much over 1.6 times. A new world is settled as
    they were. Later, people may spread from homelands (below), ground reached late being emptier.
 
-### Homelands (stage 3)
+### Homelands and cultures (done)
+
+Trevor, 23 December 2026: "a population/cultural start point, and a length of time it's been
+around. Based on that, it will spread and settle, faster through similar biomes." Archaeology
+agrees. Bantu farmers kept to savannah corridors and lost some 300 years going into rainforest
+(Grollemund and others 2015); farming went about 1 km a year inland the world over, a tenth of that
+in the Alps and some eight times faster by sea round the western Mediterranean (Fort 2026). As built:
+`ANALYSIS/PEOPLE/design/cultures.md`; how it does on Earth: `V2_REALISM.md`, People.
+
+What it was drawn from, and what is left of it:
 
 From *Worldbuilder's Log* 49 and 50, where people arrive on a world rather than arise on it:
 
@@ -186,8 +195,9 @@ Tenochtitlan are not in the soil, and constants are not to be bent until they ar
 
 1. Done: `technology` and `population`, step 3 fitted and the others roughed in, on the maps, in the
    report and on the Earth A/B page; deposits marked as known or not.
-2. `settlements`, named, in the viewer as pins.
-3. The other steps fitted, each to its own date. Homelands and spread. Painting settlements.
+2. Done: homelands, spread and cultures.
+3. `settlements`, named in their culture's language, in the viewer as pins.
+4. The other steps fitted, each to its own date. Painting settlements and homelands.
 
 ## Alternatives Considered
 
@@ -204,9 +214,10 @@ Tenochtitlan are not in the soil, and constants are not to be bent until they ar
 
 ## Open Questions
 
-1. **Cultures.** Painted technology lets regions differ. Should peoples with names, languages
-   and borders come next, each with a technology of its own?
-2. **Homelands** and empty frontiers: wanted as an option in the third stage?
+1. **Hunters and foragers.** Land no farming people has reached is empty. Should a thin, older people
+   be there first, everywhere?
+2. **Uneven technology.** Drawn peoples all do what the world can. Should later and lonelier ones
+   lag, as on Earth?
 
 ## Sources
 
@@ -221,5 +232,9 @@ Tenochtitlan are not in the soil, and constants are not to be bent until they ar
 - Reba, Reitsma, Seto 2016, *Scientific Data*, doi:10.1038/sdata.2016.34; data doi:10.7927/H4ZG6QBX.
 - Klein Goldewijk and others 2017 (HYDE 3.2), doi:10.5194/essd-9-927-2017; HYDE 3.3
   doi:10.24416/UU01-67UHB4.
+- Grollemund and others 2015, *PNAS*, doi:10.1073/pnas.1503793112.
+- Fort 2026, *Journal of Archaeological Research*: twenty measured rates of spread.
+- Isern, Zilhão, Fort and Ammerman 2017, *PNAS*, doi:10.1073/pnas.1613413114.
+- Bellwood 2005, *First Farmers*: dates of farming's homelands and arrivals.
 - Tallavaara, Eronen, Luoto 2018, *PNAS*, doi:10.1073/pnas.1715638115.
 - Henderson, Squires, Storeygard, Weil 2018, *Quarterly Journal of Economics*, doi:10.1093/qje/qjx030.

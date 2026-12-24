@@ -582,6 +582,7 @@ dependencies = [
  "geoforge-analysis",
  "geoforge-body",
  "geoforge-core",
+ "geoforge-names",
  "geoforge-physics",
  "geoforge-products",
  "geoforge-surface-common",

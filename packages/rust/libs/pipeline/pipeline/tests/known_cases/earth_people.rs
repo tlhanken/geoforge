@@ -8,9 +8,13 @@
 use crate::earth_deposits::{Earth, earth};
 use crate::known::{Scorecard, cells_in};
 use geoforge_core::grid::{Cell, Grid};
+use geoforge_core::key::Key;
 use geoforge_core::seed::Seed;
+use geoforge_core::shapes::{Field, Partition, Table};
 use geoforge_people::{People, PeopleParams};
-use geoforge_products::{Generator, RunContext};
+use geoforge_products::surface::Culture;
+use geoforge_products::{Generator, ProductData, RunContext};
+use std::collections::BTreeMap;
 use std::ops::RangeInclusive;
 use std::sync::OnceLock;
 
@@ -58,9 +62,15 @@ const GAPS: &[(&str, &str)] = &[
     ("The Congo basin", "the modelled Congo has a dry season (6.3 on the observed climate, in its range)"),
 ];
 
+/// How many each cell feeds: Earth held by one people for longer than it takes to fill.
 fn full(e: &Earth, technology: f64) -> Vec<f64> {
     let ctx = RunContext { root_seed: Seed(1), body: &e.body, grid: &e.grid };
-    let made = People::run(&ctx, &e.p, &PeopleParams { technology, settled: 1.0, luck: 0.0, ..PeopleParams::default() }).unwrap();
+    let everywhere = Culture { name: "All".into(), family: "All".into(), color: [0; 3], mother: None, hearth: e.grid.center(0), years: 1e5, technology };
+    let table = Table { rows: BTreeMap::from([(Key(1), everywhere)]) };
+    let mut p = e.p.clone();
+    p.insert(ProductData::Cultures(Partition { owner: Field::filled(e.grid.spec(), 1), table }));
+    p.insert(ProductData::SettledYears(Field::filled(e.grid.spec(), 1e5)));
+    let made = People::run(&ctx, &p, &PeopleParams { settled: 1.0, luck: 0.0, ..PeopleParams::default() }).unwrap();
     crate::known::scalar(&made, |p| p.population())
 }
 

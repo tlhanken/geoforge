@@ -4,7 +4,7 @@
 pub mod history;
 pub mod surface;
 
-use crate::surface::{BiomeClass, Block, CrustType, GiantDeposit, Lake, Plate, Province, RiverNode, RiverReach, Rock, Watershed};
+use crate::surface::{BiomeClass, Block, CrustType, Culture, GiantDeposit, Lake, Plate, Province, RiverNode, RiverReach, Rock, Watershed};
 use geoforge_body::BodyContext;
 use geoforge_core::grid::Grid;
 use geoforge_core::product::{LayerId, Precondition, ProductId};
@@ -61,6 +61,8 @@ pub enum ProductData {
     ZonalWind(Field<f32>),
     CloudBands(Field<f32>),
     Deposits(Table<GiantDeposit>),
+    Cultures(Partition<Culture>),
+    SettledYears(Field<f32>),
     Technology(Field<f32>),
     Population(Field<f32>),
 }
@@ -104,6 +106,8 @@ impl ProductData {
             ProductData::ZonalWind(_) => ProductId::ZonalWind,
             ProductData::CloudBands(_) => ProductId::CloudBands,
             ProductData::Deposits(_) => ProductId::Deposits,
+            ProductData::Cultures(_) => ProductId::Cultures,
+            ProductData::SettledYears(_) => ProductId::SettledYears,
             ProductData::Technology(_) => ProductId::Technology,
             ProductData::Population(_) => ProductId::Population,
         }
@@ -120,6 +124,7 @@ impl ProductData {
             ProductData::Provinces(p) => &p.owner,
             ProductData::Lakes(p) => &p.owner,
             ProductData::Watersheds(p) => &p.owner,
+            ProductData::Cultures(p) => &p.owner,
             _ => return None,
         };
         Some(&owner.values)
@@ -147,6 +152,7 @@ impl ProductData {
             | ProductData::PrecipitationWarmShare(f)
             | ProductData::ZonalWind(f)
             | ProductData::CloudBands(f)
+            | ProductData::SettledYears(f)
             | ProductData::Technology(f)
             | ProductData::Population(f) => Some(f),
             _ => None,
@@ -174,6 +180,7 @@ impl ProductData {
             | ProductData::PrecipitationWarmShare(f)
             | ProductData::ZonalWind(f)
             | ProductData::CloudBands(f)
+            | ProductData::SettledYears(f)
             | ProductData::Technology(f)
             | ProductData::Population(f) => Some(f),
             _ => None,
@@ -202,6 +209,7 @@ impl ProductData {
             ProductId::PrecipitationWarmShare => ProductData::PrecipitationWarmShare(f),
             ProductId::ZonalWind => ProductData::ZonalWind(f),
             ProductId::CloudBands => ProductData::CloudBands(f),
+            ProductId::SettledYears => ProductData::SettledYears(f),
             ProductId::Technology => ProductData::Technology(f),
             ProductId::Population => ProductData::Population(f),
             _ => return None,
@@ -254,6 +262,7 @@ impl ProductData {
             ProductData::Provinces(p) => Some(p.owner.grid),
             ProductData::Lakes(p) => Some(p.owner.grid),
             ProductData::Watersheds(p) => Some(p.owner.grid),
+            ProductData::Cultures(p) => Some(p.owner.grid),
             _ => None,
         }
     }
@@ -314,6 +323,8 @@ getters! {
     zonal_wind => ZonalWind: Field<f32>,
     cloud_bands => CloudBands: Field<f32>,
     deposits => Deposits: Table<GiantDeposit>,
+    cultures => Cultures: Partition<Culture>,
+    settled_years => SettledYears: Field<f32>,
     technology => Technology: Field<f32>,
     population => Population: Field<f32>,
 }

@@ -846,10 +846,25 @@ Java 34, the Sahara 0.3, Tibet none; the whole Earth 1.0 billion at the ancient 
 industrial, 26 modern. Off: the Nile delta 37 (about 100 lived there), the Amazon 8, and seven more
 where the modelled climate is wrong or a dry land's bad years are not counted.
 
-An Earth settled throughout as the Old World was would hold 1.5 billion people at the medieval
-step, where some 400 million lived in 1300: the Americas, much of Africa, south-east Asia and the
-steppes held far fewer than they could feed. That is history, not land; homelands and spread
-(proposal 0013, stage 3) are to bring it. Until then `settled` lowers a world's numbers.
+`earth_cultures` starts Earth's farming peoples from eleven homelands at their dates and spreads them
+to 1500, on the modelled climate at half a degree. Farmers reach 31 of 36 places all over the
+world; early and late are told apart with a correlation of 0.77; half the arrivals are within 1085
+years, and on the whole they are 450 years late. On the observed climate at a third of a degree it is 34 of 36,
+0.81, 1130 years and 360 early. Three numbers were fitted to these arrivals (the pace on good
+ground, the pace by boat, the years to learn a country), so they show that the rule can fit, not
+that it foretells. Measured spreads (Fort 2026, twenty of them) run at 0.5 to 2.5 km a year inland, 0.1
+in the Alps and over 7.5 by sea.
+
+- **How long a land has been settled tells how full it was in 1500**, better than anything else tried:
+  3% of what it could feed after 1000 to 2000 years, 16% after 3000 to 4000, 46% after 4000 to 5000,
+  46 to 90% beyond. It takes the spread of 68 countries' fullness from a factor of 5.3 to 2.7. Within the
+  Old World alone the tie is weak (correlation 0.3): most of it had been farmed long enough.
+- **477 million people in 1500** (some 460 lived), where an Earth full of Old World countries held 1.5
+  billion. The fullness was fitted to the same year's countries, so this checks the sum, not
+  the rule. The Americas come out at 12 million (40 to 60 lived there): farmers begin late there,
+  spread slowly, and hunters are counted as nobody.
+- **Off**: farmers reach Korea and Japan 2000 to 2500 years early, the Indus 3800 late (its farmers were partly
+  its own), Arizona late; the Pacific's islands are smaller than a cell.
 
 `earth_soils` checks eight lands' soils and the Amazon's: silt in the Nile delta (60%) and Bengal
 (75%), desert soil in the Sahara, no bare rock on the Philippines; five gaps, three of them the

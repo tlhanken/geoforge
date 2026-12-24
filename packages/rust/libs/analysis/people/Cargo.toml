@@ -2,6 +2,7 @@
 geoforge-analysis = { workspace = true }
 geoforge-body = { workspace = true }
 geoforge-core = { workspace = true }
+geoforge-names = { workspace = true }
 geoforge-physics = { workspace = true }
 geoforge-products = { workspace = true }
 geoforge-surface-common = { workspace = true }

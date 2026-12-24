@@ -93,6 +93,12 @@ fn fluid(data: &ProductData, at: UnitVec3, cell: Cell) -> Option<(String, String
     let caption = || crate::caption(data.id().name());
     Some(match data {
         ProductData::RoughElevation(f) | ProductData::Elevation(f) => (caption(), height(f.values[c])),
+        ProductData::Cultures(p) => {
+            let r = p.row_at(cell)?;
+            let kin = if r.name == r.family { String::new() } else { format!(", of the {} family", r.family) };
+            ("Culture".into(), format!("{}{kin}, {} years old", r.name, num(r.years)))
+        }
+        ProductData::SettledYears(f) if f.values[c] > 0.0 => ("Settled".into(), format!("{} years ago", num(f64::from(f.values[c])))),
         ProductData::Technology(f) => (caption(), format!("{} ({:.1})", geoforge_people::technology::name(f64::from(f.values[c])), f.values[c])),
         ProductData::Population(f) => (caption(), people(f.values[c])),
         ProductData::Relief(f) => ("Relief within 20 km".into(), format!("{} m", num(f64::from(f.values[c])))),

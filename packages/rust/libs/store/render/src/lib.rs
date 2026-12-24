@@ -22,7 +22,7 @@ pub use sky::{SkyChart, SkyPatch, SkyPoint, render_sky, render_sky_key, star_rgb
 pub use weather::render_weather;
 
 use geoforge_body::BodyClass;
-use geoforge_core::grid::{AnyGrid, Grid, GridSpec};
+use geoforge_core::grid::{AnyGrid, Cell, Grid, GridSpec};
 use geoforge_core::product::ProductId;
 use geoforge_products::surface::{Category, hsv, key_color};
 use geoforge_products::{ProductData, Products};
@@ -108,6 +108,11 @@ const SST_ANOMALY: [(f64, [u8; 3]); 5] = [(-8.0, [30, 60, 160]), (-3.0, [120, 17
 const WARM_SHARE: [(f64, [u8; 3]); 5] = [(0.15, [180, 90, 40]), (0.35, [235, 200, 120]), (0.5, [240, 240, 230]), (0.65, [140, 200, 150]), (0.85, [40, 110, 160])];
 /// The sea on the maps of people.
 const PEOPLED_SEA: [u8; 3] = [196, 210, 222];
+/// Land nobody has come to.
+const EMPTY: [u8; 3] = [232, 230, 222];
+/// Years since people came: none, a frontier, long settled.
+const SETTLED: [(f64, [u8; 3]); 7] =
+    [(0.0, EMPTY), (1.0, [252, 236, 160]), (500.0, [246, 196, 100]), (1500.0, [226, 134, 90]), (3000.0, [184, 82, 104]), (6000.0, [112, 48, 112]), (12_000.0, [44, 22, 74])];
 /// Lakes (open and closed) and rivers (smallest and largest drawn) over the land.
 const LAKE: [u8; 3] = [50, 110, 200];
 const SALT_LAKE: [u8; 3] = [120, 170, 190];
@@ -161,6 +166,7 @@ pub fn legend(p: ProductId, ctx: &Products, sea: bool) -> Option<Legend> {
         ProductData::Stretching(_) => ramp_of(&STRETCHING, "β"),
         ProductData::Relief(_) => ramp_of(&RELIEF, "m from valley floor to peak within 20 km"),
         ProductData::Population(_) => ramp_of(&POPULATION, "people per km²"),
+        ProductData::SettledYears(_) => ramp_of(&SETTLED, "years since people came"),
         ProductData::Technology(_) => ramp_of(&TECHNOLOGY, "1 tribal, 2 ancient, 3 medieval, 4 industrial, 5 modern, 6 beyond"),
         ProductData::CrustThickness(_) => ramp_of(&CRUST_THICKNESS, "km"),
         ProductData::Plumes(_) | ProductData::Upwellings(_) => ramp_of(&PLUMES, ""),
@@ -172,6 +178,8 @@ pub fn legend(p: ProductId, ctx: &Products, sea: bool) -> Option<Legend> {
         ProductData::CrustType(_) => classes(<geoforge_products::surface::CrustType as Category>::ALL.iter().map(|c| (c.name().to_string(), c.color())).collect()),
         ProductData::Lithology(pt) => classes(pt.table.rows.values().map(|r| (r.name.clone(), r.color)).collect()),
         ProductData::Biome(pt) => classes(pt.table.rows.values().map(|r| (r.name.clone(), r.color)).collect()),
+        // A colour a family; its cultures are shades of it.
+        ProductData::Cultures(pt) => classes(pt.table.rows.values().filter(|r| r.name == r.family).map(|r| (r.family.clone(), r.color)).collect()),
         ProductData::Provinces(pt) => classes(pt.table.rows.values().map(|r| (r.kind.name().to_string(), r.kind.color())).collect()),
         ProductData::Blocks(pt) => classes(pt.table.rows.values().map(|r| (r.kind.name().to_string(), r.kind.color())).collect()),
         ProductData::Lakes(_) | ProductData::Rivers(_) => {
@@ -284,7 +292,13 @@ pub fn render(p: ProductId, ctx: &Products, grid: &AnyGrid, radius_km: f64, sea:
     if matches!(p, ProductId::Plates | ProductId::CrustAge | ProductId::Provinces)
         && let Some(pt) = ctx.plates()
     {
-        plate_outlines(&mut img, grid, &pt.owner.values);
+        outlines(&mut img, grid, |a, b| pt.owner.values[a as usize] != pt.owner.values[b as usize]);
+    }
+    if let ProductData::Cultures(pt) = data {
+        outlines(&mut img, grid, |a, b| {
+            let (a, b) = (pt.owner.values[a as usize], pt.owner.values[b as usize]);
+            a != b && a != 0 && b != 0
+        });
     }
     if matches!(p, ProductId::Biome | ProductId::Rivers | ProductId::Lakes | ProductId::Elevation | ProductId::Watersheds | ProductId::Precipitation) {
         water_overlay(&mut img, grid, ctx, if p == ProductId::Rivers { 1 } else { 3 });
@@ -326,7 +340,9 @@ impl Canvas<'_> {
                 if self.is_sea(i) { blend(c, [30, 40, 70], 0.55) } else { self.lit(i, c) }
             })?,
             ProductData::CrustType(f) => image_of(spec, |i| f.values[i].color())?,
-            ProductData::Lithology(_) | ProductData::Biome(_) | ProductData::Plates(_) | ProductData::Blocks(_) | ProductData::Provinces(_) | ProductData::Watersheds(_) => return self.regions(data),
+            ProductData::Lithology(_) | ProductData::Biome(_) | ProductData::Plates(_) | ProductData::Blocks(_) | ProductData::Provinces(_) | ProductData::Watersheds(_) | ProductData::Cultures(_) => {
+                return self.regions(data);
+            }
             ProductData::RockAge(_)
             | ProductData::ThermotectonicAge(_)
             | ProductData::Stretching(_)
@@ -335,7 +351,16 @@ impl Canvas<'_> {
             | ProductData::Upwellings(_)
             | ProductData::BoundaryAge(_) => return self.plain(data),
             ProductData::Population(f) => image_of(spec, |i| if self.is_sea(i) { PEOPLED_SEA } else { ramp(&POPULATION, f64::from(f.values[i])) })?,
-            ProductData::Technology(f) => image_of(spec, |i| if self.is_sea(i) { PEOPLED_SEA } else { ramp(&TECHNOLOGY, f64::from(f.values[i])) })?,
+            ProductData::SettledYears(f) => image_of(spec, |i| if self.is_sea(i) { PEOPLED_SEA } else { ramp(&SETTLED, f64::from(f.values[i])) })?,
+            ProductData::Technology(f) => image_of(spec, |i| {
+                if self.is_sea(i) {
+                    PEOPLED_SEA
+                } else if ctx.settled_years().is_some_and(|y| y.values[i] <= 0.0) {
+                    EMPTY
+                } else {
+                    ramp(&TECHNOLOGY, f64::from(f.values[i]))
+                }
+            })?,
             ProductData::Relief(f) => image_of(spec, |i| if self.is_sea(i) { [40, 50, 75] } else { ramp(&RELIEF, f64::from(f.values[i])) })?,
             ProductData::SstAnomaly(f) => image_of(spec, |i| if self.is_sea(i) { ramp(&SST_ANOMALY, f64::from(f.values[i])) } else { [215, 210, 200] })?,
             ProductData::PrecipitationWarmShare(f) => image_of(spec, |i| if self.is_sea(i) { [40, 50, 75] } else { self.lit(i, ramp(&WARM_SHARE, f64::from(f.values[i]))) })?,
@@ -380,6 +405,11 @@ impl Canvas<'_> {
             // Each block in its kind's colour, tinted so neighbours tell apart; no block is sea.
             ProductData::Blocks(pt) => image_of(spec, |i| pt.row_at(i as u32).map_or([20, 30, 60], |b| blend(b.kind.color(), key_color(pt.owner.values[i]), 0.35))),
             ProductData::Provinces(pt) => image_of(spec, |i| pt.row_at(i as u32).map_or([30, 30, 30], |prov| prov.kind.color())),
+            ProductData::Cultures(pt) => image_of(spec, |i| match pt.row_at(i as u32) {
+                Some(r) => r.color,
+                None if self.is_sea(i) => PEOPLED_SEA,
+                None => EMPTY,
+            }),
             ProductData::Watersheds(pt) => image_of(spec, |i| match pt.owner.values[i] {
                 0 => [20, 30, 60],
                 k => self.lit(i, key_color(k)),
@@ -481,11 +511,10 @@ fn deposit_markers(img: &mut RgbImage, t: &geoforge_core::shapes::Table<geoforge
     }
 }
 
-/// Plate boundaries, drawn dark.
-fn plate_outlines(img: &mut RgbImage, grid: &AnyGrid, owner: &[u32]) {
+/// The lines between neighbours that are `apart`, drawn dark.
+fn outlines(img: &mut RgbImage, grid: &AnyGrid, apart: impl Fn(Cell, Cell) -> bool) {
     for c in grid.cells() {
-        let o = owner[c as usize];
-        if grid.neighbors(c).iter().any(|nb| owner[nb as usize] != o && nb > c) {
+        if grid.neighbors(c).iter().any(|nb| nb > c && apart(c, nb)) {
             put(img, grid, c, [20, 20, 20]);
         }
     }

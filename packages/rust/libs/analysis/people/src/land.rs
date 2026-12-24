@@ -1,8 +1,9 @@
 //! What the land feeds: the growing season month by month, and the people it keeps.
 
+use crate::spread::Country;
 use crate::technology::Means;
 use geoforge_analysis::ground::Ground;
-use geoforge_analysis::resources::{Soil, soil};
+use geoforge_analysis::resources::{Soil, soil, timber};
 use geoforge_physics::evaporation::pet_mm;
 
 /// Crops start growing at this temperature and grow freely at the second, °C.
@@ -91,6 +92,15 @@ pub fn keeps(g: &Ground, c: usize, relief_m: f64, warm_share: f64, means: &Means
     let fields = means.fields * crops * soil_share * healthy * (-relief_m / FIELDS_RELIEF_M).exp();
     let open = means.herds.max(means.wild) * (1.5 * s.green).min(1.0) * (-relief_m / GRAZING_RELIEF_M).exp();
     fields.max(open).max(means.anywhere)
+}
+
+/// What living at `c` is like, for telling how unlike another country it is: by its warmth, by
+/// its water against what the air takes, and by its woods.
+#[must_use]
+pub fn country(g: &Ground, c: usize) -> Country {
+    let (mean, rain) = (f64::from(g.temperature[c]), f64::from(g.precipitation[c]));
+    let water = (rain / pet_mm(mean).max(100.0)).min(1.5);
+    [(mean / 8.0) as f32, (water / 0.5) as f32, (timber(g, c).unwrap_or(0.0) / 0.5) as f32]
 }
 
 #[cfg(test)]

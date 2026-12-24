@@ -4,7 +4,8 @@
 
 What a place's people can do is one number from 1 to 6, with a name at each whole step: tribal,
 ancient, medieval, industrial, modern, beyond. No era or date is known to the code. A world
-starts with the same number everywhere, 3 (about 1300), and the map can be painted.
+starts with the same number everywhere, 3 (about 1300). A homeland or a culture can be given its own,
+and the map can be painted.
 
 ## Means
 

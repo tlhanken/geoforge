@@ -305,6 +305,24 @@ pub struct Lake {
     pub endorheic: bool,
 }
 
+/// A culture: people who speak alike and live much alike, on land of their own.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Culture {
+    pub name: String,
+    #[serde(with = "hex_color")]
+    pub color: [u8; 3],
+    /// The first culture of its homeland, whose language its own comes from.
+    pub family: String,
+    /// The culture its founders left, if any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mother: Option<geoforge_core::key::Key>,
+    /// Where it began, and how many years ago.
+    pub hearth: UnitVec3,
+    pub years: f64,
+    /// What its people can do, from 1 (tribal) to 6 (beyond).
+    pub technology: f64,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Watershed {
     /// Where the basin drains: an ocean cell, or the lowest cell of a closed basin.

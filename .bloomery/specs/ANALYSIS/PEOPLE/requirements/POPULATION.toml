@@ -56,3 +56,14 @@ type = "state"
 system = "geoforge-people"
 state = "a world has no open water or no oxygen to breathe"
 action = "put nobody on it"
+
+[[requirements]]
+id = "ANALYSIS-PEOPLE-POPULATION-006"
+title = "Land fills with time"
+manual = false
+design = "design/population.md#how-full-it-is"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-people"
+action = "hold more people on land the longer it has been settled"

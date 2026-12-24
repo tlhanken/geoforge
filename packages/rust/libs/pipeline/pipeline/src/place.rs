@@ -45,6 +45,9 @@ pub struct PlaceReport {
     /// What the people at the centre can do, and how many live in the area; `None` where the
     /// people layer did not run.
     pub technology: Option<&'static str>,
+    /// Whose land the centre is: the culture, its family, and how many years ago it came to its
+    /// hearth.
+    pub culture: Option<(String, String, f64)>,
     pub people: Option<f64>,
     pub from_day: f64,
     pub days: f64,
@@ -94,7 +97,9 @@ pub fn report(world: &World, lat: f64, lon: f64, radius_km: f64, from_day: f64, 
     let c = centre as usize;
     let sum = |field: &[f64]| area.iter().map(|&k| field[k as usize] * g.area_km2(k as usize) / 1e4).sum::<f64>();
 
-    let technology = w.products.technology().map(|f| f64::from(f.values[c]));
+    // Where nobody has come there is no one to know anything.
+    let peopled = w.products.settled_years().is_some_and(|y| y.values[c] > 0.0);
+    let technology = w.products.technology().filter(|_| peopled).map(|f| f64::from(f.values[c]));
     let deposit_seed = world.manifest.root_seed.child(b"deposits");
     let deposits = Deposit::ALL
         .into_iter()
@@ -133,6 +138,7 @@ pub fn report(world: &World, lat: f64, lon: f64, radius_km: f64, from_day: f64, 
         fertility: resources::soil(&g, c).map(|s| s.fertility()),
         timber: resources::timber(&g, c),
         technology: technology.map(geoforge_people::technology::name),
+        culture: w.products.cultures().and_then(|p| p.row_at(centre)).map(|r| (r.name.clone(), r.family.clone(), r.years)),
         people: w.products.population().map(|f| area.iter().map(|&k| f64::from(f.values[k as usize]) * g.area_km2(k as usize)).sum()),
         from_day,
         days,

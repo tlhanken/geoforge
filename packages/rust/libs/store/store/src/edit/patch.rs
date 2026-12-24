@@ -177,6 +177,7 @@ pub fn apply(data: &mut ProductData, patch: &Patch, fill: &Fill) -> Result<Appli
         (ProductData::Blocks(pt), PatchValues::Set(s)) => orphaned += set_part(p, &mut pt.owner, &mut pt.table.rows, patch, s, fill)?,
         (ProductData::Provinces(pt), PatchValues::Set(s)) => orphaned += set_part(p, &mut pt.owner, &mut pt.table.rows, patch, s, fill)?,
         (ProductData::Lakes(pt), PatchValues::Set(s)) => orphaned += set_part(p, &mut pt.owner, &mut pt.table.rows, patch, s, fill)?,
+        (ProductData::Cultures(pt), PatchValues::Set(s)) => orphaned += set_part(p, &mut pt.owner, &mut pt.table.rows, patch, s, fill)?,
         (ProductData::Watersheds(pt), PatchValues::Set(s)) => orphaned += set_part(p, &mut pt.owner, &mut pt.table.rows, patch, s, fill)?,
         _ => return Err(StoreError::Invalid(format!("{}: patch values do not fit the product", p.name()))),
     }

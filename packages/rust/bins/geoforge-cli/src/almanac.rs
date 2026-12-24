@@ -136,6 +136,10 @@ fn print_place(r: &pipe::place::PlaceReport) {
     if let (Some(t), Some(n)) = (r.technology, r.people) {
         println!("people: about {} in {:.0} km², {:.1} on a km² ({t})", rounded(n), r.area_km2, n / r.area_km2);
     }
+    if let Some((name, family, years)) = &r.culture {
+        let kin = if name == family { String::new() } else { format!(" of the {family} family") };
+        println!("culture: {name}{kin}, {} years old", rounded(*years));
+    }
     if !r.deposits.is_empty() {
         println!("deposits: expected here, chance of any, how many a local map holds; settings at the centre");
         for d in &r.deposits {

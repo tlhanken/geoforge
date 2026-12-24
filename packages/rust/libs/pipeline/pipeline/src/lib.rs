@@ -390,6 +390,11 @@ pub fn filler<'a>(root_seed: Seed, body: &'a BodyContext, grid: &'a AnyGrid, ctx
             let age = ctx.crust_age().map_or(geoforge_geology::blocks::EARTH_CONTINENT_AGE_MA, |a| cells.iter().map(|&c| f64::from(a.values[c as usize])).sum::<f64>() / cells.len().max(1) as f64);
             serde_json::to_value(geoforge_geology::blocks::terrane(age)).ok()
         }
+        // A painted new culture speaks a language of its own and began in the middle of its land.
+        ProductId::Cultures => {
+            let hearth = geoforge_core::geom::UnitVec3::centroid(cells.iter().map(|&c| grid.center(c)))?;
+            serde_json::to_value(geoforge_people::cultures::painted(hearth, root_seed.for_product(ProductId::Cultures, key))).ok()
+        }
         ProductId::Lakes => {
             let e = ctx.elevation()?;
             let top = cells.iter().map(|&c| e.values[c as usize]).fold(f32::NEG_INFINITY, f32::max);

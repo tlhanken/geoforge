@@ -130,7 +130,7 @@ new kind of body is a new `Generator` registered in `packages/rust/libs/pipeline
 | hydrology | `rivers`, `lakes`, `watersheds` | network, partition, partition |
 | biomes | `biome` (biome catalog) | catalog partition |
 | resources | `deposits`: the giant deposits (kind, setting, place, ore in Mt, depth, host-rock age); edited as JSON | table |
-| people | `technology`: what the people of each place can do, 1 tribal, 2 ancient, 3 medieval (a new world's, everywhere), 4 industrial, 5 modern, 6 beyond; `population` (people/km²), which follows a painted technology | field, field |
+| people | `cultures`: who lives where, each with a name, family, mother culture, hearth, age and step of technology (0: nobody); `settled_years`: years since people came; `technology`: what the people of each place can do, 1 tribal, 2 ancient, 3 medieval (a new world's, everywhere), 4 industrial, 5 modern, 6 beyond, as their culture's row says; `population` (people/km²). Each follows a painted one before it | partition, field, field, field |
 | bands | `zonal_wind` (m/s, eastward), `cloud_bands` (cloud-top brightness, 0 darkest belt – 1 brightest zone or oval) | fields |
 
 Derived values (plate boundaries, slope, sea level, flow directions) are recomputed, not stored.
@@ -368,11 +368,30 @@ product's randomness. `seed <dir> <product>` prints it.
   giant (copper 1500 Mt of ore, gold 80 Mt, …). Soils:
   eleven WRB groups with a fertility; timber by biome below Artifexian's tree line (4000 m to
   30°, −130 m/° to 50°, −75 m/° beyond).
-- **People** (`geoforge_people`, a stored layer; proposal 0013): each month grows as it is warm and
+- **People** (`geoforge_people`, a stored layer; proposal 0013). Peoples begin at homelands and spread
+  from then to now, 1.3 km a year over good ground like that they know, slower until they have
+  learned ground unlike it by warmth, water and woods, slower over hills and barrens, by boat round
+  coasts and over water as wide as their technology crosses. They part into cultures as they go,
+  families of one language's daughters. `[params.people]` holds `years` (10,000: how long ago the
+  oldest began), `homelands` (8, drawn), `breadth_km` (2500: a culture's reach) and, to set
+  homelands by hand instead:
+
+  ```toml
+  [[params.people.peoples]]
+  name = "Vael"          # its first culture; drawn if left out
+  lat = 42.0
+  lon = -17.5
+  years = 6000.0         # ago
+  technology = 2.5       # the world's if left out
+  ```
+
+  A later people with more technology takes the land it can feed half as many more on, and leaves the
+  rest to those there. How many: each month grows as it is warm and
   wet; a crop takes the best five months and what is left grows a second. Fields feed people by
   that, the soil, the relief and the fevers of hot land that is never dry, a great river watering the
-  plain of its silt; herds and the wild by the year's growth. `[params.people]` holds the
-  dial (`technology`), how full the middling region is (`settled`, 0.5), how much regions
+  plain of its silt; herds and the wild by the year's growth. Land fills over some 5000 years from
+  its first comers. `[params.people]` also holds the
+  dial (`technology`), how full the middling region is once long settled (`settled`, 0.7), how much regions
   differ for no reason a map shows (`luck`, 1) and `steps`, a table of what each step means. For a
   world whose own life feeds nobody, lower its `wild` and `herds`.
 - **Hazards** (`geoforge_analysis::hazards`, derived views): earthquakes from each boundary's

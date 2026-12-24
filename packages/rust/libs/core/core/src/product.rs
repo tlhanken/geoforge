@@ -128,12 +128,14 @@ pub enum ProductId {
     ZonalWind,
     CloudBands,
     Deposits,
+    Cultures,
+    SettledYears,
     Technology,
     Population,
 }
 
 impl ProductId {
-    pub const ALL: [ProductId; 37] = [
+    pub const ALL: [ProductId; 39] = [
         ProductId::Plates,
         ProductId::CrustType,
         ProductId::CrustAge,
@@ -169,6 +171,8 @@ impl ProductId {
         ProductId::ZonalWind,
         ProductId::CloudBands,
         ProductId::Deposits,
+        ProductId::Cultures,
+        ProductId::SettledYears,
         ProductId::Technology,
         ProductId::Population,
     ];
@@ -212,6 +216,8 @@ impl ProductId {
             ProductId::ZonalWind => "zonal_wind",
             ProductId::CloudBands => "cloud_bands",
             ProductId::Deposits => "deposits",
+            ProductId::Cultures => "cultures",
+            ProductId::SettledYears => "settled_years",
             ProductId::Technology => "technology",
             ProductId::Population => "population",
         }
@@ -246,14 +252,14 @@ impl ProductId {
             ProductId::Biome => LayerId::Biomes,
             ProductId::ZonalWind | ProductId::CloudBands => LayerId::Bands,
             ProductId::Deposits => LayerId::Resources,
-            ProductId::Technology | ProductId::Population => LayerId::People,
+            ProductId::Cultures | ProductId::SettledYears | ProductId::Technology | ProductId::Population => LayerId::People,
         }
     }
 
     #[must_use]
     pub fn shape(self) -> Shape {
         match self {
-            ProductId::Plates | ProductId::Provinces | ProductId::Lithology | ProductId::Blocks | ProductId::Lakes | ProductId::Watersheds | ProductId::Biome => Shape::Partition,
+            ProductId::Plates | ProductId::Provinces | ProductId::Lithology | ProductId::Blocks | ProductId::Lakes | ProductId::Watersheds | ProductId::Biome | ProductId::Cultures => Shape::Partition,
             ProductId::CrustType
             | ProductId::CrustAge
             | ProductId::RockAge
@@ -276,6 +282,7 @@ impl ProductId {
             | ProductId::PrecipitationWarmShare
             | ProductId::ZonalWind
             | ProductId::CloudBands
+            | ProductId::SettledYears
             | ProductId::Technology
             | ProductId::Population => Shape::Field,
             ProductId::TectonicEvents | ProductId::GeologyEvents => Shape::Timeline,
@@ -337,6 +344,7 @@ impl ProductId {
             ProductId::PrecipitationWarmShare => "fraction",
             ProductId::ZonalWind => "m/s",
             ProductId::Population => "people/km²",
+            ProductId::SettledYears => "years",
             _ => "",
         }
     }

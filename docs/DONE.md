@@ -5,6 +5,22 @@ change measured and what it left open. Kept for its numbers and reasons; nothing
 scheduled. What comes next is in `TODO.md`, which carries over the open items still wanted.
 "Item N" in the realism notes and proposals means the numbers below.
 
+## 23 December 2026: cultures
+Proposal 0013, `People::VERSION` 2. Trevor's rule: a people has a starting place and an age, and spreads,
+faster through country like its own.
+- **Two new maps**, `cultures` and `settled_years`. Eight homelands are drawn, or set by hand
+  in `[[params.people.peoples]]`. On two made worlds some 220 to 270 cultures in eight families fill the old
+  continents, frontiers thin out, and whole continents lie empty.
+- **Population follows it**: nobody where nobody has come, a frontier nearly empty, old land full. Earth in 1500 comes
+  to 477 million where it was 1.5 billion.
+- **Languages** (`geoforge_names::Language`): names in a family sound alike, and daughters shift a
+  few sounds.
+- An abler people that comes later takes the good land and leaves older ones on the rest (Log 50).
+- **Found on the way**: at 8 km a year by boat from the start, one people had the whole world
+  by sea; boats now get faster and go farther as the world learns. A front that met
+  water too wide for its day never tried again; it now waits for the boats.
+- 2.5 s at 1024 wide (0.4 before).
+
 ## 23 December 2026: people, stage 1: the technology dial and the density
 Proposal 0013. A layer `people` (`geoforge-people`) with two maps, `technology` and `population`.
 - **The dial** runs from 1 (tribal) to 6 (beyond) and each step is a row of numbers a world can

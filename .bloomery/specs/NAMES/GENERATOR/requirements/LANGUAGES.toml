@@ -1,0 +1,16 @@
+schema_version = 1
+group = "LANGUAGES"
+
+[[requirements]]
+id = "NAMES-GENERATOR-LANGUAGES-001"
+title = "Languages"
+manual = false
+design = "design/names.md#languages"
+ears = { type = "ubiquitous", system = "geoforge-names", action = "make names that can be said in a language drawn from a seed, the same each time" }
+
+[[requirements]]
+id = "NAMES-GENERATOR-LANGUAGES-002"
+title = "Daughter languages"
+manual = false
+design = "design/names.md#languages"
+ears = { type = "ubiquitous", system = "geoforge-names", action = "keep most of a language's sounds in its daughters" }

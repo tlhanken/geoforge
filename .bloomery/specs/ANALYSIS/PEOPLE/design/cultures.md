@@ -1,0 +1,43 @@
+# Cultures
+
+## Homelands
+
+A people begins at a homeland, some thousands of years ago. A world's homelands are drawn from
+its seed, on ground that feeds people well and 3000 km apart while there is land for it, the oldest
+as old as the world's peoples are said to be; or they are set by hand, each with a place, an age
+and, if wanted, a name and a step of technology.
+
+## Spread
+
+Peoples spread from their homelands to the present, at 1.3 km a year over good ground like that they
+know. Ground unlike it, by warmth, water and woods, slows them until they have learned it. So
+does steep and barren ground. Ice and the barest desert keep nobody.
+
+## Seas
+
+Boats are faster than feet and get faster with technology. Water is crossed once boats can cross
+it: a hundred kilometres for the tribal, four times as far for each step. The world learns steadily
+from the tribal step to what it can do today, over the age of its oldest people.
+
+## Later peoples
+
+A people takes land from another where it can feed half as many more on it, at half the pace. The
+older people keep the rest.
+
+## Families
+
+A people parts into cultures as it goes: land far enough from where a culture began, by distance,
+hills and unlikeness of country, begins another. Each has a hearth, an age, and the culture its
+founders left as its mother; those of one homeland are a family. Land goes to the nearest hearth
+of its people, so borders follow ranges, shores and changes of country. A culture too small to be
+one joins its mother. A family's names are in one language and its daughters.
+
+## Painting
+
+A painted culture's technology is what its land can do. A new one gets a name and a language of its
+own, and land painted where nobody had come is settled.
+
+## Earth
+
+From the places and times farming began, farmers come to places all over Earth about when they did,
+and as many people are alive in 1500.

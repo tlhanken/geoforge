@@ -84,6 +84,7 @@ pub fn gray_range(p: ProductId) -> Option<(f64, f64)> {
     Some(match p {
         ProductId::Elevation | ProductId::RoughElevation => (-12_000.0, 12_000.0),
         ProductId::Relief => (0.0, 12_000.0),
+        ProductId::SettledYears => (0.0, 65_535.0),
         ProductId::Technology => (0.0, 10.0),
         ProductId::Population => (0.0, 6_553.5),
         ProductId::CrustAge => (0.0, 4_500.0),
@@ -237,6 +238,7 @@ pub fn raster(data: &ProductData) -> Result<Option<Raster>> {
         ProductData::Blocks(pt) => partition_raster(p, &pt.owner, &pt.table.rows, |_| None).map(Some),
         ProductData::Provinces(pt) => partition_raster(p, &pt.owner, &pt.table.rows, |_| None).map(Some),
         ProductData::Lakes(pt) => partition_raster(p, &pt.owner, &pt.table.rows, |_| None).map(Some),
+        ProductData::Cultures(pt) => partition_raster(p, &pt.owner, &pt.table.rows, |r| Some(r.color)).map(Some),
         ProductData::Watersheds(pt) => partition_raster(p, &pt.owner, &pt.table.rows, |_| None).map(Some),
         _ => Ok(None),
     }

@@ -98,12 +98,12 @@ pub const GROUPS: [(&str, &str, &[&str]); 12] = [
             "potash",
         ],
     ),
-    ("people", "People", &["population", "technology"]),
+    ("people", "People", &["cultures", "population", "settled_years", "technology"]),
     ("space", "Space weather", &["auroras"]),
 ];
 
 /// Each map's caption, by name.
-const CAPTIONS: [(&str, &str); 57] = [
+const CAPTIONS: [(&str, &str); 59] = [
     ("appearance", "True colour from space, without clouds: seas by depth, sea ice, land by what covers it, snow"),
     ("rough_elevation", "Elevation from the plates, before erosion"),
     ("elevation", "Elevation after erosion"),
@@ -138,6 +138,8 @@ const CAPTIONS: [(&str, &str); 57] = [
     ("soil", "Soil groups"),
     ("fertility", "Soil fertility"),
     ("timber", "Timber"),
+    ("cultures", "Cultures and their families"),
+    ("settled_years", "Years since people came"),
     ("population", "People on a square kilometre"),
     ("technology", "What the people can do"),
     ("deposits", "Giant deposits: ores, fuels, salts and stones"),

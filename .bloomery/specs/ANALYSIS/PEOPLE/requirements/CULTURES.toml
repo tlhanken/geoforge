@@ -1,0 +1,81 @@
+group = "CULTURES"
+
+[[requirements]]
+id = "ANALYSIS-PEOPLE-CULTURES-001"
+title = "Homelands"
+manual = false
+design = "design/cultures.md#homelands"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-people"
+action = "begin peoples at homelands set by hand, or drawn apart on ground that feeds people well"
+
+[[requirements]]
+id = "ANALYSIS-PEOPLE-CULTURES-002"
+title = "Spread through known country"
+manual = false
+design = "design/cultures.md#spread"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-people"
+action = "spread peoples fastest through country like that they know, and slowly over steep ground"
+
+[[requirements]]
+id = "ANALYSIS-PEOPLE-CULTURES-003"
+title = "Crossing seas"
+manual = false
+design = "design/cultures.md#seas"
+
+[requirements.ears]
+type = "event"
+system = "geoforge-people"
+trigger = "a people has boats that can cross a water"
+action = "carry it over"
+
+[[requirements]]
+id = "ANALYSIS-PEOPLE-CULTURES-004"
+title = "An abler people"
+manual = false
+design = "design/cultures.md#later-peoples"
+
+[requirements.ears]
+type = "event"
+system = "geoforge-people"
+trigger = "a people comes to land on which it can feed half as many more as those there"
+action = "give it the land, and leave them the rest"
+
+[[requirements]]
+id = "ANALYSIS-PEOPLE-CULTURES-005"
+title = "Families of cultures"
+manual = false
+design = "design/cultures.md#families"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-people"
+action = "part each people into cultures with a mother among their family"
+
+[[requirements]]
+id = "ANALYSIS-PEOPLE-CULTURES-006"
+title = "Painted cultures"
+manual = false
+design = "design/cultures.md#painting"
+
+[requirements.ears]
+type = "event"
+system = "geoforge-people"
+trigger = "a cultures map is painted"
+action = "have the technology and the density follow it"
+
+[[requirements]]
+id = "ANALYSIS-PEOPLE-CULTURES-007"
+title = "Earth's peoples"
+manual = false
+design = "design/cultures.md#earth"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-people"
+action = "bring farming to places on Earth about when it came, and as many people as were alive in 1500"

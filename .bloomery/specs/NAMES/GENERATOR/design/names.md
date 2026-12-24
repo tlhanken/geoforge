@@ -11,3 +11,8 @@ with a capital and is four to twelve letters long.
 
 The mixing function, the labels and the draw order are frozen. Golden names pin them: seed
 12345 is "Thumi" and seed 42 "Kibedo".
+
+## Languages
+
+A language draws its own few sounds and its shape of word, so names in it sound alike. A daughter
+language shifts about a fifth of its mother's sounds.

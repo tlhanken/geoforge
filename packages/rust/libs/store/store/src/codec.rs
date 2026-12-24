@@ -69,6 +69,7 @@ pub(crate) fn encode(data: &ProductData) -> Result<(Option<Vec<u8>>, Option<serd
         ProductData::Biome(p) => (Some(u32_bytes(&p.owner.values)), Some(serde_json::to_value(&p.table)?)),
         ProductData::Provinces(p) => (Some(u32_bytes(&p.owner.values)), Some(serde_json::to_value(&p.table)?)),
         ProductData::Lakes(p) => (Some(u32_bytes(&p.owner.values)), Some(serde_json::to_value(&p.table)?)),
+        ProductData::Cultures(p) => (Some(u32_bytes(&p.owner.values)), Some(serde_json::to_value(&p.table)?)),
         ProductData::Watersheds(p) => (Some(u32_bytes(&p.owner.values)), Some(serde_json::to_value(&p.table)?)),
         ProductData::TectonicEvents(t) | ProductData::GeologyEvents(t) => (None, Some(serde_json::to_value(t)?)),
         ProductData::Rivers(n) => (None, Some(serde_json::to_value(n)?)),
@@ -195,6 +196,7 @@ pub fn decode(p: ProductId, grid: GridSpec, bin: Option<&[u8]>, doc: Option<serd
         ProductId::Blocks => ProductData::Blocks(Partition { owner: part(need_bin(4)?), table: table(doc)? }),
         ProductId::Provinces => ProductData::Provinces(Partition { owner: part(need_bin(4)?), table: table(doc)? }),
         ProductId::Lakes => ProductData::Lakes(Partition { owner: part(need_bin(4)?), table: table(doc)? }),
+        ProductId::Cultures => ProductData::Cultures(Partition { owner: part(need_bin(4)?), table: table(doc)? }),
         ProductId::Watersheds => ProductData::Watersheds(Partition { owner: part(need_bin(4)?), table: table(doc)? }),
         _ if let Some(data) = documented(p, doc)? => data,
         _ if p.value_type() == Some(ValueType::V2F32) => {
@@ -229,6 +231,7 @@ pub fn validate(data: &ProductData) -> Result<()> {
         ProductData::Lithology(p) => p.validate()?,
         ProductData::Biome(p) => p.validate()?,
         ProductData::Lakes(p) => p.validate()?,
+        ProductData::Cultures(p) => p.validate()?,
         ProductData::Watersheds(p) => p.validate()?,
         _ => {}
     }

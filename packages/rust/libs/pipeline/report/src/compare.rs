@@ -118,6 +118,7 @@ impl Values {
             | ProductData::Relief(f)
             | ProductData::ZonalWind(f)
             | ProductData::CloudBands(f)
+            | ProductData::SettledYears(f)
             | ProductData::Technology(f)
             | ProductData::Population(f) => scalar(&f.values),
             ProductData::WindJan(f) | ProductData::WindJul(f) | ProductData::OceanCurrents(f) => vector(&f.values),
@@ -153,6 +154,7 @@ fn over(p: ProductId) -> Over {
         | ProductId::PrecipitationWarmShare
         | ProductId::Relief
         | ProductId::Biome
+        | ProductId::SettledYears
         | ProductId::Technology
         | ProductId::Population => Over::Land,
         _ => Over::All,

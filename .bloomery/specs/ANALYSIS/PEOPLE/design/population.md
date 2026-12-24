@@ -21,7 +21,10 @@ each step's date.
 
 ## How full it is
 
-Lands as good as each other hold different numbers. Fullness is drawn from the seed: regions some
+Nobody lives where nobody has come. First comers fill a hundredth of a land and grow to fill it over
+some 5000 years.
+
+Lands as good as each other and as long settled hold different numbers. That is drawn from the seed: regions some
 thousands of kilometres across about a middling share, none over 1.6 times what the land feeds,
 and neighbours by a factor that adds nobody. With no luck and all settled, a place holds what it
 feeds.
