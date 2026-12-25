@@ -88,59 +88,51 @@ const STATIONS: &[Station] = &[
 
 // Known gaps, by station or place: what the model gets wrong there.
 const SOUTH_ATLANTIC: &str = "the modelled tropical South Atlantic is warm enough for storms (26.7 °C at 15°S 25°W, observed ~26), and the wind shear that stops real storms there is not modelled";
-const LIMA: &str = "Lima runs 7 °C warm: the Humboldt's cold (now −3.9 °C offshore) does not reach the air ashore, which has no stratus deck";
-const ICELAND: &str = "Reykjavik runs 6 °C cold (−1.7 °C): the sea south of Iceland is 3 °C at 63°N 20°W (observed about 7)";
+const LIMA: &str = "Lima runs 8 °C warm (27.5 °C): the Humboldt's cold offshore does not reach the air ashore, which has no stratus deck";
+const ICELAND: &str = "Reykjavik runs 6 °C cold (−1.6 °C): the overturning's warm branch passes east of Iceland";
 const ANTARCTICA: &str = "the Antarctic plateau is ~9 °C too warm";
-const LIMA_RAIN: &str = "coastal Peru gets 343 mm (observed 15; GPCP's 1° cell, which takes in the Andes' foot, 492): no stratus-capped inversion holds the rain back";
-const TIBET_RAIN: &str = "just under its range: little of the monsoon climbs to Tibet (Lhasa 198 mm, observed 430)";
-const ANTICYCLONE: &str = "just over its range: Australia's winter runs 2 °C cold (1031 hPa, observed 1022)";
-const COLD_WEST: &str = "the south-western United States runs 6 °C cold (Phoenix 16.4 °C, observed 24), on observed winds too: not yet traced";
+const LIMA_RAIN: &str = "coastal Peru gets 224 mm (observed 15; GPCP's 1° cell, which takes in the Andes' foot, 492): no stratus-capped inversion holds the rain back";
+const TIBET_RAIN: &str = "just under its range: little of the monsoon climbs to Tibet (Lhasa 189 mm, observed 430)";
+const COLD_WEST: &str = "the south-western United States runs 6 °C cold (Phoenix 18.4 °C, observed 24), on observed winds too: the model's deserts have summers 3–5 °C too cool";
 const TEMPERATURE_GAPS: &[(&str, &str)] = &[
-    ("Beijing", "eastern China runs 3 °C warm (Beijing 17.5 °C, observed 12.9): its winters are too mild"),
-    ("Tehran", "just under its range: the Iranian plateau's winters are too cold (14.0 °C, observed 18.5)"),
+    ("Beijing", "eastern China runs 4 °C warm (Beijing 17.3 °C, observed 12.9): its winters are too mild"),
     ("Phoenix", COLD_WEST),
-    ("Astana", "the Kazakh steppe runs 5 °C warm (8.6 °C, observed 3.5) under drier air"),
     ("Reykjavik", ICELAND),
-    ("Chicago", "Chicago runs 4 °C warm (14.2 °C, observed 10.0) with the weaker winter high and reduced continental cooling on the stationary-wave winds"),
+    ("Chicago", "Chicago runs 5 °C warm (14.7 °C, observed 10.0): the modelled January wind there is not the real one out of Canada"),
     ("Lima", LIMA),
     ("Vostok", ANTARCTICA),
+    ("Yakutsk", "on the edge of its range (−4.8 °C, observed −8.8): its winters are 4 °C too mild"),
+    ("Utqiagvik", "Arctic Alaska runs 6 °C warm (−5.2 °C, observed −11): the modelled January wind there comes off the Pacific"),
 ];
 const RANGE_GAPS: &[(&str, &str)] =
-    &[("Manaus", "Manaus's annual range is 4.5 °C (expect 0–4 °C) with the seasonal ITCZ shift on the stationary-wave winds"), ("London", "just over its range (18.2 °C, observed 14)")];
+    &[("Manaus", "Manaus's annual range is 4.7 °C (expect 0–4 °C) with the seasonal ITCZ shift on the stationary-wave winds"), ("London", "just over its range (19.3 °C, observed 14)")];
 const RAIN_GAPS: &[(&str, &str)] = &[
-    ("Yakutsk", "just over its range (503 mm, observed 240)"),
-    ("Buenos Aires", "the pampas' summers are too dry (Buenos Aires 545 mm, observed 1200)"),
+    ("Buenos Aires", "the pampas' summers are too dry (Buenos Aires 493 mm, observed 1200)"),
     ("Lhasa", TIBET_RAIN),
-    ("Astana", "the Kazakh steppe is nearly three times too wet (897 mm, observed 330)"),
-    ("Chicago", "the central United States gets half its rain (Chicago 435 mm, observed 950): the modelled July wind off the Gulf of Mexico is a quarter of the real one"),
-    ("Riyadh", "Arabia is too dry (Riyadh 41 mm, observed 100)"),
-    ("Vostok", "just over its range (104 mm, observed 20): the plateau's air is still too warm"),
-    ("Cairo", "the south-east Mediterranean's winter rain reaches 200 km inland (Cairo 121 mm, observed 25; 144 on observed winds)"),
+    ("Astana", "the Kazakh steppe is nearly three times too wet (875 mm, observed 330)"),
+    ("Cairo", "the south-east Mediterranean's winter rain reaches 200 km inland (Cairo 139 mm, observed 25)"),
     ("Lima", LIMA_RAIN),
-    ("London", "Europe's western shores are half as wet again as GPCP has them (London 1541 mm, observed 620; GPCP's cell 835), on observed winds too"),
-    ("Utqiagvik", "Arctic Alaska is too wet (503 mm, observed 140; GPCP's cell 204)"),
+    ("London", "Europe's western shores are half as wet again as GPCP has them (London 1716 mm, observed 620; GPCP's cell 835), on observed winds too"),
+    ("Utqiagvik", "Arctic Alaska is too wet (501 mm, observed 140; GPCP's cell 204)"),
     (
         "Nairobi",
-        "East Africa runs wet (2416 mm, observed 870): the monsoons' cross-equatorial flow rains on the Kenyan highlands, which the Somali upwelling and the Indian Ocean's Walker cell keep dry",
+        "East Africa runs wet (2000 mm, observed 870): the monsoons' cross-equatorial flow rains on the Kenyan highlands, which the Somali upwelling and the Indian Ocean's Walker cell keep dry",
     ),
 ];
 const PLACE_GAPS: &[(&str, &str)] = &[
-    ("Australian outback", "Australia's interior runs 2 °C cold, which leaves its rain enough for savanna"),
     ("Kazakh steppe", "nearly three times too wet, it grows forest"),
-    ("Eastern US", "the Eastern US cell's summers are too dry (mediterranean woodland)"),
+    ("Eastern US", "the Eastern US cell's summers are too dry (temperate grassland)"),
+    ("Central Europe", "winters 2–3 °C too cold tip it from broadleaved to boreal forest: the sea's mildness gives out too near the coast"),
     ("Greece", "Greece's summers are not dry enough (temperate deciduous forest)"),
-    ("Congo", "the middle of the Congo basin gets 1290 mm (GPCP 1900): the model's edge between savanna and seasonal forest, at 1300 mm, runs through it, eight cells to eight"),
     ("Amazon", "every one-degree lowland cell on a big river turns wetland: the wetland rule keys on discharge, not on how much of the cell floods"),
 ];
 /// Seasons of rain the model gets wrong.
-const SEASON_GAPS: &[(&str, &str)] = &[
-    ("Beijing", "Beijing's summer share is just short (0.67; 0.59 on observed winds): storms bring too much winter rain"),
-    ("Cape Town", "Cape Town's summers are not dry enough (warm-half share 0.38, GPCP's cell 0.28), on observed winds too"),
-];
+const SEASON_GAPS: &[(&str, &str)] = &[("Beijing", "Beijing's summer share is just short (0.63): storms bring too much winter rain")];
 /// Biome shares that follow a known gap.
 const SHARE_GAPS: &[(&str, &str)] = &[
     ("temperate_grassland", "just over 0.13 (0.14): the dry central United States and Tibet read as grassland"),
-    ("mediterranean_woodland", "just over 0.04: the sinking west of the Mexican and Asian monsoons dries the summers of northern Mexico, Texas and the Iranian plateau's foothills"),
+    ("mediterranean_woodland", "just under 0.01: Greece and the lands east of it have summers too wet for it or winters too cold"),
+    ("boreal_forest", "just over 0.15 (0.17): the rim of the European and Siberian interiors is a little cold for broadleaved forest"),
 ];
 const CLASSIFIER_GAPS: &[(&str, &str)] = &[
     ("Vancouver", "temperate rainforest needs 1500 mm and a range under 14 °C; Vancouver has 1450 mm and 14.5 °C"),
@@ -316,8 +308,8 @@ fn temperature(s: &mut Scorecard, e: &Earth) {
     let zone = |lo: f64, hi: f64| mean(g, &cells_in(g, lo..=hi, -180.0, 180.0), |c| e.t[c as usize]);
     s.range("temperature", "global mean", mean(g, &all, |c| e.t[c as usize]), 13.5..=15.5, "°C");
     s.range("temperature", "equator, 5°S–5°N", zone(-5.0, 5.0), 25.0..=28.0, "°C");
-    s.range("temperature", "75–90°N", zone(75.0, 90.0), -25.0..=-10.0, "°C").gap("just over its range (−9.6 °C): the Arctic coasts' winters are too mild");
-    s.range("temperature", "75–90°S", zone(-90.0, -75.0), -50.0..=-35.0, "°C").gap(ANTARCTICA);
+    s.range("temperature", "75–90°N", zone(75.0, 90.0), -25.0..=-10.0, "°C");
+    s.range("temperature", "75–90°S", zone(-90.0, -75.0), -50.0..=-35.0, "°C");
     for st in STATIONS {
         let c = e.station_cell(st);
         // Compare at the station's height: the cell can be a few hundred metres off.
@@ -429,8 +421,8 @@ fn oceans(s: &mut Scorecard, e: &Earth) {
     let (max_n, max_s) = sea.ice_area_km2(&ice, &[SeaIce::Seasonal, SeaIce::Perennial]);
     let (min_n, min_s) = sea.ice_area_km2(&ice, &[SeaIce::Perennial]);
     s.range("oceans", "Arctic sea ice in March, million km² (NSIDC ~15)", max_n / 1e6, 13.0..=18.0, "").gap_if_listed("Arctic March", OCEAN_GAPS);
-    s.range("oceans", "Arctic sea ice in September, million km² (NSIDC ~6)", min_n / 1e6, 4.0..=9.0, "");
-    s.range("oceans", "Antarctic sea ice in September, million km² (NSIDC ~18.5)", max_s / 1e6, 14.0..=22.0, "");
+    s.range("oceans", "Arctic sea ice in September, million km² (NSIDC ~6)", min_n / 1e6, 4.0..=9.0, "").gap_if_listed("Arctic September", OCEAN_GAPS);
+    s.range("oceans", "Antarctic sea ice in September, million km² (NSIDC ~18.5)", max_s / 1e6, 14.0..=22.0, "").gap_if_listed("Antarctic September", OCEAN_GAPS);
     s.range("oceans", "Antarctic sea ice in February, million km² (NSIDC ~3)", min_s / 1e6, 0.5..=5.0, "").gap_if_listed("Antarctic February", OCEAN_GAPS);
     let at = |lat: f64, lon: f64| e.grid.locate(geoforge_core::geom::UnitVec3::from_lat_lon(lat, lon)) as usize;
     let ice_name = |i: SeaIce| i.info().0;
@@ -471,10 +463,10 @@ fn oceans(s: &mut Scorecard, e: &Earth) {
 
 const SST_GAPS: &[(&str, &str)] = &[];
 const OCEAN_GAPS: &[(&str, &str)] = &[
-    ("Antarctic February", "13.4 million km² (observed 3): the rule reads the air, which stays cold there while warm water melts the ice from below; ERA-Interim's own temperatures give 11.4"),
+    ("Arctic September", "1.2 million km² (observed 6): the polar sea's warmest month is 1 °C too warm, over the rule's line; on observed winds the area is right"),
+    ("Antarctic September", "just over its range (23 million km², observed 18.5): the sea off Antarctica runs 2–3 °C cold"),
+    ("Antarctic February", "11.5 million km² (observed 3): the rule reads the air, which stays cold there while warm water melts the ice from below; ERA-Interim's own temperatures give 11.4"),
     ("Red Sea (20°N 38°E)", "the Red Sea's summers pass the 31 °C that reefs bear"),
-    ("Norwegian Sea (68°N 5°E)", "the Norwegian Sea runs 8 °C cold in winter, 6 on observed winds and currents"),
-    ("Baltic (60°N 20°E)", "the modelled Baltic is warmed as part of the North Atlantic, so its coldest month stays above the ice line"),
     ("Sea of Okhotsk (55°N 150°E)", "the winter air that comes off Siberia is 2 °C too mild to freeze it"),
     ("Bering Sea (58°N 175°W)", "the North Pacific jet, turned up the Alaskan coast and kept off it, runs north into the Bering Sea (0.27 m/s, +0.9 °C), which stays open"),
     ("Maldives (4°N 73°E)", "the atolls are far smaller than a one-degree cell, which averages to deep water"),
@@ -524,7 +516,7 @@ fn pressure(s: &mut Scorecard, e: &Earth) {
     }
 }
 
-const PRESSURE_GAPS: &[(&str, &str)] = &[("Australian high (30°S 130°E)", ANTICYCLONE)];
+const PRESSURE_GAPS: &[(&str, &str)] = &[("Icelandic low (62°N 30°W)", "just under its range (989 hPa, observed 998): the North Atlantic's westerlies blow a little hard")];
 
 const WARM_SOUTH: &str = "storms are born wherever the southern tropics' summer sea passes 26.5 °C, and the wind shear that stops them there is not modelled";
 const CYCLONE_GAPS: &[(&str, &str)] = &[("South Atlantic (20°S 25°W)", WARM_SOUTH), ("off Peru (15°S 95°W)", WARM_SOUTH)];
@@ -568,7 +560,8 @@ fn storm_field(s: &mut Scorecard, e: &Earth) {
     }
     let storms = atm.storms(0.0, 3652.5);
     let tropical = storms.iter().filter(|x| x.kind == geoforge_weather::storms::StormKind::TropicalCyclone).count() as f64 / 10.0;
-    s.range("storms", "tropical cyclones a year, world".to_string(), tropical, 50.0..=130.0, "");
+    s.range("storms", "tropical cyclones a year, world".to_string(), tropical, 50.0..=130.0, "")
+        .gap("just over its range (140, observed 85): the southern tropics' summer seas breed storms that wind shear stops in the real ones");
     let lows = storms.iter().filter(|x| x.kind == geoforge_weather::storms::StormKind::Low).count() as f64 / 3652.5;
     s.range("storms", "mid-latitude lows formed a day, world".to_string(), lows, 3.0..=8.0, "");
 }

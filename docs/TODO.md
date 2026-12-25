@@ -11,20 +11,16 @@ every change to a layer.
 Done since the review, with their measurements in `DONE.md`: painted provinces, safety, rivers,
 relief, a faster climate, painting ground, heights and plates in the viewer, resources, the
 technology dial and density, cultures, towns, naming styles, painting any map, peoples, homelands
-and towns, plateaus that froze over.
+and towns, plateaus that froze over, the climate as far as its form goes.
 
-1. **The winds that bring the rain.** What is left of the climate's worst faults is theirs: July's
-   wind off the Gulf of Mexico is a quarter of the real one, so the southern Great Plains get
-   half their rain; the middle Congo is dry on the modelled winds and wet on real ones; the Sahel's rain lies too far east.
-   Then the south-western United States, 5 °C cold on real winds too.
-2. **Local maps.** A proposal first: a region at a kilometre or finer that agrees with the world
+1. **Local maps.** A proposal first: a region at a kilometre or finer that agrees with the world
    it lies in: its heights from the world's and its relief, its rivers in at the edge, its deposits
    and towns where the world has them, and its villages and hamlets, as many as the world counts.
-3. **Heights**: ground above 3 km twice as rough as Earth's for want of flat plateaus, zigzag
+2. **Heights**: ground above 3 km twice as rough as Earth's for want of flat plateaus, zigzag
    ridges on plains, small round islands.
-4. **`bloomery check` in full** on a machine with Nix and the network (its Nix half has never run),
+3. **`bloomery check` in full** on a machine with Nix and the network (its Nix half has never run),
    then in the push checks.
-5. **Speed**: erosion and geology on more cores; later a fast way of generating, tested against the
+4. **Speed**: erosion and geology on more cores; later a fast way of generating, tested against the
    full one (Trevor, 23 December 2026).
 
 ## Later, by component
@@ -43,10 +39,11 @@ Wanted, not scheduled. Each is described in `DONE.md` or `V2_ROADMAP.md`.
 - **Heights and plates**: islands and land in active settings are short on generated worlds
   (19.9% of land, Earth 32.3%); round domes and plume heads; on Earth's plates the Altiplano,
   Mongolia, the Tarim, plateaus over hot mantle and the width of plate edges (the Rockies).
-- **Climate**: the south-western United States 5 °C cold, Beijing 5 °C warm, the
-  Norwegian Sea 8 °C cold in winter; Chicago dry (435 mm, observed 950), Tibet dry (140, 490), the middle Congo dry (1016, 1798),
-  Nairobi wet (2450, 870),
-  the eastern Sahara wet; Antarctic summer ice 13.4 million km² (3); steppe a little wide.
+- **Climate**, once something new can be brought to it (`V2_REALISM.md`, "What limits the rest"): a jet that stands where it should, which the
+  winter winds of eastern Asia, the Great Plains and the North Atlantic wait on; July's wind off the Gulf of Mexico;
+  deserts' summers 3–5 °C cool; Eurasia's inside mild and its western shore cold in winter; western Europe half
+  again too wet, the eastern United States at half its rain, Tibet (167 mm, 490) and the Ganges dry, Nairobi wet;
+  the Arctic's summer ice 1.2 million km² (6).
 - **Oceans**: the Indonesian Throughflow, Leeuwin Current, seasonal upwelling; a tidal range map.
 - **Earth A/B**: observed biomes, currents, sea ice, hazards and rivers as layers to compare.
 - **Other worlds**: giants' storms that drift by date; Titan's dunes and seasons; Mars's relief;

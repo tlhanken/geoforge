@@ -16,8 +16,12 @@ below −5 °C.
 
 ## Energy balance
 
-Absorbed starlight by latitude balances outgoing longwave and poleward transport C·(T − T̄),
-carried by ocean and by air in proportion to its mass. Frost brightens cold ground.
+Absorbed starlight by latitude balances outgoing longwave and poleward transport, carried by
+ocean and by air in proportion to its mass. Frost brightens cold ground. On a turning wet world
+heat spreads by the difference between latitudes in the air's warmth and in the heat its vapour
+hides, which evens out the tropics and warms the poles, and the more so the warmer the world; its
+clouds turn away more of the light where the sun stands low, though the world as a whole reflects
+no more. Dry and locked worlds carry C·(T − T̄). Transport only moves heat.
 Dry air carries less heat where there is less sunlight to drive it, so a dim world keeps some
 contrast. Transport weakens as a world spins faster, yet the ice edge still comes in over latitudes
 with no cliff. Earth's zonal means match observation; Venus is uniform and hot, Mars cold.

@@ -5,6 +5,20 @@ change measured and what it left open. Kept for its numbers and reasons; nothing
 scheduled. What comes next is in `TODO.md`, which carries over the open items still wanted.
 "Item N" in the realism notes and proposals means the numbers below.
 
+## 24 December 2026: the climate, until its form ran out
+
+Trevor: "Keep going till you get climate right before we go local".
+
+- A moist annual balance, a real snowpack, soil that lags the rain, an overturning whose heat is
+  paid for by the rest of the sea, a rain belt that leans to the warmer hemisphere, and mountains
+  that hold back what blows from beyond them.
+- Land's annual error 3.02 → 2.86 °C on the model's winds, 2.84 → 2.42 on observed ones; the warmest month's
+  3.51 → 3.01. Land in the right one of Köppen's 30 classes 52.1 → 54.7% (55.3 → 57.6).
+- `known_cases::earth_climate` 190 → 196 of 253.
+- Rain stayed level. Winds of a better kind were tried six ways and none was kept.
+- The heat budget and the rain are at the limit of their form: refits stop helping land they have not
+  seen. Numbers, and what was dropped: `V2_REALISM.md`.
+
 ## 24 December 2026: plateaus that froze over
 
 Trevor: "Do 1. Is that a high altitude spot?" It was: 2,070 m, on a world where 1.58 g cools the

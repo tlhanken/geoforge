@@ -83,4 +83,25 @@ id = "SURFACE-HEAT-BUDGET-012"
 title = "Ice sheets outlast the summer"
 manual = false
 design = "design/budget.md#snow-and-ice"
-ears = { type = "state", state = "the warmest month stays far below freezing", system = "geoforge-heat", action = "keep the ground's ice sheet all year" }
+ears = { type = "state", state = "summer melts less snow than the year brings", system = "geoforge-heat", action = "keep an ice sheet all year" }
+
+[[requirements]]
+id = "SURFACE-HEAT-BUDGET-013"
+title = "Snow piles up and melts"
+manual = false
+design = "design/budget.md#snow-and-ice"
+ears = { type = "ubiquitous", system = "geoforge-heat", action = "keep cold ground under the snow that has fallen on it until warm days have melted it" }
+
+[[requirements]]
+id = "SURFACE-HEAT-BUDGET-014"
+title = "A dry season is hot"
+manual = false
+design = "design/budget.md#exchange"
+ears = { type = "ubiquitous", system = "geoforge-heat", action = "warm land more in its dry season than in its wet one, for want of water to evaporate" }
+
+[[requirements]]
+id = "SURFACE-HEAT-BUDGET-015"
+title = "Mountains upwind hold warmth back"
+manual = false
+design = "design/budget.md#transport"
+ears = { type = "state", state = "high ground lies upwind", system = "geoforge-heat", action = "bring a place less of the warmth or cold that the wind carries across latitudes" }

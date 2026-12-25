@@ -29,7 +29,7 @@ use std::f64::consts::PI;
 /// Rain falls on the equatorward side of an ITCZ pulled over land: the West African rain
 /// belt peaks ~8° south of the surface convergence, the Amazon's stays near the equator
 /// while January's convergence reaches the Chaco.
-const RAIN_LAG: f64 = 0.7;
+const RAIN_LAG: f64 = 0.84;
 
 /// Ground from which a summer heat low's heating counts as deep (heating the free air aloft
 /// and feeding moist convection, as over Tibet), metres, reaching full depth over the ramp.
@@ -60,8 +60,9 @@ const MONSOON_GAIN: f64 = 1.0;
 /// Hadley, Ferrel and polar cells of one season.
 #[derive(Debug, Clone, Copy)]
 pub struct Cells {
-    /// Latitude of the ITCZ over open ocean, degrees.
+    /// Latitude of the ITCZ over open ocean, degrees, and its mean over the year.
     pub itcz: f64,
+    pub lean: f64,
     /// Width of each Hadley cell, degrees from the ITCZ.
     pub hadley: f64,
     /// Poleward edge of the Ferrel cells, degrees.
@@ -95,7 +96,21 @@ impl Cells {
         // Hadley width ~ Ω^(-2/3) (GCM scaling); Earth: 30°.
         let hadley = (30.0 * (rotation_h.abs().max(1.0) / 24.0).powf(2.0 / 3.0)).clamp(12.0, 80.0);
         let ferrel = (hadley * 2.0).min(85.0);
-        Self { itcz: season * 0.3 * obliquity.min(45.0), hadley, ferrel, jets: jets_for(rotation_h, radius_km) }
+        Self { itcz: season * 0.3 * obliquity.min(45.0), lean: 0.0, hadley, ferrel, jets: jets_for(rotation_h, radius_km) }
+    }
+
+    /// These cells with the rain belt's year centred on `lean` degrees north: on the side of the
+    /// equator that the sea keeps the warmer. The cells' subtropical edges and what lies beyond
+    /// them stay where the season's sun puts them.
+    #[must_use]
+    pub fn leaning(self, lean: f64) -> Self {
+        Self { itcz: self.itcz + lean, lean: self.lean + lean, ..self }
+    }
+
+    /// How far the season's sun has moved the ITCZ from its mean, degrees.
+    #[must_use]
+    pub fn swing(&self) -> f64 {
+        self.itcz - self.lean
     }
 
     /// Cells per hemisphere: the Hadley cell, then a pair per jet; with no jet, a polar cap.
@@ -135,7 +150,7 @@ impl Cells {
     /// Subtropical edge of the Hadley cell on the side of `lat`. Shifts ~0.35× as far as the
     /// ITCZ with the seasons so summer subtropics stay westerly.
     fn edge(&self, lat: f64) -> f64 {
-        let shift = 0.35 * self.itcz;
+        let shift = 0.35 * self.swing();
         if lat >= self.itcz { shift + self.hadley } else { shift - self.hadley }
     }
 
@@ -143,7 +158,7 @@ impl Cells {
     /// the sun like the rest of the pattern.
     fn polar_front(&self, lat: f64) -> f64 {
         let extra = if self.jets <= 1 { 8.0 } else { 4.0 };
-        (self.ferrel + extra + 0.4 * self.itcz * lat.signum()).clamp((self.hadley + 10.0).min(88.0), 88.0)
+        (self.ferrel + extra + 0.4 * self.swing() * lat.signum()).clamp((self.hadley + 10.0).min(88.0), 88.0)
     }
 
     /// Surface wind (east, north), in units of a typical trade wind, of the zonal pattern.
@@ -155,7 +170,7 @@ impl Cells {
     /// Surface wind where the column's ITCZ lies at `itcz` and its rain belt at `rain`.
     #[must_use]
     pub fn wind_at(&self, lat: f64, itcz: f64, rain: f64) -> (f64, f64) {
-        let shift = 0.35 * self.itcz;
+        let shift = 0.35 * self.swing();
         let (north, south) = (shift + self.hadley, shift - self.hadley);
         let itcz = itcz.clamp(south + 5.0, north - 5.0);
         let hemi = if lat >= 0.0 { 1.0 } else { -1.0 };
@@ -213,7 +228,7 @@ impl Cells {
         let x2 = (lat.abs() - edge.abs()) / ferrel_w;
         if x2 < 1.0 {
             let s = (PI * x2.max(0.0)).sin();
-            let jet_amp = 1.18 - 0.22 * (self.itcz * hemi / 7.0).clamp(-1.0, 1.0);
+            let jet_amp = 1.18 - 0.22 * (self.swing() * hemi / 7.0).clamp(-1.0, 1.0);
             return (jet_amp * s, 0.06 * s * hemi);
         }
         let x3 = ((lat.abs() - front) / (90.0 - front).max(1.0)).clamp(0.0, 1.0);
@@ -256,8 +271,8 @@ impl Cells {
         // strongest in the winter hemisphere (whose cell reaches across the equator). Each
         // cell's belt is judged on its own side, so the rain-out is continuous across the ITCZ.
         let belt = |poleward: f64, edge: f64, winter: f64| (0.525 + 0.225 * winter.clamp(-1.0, 1.0)) * plateau(poleward, edge - 0.55 * self.hadley, edge + 0.1 * self.hadley, 8.0);
-        let north = belt(lat, self.itcz + self.hadley, -self.itcz / 7.0);
-        let south = belt(-lat, self.hadley - self.itcz, self.itcz / 7.0);
+        let north = belt(lat, self.swing() + self.hadley, -self.swing() / 7.0);
+        let south = belt(-lat, self.hadley - self.swing(), self.swing() / 7.0);
         let mut sink = north.max(south);
         // With more jets, each easterly band hands over to the next westerlies under a high.
         if self.jets > 1 {
@@ -306,7 +321,7 @@ impl Cells {
 
     /// Latitude of the one storm track on the side of `lat`.
     fn storm_lat(&self, lat: f64) -> f64 {
-        ((self.hadley + 18.0).min(self.ferrel) + 0.5 * self.itcz * lat.signum()).max(self.hadley)
+        ((self.hadley + 18.0).min(self.ferrel) + 0.5 * self.swing() * lat.signum()).max(self.hadley)
     }
 }
 
@@ -382,9 +397,10 @@ pub struct Season {
 
 impl Season {
     /// The season of `body`: [`Season::new`], or for a tidally locked world one season all
-    /// year round around its substellar point.
+    /// year round around its substellar point. The rain belt's year is centred on `lean` degrees
+    /// north.
     #[must_use]
-    pub fn for_body(a: &Atmo, body: &BodyContext, sign: f64, monsoon: f64) -> Self {
+    pub fn for_body(a: &Atmo, body: &BodyContext, sign: f64, monsoon: f64, lean: f64) -> Self {
         let (rot, r, obl) = (body.exterior.rotation_h, body.exterior.radius_km, body.irradiance.obliquity_deg);
         match Substellar::for_body(body) {
             Some(s) => Self {
@@ -396,7 +412,7 @@ impl Season {
                 locked: Some(s),
                 lon: (0..a.g.w).map(|x| a.g.lon(x)).collect(),
             },
-            None => Self::new(a, rot, r, obl, sign, monsoon),
+            None => Self::over(a, Cells::for_body(rot, r, obl, sign).leaning(lean), sign, monsoon),
         }
     }
 
@@ -409,7 +425,11 @@ impl Season {
     /// everywhere; 0.7 = Earth).
     #[must_use]
     pub fn new(a: &Atmo, rotation_h: f64, radius_km: f64, obliquity: f64, sign: f64, monsoon: f64) -> Self {
-        let cells = Cells::for_body(rotation_h, radius_km, obliquity, sign);
+        Self::over(a, Cells::for_body(rotation_h, radius_km, obliquity, sign), sign, monsoon)
+    }
+
+    /// The season of `cells` over the world's ground.
+    fn over(a: &Atmo, cells: Cells, sign: f64, monsoon: f64) -> Self {
         let g = &a.g;
         if sign == 0.0 || monsoon <= 0.0 {
             return Self::zonal(cells, sign, g.w);

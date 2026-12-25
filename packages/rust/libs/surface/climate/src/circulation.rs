@@ -26,6 +26,7 @@
 //! Climate reads these products, so editing a wind or current map changes rainfall and
 //! temperature downstream.
 
+use crate::overturning::Latitudes;
 use crate::{Baseline, ClimateParams};
 use geoforge_atmosphere::cells::jets_for;
 use geoforge_atmosphere::flow::{self, Keep};
@@ -138,10 +139,11 @@ pub fn season_winds(a: &Atmo, season: &Season, p: &CirculationParams) -> Vec<(f6
 }
 
 /// Surface winds of one season for `body`, optionally coupled to sea-surface temperature
-/// anomalies `sst` (Walker circulation and subtropical highs).
+/// anomalies `sst` (Walker circulation and subtropical highs), with the rain belt's year centred
+/// on `lean` degrees north.
 #[must_use]
-pub fn season_winds_for_body(a: &Atmo, body: &BodyContext, sign: f64, sst: Option<&[f64]>, p: &CirculationParams) -> Vec<(f64, f64)> {
-    let season = Season::for_body(a, body, sign, p.monsoon);
+pub fn season_winds_for_body(a: &Atmo, body: &BodyContext, sign: f64, (sst, lean): (Option<&[f64]>, f64), p: &CirculationParams) -> Vec<(f64, f64)> {
+    let season = Season::for_body(a, body, sign, p.monsoon, lean);
     let flat = season_winds_flat_with_sst(a, &season, body.exterior.radius_km, body.exterior.rotation_h, sst, p);
     over_terrain(a, &flat, body.exterior.radius_km, body.exterior.rotation_h)
 }
@@ -459,8 +461,6 @@ const STRAIT_KM: f64 = 100.0;
 const POLAR_SEA_LAT: f64 = 75.0;
 /// Speed of the warm poleward flow the overturning draws, m/s.
 const OVERTURNING_M_S: f64 = 0.25;
-/// Warmth the overturning's deep warm water gives the surface it flows under, °C.
-const OVERTURNING_HEAT_C: f64 = 4.0;
 /// How far from the basin's eastern shore that flow reaches, km (e-folding).
 const OVERTURNING_EAST_KM: f64 = 1500.0;
 
@@ -716,9 +716,7 @@ fn sst_anomaly(a: &Atmo, cur: &[(f64, f64)], overturning: &[f64], seasons: [&[(f
                 up += WEST_SHORE_UPWELLING_SHARE * shore_upwelling(winds, lat, width, 1.0) * (-b.west_km[i] / UPWELLING_KM).exp();
                 up += EQUATORIAL_UPWELLING_SHARE * equatorial_drive(annual, lat, b.west_km[i], b.east_km[i]);
             }
-            // The overturning's branch is deep warm water that keeps giving up heat as it goes
-            // poleward, past where the zonal gradient flattens at the freezing point.
-            (-across + OVERTURNING_HEAT_C * overturning[i], -p.upwelling_c * up)
+            (-across, -p.upwelling_c * up)
         })
         .unzip();
     // Carry the anomaly along the currents (one atmosphere cell per step at 0.5 m/s): water
@@ -727,6 +725,18 @@ fn sst_anomaly(a: &Atmo, cur: &[(f64, f64)], overturning: &[f64], seasons: [&[(f
     let source: Vec<f64> = carried.iter().zip(&upwelled).map(|(c, u)| c + u).collect();
     let mut anom = carry_along(g, &flow, &source, &a.land, 200, 0.97);
     diffuse_sea(g, &mut anom, &a.land, 0.3);
+    // The overturning's branch is deep warm water that keeps giving up heat as it goes poleward,
+    // past where the zonal gradient flattens at the freezing point. It brings heat to its band
+    // from other latitudes, where the gyres only move the band's own about: the water is as warm
+    // as the sea it set out from, where the branch begins.
+    let warmed: Vec<f64> = {
+        let sst = |i: usize| base.t[i].max(SEA_FREEZE_C);
+        let north = |i: usize| g.lat(i / g.w) > 0.0;
+        let from = [true, false].map(|n| (0..g.len()).filter(|&i| overturning[i] > 0.01 && north(i) == n).map(sst).fold(SEA_FREEZE_C, f64::max));
+        overturning.iter().enumerate().map(|(i, o)| o * (from[usize::from(!north(i))] - sst(i))).collect()
+    };
+    let mut imported = carry_along(g, &flow, &warmed, &a.land, 200, 0.97);
+    diffuse_sea(g, &mut imported, &a.land, 0.3);
     // A departure from the baseline averages to zero round each band. The mean taken off is
     // smoothed over ~10° of latitude so that it cannot itself draw bands where one row's mean
     // differs from the next.
@@ -750,7 +760,7 @@ fn sst_anomaly(a: &Atmo, cur: &[(f64, f64)], overturning: &[f64], seasons: [&[(f
             *v -= mean[base.band[i]];
         }
     }
-    anom.iter().map(|v| v.clamp(-8.0, 8.0)).collect()
+    anom.iter().zip(&imported).map(|(v, more)| v.clamp(-8.0, 8.0) + more).collect()
 }
 
 /// A quantity carried by a flow: each step it is replaced by `(1 − keep)·source +
@@ -801,7 +811,7 @@ pub struct Circulation;
 impl Generator for Circulation {
     type Params = CirculationParams;
     const NAME: &'static str = "circulation";
-    const VERSION: u32 = 19;
+    const VERSION: u32 = 20;
     const LAYER: LayerId = LayerId::Circulation;
 
     fn needs() -> &'static [ProductId] {
@@ -837,16 +847,17 @@ impl Generator for Circulation {
         let (tz, _) = if locked.is_some() { radiation.substellar_temperature(&lats) } else { radiation.zonal_temperature(&lats) };
         let base = Baseline::new(&g, &lats, &tz, locked.as_ref());
         // Pass 1: winds without SST feedback -> currents -> SST anomalies.
-        let jul0 = season_winds_for_body(&atmo, body, 1.0, None, p);
-        let jan0 = season_winds_for_body(&atmo, body, -1.0, None, p);
+        let jul0 = season_winds_for_body(&atmo, body, 1.0, (None, 0.0), p);
+        let jan0 = season_winds_for_body(&atmo, body, -1.0, (None, 0.0), p);
         let annual0: Vec<(f64, f64)> = jul0.iter().zip(&jan0).map(|(a, b)| (0.5 * (a.0 + b.0), 0.5 * (a.1 + b.1))).collect();
         let (cur0, ot0) = if has_sea { currents(&atmo, &annual0, r, p, jet.as_ref(), jets) } else { (vec![(0.0, 0.0); g.len()], vec![0.0; g.len()]) };
         let sst0 = if has_sea { sst_anomaly(&atmo, &cur0, &ot0, [&jan0, &jul0], &base, r, p) } else { vec![0.0; g.len()] };
-        // Pass 2 (Bjerknes coupling): feed SST anomalies back into the Walker cell and
-        // subtropical highs, then refresh currents and SST.
+        // Pass 2 (Bjerknes coupling): feed SST anomalies back into the Walker cell, the
+        // subtropical highs and the rain belt's latitude, then refresh currents and SST.
         let (mut jul, mut jan, mut cur, mut ot, mut sst) = if has_sea && locked.is_none() {
-            let jul = season_winds_for_body(&atmo, body, 1.0, Some(&sst0), p);
-            let jan = season_winds_for_body(&atmo, body, -1.0, Some(&sst0), p);
+            let sea = Latitudes::new(&atmo, &radiation, &sst0);
+            let departs = sea.departures(&atmo, &sst0);
+            let [jul, jan] = [1.0, -1.0].map(|sign| season_winds_for_body(&atmo, body, sign, (Some(&departs), sea.lean), p));
             let annual: Vec<(f64, f64)> = jul.iter().zip(&jan).map(|(a, b)| (0.5 * (a.0 + b.0), 0.5 * (a.1 + b.1))).collect();
             let (cur, ot) = currents(&atmo, &annual, r, p, jet.as_ref(), jets);
             let sst = sst_anomaly(&atmo, &cur, &ot, [&jan, &jul], &base, r, p);
@@ -1031,7 +1042,7 @@ mod tests {
         let g = AtmoGrid::new(2.0);
         let a = Atmo { g, wet: true, land: vec![0.0; g.len()], elev: vec![0.0; g.len()] };
         let p = CirculationParams::default();
-        let [jul, jan] = [1.0, -1.0].map(|sign| season_winds(&a, &Season::for_body(&a, &body, sign, p.monsoon), &p));
+        let [jul, jan] = [1.0, -1.0].map(|sign| season_winds(&a, &Season::for_body(&a, &body, sign, p.monsoon, 0.0), &p));
         let annual: Vectors = jul.iter().zip(&jan).map(|(n, s)| (0.5 * (n.0 + s.0), 0.5 * (n.1 + s.1))).collect();
         let (cur, overturning) = currents(&a, &annual, 6371.0, &p, OceanJet::for_body(&body).as_ref(), jets_for(body.exterior.rotation_h, body.exterior.radius_km));
         let star = geoforge_atmosphere::Substellar::for_body(&body).expect("locked");
@@ -1190,9 +1201,10 @@ mod tests {
         assert!(open.1[east] > 0.3, "overturning off the open basin's eastern shore {}", open.1[east]);
         assert!(closed.1[east] == 0.0, "none behind a strait {}", closed.1[east]);
         let (so, sc) = (sst_of(&a, &p, &annual, &open), sst_of(&b, &p, &annual_b, &closed));
-        // One basin is the whole latitude circle here, so most of the warmth goes into the
-        // zonal mean the anomaly is taken from; the eastern side keeps its lead.
-        assert!(so[east] > sc[east] + 0.3, "warmer for it: {} vs {}", so[east], sc[east]);
+        assert!(so[east] > sc[east] + 1.0, "warmer for it: {} vs {}", so[east], sc[east]);
+        // The warmth comes from other latitudes, so the whole band's sea is the warmer for it.
+        let band = |sst: &[f64]| (0..g.w).map(|x| sst[g.index(58.0, g.lon(x))]).sum::<f64>() / g.w as f64;
+        assert!(band(&so) > band(&sc) + 0.3, "the band is warmer for it: {} vs {}", band(&so), band(&sc));
     }
 
     /// Feeding equatorial SST anomalies back into the seasonal winds strengthens the eastern
@@ -1204,8 +1216,8 @@ mod tests {
         let g = a.g;
         let sst = sst_of(&a, &p, &vec![(-0.6, 0.0); g.len()], &ocean);
         let earth = geoforge_body::Archetype::Earth.context(geoforge_core::key::Key(1), "Earth");
-        let w_plain = season_winds_for_body(&a, &earth, 1.0, None, &p);
-        let w_coupled = season_winds_for_body(&a, &earth, 1.0, Some(&sst), &p);
+        let w_plain = season_winds_for_body(&a, &earth, 1.0, (None, 0.0), &p);
+        let w_coupled = season_winds_for_body(&a, &earth, 1.0, (Some(&sst), 0.0), &p);
         // Mid-basin equatorial winds strengthen westward when the cold eastern tongue feeds back.
         let mid = g.index(0.0, g.lon(90));
         assert!(w_coupled[mid].0 < w_plain[mid].0 - 0.05, "coupled {:?} vs plain {:?}", w_coupled[mid], w_plain[mid]);

@@ -22,65 +22,65 @@ pub fn w_sat(t: f64) -> f64 {
 }
 
 /// The column's water travels at this share of the low-level wind.
-const WIND_SHARE: f64 = 0.794;
+const WIND_SHARE: f64 = 0.779;
 /// … and across latitudes, inside the tropical cells, at this share of that: their return flow
 /// aloft carries some back.
-const MERIDIONAL_SHARE: f64 = 0.642;
+const MERIDIONAL_SHARE: f64 = 0.724;
 /// How far either side of the cells' edge, in degrees, that return flow fades out.
 const CELL_EDGE_DEG: f64 = 7.5;
 /// Days a column takes to rain out what it holds beyond its threshold.
-const RAIN_DAYS: f64 = 2.81;
+const RAIN_DAYS: f64 = 2.88;
 /// Water a still column holds before it rains, as a share of saturation; less in the storm
 /// tracks (whose fronts lift part of it) and over land (heated from below).
-const RAIN_FROM: f64 = 0.642;
-const RAIN_FROM_STORMS: f64 = 0.303;
-const RAIN_FROM_LAND: f64 = 0.0891;
+const RAIN_FROM: f64 = 0.675;
+const RAIN_FROM_STORMS: f64 = 0.25;
+const RAIN_FROM_LAND: f64 = 0.118;
 /// How much slower fronts rain out the excess than convection does.
-const STORM_SLOWING: f64 = 0.256;
+const STORM_SLOWING: f64 = 0.255;
 /// Spread of humidity within a cell and over the days, as a share of saturation: the threshold
 /// is met that far below it now and then (a desert's rare storms).
-const HUMIDITY_SPREAD: f64 = 0.392;
+const HUMIDITY_SPREAD: f64 = 0.406;
 /// Rain falling through dry air evaporates on the way: none lands from a column less full than
 /// the first share of saturation, all of it from one fuller than the second.
-const NONE_LANDS: f32 = 0.254;
-const ALL_LANDS: f32 = 0.819;
+const NONE_LANDS: f32 = 0.256;
+const ALL_LANDS: f32 = 0.824;
 /// How much faster rising air rains, as a power of the rising air's multiplier.
-const RISING_RATE: f64 = 4.0;
+const RISING_RATE: f64 = 3.92;
 /// Share of the ground's seasonal swing the air column follows when its capacity for vapour
 /// is reckoned.
-const COLUMN_SWING: f64 = 0.582;
+const COLUMN_SWING: f64 = 0.567;
 /// How far the tropics' even upper air, rather than the ground's own temperature, sets the
 /// rain threshold (gravity waves smooth it out where the planet's turning is weak).
-const EVEN_TROPICS: f64 = 0.533;
+const EVEN_TROPICS: f64 = 0.477;
 /// Eddy mixing of vapour in the tropics and in the storm tracks, m²/s.
-const MIXING_TROPICS: f64 = 1.25e6;
-const MIXING_STORMS: f64 = 4.38e6;
+const MIXING_TROPICS: f64 = 1.46e6;
+const MIXING_STORMS: f64 = 3.62e6;
 /// Poleward temperature gradients (°C per 111 km) from which storm tracks form, and at which
 /// they are at full strength.
-const STORMS_FROM: f64 = 0.176;
-const STORMS_FULL: f64 = 1.49;
+const STORMS_FROM: f64 = 0.168;
+const STORMS_FULL: f64 = 1.45;
 /// Bulk transfer coefficient for evaporation over the sea (Large & Yeager: 1.2–1.4 × 10⁻³ at
 /// 10 m; the wind here is the stronger one above).
-const BULK_TRANSFER: f64 = 1.55e-3;
+const BULK_TRANSFER: f64 = 1.42e-3;
 /// Scale height of water vapour in still air, m.
 const VAPOUR_SCALE_HEIGHT_M: f64 = 2200.0;
 /// … and over rising ground, m: broad uplands lift the moist layer with them.
-const OVER_GROUND_M: f64 = 3740.0;
+const OVER_GROUND_M: f64 = 3750.0;
 /// Gusts keep the sea evaporating where the mean wind is calm, m/s.
-const GUST_M_S: f64 = 5.84;
+const GUST_M_S: f64 = 6.18;
 /// Extra rain-out of air climbing one vapour scale height.
-const OROGRAPHIC_GAIN: f64 = 0.174;
+const OROGRAPHIC_GAIN: f64 = 0.217;
 /// Soil water a place can hold, mm, and the share of rain that runs off at once.
-const SOIL_MM: f64 = 188.0;
-const RUNOFF_SHARE: f64 = 0.242;
+const SOIL_MM: f64 = 180.0;
+const RUNOFF_SHARE: f64 = 0.259;
 /// Evaporative demand, mm a day per °C (Holdridge's 58.9 mm a year).
-const DEMAND_MM: f64 = 58.9 * 1.12 / 365.0;
+const DEMAND_MM: f64 = 58.9 * 0.898 / 365.0;
 /// Weights of what makes the air rise or sink, on the logarithm of each multiplier: the
 /// season's cells and storm tracks, warm or cold water, and the sinking
 /// west of a monsoon.
-const RISE_CELLS: f64 = 0.299;
-const RISE_SEA: f64 = 0.0739;
-const RISE_MONSOON: f64 = 0.5;
+const RISE_CELLS: f64 = 0.317;
+const RISE_SEA: f64 = 0.081;
+const RISE_MONSOON: f64 = 0.438;
 
 /// How strongly the sinking west of a monsoon ([`Season::descent`]) cuts the rain-out.
 const MONSOON_DESCENT: f64 = 1.5;

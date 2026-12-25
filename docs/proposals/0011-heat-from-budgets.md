@@ -63,4 +63,8 @@ Canada and most of eastern Asia out of the fit.
   (8 °C cold in winter), and the winters of eastern Canada and Manchuria (8–9 °C mild).
 - Closed on 24 December 2026: Tibet's cold, and plateaus of heavy worlds that froze over
   (`docs/V2_REALISM.md`). Refit the constants with a made world in the loss, never on Earth alone.
+- Later on 24 December 2026: a moist annual balance with the overturning's heat in it, a snowpack that
+  melts by the degree-day, and mountains upwind. With winds, seas and rain all observed the budget still misses the
+  year by 2.0 °C and the coldest month by 3.2, and no constant or added term tried brings that down on land it was
+  not fitted to. The next step is another form (a second layer of air), not another fit.
 - Summer ice round Antarctica: the rule reads the air, and warm water melts it from below.

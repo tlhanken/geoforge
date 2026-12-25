@@ -56,3 +56,26 @@ type = "state"
 state = "a world is locked to its star"
 system = "geoforge-physics"
 action = "warm the substellar point, freeze the night side and run cooler on average than a spinning twin"
+
+[[requirements]]
+id = "CORE-PHYSICS-BALANCE-006"
+title = "Vapour evens out the tropics"
+manual = false
+design = "design/climate.md#energy-balance"
+
+[requirements.ears]
+type = "state"
+state = "a turning world has surface water"
+system = "geoforge-physics"
+action = "carry the heat its vapour hides between latitudes, so that the tropics are even and a warmer world has less contrast"
+
+[[requirements]]
+id = "CORE-PHYSICS-BALANCE-007"
+title = "Transport makes no heat"
+manual = false
+design = "design/climate.md#energy-balance"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-physics"
+action = "send out over the whole world as much heat as it takes in"

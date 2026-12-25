@@ -15,16 +15,20 @@ Without seasons nothing swings.
 Ground warmer than the air stirs it and sheds its heat; ground colder than the air lies under
 it undisturbed, and warms the less the colder, so the drier and clearer, the air is; on a world
 without water the exchange is the same either way. Wet ground also sheds heat by evaporation;
-dry land has clear skies and hotter summers. Thin air holds little and lets the ground radiate
+dry land spares that heat, the more the warmer it is, and has clear skies, which let in more sun
+and let out more warmth. The soil follows the season's rain by some weeks, so a dry season is hot. Thin air holds little and lets the ground radiate
 to space; thick air evens everything out.
 
 ## Snow and ice
 
-Snow brightens cold ground where enough falls, and ice sheets more, up to what Antarctica shows
-from space. Ground is under an ice sheet while it is bitterly cold, and all year where even its
-warmest month stays far below freezing. The sea freezes, and then
+Snow falls where it is cold, piles up, and melts by so much a day for each degree of warmth, so
+cold ground is white from the first snow until the pack is gone and bare all summer. Where some
+of it outlasts the summer an ice sheet lies; ground that averages as cold as that starts under
+old snow. Snow brightens the ground, and ice sheets and
+bitterly cold ground more, up to what Antarctica shows from space. The sea freezes, and then
 swings like land; freezing and melting take heat, which keeps the polar summer from passing
-freezing while ice lasts. Where a warm current runs, its deep water keeps the sea open.
+freezing while ice lasts. Where a warm current runs, its deep water keeps the sea
+open; a faint one sinks under the ice and leaves it be.
 
 ## High ground
 
@@ -35,7 +39,8 @@ is as much cooler as it is higher, and little more, whatever the world's gravity
 ## Transport
 
 Winds carry the air's heat, and storms mix it where the temperature falls steeply toward the
-pole. High ground holds the air apart. The transport neither makes unevenness nor depends on
+pole. High ground holds the air apart, and a range upwind keeps back the warmth or cold that low
+winds would bring from beyond it. The transport neither makes unevenness nor depends on
 the length of the step, so years of any length settle.
 
 ## At any number of threads

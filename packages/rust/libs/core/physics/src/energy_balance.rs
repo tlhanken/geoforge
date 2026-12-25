@@ -1,8 +1,12 @@
 //! Energy balance by latitude (Budyko–Sellers) on the body's own radiative properties.
 //!
 //! Absorbed starlight by latitude balances outgoing longwave from the gray atmosphere
-//! ([`Greenhouse`]) and poleward heat transport `C·(T − T̄)`, carried by the ocean where
-//! there is one and by the air in proportion to its mass. Frost brightens cold ground:
+//! ([`Greenhouse`]) and poleward heat transport, carried by the ocean where there is one and by
+//! the air in proportion to its mass. On a turning wet world the transport is the diffusion of
+//! the air's warmth and of the heat hidden in its vapour (the moist energy balance of Flannery
+//! 1984 and Hwang & Frierson 2010): the vapour evens out the tropics and carries heat to the
+//! poles, and its clouds turn away more of a low sun's light. Dry and locked worlds take
+//! `C·(T − T̄)`. Frost brightens cold ground:
 //! water ice and snow on wet worlds, seasonal CO₂ frost under thin CO₂ air (Mars). Heat transport and the damping of seasons grow with the mass of
 //! the air column, so thick atmospheres (Venus, Titan) are nearly uniform and thin ones (Mars)
 //! have strong gradients and large seasons. Transport also weakens as a world spins faster
@@ -31,8 +35,10 @@ const OCEAN_TRANSPORT_SHARE: f64 = 0.4;
 /// 1970's similarity theory, by which Titan's equator is 2–3 K warmer than its poles).
 const EARTH_ABSORBS_W_M2: f64 = 240.0;
 const TRANSPORT_BY_SUNLIGHT: f64 = 7.0 / 16.0;
-/// Extra albedo of frost-covered ground.
+/// Extra albedo of frost-covered ground, and of it under the bright clouds of a turning wet
+/// world's poles (which with them reflect 0.68, as Antarctica does from space).
 const FROST_ALBEDO: f64 = 0.32;
+const CLOUDED_FROST_ALBEDO: f64 = 0.26;
 /// Mean temperature over which frost comes in, K (the tanh's scale).
 const FROST_WIDTH_K: f64 = 10.0;
 /// Annual mean temperature at which half the ground is frosted, °C.
@@ -52,6 +58,7 @@ pub struct Radiation {
     open_albedo: f64,
     /// Annual mean temperature where frost covers half the ground, if any can form.
     frost_c: Option<f64>,
+    frost_albedo: f64,
     /// Poleward heat transport coefficient C, W/m²/K, before the effect of spin.
     transport: f64,
     /// Transport multiplier from spin: 1 for Earth's day, less for faster spinners.
@@ -63,6 +70,11 @@ pub struct Radiation {
     eccentricity: f64,
     /// Seasonal range, °C per W/m² of peak-to-peak insolation.
     seasonal_gain: f64,
+    /// Heat in the air's vapour over its warmth, K per bar of vapour pressure: none where
+    /// there is no water.
+    vapour_k: f64,
+    /// Mean over the sunlight of each latitude's share of it (see [`Self::low_sun_clouds`]).
+    sun_evenness: f64,
     /// Radiative balance without ice or transport: the solver's starting point.
     start_c: f64,
 }
@@ -82,6 +94,9 @@ impl Radiation {
         let impedance = seasonal_impedance(damping, column_heat_j_m2_k(pressure, body.gravity_m_s2()), body.irradiance.year_days);
         let moderation = if wet { OCEAN_MODERATION } else { 1.0 };
         let absorbed = 0.25 * body.irradiance.flux_w_m2 * (1.0 - open_albedo);
+        let share = |l: f64| insolation_by_latitude(1.0, l, body.irradiance.obliquity_deg, body.irradiance.eccentricity).annual_w_m2 / 0.25;
+        let bands = || (0..36).map(|i| -87.5 + 5.0 * f64::from(i)).map(|l| (l.to_radians().cos(), share(l)));
+        let sun_evenness = if wet { bands().map(|(w, s)| w * s * s).sum::<f64>() / bands().map(|(w, s)| w * s).sum::<f64>() } else { 1.0 };
         let driven = if wet { 1.0 } else { (absorbed / EARTH_ABSORBS_W_M2).powf(TRANSPORT_BY_SUNLIGHT) };
         Self {
             greenhouse,
@@ -93,6 +108,7 @@ impl Radiation {
             } else {
                 None
             },
+            frost_albedo: if wet && !body.is_tidally_locked() { CLOUDED_FROST_ALBEDO } else { FROST_ALBEDO },
             transport: heat_transport * (if wet { OCEAN_TRANSPORT_SHARE } else { 0.0 } + driven * (1.0 - OCEAN_TRANSPORT_SHARE) * (pressure / 1.013).sqrt()),
             spin: (body.exterior.rotation_h.abs().max(0.1) / EARTH_DAY_H).powf(2.0 / 3.0).clamp(0.25, 4.0),
             olr_offset: EARTH_OLR_SLOPE * greenhouse_offset_c,
@@ -100,6 +116,8 @@ impl Radiation {
             obliquity: body.irradiance.obliquity_deg,
             eccentricity: body.irradiance.eccentricity,
             seasonal_gain: (1.0 - open_albedo) * moderation / impedance,
+            vapour_k: if wet { LATENT_K / pressure.max(1e-3) } else { 0.0 },
+            sun_evenness,
             start_c,
         }
     }
@@ -112,7 +130,7 @@ impl Radiation {
 
     /// Bond albedo at `t` (°C) with frost coming in over `width` K.
     fn albedo_over(&self, t: f64, width: f64) -> f64 {
-        let frost = self.frost_c.map_or(0.0, |f| 0.5 * FROST_ALBEDO * (1.0 - ((t - f) / width).tanh()));
+        let frost = self.frost_c.map_or(0.0, |f| 0.5 * self.frost_albedo * (1.0 - ((t - f) / width).tanh()));
         self.open_albedo + frost
     }
 
@@ -123,12 +141,84 @@ impl Radiation {
     /// Zonal sea-level mean temperatures (°C) at the given latitudes, and their global mean.
     #[must_use]
     pub fn zonal_temperature(&self, lats_deg: &[f64]) -> (Vec<f64>, f64) {
-        self.zonal_balance(lats_deg, 1e-4)
+        self.zonal_balance(lats_deg, &[], 1e-4)
     }
 
-    fn zonal_balance(&self, lats_deg: &[f64], tolerance: f64) -> (Vec<f64>, f64) {
+    /// [`Self::zonal_temperature`] with `brought` W/m² of heat carried to each latitude (or away
+    /// from it) by an ocean's overturning, on a wet, turning world.
+    #[must_use]
+    pub fn zonal_temperature_with(&self, lats_deg: &[f64], brought: &[f64]) -> (Vec<f64>, f64) {
+        self.zonal_balance(lats_deg, brought, 1e-4)
+    }
+
+    fn zonal_balance(&self, lats_deg: &[f64], brought: &[f64], tolerance: f64) -> (Vec<f64>, f64) {
         let s: Vec<f64> = lats_deg.iter().map(|&l| insolation_by_latitude(self.flux, l, self.obliquity, self.eccentricity).annual_w_m2).collect();
-        self.balance(lats_deg, &s, &vec![0.0; lats_deg.len()], self.transport * self.spin, tolerance)
+        let c = self.transport * self.spin;
+        if self.vapour_k > 0.0 && lats_deg.len() > 2 { self.moist_balance(lats_deg, &s, brought, c, tolerance) } else { self.balance(lats_deg, &s, &vec![0.0; lats_deg.len()], c, tolerance) }
+    }
+
+    /// How much more of the sunlight at a latitude the clouds of a wet, turning world reflect
+    /// than the mean, for the sun standing lower there. The world as a whole reflects no more.
+    #[must_use]
+    pub fn low_sun_clouds(&self, lat_deg: f64) -> f64 {
+        if self.vapour_k > 0.0 { LOW_SUN_CLOUDS * (self.sun_evenness - self.sun_share(lat_deg)) } else { 0.0 }
+    }
+
+    /// The year's sunlight at a latitude over the globe's mean.
+    fn sun_share(&self, lat_deg: f64) -> f64 {
+        insolation_by_latitude(self.flux, lat_deg, self.obliquity, self.eccentricity).annual_w_m2 / (0.25 * self.flux)
+    }
+
+    /// Energy balance of a wet, turning world by evenly spaced bands under sunlight `s`: what
+    /// flows between two bands follows the difference of their air's warmth and vapour.
+    fn moist_balance(&self, lats_deg: &[f64], s: &[f64], brought: &[f64], c: f64, tolerance: f64) -> (Vec<f64>, f64) {
+        let n = lats_deg.len();
+        let width = self.frost_width(c);
+        let w: Vec<f64> = lats_deg.iter().map(|l| l.to_radians().cos().max(1e-3)).collect();
+        let wsum: f64 = w.iter().sum();
+        let between: Vec<f64> = lats_deg.windows(2).map(|p| DIFFUSED * c * (0.5 * (p[0] + p[1])).to_radians().cos() / (p[1] - p[0]).to_radians().powi(2)).collect();
+        let clouds: Vec<f64> = lats_deg.iter().map(|&l| self.low_sun_clouds(l)).collect();
+        let mut t: Vec<f64> = lats_deg.iter().map(|l| self.start_c + 40.0 * (1.0 / 3.0 - l.to_radians().sin().powi(2))).collect();
+        for _ in 0..400 {
+            let (warmth, grows): (Vec<f64>, Vec<f64>) = t.iter().map(|&ti| (vapour_bar(ti), ti)).map(|((e, de), ti)| (ti + self.vapour_k * e, 1.0 + self.vapour_k * de)).unzip();
+            let (mut down, mut up) = (vec![0.0; n], vec![0.0; n]);
+            let mut mid: Vec<f64> = t.iter().map(|&ti| self.greenhouse.olr_slope(ti).max(0.05)).collect();
+            let mut net: Vec<f64> = (0..n).map(|i| s[i] * (1.0 - self.albedo_over(t[i], width) - clouds[i]) + brought.get(i).unwrap_or(&0.0) - self.olr(t[i])).collect();
+            for (i, k) in between.iter().enumerate() {
+                let flow = k * (warmth[i + 1] - warmth[i]);
+                net[i] += flow / w[i];
+                net[i + 1] -= flow / w[i + 1];
+                mid[i] += k * grows[i] / w[i];
+                up[i] = -k * grows[i + 1] / w[i];
+                mid[i + 1] += k * grows[i + 1] / w[i + 1];
+                down[i + 1] = -k * grows[i] / w[i + 1];
+            }
+            let worst = t.iter_mut().zip(tridiagonal(&down, &mid, &up, &net)).fold(0.0f64, |worst, (ti, step)| {
+                let step = (0.7 * step).clamp(-8.0, 8.0);
+                *ti += step;
+                worst.max(step.abs())
+            });
+            if worst < tolerance {
+                break;
+            }
+        }
+        let mean = t.iter().zip(&w).map(|(a, b)| a * b).sum::<f64>() / wsum;
+        (t, mean)
+    }
+
+    /// Range of mean temperature over which frost comes in, K, for transport `c`. It is
+    /// [`FROST_WIDTH_K`] where transport is Earth's. Where spin weakens it the frost's feedback
+    /// could outrun the damping, and the annual-mean balance would jump from open ground to ice
+    /// between one band and the next (the small-ice-cap instability of such models); the seasons
+    /// it leaves out smear a real ice edge over ~10° of latitude. So the range widens as the
+    /// square of how much the damping (radiation plus transport, at the frost point) has
+    /// weakened against Earth's, which keeps a fast spinner's ice edge as far from running away
+    /// as Earth's is.
+    fn frost_width(&self, c: f64) -> f64 {
+        self.frost_c.map_or(FROST_WIDTH_K, |f| {
+            let b = self.greenhouse.olr_slope(f).max(0.05);
+            FROST_WIDTH_K * ((b + self.transport) / (b + c)).max(1.0).powi(2)
+        })
     }
 
     /// Temperatures (°C) of a tidally locked world by "substellar latitude": 90° under the
@@ -163,7 +253,7 @@ impl Radiation {
         // Ten-degree bands are too coarse near the ice-albedo tipping point, where they hold
         // partly frozen states that finer bands (and the climate layer) collapse to snowball.
         let lats: Vec<f64> = (0..36).map(|i| -87.5 + 5.0 * f64::from(i)).collect();
-        let (t, _) = if locked { self.substellar_balance(&lats, 0.01) } else { self.zonal_balance(&lats, 0.01) };
+        let (t, _) = if locked { self.substellar_balance(&lats, 0.01) } else { self.zonal_balance(&lats, &[], 0.01) };
         let area: f64 = lats.iter().map(|l| l.to_radians().cos()).sum();
         let rate: f64 = lats.iter().zip(&t).filter(|&(_, &ti)| ti > 0.0).map(|(l, &ti)| l.to_radians().cos() * ((ti - 15.0) / WEATHERING_E_FOLD_K).exp()).sum::<f64>() / area;
         15.0 + WEATHERING_E_FOLD_K * rate.max(1e-3).ln()
@@ -171,19 +261,7 @@ impl Radiation {
 
     /// Energy balance by band: sunlight `s`, extra albedo `clouds`.
     fn balance(&self, lats_deg: &[f64], s: &[f64], clouds: &[f64], c: f64, tolerance: f64) -> (Vec<f64>, f64) {
-        // Frost comes in over 10 K of mean temperature where transport is Earth's. Where spin
-        // weakens it the frost's feedback could outrun the damping, and the annual-mean balance
-        // would jump from open ground to ice between one band and the next (the small-ice-cap
-        // instability of such models); the seasons it leaves out smear a real ice edge over
-        // ~10° of latitude. So the transition widens as the square of how much the damping
-        // (radiation plus transport, at the frost point) has weakened against Earth's, which
-        // keeps a fast spinner's ice edge as far from running away as Earth's is.
-        let frost_width = |c: f64| {
-            self.frost_c.map_or(FROST_WIDTH_K, |f| {
-                let b = self.greenhouse.olr_slope(f).max(0.05);
-                FROST_WIDTH_K * ((b + self.transport) / (b + c)).max(1.0).powi(2)
-            })
-        };
+        let width = self.frost_width(c);
         let w: Vec<f64> = lats_deg.iter().map(|l| l.to_radians().cos()).collect();
         let wsum: f64 = w.iter().sum();
         let mut t = vec![self.start_c; lats_deg.len()];
@@ -195,7 +273,6 @@ impl Radiation {
             for ((ti, &si), &ci) in t.iter_mut().zip(s).zip(clouds) {
                 // Deep convective cloud needs warm water under it: none below 0 °C, full by 30.
                 let deck = ci * (*ti / 30.0).clamp(0.0, 1.0);
-                let width = frost_width(c);
                 let net = si * (1.0 - self.albedo_over(*ti, width) - deck) - self.olr(*ti) - c * (*ti - mean);
                 let step = 0.5 * net / (self.greenhouse.olr_slope(*ti).max(0.05) + c);
                 *ti += step;
@@ -230,6 +307,39 @@ impl Radiation {
     }
 }
 
+/// Diffusion of the air's warmth and vapour between latitudes, as a share of `C`.
+const DIFFUSED: f64 = 0.092;
+/// Heat hidden in the vapour of air at 80% humidity over what warms it by a kelvin, times its
+/// pressure over water's vapour pressure, K: 0.8 · 0.622 · L/cₚ.
+const LATENT_K: f64 = 0.8 * 0.622 * 2.5e6 / 1004.0;
+/// How much more clouds reflect where there is no sun to speak of, for its standing so low, than
+/// where there is the globe's mean (Earth's poles 0.12 more than its middle latitudes).
+const LOW_SUN_CLOUDS: f64 = 0.25;
+
+/// Water's vapour pressure at `t` °C, bar, and how fast it grows, bar/K (Tetens). Hotter than
+/// water boils on Earth it is taken as there.
+fn vapour_bar(t: f64) -> (f64, f64) {
+    let t = t.clamp(-90.0, 100.0);
+    let e = 6.11e-3 * (17.27 * t / (t + 237.3)).exp();
+    (e, e * 17.27 * 237.3 / (t + 237.3).powi(2))
+}
+
+/// `x` with `down[i]·x[i−1] + mid[i]·x[i] + up[i]·x[i+1] = b[i]` (Thomas).
+fn tridiagonal(down: &[f64], mid: &[f64], up: &[f64], b: &[f64]) -> Vec<f64> {
+    let n = b.len();
+    let (mut c, mut x) = (vec![0.0; n], vec![0.0; n]);
+    for i in 0..n {
+        let (cp, xp) = if i > 0 { (c[i - 1], x[i - 1]) } else { (0.0, 0.0) };
+        let m = mid[i] - down[i] * cp;
+        c[i] = up[i] / m;
+        x[i] = (b[i] - down[i] * xp) / m;
+    }
+    for i in (0..n.saturating_sub(1)).rev() {
+        x[i] -= c[i] * x[i + 1];
+    }
+    x
+}
+
 /// Heat transport of a locked world relative to a rotating one.
 const LOCKED_TRANSPORT: f64 = 1.6;
 
@@ -247,10 +357,13 @@ fn seasonal_impedance(damping: f64, column_heat: f64, year_days: f64) -> f64 {
     damping.hypot(omega * column_heat)
 }
 
-/// Starlight at solar longitude `ls` of an orbit of eccentricity `e`: perihelion near northern
-/// winter, as on Earth.
+/// Solar longitude at perihelion, radians after the northern spring equinox: early in the northern
+/// winter, as on Earth (283°).
+const PERIHELION: f64 = 4.94;
+
+/// Starlight at solar longitude `ls` of an orbit of eccentricity `e`.
 fn at_distance(flux: f64, e: f64, ls: f64) -> f64 {
-    flux * (1.0 + 2.0 * e * (ls + PI / 2.0 + 0.2).cos())
+    flux * (1.0 + 2.0 * e * (ls - PERIHELION).cos())
 }
 
 /// Peak-to-peak annual harmonic of daily insolation at a latitude (W/m²), positive when the
@@ -323,6 +436,36 @@ mod tests {
         assert!((8.0..13.0).contains(&at(45.5)), "45N {}", at(45.5));
         assert!((-5.0..3.0).contains(&at(60.5)), "60N {}", at(60.5));
         assert!((-22.0..-10.0).contains(&at(89.5)), "pole {}", at(89.5));
+    }
+
+    /// Averaged over the hemispheres, Earth's sea-level air cools by 0.5 °C from the equator to
+    /// 16°, 12 °C to 40° and 23 °C to 56° (ERA-Interim). Vapour is what keeps the tropics even:
+    /// a warmer world, with more of it, has less of a contrast.
+    #[test]
+    #[cfg_attr(any(), bloomery("CORE-PHYSICS-BALANCE-006"))]
+    fn vapour_evens_out_the_tropics() {
+        let (t, _, _) = zonal(Archetype::Earth);
+        let drop = |t: &[f64], l: f64| t[89] - t[(89.5 - l) as usize];
+        assert!(drop(&t, 16.5) < 2.5 && (10.0..15.0).contains(&drop(&t, 40.5)) && (21.0..28.0).contains(&drop(&t, 56.5)), "{:.1} {:.1} {:.1}", drop(&t, 16.5), drop(&t, 40.5), drop(&t, 56.5));
+        let body = Archetype::Earth.context(Key(1), "warm");
+        let lats: Vec<f64> = (0..180).map(|i| 89.5 - f64::from(i)).collect();
+        let (warm, _) = Radiation::for_body(&body, 3.2, 8.0).zonal_temperature(&lats);
+        assert!(drop(&warm, 40.5) < drop(&t, 40.5) - 1.0, "warm world {:.1} °C, Earth {:.1} °C", drop(&warm, 40.5), drop(&t, 40.5));
+    }
+
+    /// What the bands take in is what they send out: transport only moves heat.
+    #[test]
+    #[cfg_attr(any(), bloomery("CORE-PHYSICS-BALANCE-007"))]
+    fn transport_makes_no_heat() {
+        let (t, _, r) = zonal(Archetype::Earth);
+        let width = r.frost_width(r.transport * r.spin);
+        let (net, taken) = t.iter().enumerate().fold((0.0, 0.0), |(net, taken), (i, &ti)| {
+            let lat = 89.5 - i as f64;
+            let sun = insolation_by_latitude(r.flux, lat, r.obliquity, r.eccentricity).annual_w_m2 * (1.0 - r.albedo_over(ti, width) - r.low_sun_clouds(lat));
+            let w = lat.to_radians().cos();
+            (net + w * (sun - r.olr(ti)), taken + w * sun)
+        });
+        assert!((net / taken).abs() < 1e-3, "{:.4} of the sunlight is lost or made", net / taken);
     }
 
     #[test]

@@ -19,7 +19,13 @@ of westerlies, so its basins hold a stack of gyres.
 ## Overturning
 
 A basin open wide onto its polar sea draws warm water poleward along its eastern side; one
-closed by a strait does not.
+closed by a strait does not. The water arrives as warm as the sea it set out from, and warms the
+latitudes it reaches as a whole, where gyres only move a latitude's own warmth about.
+
+That heat is paid for: the water that sank rises again through the rest of the world's sea and
+cools it by as much. So a world whose overturning sinks in one hemisphere has that hemisphere the
+warmer, and its rain belt's year is centred on that side of the equator, while the cells'
+subtropical edges stay where the season's sun puts them.
 
 ## Locked oceans
 

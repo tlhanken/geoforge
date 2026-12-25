@@ -54,7 +54,7 @@ design = "design/currents.md#overturning"
 [requirements.ears]
 type = "ubiquitous"
 system = "geoforge-climate"
-action = "draw warm water poleward only along basins open onto their polar sea"
+action = "draw warm water poleward only along basins open onto their polar sea, and warm the seas it reaches"
 
 [[requirements]]
 id = "SURFACE-CLIMATE-CURRENTS-006"
@@ -81,3 +81,17 @@ title = "Given winds and currents drive the sea"
 manual = false
 design = "design/currents.md#given-winds-and-currents"
 ears = { type = "state", state = "winds or currents are given", system = "geoforge-climate", action = "drive the currents by the given winds and the temperature of the sea by the given currents, leaving what was not changed as the model has it" }
+
+[[requirements]]
+id = "SURFACE-CLIMATE-CURRENTS-009"
+title = "Overturning only moves heat"
+manual = false
+design = "design/currents.md#overturning"
+ears = { type = "state", state = "the overturning brings heat to one part of the sea", system = "geoforge-climate", action = "take as much from the rest of the world's sea" }
+
+[[requirements]]
+id = "SURFACE-CLIMATE-CURRENTS-010"
+title = "The rain belt stands on the warmer side"
+manual = false
+design = "design/currents.md#overturning"
+ears = { type = "state", state = "the overturning makes one hemisphere the warmer", system = "geoforge-climate", action = "centre the rain belt's year on that side of the equator" }

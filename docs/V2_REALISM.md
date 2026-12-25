@@ -93,6 +93,56 @@ What changed (all specified and tied in Bloomery; `Tectonics::VERSION` 13 → 14
   noise (`ab-drift` → new: land per-cell MAE 335.6 → 337.1 m, regional 220.1 → 221.2 m, bias
   −29.7 → −26.9 m; sea per-cell 587.5 → 586.8 m, regional 371.5 → 370.7 m).
 
+### Follow-up: moist air, an overturning that pays its way, and mountains upwind (24 December 2026)
+
+Trevor: "Keep going till you get climate right before we go local". What changed, each a general rule:
+
+- **The annual balance is a moist one** (`geoforge-physics`): what moves between latitudes is the
+  air's warmth and the heat in its vapour (Flannery 1984; Hwang & Frierson 2010). Earth's tropics come
+  out as even as they are, and a warmer world has less of a contrast. Clouds turn away more of a low sun.
+- **Snow is a pack** that builds, melts by the degree-day and leaves an ice sheet where it lasts; dry
+  soil lags the season's rain, so dry seasons are hot; ground that averages under −20 °C starts under
+  old snow (without it Antarctica's driest middle melted bare on observed winds).
+- **The overturning only moves heat.** Its warmth had come from nowhere. Now the rest of the sea
+  pays for it, and the balance by latitude has it: 0.45 PW on Earth, near the 0.5 PW measured across 47°N.
+  Nothing else in the model tells north from south, and Earth's sea-level north is 2.3 °C the warmer.
+- **The rain belt leans** to the warmer side (Bischoff & Schneider 2014).
+- **Mountains upwind hold warmth back** as far as 2,200 km: southerlies had warmed the Kazakh steppe
+  as though Iran and the Hindu Kush were not there.
+
+| Earth, 1024 × 512 | own winds, before | now | observed winds, before | now |
+|---|---|---|---|---|
+| land, annual mean, RMSE °C | 3.02 | 2.86 | 2.84 | 2.42 |
+| land, warmest month | 3.51 | 3.01 | 3.48 | 2.84 |
+| land, coldest month | 4.10 | 4.01 | 3.74 | 3.40 |
+| land log10-rain RMSE (pattern) | 0.30 (0.80) | 0.30 (0.79) | 0.25 (0.86) | 0.25 (0.85) |
+| Köppen: the five groups | 0.786 | 0.792 | 0.780 | 0.789 |
+| Köppen: all 30 classes (Earth fills 27) | 0.521 | 0.547 | 0.553 | 0.576 |
+| north less south, sea level (Earth 2.3) | 1.3 | 2.0 | | |
+| rain on the sea 5–15°S, mm (Earth 1094) | 1533 | 1360 | | |
+
+"Observed winds, before" also had observed seas; "now" has the model's own, driven by those winds.
+
+Six made worlds: BW 13.9 → 15.5% of land, BS 14.0 → 15.5%, mean 13.9 → 14.4 °C. Heavy worlds stay
+thawed. `known_cases::earth_climate` 190 → 196 of 253: fourteen gaps closed (Tehran, Astana, Chicago's
+and Riyadh's rain, the Congo, the outback, the Norwegian Sea and Baltic among them), eight cases lost
+(the Arctic's summer ice, Yakutsk and Arctic Alaska a little mild, central Europe a little cold).
+
+**What limits the rest.** The heat budget's constants were refitted by Gauss–Newton on alternate 30° sectors
+and scored on the others, on three Earths: own winds, observed winds, and everything observed. The last
+says what the budget itself gets wrong: 2.0 °C in the year and 3.2 in the coldest month, however it is tuned.
+Refitting the rain all over again raised the fitted half and lowered the other, so only
+two fifths of that step was taken. The worst left: deserts' summers 3–5 °C cool, the inside of
+Eurasia 5 °C mild in winter and its western shore as much too cold, western Europe half again
+too wet, the eastern United States at half its rain. Observed rain in place of the model's would
+raise 0.55 to 0.66 of the full Köppen map, observed temperature to 0.71, better winds only to 0.58.
+
+**Tried and dropped** for not helping land the constants had not seen: evaporation held to the sunlight,
+the wet season's clouds, heat released where rain falls, still ground stirred by the wind (in all air, and in mild air alone),
+a gentler lapse in cold air, exchange by local gradient; and, for the winds, waves driven by rain and by heat in
+one layer and two, pressure read from temperature, waves off mountains (right under the real jet, wrong
+under ours, which stands 15° too far poleward), and stronger winter highs (better winds, worse climate).
+
 ### Follow-up: plateaus that froze over (24 December 2026)
 
 On seed 11 (1.58 g, tilted 8.5°) a flat plateau at 2,070 m and 33° S averaged −47 °C beside a

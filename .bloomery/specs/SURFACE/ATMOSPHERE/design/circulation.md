@@ -8,7 +8,8 @@ The Hadley cell narrows as rotation quickens (Earth 30°, slow worlds past 60°)
 jets are spaced by the Rhines scale: Earth one per hemisphere and three cells, a world four
 times faster three jets, Venus and Titan none. Trades blow from the east.
 
-The Hadley cell's subtropical edges shift by only ~0.35× the ITCZ shift with the seasons, so
+The Hadley cell's subtropical edges shift by only ~0.35× the ITCZ's swing with the seasons, and not
+at all with its yearly mean, so
 summer subtropics stay westerly. Following Lindzen & Hou (1988), the winter cross-equatorial
 Hadley cell drives stronger meridional flow than the weak summer cell, while both Ferrel and
 polar cells keep weak zonal-mean meridional drifts matching observed 850 hPa divergence.

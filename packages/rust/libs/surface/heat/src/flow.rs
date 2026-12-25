@@ -6,22 +6,24 @@ use std::f64::consts::TAU;
 
 /// Share of the low winds' speed at which heat is carried, and how fully their departure from
 /// the latitude's mean carries warmth across the annual gradient.
-const WIND_SHARE: f64 = 0.784;
-const GRADIENT_SHARE: f64 = 1.2;
+const WIND_SHARE: f64 = 1.26;
+const GRADIENT_SHARE: f64 = 1.33;
 /// Latitudes between which it comes to: nearer the equator wind blowing out of the cold sinks
 /// and warms as it goes.
 const SINKING_LAT: f64 = 20.0;
 const LEVEL_LAT: f64 = 50.0;
+/// How far upwind high ground still holds back the warmth or cold that low winds bring, km.
+const UPWIND_KM: f64 = 2200.0;
 /// Eddy mixing of heat everywhere and what storm tracks add, m²/s.
-const MIXING: f64 = 2.86e6;
-const MIXING_STORMS: f64 = 2.12e6;
+const MIXING: f64 = 2.13e6;
+const MIXING_STORMS: f64 = 4.19e6;
 /// Poleward temperature gradients (°C per 1112 km) from which storms mix, and at which they do
 /// so in full.
-const STORMS_FROM: f64 = 2.04;
-const STORMS_FULL: f64 = 11.2;
+const STORMS_FROM: f64 = 0.722;
+const STORMS_FULL: f64 = 6.1;
 /// When the northern summer solstice's winds are at their height, as a share of the year after
 /// the spring equinox.
-const WIND_PEAK: f64 = 0.329;
+pub(crate) const WIND_PEAK: f64 = 0.329;
 
 /// What a few days share: the air's heat moved along each latitude and then from pole to pole,
 /// each solved for the end of the step, so that any step is stable.
@@ -49,6 +51,7 @@ impl Flow {
         let mixing = storm_mixing(b, &(0..h).map(|y| row_mean(&|i| b.balance[i] + air[i], y)).collect::<Vec<f64>>());
         let mut brought = vec![0.0; b.n];
         if b.seasonal {
+            let reach = (UPWIND_KM * 1000.0 / b.dy).round() as usize;
             for (y, row) in brought.chunks_mut(w).enumerate() {
                 let (north, south) = (y.saturating_sub(1), (y + 1).min(h - 1));
                 let slope = (b.balance[north * w] - b.balance[south * w]) / ((south - north) as f64 * b.dy);
@@ -56,7 +59,9 @@ impl Flow {
                 let mean = row_mean(&|i| v[i], y);
                 for (x, brought) in row.iter_mut().enumerate() {
                     let i = y * w + x;
-                    *brought = -share * b.dt * (v[i] - mean) * b.passes[i] * slope;
+                    let from = if v[i] > mean { y..=(y + reach).min(h - 1) } else { y.saturating_sub(reach)..=y };
+                    let passes = from.map(|y| b.passes[y * w + x]).fold(1.0, f64::min);
+                    *brought = -share * b.dt * (v[i] - mean) * passes * slope;
                 }
             }
         }
@@ -204,6 +209,8 @@ impl Ladder {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::YearHeat;
+    use geoforge_atmosphere::{Atmo, AtmoGrid, Radiation};
 
     fn uneven(n: usize, k: f64) -> Vec<f64> {
         (0..n).map(|i| 1.5 + (i as f64 * k).sin()).collect()
@@ -237,5 +244,27 @@ mod tests {
         let mut t = vec![7.0; n];
         Ladder::new(w, before, &after).solve(&mut t);
         assert!(t.iter().all(|t| (t - 7.0).abs() < 1e-4), "{t:?}");
+    }
+
+    /// A wind from the south brings a plain warmth, and less of it with mountains some way
+    /// upwind; mountains as far downwind take none of it.
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-HEAT-BUDGET-015"))]
+    fn mountains_upwind_hold_warmth_back() {
+        let g = AtmoGrid::new(4.0);
+        let body = geoforge_body::Archetype::Earth.context(geoforge_core::key::Key(1), "Earth");
+        let radiation = Radiation::for_body(&body, 3.2, 0.0);
+        let balance: Vec<f64> = (0..g.len()).map(|i| 27.0 - 0.5 * g.lat(i / g.w).abs()).collect();
+        let wind: Vec<(f64, f64)> = (0..g.len()).map(|i| if g.lon(i % g.w).abs() < 30.0 { (0.0, 0.5) } else { (0.0, 0.0) }).collect();
+        let (none, rain) = (vec![0.0; g.len()], vec![500.0; g.len()]);
+        let warmth = |ridge: f64| {
+            let elev = (0..g.len()).map(|i| if (g.lat(i / g.w) - ridge).abs() < 3.0 { 4000.0 } else { 0.0 }).collect();
+            let atmo = Atmo { g, wet: true, elev, land: vec![1.0; g.len()] };
+            let heat = YearHeat { body: &body, radiation: &radiation, atmo: &atmo, wind: [&wind, &wind], balance: &balance, currents: &none, rain: [&rain, &rain], lapse: 6.5 };
+            Flow::new(&Budget::new(&heat), &none, 0.0).brought[g.index(54.0, 0.0)]
+        };
+        let (open, behind, before) = (warmth(-60.0), warmth(42.0), warmth(66.0));
+        assert!(open > 0.0 && behind < 0.7 * open, "over plains {open:.3} °C a step, behind mountains {behind:.3}");
+        assert!((before - open).abs() < 1e-9, "before mountains {before:.3}");
     }
 }

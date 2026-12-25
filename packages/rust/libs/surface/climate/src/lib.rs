@@ -26,11 +26,13 @@
 //! shared with the circulation layer.
 
 pub mod circulation;
+mod overturning;
 
 pub use circulation::Circulation;
 
 pub use geoforge_rain::w_sat;
 
+use crate::overturning::Latitudes;
 use geoforge_atmosphere::grid::{ground_m, is_sea};
 use geoforge_atmosphere::transport::carry;
 use geoforge_atmosphere::{Atmo, AtmoGrid, Radiation, Season, Substellar};
@@ -81,10 +83,8 @@ pub struct Climate;
 
 /// Grid the heat budget runs on, at the finest, degrees.
 const HEAT_GRID_DEG: f64 = 2.0;
-/// Rain that keeps land as wet as evaporation can use, mm a year, and how wet it is taken to be
-/// for the first reckoning of the rain.
-const WET_LAND_MM: f64 = 900.0;
-const FIRST_WETNESS: f64 = 0.6;
+/// Rain that all land is taken to have for the first reckoning of the rain, mm a year.
+const FIRST_RAIN_MM: f64 = 540.0;
 /// How far inland air warmed over warm currents keeps its warmth, and air chilled over cold
 /// upwelling its chill (a shallow marine layer that the first hills stop), km.
 const WARM_AIR_REACH_KM: f64 = 1500.0;
@@ -146,14 +146,21 @@ impl Sky {
         let lats: Vec<f64> = (0..g.h).map(|y| g.lat(y)).collect();
         // A tidally locked world: by angle from the substellar point, with no seasons.
         let locked = Substellar::for_body(body);
-        let (tz, global_mean_t) = if locked.is_some() { radiation.substellar_temperature(&lats) } else { radiation.zonal_temperature(&lats) };
-        let base = Baseline::new(&g, &lats, &tz, locked.as_ref());
         let annual: Wind = winds[0].iter().zip(&winds[1]).map(|(a, b)| (0.5 * (a.0 + b.0), 0.5 * (a.1 + b.1))).collect();
-        let currents = inputs.sst_anomaly().map_or_else(|| vec![0.0; g.len()], |a| atmo.sea_mean_from_world(ctx.grid, &a.values, elev));
+        let given = inputs.sst_anomaly().map_or_else(|| vec![0.0; g.len()], |a| atmo.sea_mean_from_world(ctx.grid, &a.values, elev));
+        let (tz, global_mean_t, lean, currents) = if locked.is_some() {
+            let (tz, mean) = radiation.substellar_temperature(&lats);
+            (tz, mean, 0.0, given)
+        } else {
+            let sea = Latitudes::new(&atmo, radiation, &given);
+            let currents = sea.departures(&atmo, &given);
+            (sea.t, sea.mean, sea.lean, currents)
+        };
+        let base = Baseline::new(&g, &lats, &tz, locked.as_ref());
         let sst = open_water_sst(&atmo, &base, &currents);
         let lent = |part: fn(f64) -> f64, reach: f64| carry(&atmo, &annual, reach, r, &sst.iter().map(|&v| part(v)).collect::<Vec<f64>>());
         let sst_air = lent(|v| v.max(0.0), WARM_AIR_REACH_KM).iter().zip(lent(|v| v.min(0.0), COLD_AIR_REACH_KM)).map(|(w, c)| w + c).collect();
-        let seasons = [1.0, -1.0].map(|sign| Season::for_body(&atmo, body, sign, circulation.monsoon));
+        let seasons = [1.0, -1.0].map(|sign| Season::for_body(&atmo, body, sign, circulation.monsoon, lean));
         Self { winds, seasons, currents, sst_air, balance: base.t, global_mean_t, atmo }
     }
 
@@ -198,7 +205,7 @@ impl Climate {
         let radiation = Radiation::for_body(body, p.heat_transport, p.greenhouse_offset_c);
         let sky = |res: f64| Sky::new(ctx, inputs, elev, res, &radiation);
         let low = sky(p.resolution_deg.max(HEAT_GRID_DEG));
-        let heat = |wet: &[f64]| {
+        let heat = |rain: &[Vec<f64>; 2]| {
             geoforge_heat::year(&geoforge_heat::YearHeat {
                 body,
                 radiation: &radiation,
@@ -206,19 +213,30 @@ impl Climate {
                 wind: [&low.winds[0], &low.winds[1]],
                 balance: &low.balance,
                 currents: &low.currents,
-                wet,
+                rain: [&rain[0], &rain[1]],
                 lapse,
             })
         };
         let n = low.atmo.g.len();
-        let rain_mm: Vec<f64> = if let Some(painted) = inputs.precipitation() {
-            let pairs: Vec<[f32; 2]> = painted.values.iter().map(|&mm| [mm, 0.0]).collect();
-            low.atmo.vectors_from_world(ctx.grid, &pairs, 1.0).into_iter().map(|v| v.0).collect()
+        let rain = if let Some(painted) = inputs.precipitation() {
+            // Painted rain falls all year alike unless its warm season's share is given too.
+            let warm = |i: usize| f64::from(inputs.precipitation_warm_share().map_or(0.5, |w| w.values[i]));
+            let halves: Vec<[f32; 2]> = painted
+                .values
+                .iter()
+                .enumerate()
+                .map(|(i, &mm)| {
+                    let north = ctx.grid.center(i as Cell).to_lat_lon().lat_deg >= 0.0;
+                    let summer = 2.0 * if north { warm(i) } else { 1.0 - warm(i) };
+                    [(f64::from(mm) * summer) as f32, (f64::from(mm) * (2.0 - summer)) as f32]
+                })
+                .collect();
+            let (jul, jan) = low.atmo.vectors_from_world(ctx.grid, &halves, 1.0).into_iter().unzip();
+            [jul, jan]
         } else {
-            let [jul, jan] = low.rain(body, &low.ground(&low.atmo.g, &heat(&vec![FIRST_WETNESS; n]), lapse), lapse);
-            jul.iter().zip(&jan).map(|(a, b)| 0.5 * (a + b)).collect()
+            low.rain(body, &low.ground(&low.atmo.g, &heat(&[(); 2].map(|()| vec![FIRST_RAIN_MM; n])), lapse), lapse)
         };
-        let year = heat(&rain_mm.iter().map(|mm| mm / WET_LAND_MM).collect::<Vec<f64>>());
+        let year = heat(&rain);
         let high = sky(p.resolution_deg);
         let [precip_jul, precip_jan] = high.rain(body, &high.ground(&low.atmo.g, &year, lapse), lapse);
         Coarse {
@@ -247,7 +265,7 @@ fn winds(ctx: &RunContext<'_>, inputs: &Products, atmo: &Atmo, circulation: &cra
     let (grid, body) = (ctx.grid, ctx.body);
     match (inputs.wind_jul(), inputs.wind_jan()) {
         (Some(jul), Some(jan)) => vec![atmo.vectors_from_world(grid, &jul.values, crate::circulation::WIND_REF_M_S), atmo.vectors_from_world(grid, &jan.values, crate::circulation::WIND_REF_M_S)],
-        _ => [1.0, -1.0].into_iter().map(|sign| crate::circulation::season_winds_for_body(atmo, body, sign, None, circulation)).collect(),
+        _ => [1.0, -1.0].into_iter().map(|sign| crate::circulation::season_winds_for_body(atmo, body, sign, (None, 0.0), circulation)).collect(),
     }
 }
 
@@ -268,7 +286,7 @@ fn open_water_sst(atmo: &Atmo, base: &Baseline, sst: &[f64]) -> Vec<f64> {
 impl Generator for Climate {
     type Params = ClimateParams;
     const NAME: &'static str = "climate";
-    const VERSION: u32 = 21;
+    const VERSION: u32 = 22;
     const LAYER: LayerId = LayerId::Climate;
 
     fn needs() -> &'static [ProductId] {

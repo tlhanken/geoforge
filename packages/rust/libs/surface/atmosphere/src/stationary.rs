@@ -103,7 +103,7 @@ pub fn thermal_pressure(a: &Atmo, season: &Season, sst: Option<&[f64]>, monsoon:
         return vec![0.0; g.len()];
     }
     let monsoon_scale = (monsoon / 0.7).clamp(0.0, 2.0);
-    let seas_scale = (season.cells.itcz.abs() / 7.0).clamp(0.0, 1.5);
+    let seas_scale = (season.cells.swing().abs() / 7.0).clamp(0.0, 1.5);
     let sub_scale = (subtropical_highs / 0.5).max(0.0);
     let sub_lat = season.cells.hadley + 1.0;
     let p_raw: Vec<f64> = (0..g.len())
@@ -119,7 +119,7 @@ pub fn thermal_pressure(a: &Atmo, season: &Season, sst: Option<&[f64]>, monsoon:
                 (-SUMMER_LOW_M2_S2 * w_sum * lift + WINTER_HIGH_M2_S2 * w_win) * monsoon_scale * seas_scale * land
             };
             let sst_i = sst.map_or(0.0, |s| s[i]);
-            let sub_lat_here = sub_lat + 0.5 * season.cells.itcz * lat.signum();
+            let sub_lat_here = sub_lat + 0.5 * season.cells.swing() * lat.signum();
             let sub_seas = if season.sign == 0.0 { 1.0 } else { 0.95 + 0.30 * (lat * season.sign / 25.0).clamp(-1.0, 1.0) };
             let sub_band = (-((lat.abs() - sub_lat_here) / 10.0).powi(2)).exp();
             let ocean_p = (SUBTROPICAL_HIGH_M2_S2 - SUBTROPICAL_SST_M2_S2_K * sst_i) * sub_scale * sub_seas * sub_band * (1.0 - land);
@@ -155,7 +155,7 @@ pub fn ekman_flow(a: &Atmo, season: &Season, radius_km: f64, rotation_h: f64, p_
     let omega = 2.0 * PI / (rotation_h.abs().max(1.0) * 3600.0);
     let spin_taper = (omega / OMEGA_EARTH).min(1.0);
     let f0 = 2.0 * omega.max(OMEGA_EARTH);
-    let seas_on = (season.cells.itcz.abs() / 7.0).clamp(0.0, 1.0);
+    let seas_on = (season.cells.swing().abs() / 7.0).clamp(0.0, 1.0);
     let (gx, gy) = sph_grad(g, radius_km, p_star);
     (0..g.len())
         .map(|i| {

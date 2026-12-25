@@ -7,10 +7,13 @@ use geoforge_core::key::Key;
 use geoforge_core::seed::Seed;
 use geoforge_pipeline::place::{self, PlaceReport};
 use geoforge_pipeline::{self as pipe, GenerateOptions, NewWorld};
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 /// A generated 128-cell world of `a`, and its place report at 10° N, 20° E.
 fn place_on(a: Archetype) -> geoforge_pipeline::Result<PlaceReport> {
-    let dir = std::env::temp_dir().join(format!("geoforge-places-{}-{}", a.slug(), std::process::id()));
+    // Tests run side by side, and two of them make the same world.
+    static MADE: AtomicUsize = AtomicUsize::new(0);
+    let dir = std::env::temp_dir().join(format!("geoforge-places-{}-{}-{}", a.slug(), std::process::id(), MADE.fetch_add(1, Ordering::Relaxed)));
     let _ = std::fs::remove_dir_all(&dir);
     let new = NewWorld {
         recipe: geoforge_systems::Recipe::Habitable,
