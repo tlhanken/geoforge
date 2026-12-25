@@ -17,6 +17,8 @@ const TO_A_MILL: f64 = 60.0;
 const CHURCH_AT: f64 = 40.0;
 /// Households to a church in a place that has several.
 const TO_A_CHURCH: f64 = 250.0;
+/// Past this many households a town keeps mills and inns for one in ten more.
+const BUSY_TOWN: f64 = 400.0;
 /// The technology that first builds mills.
 const MILLS_FROM: f64 = 2.5;
 /// The chance of salt-pans on a shore that suits them: Domesday's larger places.
@@ -143,15 +145,17 @@ impl Kept {
     fn draw(p: &Spot, about: &About, hh: f64, seed: Seed) -> Self {
         // One if the chance says so, and more in a place large enough for them.
         let some = |label: &[u8], chance: f64, in_all: f64| if unit(seed.child(label)) < chance { 1.0 + whole((in_all / chance - 1.0).max(0.0), seed.child(label).child(b"more")) as f64 } else { 0.0 };
+        // A large town's corn is ground in the country about it, and its inns are larger.
+        let served = hh.min(BUSY_TOWN) + (hh - BUSY_TOWN).max(0.0) / 10.0;
         let inns = if p.kind.market() {
-            hh / 60.0
+            served / 60.0
         } else if about.road {
             0.6 + hh / 80.0
         } else {
             0.0
         };
         Self {
-            mills: if p.technology >= MILLS_FROM { some(b"mill", mill_chance(hh), hh / TO_A_MILL) } else { 0.0 },
+            mills: if p.technology >= MILLS_FROM { some(b"mill", mill_chance(hh), served / TO_A_MILL) } else { 0.0 },
             churches: some(b"church", church_chance(hh), hh / TO_A_CHURCH * church_chance(hh)),
             inns: whole(inns, seed.child(b"inns")) as f64,
         }
@@ -263,6 +267,15 @@ mod tests {
         }
         let had = |what: &str| (0..2000).filter(|&n| work(&place(25.0, 3.0, n), &About::default()).has.iter().any(|h| h.contains(what))).count() as f64 / 2000.0;
         assert!((had("mill") - mill_chance(25.0)).abs() < 0.04 && (had("church") - church_chance(25.0)).abs() < 0.04);
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("LOCAL-COUNTRY-WORK-002"))]
+    fn a_city_does_not_grind_all_its_own_corn() {
+        let city = work(&Spot { kind: Kind::City, ..place(40_000.0, 3.0, 1) }, &About::default());
+        let of = |what: &str| city.does.iter().find(|d| d.0 == what).map_or(0, |d| d.1);
+        assert!(of("millers") < 120 && of("innkeepers") < 120 && of("weavers and tailors") > 3000, "{:?}", city.does);
+        assert_eq!(city.does.iter().map(|d| d.1).sum::<u32>(), 40_000);
     }
 
     #[test]
