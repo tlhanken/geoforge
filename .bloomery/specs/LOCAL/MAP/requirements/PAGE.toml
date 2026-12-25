@@ -1,0 +1,34 @@
+group = "PAGE"
+
+[[requirements]]
+id = "LOCAL-MAP-PAGE-001"
+title = "A page of its own"
+manual = false
+design = "design/map.md#page"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-local-map"
+action = "make a page that needs no other file or site"
+
+[[requirements]]
+id = "LOCAL-MAP-PAGE-002"
+title = "Every place is told"
+manual = false
+design = "design/map.md#page"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-local-map"
+action = "tell the name, people and work of every place shown"
+
+[[requirements]]
+id = "LOCAL-MAP-PAGE-003"
+title = "Pictures as text"
+manual = false
+design = "design/map.md#page"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-local-map"
+action = "write the page's picture in base 64"

@@ -5,11 +5,11 @@
 //! and the galaxies within 10 Mpc of the home galaxy. Anything else is reached by typing its
 //! address.
 
-use crate::held::held;
 use crate::{Result, Viewer};
 use geoforge_body::NodeKind;
 use geoforge_core::address::{Address, GalaxyRef, Level, StarRef};
 use geoforge_core::galactic::UniverseSite;
+use geoforge_http::held::held;
 use serde::Serialize;
 
 /// Hits returned at most.

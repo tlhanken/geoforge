@@ -19,7 +19,7 @@ Owned by `packages/rust/libs/analysis/towns`.
 - Tell what hauling a load costs over any ground.
 - Place, size and name towns, and say why each is there.
 - Tell what each town's country makes.
-- Find the ways trade takes.
+- Find the ways trade takes, and what is sold to whom along them.
 - Count the villages and hamlets of a country.
 
 ## Design documents
@@ -29,6 +29,7 @@ Owned by `packages/rust/libs/analysis/towns`.
 
 ## Requirement groups
 
+- `DEALS`
 - `HAULAGE`
 - `ROADS`
 - `TOWNS`

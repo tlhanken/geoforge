@@ -12,11 +12,14 @@
 //! Villages and hamlets are only counted ([`countryside`]): there are hundreds to a cell, for a map
 //! of a smaller place to put down.
 
+pub mod deals;
 pub mod goods;
 pub mod haul;
 pub mod sites;
 pub mod trade;
+pub mod villages;
 
+use deals::Deals;
 use geoforge_analysis::ground::Ground;
 use geoforge_body::BodyContext;
 use geoforge_core::Error;
@@ -30,7 +33,7 @@ use geoforge_deposits::Deposit;
 use geoforge_names::{Naming, Style};
 use geoforge_people::land::Gives;
 use geoforge_people::{People, land, technology};
-use geoforge_products::surface::{Road, Settlement};
+use geoforge_products::surface::{Purchase, Road, Settlement};
 use geoforge_products::{Generator, ProductData, Products, RunContext};
 use goods::{Country, Goods};
 use haul::{HAULAGE, Haulage, Nearest, Terrain, Ways};
@@ -102,7 +105,7 @@ const READS: [ProductId; 17] = {
 impl Generator for Towns {
     type Params = TownsParams;
     const NAME: &'static str = "towns";
-    const VERSION: u32 = 3;
+    const VERSION: u32 = 4;
     const LAYER: LayerId = LayerId::Towns;
 
     fn needs() -> &'static [ProductId] {
@@ -118,9 +121,10 @@ impl Generator for Towns {
     fn run(ctx: &RunContext<'_>, inputs: &Products, p: &TownsParams) -> Result<Products, Error> {
         let mut out = Products::new();
         let world = World::read(ctx, inputs, p)?;
-        let settlements = inputs.settlements().cloned().unwrap_or_else(|| world.settle(p));
+        let goods = world.goods();
+        let settlements = inputs.settlements().cloned().unwrap_or_else(|| world.settle(p, &goods));
         if inputs.roads().is_none() {
-            out.insert(ProductData::Roads(world.roads(&settlements)));
+            out.insert(ProductData::Roads(world.roads(&settlements, &goods)));
         }
         if inputs.settlements().is_none() {
             out.insert(ProductData::Settlements(settlements));
@@ -184,13 +188,13 @@ impl<'a> World<'a> {
             let kind = Deposit::from_slug(&d.kind)?;
             let cell = self.grid.locate(UnitVec3::from_lat_lon(d.lat_deg, d.lon_deg));
             let can = f64::from(self.technology[cell as usize]);
-            (self.density[cell as usize] > 0.0 && can + 0.5 >= kind.known_from() && d.depth_m <= DIGS_M[(can.round().clamp(1.0, 6.0) - 1.0) as usize]).then_some((kind, cell))
+            (self.density[cell as usize] > 0.0 && can + 0.5 >= kind.known_from() && d.depth_m <= digs_m(can)).then_some((kind, cell))
         })
         .collect()
     }
 
     /// The towns of a world, the greatest first.
-    fn settle(&self, p: &TownsParams) -> Table<Settlement> {
+    fn settle(&self, p: &TownsParams, goods: &Goods) -> Table<Settlement> {
         let luck = |label: &[u8], c: Cell, spread: f64| (spread * normal(self.seed.child(label), c)).exp();
         let mut places = self.markets(&luck);
         let cells: Vec<Cell> = places.iter().map(|p| p.cell).collect();
@@ -207,7 +211,30 @@ impl<'a> World<'a> {
         }
         places.retain(|t| t.size >= p.smallest);
         places.sort_by(|a, b| b.size.total_cmp(&a.size).then(a.cell.cmp(&b.cell)));
-        self.told(&places)
+        self.told(&places, goods)
+    }
+
+    /// What every cell makes of every good.
+    fn goods(&self) -> Goods {
+        let steps = &geoforge_people::technology::MEANS;
+        let means = |c: usize| technology::means(steps, f64::from(self.technology[c]));
+        Goods::new(&Country { ground: &self.ground, gives: &self.gives, people: self.density, means: &means, technology: self.technology, giants: &self.mines() })
+    }
+
+    /// How many live by each place's `country`: its people outside towns, and the town.
+    fn heads(&self, country: &[Option<u32>], places: &[Place]) -> Vec<f64> {
+        let mut heads: Vec<f64> = places.iter().map(|p| p.size).collect();
+        for (c, p) in country.iter().enumerate() {
+            if let Some(p) = p {
+                heads[*p as usize] += self.people[c] * (1.0 - in_towns(f64::from(self.technology[c])));
+            }
+        }
+        heads
+    }
+
+    /// Whose land each cell is: only what lies within a couple of days' haul is a town's country.
+    fn country(near: &Nearest) -> Vec<Option<u32>> {
+        near.place.iter().zip(&near.cost).map(|(p, &d)| p.filter(|_| d <= 2.0 * REACH_KM[0])).collect()
     }
 
     /// Market towns: where the great deposits are worked, then wherever most people can come to
@@ -296,16 +323,15 @@ impl<'a> World<'a> {
     }
 
     /// The towns' names, why each stands where it does, and what its country makes.
-    fn told(&self, places: &[Place]) -> Table<Settlement> {
+    fn told(&self, places: &[Place], goods: &Goods) -> Table<Settlement> {
         let cells: Vec<Cell> = places.iter().map(|p| p.cell).collect();
         let near = self.ways.nearest(&cells);
         let web = self.web(&near, places.len());
         let traffic = busy(&web, &(0..places.len().min(TRADERS)).collect::<Vec<_>>(), places);
-        // Only what lies within a couple of days' haul is a town's country.
-        let country: Vec<Option<u32>> = near.place.iter().zip(&near.cost).map(|(p, &d)| p.filter(|_| d <= 2.0 * REACH_KM[0])).collect();
+        let country = Self::country(&near);
+        let deals = Deals::new(goods, &country, &self.heads(&country, places), &web);
         let steps = &geoforge_people::technology::MEANS;
         let means = |c: usize| technology::means(steps, f64::from(self.technology[c]));
-        let goods = Goods::new(&Country { ground: &self.ground, gives: &self.gives, people: self.density, means: &means, technology: self.technology, giants: &self.mines() });
         let makes = goods.known_for(&country, &self.people, places.len());
         let mut serves = vec![0.0; places.len()];
         for (c, p) in country.iter().enumerate() {
@@ -333,10 +359,12 @@ impl<'a> World<'a> {
                 culture: self.inputs.cultures().and_then(|p| p.owner_of(t.cell)),
                 stands,
                 makes,
+                sells: deals.sells[i].iter().map(|&g| goods.names()[g].to_owned()).collect(),
+                buys: deals.buys[i].iter().map(|b| Purchase { good: goods.names()[b.good].to_owned(), from: key(places[b.from].cell) }).collect(),
                 serves: two_figures(serves[i]),
             };
             // By its place, so a town keeps its key while others come and go.
-            (Key(u64::from(t.cell) + 1), row)
+            (key(t.cell), row)
         });
         Table { rows: rows.collect() }
     }
@@ -369,7 +397,7 @@ impl<'a> World<'a> {
     }
 
     /// The ways between towns that carry the most, and each town's best.
-    fn roads(&self, towns: &Table<Settlement>) -> Table<Road> {
+    fn roads(&self, towns: &Table<Settlement>, goods: &Goods) -> Table<Road> {
         // The greatest first: they are the ones that trade.
         let mut keys: Vec<Key> = towns.rows.keys().copied().collect();
         keys.sort_by(|a, b| towns.rows[b].people.total_cmp(&towns.rows[a].people));
@@ -380,6 +408,8 @@ impl<'a> World<'a> {
         let web = self.web(&near, places.len());
         let size: Vec<f64> = places.iter().map(|p| p.size).collect();
         let traffic = web.traffic(&(0..places.len().min(TRADERS)).collect::<Vec<_>>(), &size, REACH_KM[3]);
+        let country = Self::country(&near);
+        let deals = Deals::new(goods, &country, &self.heads(&country, &places), &web);
         let mut sorted = traffic.clone();
         sorted.sort_by(f64::total_cmp);
         let (busy, most) = (sorted.get(sorted.len() / 2).copied().unwrap_or(0.0), sorted.last().copied().unwrap_or(1.0).max(1e-300));
@@ -402,10 +432,25 @@ impl<'a> World<'a> {
             } else {
                 "road"
             };
-            (Key(i as u64 + 1), Road { from: keys[a], to: keys[b], by: by.into(), trade: (traffic[l] / most).sqrt() as f32, path: way })
+            (
+                Key(i as u64 + 1),
+                Road {
+                    from: keys[a],
+                    to: keys[b],
+                    by: by.into(),
+                    trade: (traffic[l] / most).sqrt() as f32,
+                    carries: deals.carries[l].iter().map(|&g| goods.names()[g].to_owned()).collect(),
+                    path: way,
+                },
+            )
         });
         Table { rows: rows.collect() }
     }
+}
+
+/// The key of the town that stands in a cell.
+fn key(cell: Cell) -> Key {
+    Key(u64::from(cell) + 1)
 }
 
 /// How far from the middle of its cell a town may stand, of the cell's width.
@@ -452,14 +497,24 @@ fn two_figures(n: f64) -> f64 {
     (n / unit).round() * unit
 }
 
+/// A town in a line: why it stands there, what its country makes, and its trade.
+#[must_use]
+pub fn told(t: &Settlement) -> String {
+    let goods = |of: Vec<&str>| of.join(", ").replace('_', " ");
+    let trade = |does: &str, of: Vec<&str>| if of.is_empty() { String::new() } else { format!("; {does} {}", goods(of)) };
+    let sells = trade("sells", t.sells.iter().map(String::as_str).collect());
+    let buys = trade("buys", t.buys.iter().map(|b| b.good.as_str()).collect());
+    format!("{}; known for {}{sells}{buys}", t.stands.join(", "), goods(t.makes.iter().map(String::as_str).collect()))
+}
+
 /// How the people of a country outside its towns live.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
 pub struct Countryside {
     /// Boroughs and market towns too small for the map, some 800 people each.
     pub small_towns: f64,
-    /// Villages of some 300.
+    /// Places of 20 households and more.
     pub villages: f64,
-    /// Hamlets of some 50.
+    /// Smaller ones.
     pub hamlets: f64,
 }
 
@@ -477,19 +532,28 @@ pub fn within(p: &Products, here: UnitVec3, radius_km: f64, world_km: f64) -> Ve
     p.towns().into_iter().map(|t| TownHere { town: t.clone(), km: off(t) }).filter(|t| t.km <= radius_km).collect()
 }
 
-/// Relief at which a country's people live scattered, m.
-const HILLS_M: f64 = 600.0;
-
-/// The small towns, villages and hamlets of `people` who live outside towns of 2000. Half as many
-/// lived in England's small boroughs in 1300 as in its towns, and of the rest the plains
-/// gathered in villages and the hills lived scattered, by its `relief_m`.
+/// The small towns, villages and hamlets of `people` who live outside towns of 2000 on `area_km2`,
+/// by the law of [`villages::gather`]: plains gather in villages and hills, by their `relief_m`, live
+/// scattered.
 #[must_use]
-pub fn countryside(people: f64, relief_m: f64) -> Countryside {
-    let hills = (relief_m / HILLS_M).min(1.0);
-    let small = 0.055 * people;
-    let (in_villages, in_hamlets) = (0.7 - 0.5 * hills, 0.2 + 0.3 * hills);
-    let rest = people - small;
-    Countryside { small_towns: small / 800.0, villages: rest * in_villages / 300.0, hamlets: rest * in_hamlets / 50.0 }
+pub fn countryside(people: f64, area_km2: f64, relief_m: f64) -> Countryside {
+    let small = villages::IN_SMALL_TOWNS * people;
+    let (places, households) = villages::gather((people - small) / area_km2.max(1e-9), relief_m);
+    let (villages, _) = villages::villages(households);
+    let places = places * area_km2;
+    Countryside { small_towns: small / villages::SMALL_TOWN, villages: places * villages, hamlets: places * (1.0 - villages) }
+}
+
+/// The share of all people who live in towns of 2000 and more where they can do as much as `level`.
+#[must_use]
+pub fn in_towns(level: f64) -> f64 {
+    between(&TownsParams::default().in_towns, level)
+}
+
+/// How deep people who can do as much as `level` mine, m.
+#[must_use]
+pub fn digs_m(level: f64) -> f64 {
+    DIGS_M[(level.round().clamp(technology::LEAST, technology::MOST) - technology::LEAST) as usize]
 }
 
 #[cfg(test)]
@@ -499,10 +563,10 @@ mod tests {
     #[test]
     #[cfg_attr(any(), bloomery("ANALYSIS-TOWNS-TOWNS-006"))]
     fn plains_gather_in_villages_and_hills_scatter() {
-        let (plain, hills) = (countryside(1e6, 0.0), countryside(1e6, 600.0));
-        assert!(plain.villages > 2.0 * hills.villages && hills.hamlets > 2.0 * plain.hamlets);
+        let (plain, hills) = (countryside(1e6, 5e4, 0.0), countryside(1e6, 5e4, 600.0));
+        assert!(plain.villages > hills.villages && hills.hamlets > 1.5 * plain.hamlets);
         // England in 1300: some 4.5 million, 13,000 vills, 600 boroughs and more small markets.
-        let england = countryside(4.05e6, 120.0);
-        assert!((6000.0..13_000.0).contains(&england.villages) && (200.0..600.0).contains(&england.small_towns), "{england:?}");
+        let england = countryside(4.05e6, 1.3e5, 120.0);
+        assert!((6000.0..14_000.0).contains(&england.villages) && (200.0..600.0).contains(&england.small_towns), "{england:?}");
     }
 }

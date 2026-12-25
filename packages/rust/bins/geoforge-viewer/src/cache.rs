@@ -7,10 +7,10 @@
 //! (a browser magnifies as well as a resampler would) and kept, by body, map, width and
 //! stamp, until the cache's bytes run over.
 
-use crate::held::held;
 use crate::{Result, ViewError, Viewer};
 use geoforge_core::address::Address;
 use geoforge_ephemeris::chart::Charted;
+use geoforge_http::held::held;
 pub use geoforge_pipeline::loaded::Loaded;
 use geoforge_render::Legend;
 use std::collections::VecDeque;

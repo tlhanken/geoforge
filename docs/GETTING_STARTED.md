@@ -91,6 +91,7 @@ search. Each material draws from its own stream, so the list changes nothing els
 
 ```bash
 geoforge place worlds/demo --lat 45 --lon 10                 # climate, soil, deposits, hazards within 100 km
+geoforge local worlds/demo --lat 45 --lon 10                 # a map of the country there: valleys, villages, fields, mines, lanes
 geoforge weather worlds/demo --lat 45 --lon 10 --day 100     # two weeks of daily weather from day 100
 geoforge almanac worlds/demo --lat 45 --lon 10 --year 1      # a year day by day: sun, moons, weather, soil, droughts
 geoforge almanac worlds/demo --lat 45 --lon 10 --calendar lunar   # the same days in its biggest moon's months

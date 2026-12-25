@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>@TITLE@</title>
+<style>
+  :root { --paper: #f6f1e4; --ink: #2f2a22; --quiet: #6d6455; --rule: #d9cfb8; --mark: #8a3b22; color-scheme: light dark; }
+  @media (prefers-color-scheme: dark) { :root { --paper: #24211c; --ink: #ece4d3; --quiet: #a89d88; --rule: #453f34; --mark: #e09a78; } }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { display: grid; grid-template-columns: minmax(0, 1fr) 21rem; background: var(--paper); color: var(--ink); font: 15px/1.45 "Iowan Old Style", Palatino, Georgia, serif; }
+  #map { position: relative; overflow: hidden; background: #96b8ce; min-height: 0; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+  canvas:focus-visible { outline: 3px solid var(--mark); outline-offset: -3px; }
+  #scale { position: absolute; left: 1rem; bottom: 1rem; padding: .15rem .5rem .3rem; background: #f6f1e4d9; color: #2f2a22; font-size: 13px; }
+  #scale i { display: block; height: 5px; border: 1.5px solid #2f2a22; border-top: 0; }
+  #zoom { position: absolute; right: 1rem; bottom: 1rem; display: grid; gap: .3rem; }
+  #zoom button { width: 2.4rem; height: 2.4rem; font-size: 1.2rem; }
+  aside { overflow: auto; padding: 1.1rem 1.2rem 2rem; border-left: 1px solid var(--rule); }
+  h1 { font-size: 1.35rem; line-height: 1.2; margin: 0 0 .3rem; text-wrap: balance; }
+  h2 { font-size: 1.2rem; margin: 0; }
+  p { margin: .3rem 0; }
+  .quiet { color: var(--quiet); }
+  input[type=search] { width: 100%; padding: .45rem .6rem; margin: .8rem 0 .4rem; font: inherit; color: inherit; background: transparent; border: 1px solid var(--quiet); border-radius: 3px; }
+  button { font: inherit; color: inherit; background: var(--paper); border: 1px solid var(--quiet); border-radius: 3px; cursor: pointer; }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--mark); outline-offset: 1px; }
+  #found { list-style: none; margin: 0; padding: 0; }
+  #found button { width: 100%; text-align: left; padding: .3rem .2rem; border: 0; border-bottom: 1px solid var(--rule); border-radius: 0; display: flex; justify-content: space-between; gap: .6rem; }
+  #found button:hover { color: var(--mark); }
+  #told { border-top: 2px solid var(--ink); padding-top: .8rem; margin-top: .8rem; }
+  #told:empty { display: none; }
+  table { width: 100%; border-collapse: collapse; margin: .5rem 0; font-variant-numeric: tabular-nums; }
+  td, th { padding: .15rem 0; border-bottom: 1px solid var(--rule); text-align: left; font-weight: normal; }
+  td:last-child { text-align: right; }
+  .bar { display: flex; height: .8rem; margin: .5rem 0 .2rem; background: var(--rule); }
+  .key span { display: inline-flex; align-items: center; gap: .3rem; margin-right: .8rem; }
+  .key b { width: .8rem; height: .8rem; display: inline-block; }
+  #shown label { display: inline-flex; gap: .3rem; align-items: center; margin-right: .8rem; }
+  details { margin-top: 1rem; border-top: 1px solid var(--rule); padding-top: .6rem; }
+  summary { cursor: pointer; }
+  @media (max-width: 760px) { body { grid-template-columns: 1fr; grid-template-rows: 58% 42%; } aside { border-left: 0; border-top: 1px solid var(--rule); } }
+</style>
+</head>
+<body>
+<main id="map">
+  <canvas tabindex="0" role="img" aria-label="The map. Drag or use the arrow keys to move, plus and minus to zoom."></canvas>
+  <div id="scale"><span></span><i></i></div>
+  <div id="zoom"><button type="button" aria-label="Zoom in">+</button><button type="button" aria-label="Zoom out">−</button></div>
+</main>
+<aside>
+  <h1></h1>
+  <p id="lead" class="quiet"></p>
+  <div id="shown"></div>
+  <section id="told" aria-live="polite"></section>
+  <input type="search" placeholder="Find a place, a trade or a deposit" aria-label="Find a place, a trade or a deposit">
+  <ul id="found"></ul>
+  <details>
+    <summary>What the colours mean</summary>
+    <p class="key" id="key"></p>
+    <p class="quiet">Dark ground is woods; its shade follows the climate. Marks: a square is a deposit, filled where it is worked.</p>
+  </details>
+</aside>
+<img id="ground" alt="" hidden src="data:image/png;base64,@PICTURE@">
+<script id="known" type="application/json">@KNOWN@</script>
+<script>
+"use strict";
+const known = JSON.parse(document.getElementById("known").textContent);
+const canvas = document.querySelector("canvas"), pen = canvas.getContext("2d"), ground = document.getElementById("ground");
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
+const count = n => n.toLocaleString("en");
+const RANKS = { "city": 0, "town": 1, "market town": 2, "village": 3, "hamlet": 4, "camp": 4 };
+const shown = { "Places": true, "Roads": true, "Lanes": true, "Deposits": true };
+// The view: the kilometre at its middle, and points to a kilometre.
+const view = { x: known.km / 2, y: known.km / 2, k: 1 };
+let picked = null, waiting = false;
+
+document.querySelector("h1").textContent = document.title;
+const [lon, lat] = known.centre;
+document.getElementById("lead").textContent =
+  `${known.km} km across, about ${Math.abs(lat).toFixed(1)}° ${lat < 0 ? "S" : "N"}, ${Math.abs(lon).toFixed(1)}° ${lon < 0 ? "W" : "E"}. ` +
+  (known.places.length ? `${count(known.people)} people in ${count(known.places.length)} places.` : "Nobody lives here.");
+for (const name of Object.keys(shown)) {
+  const label = el("label"), box = el("input");
+  box.type = "checkbox"; box.checked = true;
+  box.onchange = () => { shown[name] = box.checked; redraw(); };
+  label.append(box, name); document.getElementById("shown").append(label);
+}
+for (const [name, colour] of [["Fields", "#e2ce8e"], ["Meadow", "#a4c476"], ["Pasture", "#c0cb8c"], ["Woods", "#74945c"], ["Houses", "#a87662"]]) {
+  const s = el("span"), b = el("b"); b.style.background = colour; s.append(b, name); document.getElementById("key").append(s);
+}
+
+const least = () => Math.min(canvas.clientWidth, canvas.clientHeight) / known.km;
+const screen = ([x, y]) => [(x - view.x) * view.k + canvas.clientWidth / 2, (y - view.y) * view.k + canvas.clientHeight / 2];
+function keep() {
+  view.k = Math.min(Math.max(view.k, least()), 90);
+  view.x = Math.min(Math.max(view.x, 0), known.km); view.y = Math.min(Math.max(view.y, 0), known.km);
+}
+function redraw() { if (!waiting) { waiting = true; requestAnimationFrame(() => { waiting = false; draw(); }); } }
+
+function lines(all, colour, width, dash) {
+  pen.strokeStyle = colour; pen.lineWidth = width; pen.setLineDash(dash || []); pen.beginPath();
+  for (const line of all) line.forEach((p, i) => { const [x, y] = screen(p); i ? pen.lineTo(x, y) : pen.moveTo(x, y); });
+  pen.stroke(); pen.setLineDash([]);
+}
+function draw() {
+  const ratio = devicePixelRatio || 1, wide = canvas.clientWidth, high = canvas.clientHeight;
+  if (canvas.width !== Math.round(wide * ratio) || canvas.height !== Math.round(high * ratio)) { canvas.width = Math.round(wide * ratio); canvas.height = Math.round(high * ratio); }
+  keep();
+  pen.setTransform(ratio, 0, 0, ratio, 0, 0);
+  pen.fillStyle = "#8a9a8c"; pen.fillRect(0, 0, wide, high);
+  const [x0, y0] = screen([0, 0]), side = known.km * view.k;
+  pen.imageSmoothingQuality = "high";
+  pen.drawImage(ground, x0, y0, side, side);
+  pen.save(); pen.beginPath(); pen.rect(x0, y0, side, side); pen.clip();
+  pen.lineJoin = pen.lineCap = "round";
+  const near = view.k / 10;
+  if (shown.Lanes) { if (view.k > 18) lines(known.paths, "#8a6a4a", 1.1, [4, 3]); lines(known.lanes, "#7d5f42", Math.min(.6 + .4 * near, 2.6)); }
+  if (shown.Roads) { lines(known.roads, "#fbf3df", Math.min(2.6 + near, 7)); lines(known.roads, "#7c3a22", Math.min(1.2 + .5 * near, 4)); }
+  pen.restore();
+  const taken = [];
+  const free = (x, y, w, h) => !taken.some(t => x < t[2] && x + w > t[0] && y < t[3] && y + h > t[1]) && taken.push([x, y, x + w, y + h]);
+  const label = (text, x, y, size, style, colour) => {
+    pen.font = `${style} ${size}px "Iowan Old Style", Palatino, Georgia, serif`;
+    const w = pen.measureText(text).width;
+    if (x + w < 0 || x > wide || y < 0 || y > high + size || !free(x - 2, y - size, w + 4, size + 3)) return;
+    pen.lineWidth = 3; pen.strokeStyle = "#f8f3e6e0"; pen.strokeText(text, x, y); pen.fillStyle = colour; pen.fillText(text, x, y);
+  };
+  const seen = (x, y) => x > -20 && y > -20 && x < wide + 20 && y < high + 20;
+  if (shown.Deposits) for (const m of known.mines) {
+    if (m.size === "small" && view.k < 13) continue;
+    const [x, y] = screen(m.at), r = { small: 2.8, middling: 4, giant: 6.5 }[m.size];
+    if (!seen(x, y)) continue;
+    pen.save(); pen.translate(x, y); pen.rotate(Math.PI / 4); pen.lineWidth = 1.6; pen.strokeStyle = "#22303c"; pen.fillStyle = m.worked ? "#22303c" : "#f8f3e6"; pen.fillRect(-r, -r, 2 * r, 2 * r); pen.strokeRect(-r, -r, 2 * r, 2 * r); pen.restore();
+    free(x - r, y - r, 2 * r, 2 * r);
+  }
+  if (shown.Places) {
+    for (const p of known.places) {
+      const [x, y] = screen(p.at), rank = RANKS[p.told.kind];
+      if (!seen(x, y) || (rank === 4 && view.k < 13)) continue;
+      const small = rank > 2 && view.k < 16, r = small ? 1.3 : [6.5, 5, 3.8, 2.6, 1.7][rank] * Math.min(1.5, .8 + .2 * near);
+      pen.beginPath(); pen.arc(x, y, r, 0, 7); pen.fillStyle = rank < 3 ? "#7c3a22" : "#3a2f26"; pen.fill();
+      if (!small) { pen.lineWidth = 1.2; pen.strokeStyle = "#f8f3e6"; pen.stroke(); }
+      if (p === picked) { pen.beginPath(); pen.arc(x, y, r + 5, 0, 7); pen.lineWidth = 2.5; pen.strokeStyle = "#7c3a22"; pen.stroke(); }
+    }
+    for (const p of known.places) {
+      const [x, y] = screen(p.at), rank = RANKS[p.told.kind];
+      if (p !== picked && ((rank === 3 && view.k < 16) || (rank === 4 && view.k < 32))) continue;
+      if (seen(x, y)) label(p.told.name, x + 8, y + 5, [21, 18, 15.5, 13.5, 12.5][rank], rank < 2 ? "600" : "", "#2f2a22");
+    }
+  }
+  for (const river of known.rivers) {
+    const run = river.runs.find(r => r.some(p => { const [x, y] = screen(p); return x > 40 && y > 30 && x < wide - 90 && y < high - 30; }));
+    if (!run) continue;
+    const inside = run.map(screen).filter(([x, y]) => x > 40 && y > 30 && x < wide - 90 && y < high - 30);
+    const [x, y] = inside[inside.length >> 1]; label(river.name, x + 6, y - 6, 14, "italic", "#23577f");
+  }
+  scale();
+}
+function scale() {
+  const wants = 110 / view.k, step = [.5, 1, 2, 5, 10, 20, 50].filter(s => s <= wants).pop() || .5;
+  document.querySelector("#scale span").textContent = `${step} km`; document.querySelector("#scale i").style.width = `${step * view.k}px`;
+}
+
+function tell(p) {
+  picked = p; const box = document.getElementById("told"); box.replaceChildren();
+  if (!p) return redraw();
+  if (p.told) {
+    const t = p.told;
+    box.append(el("h2", t.name), el("p", `${t.kind[0].toUpperCase()}${t.kind.slice(1)} of ${count(t.people)}${t.culture ? `, ${t.culture}` : ""}. ${t.height_m} m above the sea.`));
+    if (t.has.length) box.append(el("p", `It has: ${t.has.join(", ")}.`));
+    if (t.market) box.append(el("p", `Sends ${t.sells.join(", ")} to ${t.market}, ${t.market_km < 1 ? "close by" : `${t.market_km} km off by the going`}.`));
+    else if (t.sells.length) box.append(el("p", `Sells ${t.sells.join(", ")}.`));
+    if (t.buys.length) box.append(el("p", `Buys ${t.buys.map(([good, from]) => from ? `${good} from ${from}` : good).join(", ")}.`));
+    const land = Object.entries(t.land_km2).filter(l => l[1] > 0), all = land.reduce((n, l) => n + l[1], 0);
+    if (all > 0) {
+      const colours = { fields: "#e2ce8e", meadow: "#a4c476", pasture: "#c0cb8c", woods: "#74945c" }, bar = el("div", undefined, "bar");
+      for (const [name, km2] of land) { const part = el("i"); part.style.cssText = `background:${colours[name]};width:${100 * km2 / all}%`; bar.append(part); }
+      box.append(bar, el("p", land.map(([name, km2]) => `${name} ${km2.toFixed(1)} km²`).join(", "), "quiet"));
+    }
+    const table = el("table");
+    table.append(el("caption", "Households by what they live by", "quiet"));
+    for (const [what, n] of t.households) { const row = el("tr"); row.append(el("th", what), el("td", count(n))); table.append(row); }
+    box.append(table);
+  } else {
+    box.append(el("h2", p.kind), el("p", `${p.setting}${p.size === "middling" ? "" : `, a ${p.size} deposit`}; ${p.depth ? `${p.depth} m down` : "at the surface"}.`), el("p", p.by ? `Worked from ${p.by}.` : `${p.state[0].toUpperCase()}${p.state.slice(1)}.`));
+  }
+  redraw();
+}
+function go(p) { [view.x, view.y] = p.at; view.k = Math.max(view.k, 24); tell(p); }
+
+const find = document.querySelector("input[type=search]"), found = document.getElementById("found");
+function search() {
+  const q = find.value.trim().toLowerCase();
+  const says = p => p.told ? [p.told.name, p.told.kind, ...p.told.has, ...p.told.sells, ...p.told.households.map(h => h[0])] : [p.kind, p.setting, p.state];
+  const hits = [...known.places, ...known.mines].filter(p => q ? says(p).some(s => s.toLowerCase().includes(q)) : p.told && RANKS[p.told.kind] < 3).slice(0, 40);
+  found.replaceChildren(...hits.map(p => {
+    const item = el("li"), b = el("button"); b.type = "button";
+    b.append(el("span", p.told ? p.told.name : p.kind), el("span", p.told ? `${p.told.kind}, ${count(p.told.people)}` : p.state, "quiet")); b.onclick = () => go(p); item.append(b); return item;
+  }));
+  if (!hits.length) found.append(el("li", q ? "Nothing here by that name." : "No towns here: search for a village.", "quiet"));
+}
+find.oninput = search;
+
+const held = new Map(); let moved = 0, spread = 0;
+function zoom(by, x, y) {
+  const dx = x - canvas.clientWidth / 2, dy = y - canvas.clientHeight / 2, before = view.k;
+  view.k *= by; keep(); view.x += dx / before - dx / view.k; view.y += dy / before - dy / view.k; redraw();
+}
+canvas.onpointerdown = e => { canvas.setPointerCapture(e.pointerId); held.set(e.pointerId, [e.offsetX, e.offsetY]); if (held.size === 1) moved = 0; spread = 0; };
+canvas.onpointermove = e => {
+  const was = held.get(e.pointerId); if (!was) return;
+  held.set(e.pointerId, [e.offsetX, e.offsetY]);
+  if (held.size === 1) { const [dx, dy] = [e.offsetX - was[0], e.offsetY - was[1]]; moved += Math.hypot(dx, dy); view.x -= dx / view.k; view.y -= dy / view.k; redraw(); }
+  else { const [a, b] = [...held.values()], now = Math.hypot(a[0] - b[0], a[1] - b[1]); if (spread) zoom(now / spread, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); spread = now; moved = 99; }
+};
+canvas.onpointerup = canvas.onpointercancel = e => {
+  held.delete(e.pointerId); spread = 0;
+  if (moved > 5 || e.type === "pointercancel") return;
+  let best = null, far = 14;
+  const near = (p, bias) => { const [x, y] = screen(p.at), d = Math.hypot(x - e.offsetX, y - e.offsetY) - bias; if (d < far) { far = d; best = p; } };
+  if (shown.Places) known.places.filter(p => RANKS[p.told.kind] < 4 || view.k >= 13).forEach(p => near(p, 4 - RANKS[p.told.kind]));
+  if (shown.Deposits) known.mines.forEach(p => near(p, 0));
+  tell(best);
+};
+canvas.addEventListener("wheel", e => { e.preventDefault(); zoom(Math.exp(-e.deltaY * .0016), e.offsetX, e.offsetY); }, { passive: false });
+canvas.onkeydown = e => {
+  const step = 60 / view.k, by = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
+  if (by) { view.x += by[0]; view.y += by[1]; redraw(); } else if ("+=-".includes(e.key)) zoom(e.key === "-" ? 1 / 1.4 : 1.4, canvas.clientWidth / 2, canvas.clientHeight / 2); else return;
+  e.preventDefault();
+};
+const [closer, wider] = document.querySelectorAll("#zoom button");
+closer.onclick = () => zoom(1.5, canvas.clientWidth / 2, canvas.clientHeight / 2); wider.onclick = () => zoom(1 / 1.5, canvas.clientWidth / 2, canvas.clientHeight / 2);
+new ResizeObserver(redraw).observe(canvas);
+view.k = least(); search();
+ground.decode().then(redraw, redraw);
+</script>
+</body>
+</html>

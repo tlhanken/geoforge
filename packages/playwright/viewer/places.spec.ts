@@ -65,6 +65,26 @@ test('a place stays pinned as maps change, until cleared', {
   expect((await drawn(page)).sprites.filter((p) => p.rgb.join() === '255,90,60').length).toBe(0);
 });
 
+test('the country about a place opens as a map of its own', {
+  tag: ['@bloomery:VIEWER-PAGE-BODIES-017'],
+}, async ({ page, context }) => {
+  const body = await climateBody(page);
+  await open(page, link(body.address), body.name);
+  await pickMiddle(page);
+  await expect(page.locator('#localmap')).toBeVisible();
+  const opened = context.waitForEvent('page');
+  await page.locator('#localmap').click();
+  const map = await opened;
+  await expect(map.locator('canvas')).toBeVisible({ timeout: 90_000 });
+  await expect(map.locator('#lead')).toContainText('80 km across');
+  const named = map.locator('#found button');
+  if (await named.count()) {
+    await named.first().click();
+    await expect(map.locator('#told h2')).toHaveText(await named.first().locator('span').first().textContent() as string);
+    await expect(map.locator('#told table')).toBeVisible();
+  }
+});
+
 /** The overlays drawn: their meshes' names. */
 const overlays = (page: any) => page.evaluate(() => {
   const out: string[] = [];

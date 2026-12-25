@@ -1,0 +1,23 @@
+group = "MINES"
+
+[[requirements]]
+id = "LOCAL-COUNTRY-MINES-001"
+title = "The deposits reports count"
+manual = false
+design = "design/work.md#mines"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-local-country"
+action = "put down as many deposits of each kind in a world cell as a report of the place counts"
+
+[[requirements]]
+id = "LOCAL-COUNTRY-MINES-002"
+title = "Who digs"
+manual = false
+design = "design/work.md#mines"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-local-country"
+action = "have deposits worked by those near them who know them and can dig so deep, and no others"

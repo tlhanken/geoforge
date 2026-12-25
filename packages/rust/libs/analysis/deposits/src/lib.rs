@@ -116,6 +116,12 @@ const AT_THE_SURFACE: [&str; 17] = [
     "guano",
 ];
 
+/// Whether a setting lies at the surface: people walk on it.
+#[must_use]
+pub fn at_the_surface(setting: &str) -> bool {
+    AT_THE_SURFACE.contains(&setting)
+}
+
 /// The resources layer: the giant deposits.
 pub struct GiantDeposits;
 
@@ -171,7 +177,7 @@ fn giants(g: &Ground, kind: Deposit, seed: Seed, p: &DepositsParams) -> Vec<Gian
             let setting = settings_at(g, kind, c).into_iter().max_by(|a, b| a.1.total_cmp(&b.1)).map_or("placer", |s| s.0);
             // Box–Muller for the log-normal size.
             let normal = (-2.0 * unit(s.child(b"size-a")).max(1e-12).ln()).sqrt() * (std::f64::consts::TAU * unit(s.child(b"size-b"))).cos();
-            let surface = AT_THE_SURFACE.contains(&setting);
+            let surface = at_the_surface(setting);
             GiantDeposit {
                 kind: kind.slug().into(),
                 setting: setting.into(),

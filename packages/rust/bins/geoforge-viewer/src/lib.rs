@@ -8,7 +8,6 @@
 //! the page in `web/` (three.js draws it); everything the page shows is worked out here.
 
 pub mod cache;
-mod held;
 pub mod here;
 pub mod nebulae;
 pub mod paint;
@@ -16,12 +15,12 @@ pub mod scene;
 pub mod search;
 pub mod server;
 
-use crate::held::{changing, held, read};
 use geoforge_bodies::worlds::{Habitability, habitability};
 use geoforge_body::SolarSystem;
 use geoforge_body::exotics::Exotics;
 use geoforge_core::address::{Address, GalaxyRef, Level, StarRef};
 use geoforge_core::key::Key;
+use geoforge_http::held::{changing, held, read};
 use geoforge_starfield::Starfield;
 use geoforge_store::{UniverseDir, World};
 use geoforge_universe::resolve::{self, GalaxyAt};

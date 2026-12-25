@@ -167,6 +167,15 @@ features = ["COSMOS/SYSTEMS"] # Feature identifiers owned by this crate.
 [checks.specifications.crates."packages/rust/libs/cosmos/universe/Cargo.toml"]
 features = ["COSMOS/UNIVERSE"] # Feature identifiers owned by this crate.
 
+[checks.specifications.crates."packages/rust/libs/local/country/Cargo.toml"]
+features = ["LOCAL/COUNTRY"] # Feature identifiers owned by this crate.
+
+[checks.specifications.crates."packages/rust/libs/local/map/Cargo.toml"]
+features = ["LOCAL/MAP"] # Feature identifiers owned by this crate.
+
+[checks.specifications.crates."packages/rust/libs/local/terrain/Cargo.toml"]
+features = ["LOCAL/TERRAIN"] # Feature identifiers owned by this crate.
+
 [checks.specifications.crates."packages/rust/libs/names/names/Cargo.toml"]
 features = ["NAMES/GENERATOR"] # Feature identifiers owned by this crate.
 

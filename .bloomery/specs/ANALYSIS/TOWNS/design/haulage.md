@@ -15,6 +15,15 @@ cart). The greatest towns deal
 with one another, each two by their sizes and how near they are, along the cheapest chain of
 links, so what passes a place adds up from all that goes by it.
 
+## Deals
+
+A country that makes under half of what its people need of a good buys it from the nearest that makes
+a third more than it needs: bread by what its fields could feed, and other goods by what people have the
+world over. Each good is hauled no further than it is worth: grain and timber some tens of
+kilometres by road and far by water, salt and iron hundreds, gold and gems anywhere. A town tells what
+it sells and buys, and from whom; a road tells what it carries, first what most people live by.
+There are no prices.
+
 ## Roads
 
 The ways that carry most are kept, and each town's best: where each runs, whether by road, river or

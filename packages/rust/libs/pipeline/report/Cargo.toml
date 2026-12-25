@@ -9,6 +9,7 @@ geoforge-pipeline = { workspace = true }
 geoforge-products = { workspace = true }
 geoforge-render = { workspace = true }
 geoforge-store = { workspace = true }
+geoforge-towns = { workspace = true }
 geoforge-weather = { workspace = true }
 image = { workspace = true }
 serde = { workspace = true }

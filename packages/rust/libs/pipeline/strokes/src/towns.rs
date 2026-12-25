@@ -22,7 +22,7 @@ impl Canvas<'_> {
         let row = culture.and_then(|k| self.painted.cultures()?.table.get(k));
         let seed = self.seed.for_product(ProductId::Settlements, Key(u64::from(cell))).0;
         let name = name.map(|n| n.trim().to_owned()).or_else(|| Some(Style::of(&row?.namer, seed).ok()?.name(Naming::Town, seed))).unwrap_or_else(|| geoforge_names::name(seed));
-        let town = Settlement { name, people, lat_deg: at.0, lon_deg: at.1, culture, stands: vec![BY_HAND.into()], makes: Vec::new(), serves: people };
+        let town = Settlement { name, people, lat_deg: at.0, lon_deg: at.1, culture, stands: vec![BY_HAND.into()], makes: Vec::new(), sells: Vec::new(), buys: Vec::new(), serves: people };
         self.towns(|rows| {
             rows.insert(Key(u64::from(FIRST_KEY) + u64::from(cell)), town);
         });

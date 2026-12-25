@@ -10,6 +10,7 @@ geoforge-bodies = { workspace = true }
 geoforge-body = { workspace = true }
 geoforge-core = { workspace = true }
 geoforge-ephemeris = { workspace = true }
+geoforge-local-map = { workspace = true }
 geoforge-galaxy = { workspace = true }
 geoforge-names = { workspace = true }
 geoforge-physics = { workspace = true }
@@ -21,6 +22,7 @@ geoforge-stars = { workspace = true }
 geoforge-store = { workspace = true }
 geoforge-systems = { workspace = true }
 geoforge-universe = { workspace = true }
+geoforge-towns = { workspace = true }
 geoforge-weather = { workspace = true }
 serde_json = { workspace = true }
 toml = { workspace = true }

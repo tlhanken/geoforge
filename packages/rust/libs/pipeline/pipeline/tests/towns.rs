@@ -123,13 +123,44 @@ fn a_town_is_known_for_what_its_country_makes() {
     assert_eq!(miners.makes[0], "copper", "{miners:?}");
 }
 
+/// The one country with copper sells it to those about it, by the roads that lead there, and no
+/// further than copper is worth hauling.
+#[test]
+#[cfg_attr(any(), bloomery("ANALYSIS-TOWNS-DEALS-001"))]
+#[cfg_attr(any(), bloomery("ANALYSIS-TOWNS-DEALS-002"))]
+#[cfg_attr(any(), bloomery("ANALYSIS-TOWNS-DEALS-003"))]
+fn what_one_country_has_its_neighbours_buy() {
+    let (g, body) = (grid(), Archetype::Earth.context(Key(1), "Earth"));
+    let made = run(&g, &body, &world(&g));
+    let towns = &made.settlements().unwrap().rows;
+    let (mine, miners) = towns.iter().find(|(_, t)| t.stands.iter().any(|s| s == "copper mine")).unwrap();
+    assert!(miners.sells.contains(&"copper".to_owned()), "{miners:?}");
+    let far = |t: &Settlement| UnitVec3::from_lat_lon(t.lat_deg, t.lon_deg).angle_to(UnitVec3::from_lat_lon(miners.lat_deg, miners.lon_deg)) * 6371.0;
+    let buyers: Vec<f64> = towns.values().filter(|t| t.buys.iter().any(|b| b.good == "copper" && b.from == *mine)).map(far).collect();
+    assert!(buyers.len() > 10 && buyers.iter().all(|&km| km < 700.0), "{buyers:?}");
+    assert!(towns.values().filter(|t| far(t) > 1500.0).all(|t| t.buys.iter().all(|b| b.from != *mine)));
+    let carry = made.roads().unwrap().rows.values().filter(|r| r.carries.iter().any(|c| c == "copper")).count();
+    assert!(carry > 5, "{carry}");
+}
+
 #[test]
 #[cfg_attr(any(), bloomery("ANALYSIS-TOWNS-TOWNS-005"))]
 #[cfg_attr(any(), bloomery("ANALYSIS-TOWNS-ROADS-002"))]
 fn towns_set_by_hand_stand_and_roads_join_them() {
     let (g, body) = (grid(), Archetype::Earth.context(Key(1), "Earth"));
     let mut p = world(&g);
-    let town = |name: &str, people, lat_deg, lon_deg| Settlement { name: name.into(), people, lat_deg, lon_deg, culture: None, stands: vec![], makes: vec![], serves: 0.0 };
+    let town = |name: &str, people, lat_deg, lon_deg| Settlement {
+        name: name.into(),
+        people,
+        lat_deg,
+        lon_deg,
+        sells: Vec::new(),
+        buys: Vec::new(),
+        culture: None,
+        stands: vec![],
+        makes: vec![],
+        serves: 0.0,
+    };
     let rows = [(Key(1), town("Westing", 40_000.0, 0.5, -9.5)), (Key(2), town("Middle", 3000.0, 0.5, 0.5)), (Key(3), town("Easting", 30_000.0, 0.5, 9.5))];
     p.insert(ProductData::Settlements(Table { rows: rows.into() }));
     let made = run(&g, &body, &p);

@@ -5,6 +5,30 @@ change measured and what it left open. Kept for its numbers and reasons; nothing
 scheduled. What comes next is in `TODO.md`, which carries over the open items still wanted.
 "Item N" in the realism notes and proposals means the numbers below.
 
+## 25 December 2026: local maps, and trade
+
+Trevor: "Go to local. Be sure to take into account local climate, resources, population densities. Should we
+model trade too? Look at domesday for jobs and populations too." Proposal 0014.
+
+- `geoforge local DIR --lat --lon` and "Map this country" in the viewer: some 80 km at 200 m to a cell, in 6 to 16
+  seconds, as a page, pictures, 16-bit heights and GeoJSON. Nothing is stored. Three crates (`local/`): terrain,
+  country, map.
+- Ground from the world's heights, relief and rivers, worn by its own rain; warmth, rain and what grows by its own
+  heights; villages, hamlets, camps and small market towns by Domesday's law; fields, meadow, pasture and
+  woods by who lives there; mines from the draws the place report counts; what every household does; lanes to
+  market.
+- On a plain country with Domesday's people (`tests/local.rs`): 10.4 places on 100 km² (Domesday 10); a tenth of
+  them under 3 households, half under 11, a tenth over 39 (3, 15, 48); the next 1.5 km off (1.4); mills in 29% and
+  churches in 28%.
+- On Earth's real heights, relief within 20 km against the world's: southern England 1.20, the Alps 0.96, southern Norway
+  0.95, New York 1.23, Nepal 0.91, Cairo 2.15, where the river cuts deep. Middling heights are the world's on
+  plains, a tenth low in the Alps and 35 to 45% low in Norway and Nepal, whose many rivers draw the land down.
+- The mountains and rivers of overlapping maps agree but for streams; their villages agree in name, people and spot.
+- **Trade**: towns buy what their country lacks from the nearest with it to spare, no further than each good is
+  worth hauling, and roads tell what they carry. No prices. How far each good goes, and how much it matters, are
+  guesses.
+- `countryside` in the place report now follows the same law as the maps.
+
 ## 24 December 2026: the climate, until its form ran out
 
 Trevor: "Keep going till you get climate right before we go local".

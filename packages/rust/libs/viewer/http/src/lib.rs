@@ -2,6 +2,8 @@
 //! request and is closed once it is answered, on its own thread. Only the page itself and
 //! programs may ask ([`Request::ours`]), and what one request may cost is limited.
 
+pub mod held;
+
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{Shutdown, TcpListener, TcpStream};
 use std::sync::Arc;

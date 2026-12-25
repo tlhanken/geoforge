@@ -40,6 +40,15 @@ impl Viewer {
         Ok(Here { lat: centre.lat_deg, lon: centre.lon_deg, readings: geoforge_report::readings::readings(&l.products, &l.grid, &l.body, cell, &views) })
     }
 
+    /// A map of the country about (`lat`, `lon`) on body `address`, as a page ([`geoforge_local_map`]).
+    ///
+    /// # Errors
+    /// If the body is not made up to its towns, or the place lies too near a pole.
+    pub fn local(&self, address: &Address, lat: f64, lon: f64) -> Result<String> {
+        let world = self.world(address)?.ok_or_else(|| ViewError(format!("{address} is not made: make it to map its country")))?;
+        Ok(geoforge_local_map::make(&world, lat, lon, geoforge_local_map::Options::default())?.page()?)
+    }
+
     /// The key to body `address`'s map `layer` as drawn `width` wide ([`Viewer::drawn`]):
     /// `{"classes": [[name, colour]…]}` or `{"ramp": {"stops": [[value, colour]…], "units"}}`;
     /// `None` for a map whose colours only tell areas apart.
@@ -93,5 +102,16 @@ mod tests {
         assert_eq!((koppen.title.as_str(), koppen.group), ("Köppen–Geiger climates", "Climate"));
         assert!(b.maps.iter().all(|m| !m.title.is_empty() && m.group != "Other maps"), "{:?}", b.maps.iter().filter(|m| m.group == "Other maps").map(|m| &m.name).collect::<Vec<_>>());
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// A place on a made world is mapped as a page of its own, and a place by the pole says why not.
+    #[test]
+    #[cfg_attr(any(), bloomery("VIEWER-SCENES-SERVER-027"))]
+    fn the_country_about_a_place_is_a_page() {
+        let (dir, v, body) = generated("local");
+        let page = v.local(&body, 10.0, 20.0).unwrap();
+        assert!(page.starts_with("<!DOCTYPE html>") && page.contains("id=\"known\""));
+        assert!(v.local(&body, 89.0, 0.0).unwrap_err().to_string().contains("equator"));
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 }

@@ -139,3 +139,10 @@ title = "Cities pinned"
 manual = false
 design = "design/page.md#bodies"
 ears = { type = "event", trigger = "cities are asked for on a peopled body", system = "geoforge-viewer", action = "pin its greatest cities, sized by their people and named under the pointer" }
+
+[[requirements]]
+id = "VIEWER-PAGE-BODIES-017"
+title = "The country about a place"
+manual = false
+design = "design/page.md#bodies"
+ears = { type = "event", trigger = "the map of a pinned place's country is asked for", system = "geoforge-viewer", action = "open its local map beside the globe, each place telling who lives there" }

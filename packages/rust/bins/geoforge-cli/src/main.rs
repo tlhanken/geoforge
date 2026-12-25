@@ -182,6 +182,29 @@ enum Cmd {
         #[arg(long)]
         json: bool,
     },
+    /// Map the country about a place: ground, streams, fields, villages, mines and lanes.
+    ///
+    /// Writes a page to look at (map.html), pictures, heights and GeoJSON. Nothing is kept in the
+    /// world: the same place gives the same map, and follows what is painted.
+    Local {
+        /// The world directory.
+        dir: PathBuf,
+        /// Latitude, degrees (south negative).
+        #[arg(long, allow_hyphen_values = true)]
+        lat: f64,
+        /// Longitude, degrees (west negative).
+        #[arg(long, allow_hyphen_values = true)]
+        lon: f64,
+        /// How far across the map is, km.
+        #[arg(long, default_value_t = 80.0)]
+        km: f64,
+        /// How wide one of its cells is, km.
+        #[arg(long, default_value_t = 0.2)]
+        cell: f64,
+        /// Where to write it (default: in the world's renders).
+        #[arg(long)]
+        to: Option<PathBuf>,
+    },
     /// Where every star, planet and moon is on a day.
     ///
     /// Days are Earth days from the present; also the focus's date on its own calendar and
@@ -558,6 +581,7 @@ fn run(cli: Cli) -> R<()> {
         }
         Cmd::Sky { dir, day, to, width } => almanac::sky(&World::open(&dir)?, day, to.as_deref(), width),
         Cmd::Place { dir, lat, lon, radius_km, from_day, days, json } => almanac::place(&dir, lat, lon, radius_km, from_day, days, json),
+        Cmd::Local { dir, lat, lon, km, cell, to } => almanac::local(&dir, lat, lon, geoforge_local_map::Options { km, cell_km: cell }, to),
         Cmd::Weather { dir, lat, lon, day, days, json } => almanac::weather(&dir, lat, lon, day, days, json),
         Cmd::Almanac { dir, lat, lon, year, calendar, json } => almanac::almanac(&dir, lat, lon, year, &calendar, json),
         Cmd::WeatherMap { dir, day, to, width } => almanac::weather_map(&dir, day, to, width),
@@ -587,7 +611,7 @@ mod tests {
     #[cfg_attr(any(), bloomery("CLI-COMMANDS-COMMANDS-002"))]
     fn every_command_is_offered() {
         let names: Vec<String> = Cli::command().get_subcommands().map(|c| c.get_name().to_owned()).collect();
-        let want = "new focus generate plan status export import reset render show place positions sky weather almanac weather-map names seed stats compare report star stars constellation universe visit census";
+        let want = "new focus generate plan status export import reset render show place local positions sky weather almanac weather-map names seed stats compare report star stars constellation universe visit census";
         assert_eq!(names.join(" "), want);
     }
 

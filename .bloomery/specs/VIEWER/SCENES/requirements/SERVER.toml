@@ -165,3 +165,10 @@ title = "The server tells which way plates go"
 manual = false
 design = "design/server.md#painting"
 ears = { type = "ubiquitous", system = "the viewer", action = "tell which way a made world's plates go under the strokes sent, changing nothing" }
+
+[[requirements]]
+id = "VIEWER-SCENES-SERVER-027"
+title = "The country about a place"
+manual = false
+design = "design/server.md#places-and-keys"
+ears = { type = "event", trigger = "the country about a place on a made world is asked for", system = "geoforge-viewer", action = "serve its local map as a page, or say why there is none" }

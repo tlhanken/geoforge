@@ -11,16 +11,13 @@ every change to a layer.
 Done since the review, with their measurements in `DONE.md`: painted provinces, safety, rivers,
 relief, a faster climate, painting ground, heights and plates in the viewer, resources, the
 technology dial and density, cultures, towns, naming styles, painting any map, peoples, homelands
-and towns, plateaus that froze over, the climate as far as its form goes.
+and towns, plateaus that froze over, the climate as far as its form goes, local maps and trade.
 
-1. **Local maps.** A proposal first: a region at a kilometre or finer that agrees with the world
-   it lies in: its heights from the world's and its relief, its rivers in at the edge, its deposits
-   and towns where the world has them, and its villages and hamlets, as many as the world counts.
-2. **Heights**: ground above 3 km twice as rough as Earth's for want of flat plateaus, zigzag
+1. **Heights**: ground above 3 km twice as rough as Earth's for want of flat plateaus, zigzag
    ridges on plains, small round islands.
-3. **`bloomery check` in full** on a machine with Nix and the network (its Nix half has never run),
+2. **`bloomery check` in full** on a machine with Nix and the network (its Nix half has never run),
    then in the push checks.
-4. **Speed**: erosion and geology on more cores; later a fast way of generating, tested against the
+3. **Speed**: erosion and geology on more cores; later a fast way of generating, tested against the
    full one (Trevor, 23 December 2026).
 
 ## Later, by component
@@ -56,7 +53,10 @@ Wanted, not scheduled. Each is described in `DONE.md` or `V2_ROADMAP.md`.
   people who look at them; cultures' names on their map.
 - **Peoples**: farmers take steppe and outback that herders and hunters held (Australia, the Great Plains,
   Kazakhstan); states and their borders; nomads and townspeople sharing one land; technology that lags with loneliness and not only youth.
-- **Towns**: the greatest stand by great rivers too often; capitals, holy places and forts; passes; what is traded for what.
+- **Towns**: the greatest stand by great rivers too often; capitals, holy places and forts; passes.
+- **Local maps** (proposal 0014): editing one and keeping the edits; a town's streets; seas and lakes named;
+  what industry and later steps do to the land; steep country full of rivers comes out a third lower than the
+  world has it (Norway, Nepal); rivers' courses cross where world cells crowd them, and long straight ones have ruled gullies; standing (free, bound) by culture; prices, and years of dearth.
 - **How much water a world has**, set for a made world: land painted at sea raises the sea a
   little, and stays so (Trevor, 23 December 2026); less water, or more, is how to move the
   coast. `surface_ocean_gel_km` already sets the sea's level.

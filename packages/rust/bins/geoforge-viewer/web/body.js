@@ -126,7 +126,7 @@ function herePanel(s) {
     g.rows.push(r);
   }
   return `<h3>Here: ${esc(degrees(h.lat, h.lon))}</h3><div id="here">${groups.map((g) => `<h4>${esc(g.name)}</h4><dl>${g.rows.map((r) => `<dt>${esc(r.name)}</dt><dd class="${r.map === state.layer ? 'shown' : ''}">${esc(r.value)}</dd>`).join('')}</dl>`).join('')}</div>` +
-    `<div class="row"><button id="skyhere">Night sky from here</button><button id="unpin">Clear the place</button></div>`;
+    `<div class="row"><a class="button" id="localmap" target="_blank" rel="noopener" href="/api/local?at=${q(s.address)}&lat=${h.lat}&lon=${h.lon}">Map this country</a><button id="skyhere">Night sky from here</button><button id="unpin">Clear the place</button></div>`;
 }
 
 // ---------------------------------------------------------------- the map's key

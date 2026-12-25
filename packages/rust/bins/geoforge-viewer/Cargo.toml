@@ -12,6 +12,7 @@ geoforge-deep-sky = { workspace = true }
 geoforge-ephemeris = { workspace = true }
 geoforge-galaxy = { workspace = true }
 geoforge-http = { workspace = true }
+geoforge-local-map = { workspace = true }
 geoforge-pipeline = { workspace = true }
 geoforge-products = { workspace = true }
 geoforge-render = { workspace = true }

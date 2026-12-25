@@ -368,9 +368,23 @@ pub struct Settlement {
     /// What the country about it makes more of than most, the most outstanding first.
     #[serde(default)]
     pub makes: Vec<String>,
+    /// What it sells to other towns, first what serves most people.
+    #[serde(default)]
+    pub sells: Vec<String>,
+    /// What its country lacks, and the towns it buys it from.
+    #[serde(default)]
+    pub buys: Vec<Purchase>,
     /// How many people's market it is, in and about it.
     #[serde(default)]
     pub serves: f64,
+}
+
+/// A good a town buys.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Purchase {
+    pub good: String,
+    /// The town that sells it.
+    pub from: geoforge_core::key::Key,
 }
 
 /// A way between two towns that trade.
@@ -382,6 +396,9 @@ pub struct Road {
     pub by: String,
     /// How much passes, against the world's busiest way, from 0 to 1.
     pub trade: f32,
+    /// What it carries most of, first what serves most people.
+    #[serde(default)]
+    pub carries: Vec<String>,
     /// The places it runs through: latitude and longitude, degrees.
     pub path: Vec<[f64; 2]>,
 }

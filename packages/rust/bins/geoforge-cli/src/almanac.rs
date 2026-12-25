@@ -18,6 +18,15 @@ pub fn place(dir: &Path, lat: f64, lon: f64, radius_km: f64, from_day: f64, days
     Ok(())
 }
 
+pub fn local(dir: &Path, lat: f64, lon: f64, options: geoforge_local_map::Options, to: Option<PathBuf>) -> R<()> {
+    let w = World::open(dir)?;
+    let map = geoforge_local_map::make(&w, lat, lon, options)?;
+    let to = to.unwrap_or_else(|| w.root.join("renders").join(format!("local_{lat:.2}_{lon:.2}")));
+    map.write(&to)?;
+    println!("{:.0} people on {:.0} km about {lat:.2}°, {lon:.2}°: open {}", map.people(), options.km, to.join("map.html").display());
+    Ok(())
+}
+
 pub fn weather(dir: &Path, lat: f64, lon: f64, day: f64, days: usize, json: bool) -> R<()> {
     let f = geoforge_weather::weather::forecast(&World::open(dir)?, lat, lon, day, days)?;
     if json {
@@ -141,8 +150,7 @@ fn print_place(r: &pipe::place::PlaceReport) {
         println!("culture: {}{kin}, {}, {} years old", c.name, c.living.people(), rounded(c.years));
     }
     for t in &r.towns {
-        let town = &t.town;
-        println!("  {:<18} {:>9} people, {:>4.0} km off: {}; known for {}", town.name, rounded(town.people), t.km, town.stands.join(", "), town.makes.join(", ").replace('_', " "));
+        println!("  {:<18} {:>9} people, {:>4.0} km off: {}", t.town.name, rounded(t.town.people), t.km, geoforge_towns::told(&t.town));
     }
     if let Some(c) = r.countryside.filter(|c| c.villages >= 1.0) {
         println!("  about it some {} small market towns, {} villages and {} hamlets", rounded(c.small_towns), rounded(c.villages), rounded(c.hamlets));

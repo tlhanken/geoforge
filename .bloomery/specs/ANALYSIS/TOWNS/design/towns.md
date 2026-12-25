@@ -45,8 +45,9 @@ Settlements set by hand stand as they are, and roads join them.
 
 ## Villages and hamlets
 
-A country's people outside its towns live in market towns too small to place, villages of some 300
-and hamlets of some 50, more gathered on plains and more scattered in hills.
+A country's people outside its towns live in market towns too small to place, and in villages of 20
+households and more and hamlets of fewer, as many and as large as Domesday's where as many live:
+twice the people make 1.4 times as many places, each 1.4 times as large. Hills scatter them.
 
 ## Earth
 

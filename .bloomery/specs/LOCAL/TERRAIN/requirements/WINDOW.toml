@@ -1,0 +1,46 @@
+group = "WINDOW"
+
+[[requirements]]
+id = "LOCAL-TERRAIN-WINDOW-001"
+title = "Cells and places agree"
+manual = false
+design = "design/terrain.md#window"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-local-terrain"
+action = "tell the place of every cell and the cell of every place"
+
+[[requirements]]
+id = "LOCAL-TERRAIN-WINDOW-002"
+title = "Overlapping maps share cells"
+manual = false
+design = "design/terrain.md#window"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-local-terrain"
+action = "lay the cells of maps that overlap at the same points"
+
+[[requirements]]
+id = "LOCAL-TERRAIN-WINDOW-003"
+title = "Distances"
+manual = false
+design = "design/terrain.md#window"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-local-terrain"
+action = "tell how far each cell is from the nearest of any set of cells"
+
+[[requirements]]
+id = "LOCAL-TERRAIN-WINDOW-004"
+title = "Maps that cannot be"
+manual = false
+design = "design/terrain.md#window"
+
+[requirements.ears]
+type = "unwanted_behavior"
+trigger = "a map is asked for by a pole, with no cells or with too many"
+system = "geoforge-local-terrain"
+action = "refuse it and say why"

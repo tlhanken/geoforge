@@ -1,0 +1,22 @@
+[dependencies]
+geoforge-analysis = { workspace = true }
+geoforge-biomes = { workspace = true }
+geoforge-body = { workspace = true }
+geoforge-core = { workspace = true }
+geoforge-deposits = { workspace = true }
+geoforge-local-terrain = { workspace = true }
+geoforge-names = { workspace = true }
+geoforge-people = { workspace = true }
+geoforge-physics = { workspace = true }
+geoforge-products = { workspace = true }
+geoforge-surface-common = { workspace = true }
+geoforge-towns = { workspace = true }
+rayon = { workspace = true }
+
+[package]
+description = "Geoforge: the country of a local map: villages, fields and woods, mines, ways, and what people do"
+edition.workspace = true
+license.workspace = true
+name = "geoforge-local-country"
+rust-version.workspace = true
+version.workspace = true

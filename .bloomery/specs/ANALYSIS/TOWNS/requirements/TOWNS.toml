@@ -89,3 +89,14 @@ design = "design/towns.md#names"
 type = "ubiquitous"
 system = "geoforge-towns"
 action = "name each town in the style of the culture there, for the harbour, river or mine it stands by"
+
+[[requirements]]
+id = "ANALYSIS-TOWNS-TOWNS-009"
+title = "How villages gather"
+manual = false
+design = "design/towns.md#villages-and-hamlets"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-towns"
+action = "make more villages, and larger, where more live"

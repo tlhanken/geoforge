@@ -10,7 +10,6 @@
 //!   belts.
 //! - **Body**: what it is, whether it is made and generated, and the maps it can show.
 
-use crate::held::held;
 use crate::{Result, ViewError, Viewer, star_id};
 use geoforge_analysis::appearance::star_colour;
 use geoforge_bodies::rings::{self, Ring};
@@ -18,6 +17,7 @@ use geoforge_bodies::worlds::{Habitability, habitability};
 use geoforge_body::{NodeKind, SolarSystem};
 use geoforge_core::address::{Address, GalaxyRef, Level, StarRef};
 use geoforge_core::galactic::UniverseSite;
+use geoforge_http::held::held;
 use geoforge_stars::remnants::notes;
 use geoforge_universe::Universe;
 use serde::Serialize;

@@ -1,0 +1,34 @@
+group = "WATER"
+
+[[requirements]]
+id = "LOCAL-TERRAIN-WATER-001"
+title = "All water comes down"
+manual = false
+design = "design/terrain.md#water"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-local-terrain"
+action = "bring all rain that runs off to a river, lake, sea or the map's edge"
+
+[[requirements]]
+id = "LOCAL-TERRAIN-WATER-002"
+title = "Streams only fall"
+manual = false
+design = "design/terrain.md#water"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-local-terrain"
+action = "leave every cell higher than the one its water runs to"
+
+[[requirements]]
+id = "LOCAL-TERRAIN-WATER-003"
+title = "Rock resists"
+manual = false
+design = "design/terrain.md#water"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-local-terrain"
+action = "wear soft rock down more than hard"

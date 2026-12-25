@@ -52,6 +52,9 @@ geoforge-http = { default-features = false, path = "packages/rust/libs/viewer/ht
 geoforge-hydrology = { default-features = false, path = "packages/rust/libs/surface/hydrology" }
 geoforge-lid = { default-features = false, path = "packages/rust/libs/surface/lid" }
 geoforge-lithology = { default-features = false, path = "packages/rust/libs/surface/lithology" }
+geoforge-local-country = { default-features = false, path = "packages/rust/libs/local/country" }
+geoforge-local-map = { default-features = false, path = "packages/rust/libs/local/map" }
+geoforge-local-terrain = { default-features = false, path = "packages/rust/libs/local/terrain" }
 geoforge-names = { default-features = false, path = "packages/rust/libs/names/names" }
 geoforge-people = { default-features = false, path = "packages/rust/libs/analysis/people" }
 geoforge-physics = { default-features = false, path = "packages/rust/libs/core/physics" }

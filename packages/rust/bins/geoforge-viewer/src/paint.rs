@@ -2,9 +2,9 @@
 //! is painted.
 
 use crate::cache::Drawn;
-use crate::held::held;
 use crate::{Result, ViewError, Viewer};
 use geoforge_core::address::Address;
+use geoforge_http::held::held;
 use geoforge_store::World;
 use geoforge_strokes::Plates;
 use geoforge_strokes::world::{self as paint, Brushes, Painting};

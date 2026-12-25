@@ -17,6 +17,7 @@
 //!                                         may keep it
 //! GET  /api/legend?at=ADDRESS&layer=NAME&width=W[&v=STAMP]     its key (Viewer::key), or null
 //! GET  /api/here?at=ADDRESS&lat=D&lon=D[&layer=NAME]   what a made world holds there (here::Here)
+//! GET  /api/local?at=ADDRESS&lat=D&lon=D     a map of the country about a place, a page of its own
 //! GET  /api/overlay?at=ADDRESS&name=coast|rivers|plates[&v=STAMP]   an overlay, transparent PNG
 //! GET  /api/sky?at=ADDRESS&day=D            a made world's sky on day D (chart::Chart)
 //! GET  /api/skyglow?at=ADDRESS[&v=STAMP]   its galaxy's glow and zodiacal light as PNG
@@ -78,10 +79,36 @@ fn serve_on(listener: &TcpListener, viewer: Viewer) {
     geoforge_http::answer(listener, move |request| handle(&viewer, request));
 }
 
+/// The systems round an address with a habitable or temperate body.
+fn habitable(viewer: &Viewer, a: &Address) -> Result<Answer> {
+    let systems = systems(viewer, a)?;
+    let found: Vec<serde_json::Value> = systems
+        .iter()
+        .zip(viewer.habitability(&systems))
+        .filter(|(_, h)| *h != Habitability::None)
+        .map(|(a, h)| serde_json::json!({ "address": a.to_string(), "habitability": if h == Habitability::Temperate { "temperate" } else { "habitable" } }))
+        .collect();
+    Ok(json(&found))
+}
+
+/// The systems round an address that hold fictional materials, and the materials.
+fn exotics(viewer: &Viewer, a: &Address) -> Result<Answer> {
+    let list = match viewer.exotics() {
+        Ok(l) => l,
+        Err(e) => return Ok(json(&serde_json::json!({ "error": e.to_string() }))),
+    };
+    let systems = systems(viewer, a)?;
+    let found: Vec<serde_json::Value> =
+        systems.iter().zip(viewer.exotics_in(&systems)).filter(|(_, m)| !m.is_empty()).map(|(a, m)| serde_json::json!({ "address": a.to_string(), "materials": m })).collect();
+    let materials: Vec<serde_json::Value> = list.materials.iter().map(|m| serde_json::json!({ "name": m.name, "colour": m.rgb(), "note": m.note })).collect();
+    Ok(json(&serde_json::json!({ "materials": materials, "systems": found })))
+}
+
 fn handle(viewer: &Arc<Viewer>, request: &Request) -> Answer {
     let path = request.path();
     let arg = |k: &str| request.arg(k);
     let width = || request.number("width").unwrap_or(1024);
+    let degrees = |k: &str| request.number(k).filter(|v: &f64| v.is_finite()).ok_or_else(|| ViewError(format!("give {k}=degrees")));
     // What is named by a stamp stays the same.
     let lasting = arg("v").is_some_and(|v| !v.is_empty());
     let picture = |d: std::sync::Arc<crate::cache::Drawn>| Answer { status: 200, kind: "image/png", body: d.png.clone(), lasting };
@@ -97,27 +124,8 @@ fn handle(viewer: &Arc<Viewer>, request: &Request) -> Answer {
             v["crumbs"] = serde_json::to_value(viewer.crumbs(&a)?).map_err(|e| ViewError(e.to_string()))?;
             Ok(json(&v))
         }),
-        ("GET", "/api/habitable") => at(viewer, arg("at")).and_then(|a| {
-            let systems = systems(viewer, &a)?;
-            let found: Vec<serde_json::Value> = systems
-                .iter()
-                .zip(viewer.habitability(&systems))
-                .filter(|(_, h)| *h != Habitability::None)
-                .map(|(a, h)| serde_json::json!({ "address": a.to_string(), "habitability": if h == Habitability::Temperate { "temperate" } else { "habitable" } }))
-                .collect();
-            Ok(json(&found))
-        }),
-        ("GET", "/api/exotics") => at(viewer, arg("at")).and_then(|a| {
-            let list = match viewer.exotics() {
-                Ok(l) => l,
-                Err(e) => return Ok(json(&serde_json::json!({ "error": e.to_string() }))),
-            };
-            let systems = systems(viewer, &a)?;
-            let found: Vec<serde_json::Value> =
-                systems.iter().zip(viewer.exotics_in(&systems)).filter(|(_, m)| !m.is_empty()).map(|(a, m)| serde_json::json!({ "address": a.to_string(), "materials": m })).collect();
-            let materials: Vec<serde_json::Value> = list.materials.iter().map(|m| serde_json::json!({ "name": m.name, "colour": m.rgb(), "note": m.note })).collect();
-            Ok(json(&serde_json::json!({ "materials": materials, "systems": found })))
-        }),
+        ("GET", "/api/habitable") => at(viewer, arg("at")).and_then(|a| habitable(viewer, &a)),
+        ("GET", "/api/exotics") => at(viewer, arg("at")).and_then(|a| exotics(viewer, &a)),
         ("GET", "/api/nebulae") => at(viewer, arg("at")).and_then(|a| viewer.nebulae(&a)).map(|n| json(&n)),
         ("GET", "/api/search") => viewer.search(&arg("q").unwrap_or_default()).map(|h| json(&h)),
         ("GET", "/api/texture") => at(viewer, arg("at")).and_then(|a| viewer.drawn(&a, &arg("layer").unwrap_or_else(|| "appearance".into()), width()).map(picture)),
@@ -125,10 +133,8 @@ fn handle(viewer: &Arc<Viewer>, request: &Request) -> Answer {
         ("GET", "/api/overlay") => at(viewer, arg("at")).and_then(|a| viewer.overlay(&a, &arg("name").unwrap_or_default())).map(picture),
         ("GET", "/api/sky") => at(viewer, arg("at")).and_then(|a| Ok(json(&viewer.sky(&a)?.chart(request.number("day").unwrap_or(0.0))))),
         ("GET", "/api/skyglow") => at(viewer, arg("at")).and_then(|a| viewer.sky_glow(&a)).map(picture),
-        ("GET", "/api/here") => at(viewer, arg("at")).and_then(|a| {
-            let degrees = |k: &str| request.number(k).filter(|v: &f64| v.is_finite()).ok_or_else(|| ViewError(format!("give {k}=degrees")));
-            viewer.here(&a, degrees("lat")?, degrees("lon")?, arg("layer").as_deref()).map(|h| json(&h))
-        }),
+        ("GET", "/api/here") => at(viewer, arg("at")).and_then(|a| viewer.here(&a, degrees("lat")?, degrees("lon")?, arg("layer").as_deref())).map(|h| json(&h)),
+        ("GET", "/api/local") => at(viewer, arg("at")).and_then(|a| viewer.local(&a, degrees("lat")?, degrees("lon")?)).map(|page| text(&page, "text/html; charset=utf-8")),
         ("POST", "/api/make") => at(viewer, arg("at")).and_then(|a| viewer.make(&a, MAKE_WIDTH)).map(|w| json(&serde_json::json!({ "address": w.manifest.address.map(|a| a.to_string()) }))),
         ("POST", "/api/generate") => at(viewer, arg("at")).and_then(|a| {
             if viewer.queue(&a)? {

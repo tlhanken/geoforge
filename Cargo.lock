@@ -340,6 +340,7 @@ dependencies = [
  "geoforge-core",
  "geoforge-ephemeris",
  "geoforge-galaxy",
+ "geoforge-local-map",
  "geoforge-names",
  "geoforge-physics",
  "geoforge-pipeline",
@@ -349,6 +350,7 @@ dependencies = [
  "geoforge-stars",
  "geoforge-store",
  "geoforge-systems",
+ "geoforge-towns",
  "geoforge-universe",
  "geoforge-weather",
  "libc",
@@ -573,6 +575,63 @@ dependencies = [
 ]
 
 [[package]]
+name = "geoforge-local-country"
+version = "0.2.0"
+dependencies = [
+ "geoforge-analysis",
+ "geoforge-biomes",
+ "geoforge-body",
+ "geoforge-core",
+ "geoforge-deposits",
+ "geoforge-local-terrain",
+ "geoforge-names",
+ "geoforge-people",
+ "geoforge-physics",
+ "geoforge-products",
+ "geoforge-surface-common",
+ "geoforge-towns",
+ "rayon",
+]
+
+[[package]]
+name = "geoforge-local-map"
+version = "0.2.0"
+dependencies = [
+ "geoforge-biomes",
+ "geoforge-body",
+ "geoforge-core",
+ "geoforge-deposits",
+ "geoforge-files",
+ "geoforge-local-country",
+ "geoforge-local-terrain",
+ "geoforge-names",
+ "geoforge-people",
+ "geoforge-pipeline",
+ "geoforge-render",
+ "geoforge-store",
+ "geoforge-surface-common",
+ "geoforge-systems",
+ "geoforge-towns",
+ "image",
+ "rayon",
+ "serde_json",
+]
+
+[[package]]
+name = "geoforge-local-terrain"
+version = "0.2.0"
+dependencies = [
+ "geoforge-biomes",
+ "geoforge-body",
+ "geoforge-core",
+ "geoforge-hydrology",
+ "geoforge-physics",
+ "geoforge-products",
+ "geoforge-surface-common",
+ "rayon",
+]
+
+[[package]]
 name = "geoforge-names"
 version = "0.2.0"
 
@@ -620,6 +679,8 @@ dependencies = [
  "geoforge-geology",
  "geoforge-hydrology",
  "geoforge-lid",
+ "geoforge-local-country",
+ "geoforge-local-terrain",
  "geoforge-people",
  "geoforge-products",
  "geoforge-render",
@@ -682,6 +743,7 @@ dependencies = [
  "geoforge-render",
  "geoforge-store",
  "geoforge-systems",
+ "geoforge-towns",
  "geoforge-weather",
  "image",
  "serde",
@@ -829,6 +891,7 @@ dependencies = [
  "geoforge-ephemeris",
  "geoforge-galaxy",
  "geoforge-http",
+ "geoforge-local-map",
  "geoforge-pipeline",
  "geoforge-products",
  "geoforge-render",

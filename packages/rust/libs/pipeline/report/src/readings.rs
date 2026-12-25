@@ -104,7 +104,7 @@ fn fluid(data: &ProductData, at: UnitVec3, cell: Cell) -> Option<(String, String
         }
         ProductData::Settlements(t) => {
             let s = t.rows.values().filter(|s| at.angle_to(UnitVec3::from_lat_lon(s.lat_deg, s.lon_deg)) < BESIDE).max_by(|a, b| a.people.total_cmp(&b.people))?;
-            ("Town".into(), format!("{}, {} people; {}; {}", s.name, num(s.people), s.stands.join(", "), s.makes.join(", ").replace('_', " ")))
+            ("Town".into(), format!("{}, {} people; {}", s.name, num(s.people), geoforge_towns::told(s)))
         }
         ProductData::SettledYears(f) if f.values[c] > 0.0 => ("Settled".into(), format!("{} years ago", num(f64::from(f.values[c])))),
         ProductData::Technology(f) => (caption(), format!("{} ({:.1})", geoforge_people::technology::name(f64::from(f.values[c])), f.values[c])),

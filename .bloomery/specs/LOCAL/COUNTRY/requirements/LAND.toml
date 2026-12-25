@@ -1,0 +1,23 @@
+group = "LAND"
+
+[[requirements]]
+id = "LOCAL-COUNTRY-LAND-001"
+title = "Fields"
+manual = false
+design = "design/work.md#land"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-local-country"
+action = "plough more land where more live, about as much as England did"
+
+[[requirements]]
+id = "LOCAL-COUNTRY-LAND-002"
+title = "Woods"
+manual = false
+design = "design/work.md#land"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-local-country"
+action = "leave less land to woods where more live"

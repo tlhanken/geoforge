@@ -28,6 +28,8 @@ thiserror = { workspace = true }
 
 [dev-dependencies]
 geoforge-galaxy = { workspace = true }
+geoforge-local-country = { workspace = true }
+geoforge-local-terrain = { workspace = true }
 geoforge-starfield = { workspace = true }
 geoforge-stars = { workspace = true }
 image = { workspace = true }

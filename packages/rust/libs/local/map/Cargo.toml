@@ -1,0 +1,29 @@
+[dependencies]
+geoforge-biomes = { workspace = true }
+geoforge-core = { workspace = true }
+geoforge-deposits = { workspace = true }
+geoforge-files = { workspace = true }
+geoforge-local-country = { workspace = true }
+geoforge-local-terrain = { workspace = true }
+geoforge-names = { workspace = true }
+geoforge-people = { workspace = true }
+geoforge-render = { workspace = true }
+geoforge-store = { workspace = true }
+geoforge-surface-common = { workspace = true }
+geoforge-towns = { workspace = true }
+image = { workspace = true }
+rayon = { workspace = true }
+serde_json = { workspace = true }
+
+[dev-dependencies]
+geoforge-body = { workspace = true }
+geoforge-pipeline = { workspace = true }
+geoforge-systems = { workspace = true }
+
+[package]
+description = "Geoforge: local maps: a place on a made world as a page, pictures, heights and GeoJSON"
+edition.workspace = true
+license.workspace = true
+name = "geoforge-local-map"
+rust-version.workspace = true
+version.workspace = true

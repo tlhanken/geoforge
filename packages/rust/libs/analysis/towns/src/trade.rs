@@ -47,6 +47,16 @@ impl Web {
         Self { links, of }
     }
 
+    /// Places in a row, each `apart` from the next.
+    #[cfg(test)]
+    pub(crate) fn row(places: usize, apart: f64) -> Self {
+        let links: Vec<Link> = (1..places).map(|k| Link { between: (k - 1, k), cost: apart, meet: (0, 0) }).collect();
+        let of = (0..places)
+            .map(|k| links.iter().enumerate().filter_map(|(l, x)| if x.between.0 == k { Some((l, x.between.1)) } else { (x.between.1 == k).then_some((l, x.between.0)) }).collect())
+            .collect();
+        Self { links, of }
+    }
+
     /// Every place within `reach` of `from`, nearest first: its cost, and the link and the place
     /// by which it is come to.
     #[must_use]

@@ -27,6 +27,8 @@ const TOLD: usize = 3;
 pub struct Goods {
     names: Vec<&'static str>,
     made: Vec<Vec<f32>>,
+    /// The people each cell's fields could feed, whoever is there.
+    feeds: Vec<f32>,
 }
 
 /// What [`Goods`] is worked out from.
@@ -67,7 +69,33 @@ impl Goods {
             names.push(kind.slug());
             made.push(dug);
         }
-        Self { names, made }
+        let feeds = all(&|c| at.gives[c].fields(&(at.means)(c)));
+        Self { names, made, feeds }
+    }
+
+    /// The names of the goods.
+    #[must_use]
+    pub fn names(&self) -> &[&'static str] {
+        &self.names
+    }
+
+    /// How many times over each place's country makes what its `heads` need of a good: as much bread as
+    /// they eat, and of the rest as much as people have the world over. `place` tells whose land
+    /// each cell is.
+    #[must_use]
+    pub fn balance(&self, good: usize, place: &[Option<u32>], heads: &[f64]) -> Vec<f64> {
+        let made = if good == 0 { &self.feeds } else { &self.made[good] };
+        let mut here = vec![0.0; heads.len()];
+        for (p, &m) in place.iter().zip(made) {
+            if let Some(p) = p {
+                here[*p as usize] += f64::from(m);
+            }
+        }
+        let each = if good == 0 { 1.0 } else { here.iter().sum::<f64>() / heads.iter().sum::<f64>().max(1.0) };
+        if each <= 0.0 {
+            return vec![1.0; heads.len()];
+        }
+        here.iter().zip(heads).map(|(h, n)| h / (each * n).max(1e-9)).collect()
     }
 
     /// What each of `places` is known for, the most outstanding first: the goods its land makes
