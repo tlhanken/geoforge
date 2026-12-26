@@ -2,7 +2,7 @@
 
 - Proposal #: 0013
 - Start Date: 2026-12-23
-- Status: accepted (stages 1 to 3 implemented 23 December 2026)
+- Status: implemented (stages 1 to 3, and painting, December 2026; open: fitting each step of technology to its own date)
 - Origin: TODO item 7; the review of 22 December 2026
 
 ## Summary

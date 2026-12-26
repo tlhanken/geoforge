@@ -1,9 +1,8 @@
 # Rust
 /target/
 
-# Output files (generated review artifacts; keep directory via .gitkeep)
-/outputs/**
-!/outputs/.gitkeep
+# Output files (review artifacts)
+/outputs/
 
 # IDE
 .vscode/

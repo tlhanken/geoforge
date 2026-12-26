@@ -1,6 +1,7 @@
 # Geoforge roadmap
 
-What comes next, in order, and why. Sources: our own gaps (`V2_REALISM.md`), and a
+The detail behind the queue: what each part of the work adds, why, and what was found on the way. The
+queue itself is `TODO.md`. Sections keep the numbers other documents know them by. Sources: our own gaps (`V2_REALISM.md`), and a
 comparison with Artifexian's *Worldbuilder's Log* series (Logs 0–48), from two NotebookLM
 summaries of it (fact-checked below). Each item says what it adds, what it reads, what it
 writes, and which Logs it follows.
@@ -16,6 +17,42 @@ Status: **done**, **next** (agreed, not started), **later** (agreed, not schedul
   function of stored products (Köppen climate, sea-level pressure) is a **derived view**:
   computed on export or render, never stored, never stale, never edited.
 - **Checked against Earth** where Earth is the answer, as the known-case suites do now.
+
+## Still open (from earlier work)
+
+Done (OpenSpec `systems-and-worlds`): ice shells (`geoforge_lid::shell`: ridged plains,
+chaos, bands and ridges on a thin shell, dark and grooved terrain on a thick one); locked
+oceans carry the day side's heat (an eastward oceanic superrotation, Zeng & Yang 2021, and
+the sea-surface anomaly on the substellar baseline); thermal-tide rotation of locked worlds
+with 0.5–5 bar (Leconte et al. 2015; Valente et al. 2024); brown dwarfs (Burrows & Liebert
+1993; a fifth of systems, Kirkpatrick et al. 2024) and planets of wide companions; giants'
+polar cyclone rings and polygonal jets; fast spinners' ice cliff (the balance lets frost in
+no faster than radiation and transport answer) and rain lines at their fronts.
+
+Done (OpenSpec `other-worlds-2`): thermal tides of thick air (the day lengthens as
+(p/5 bar)² past 5 bar, which gives Venus its 117-day day; such worlds turn backward half the
+time, Correia & Laskar 2001); binary evolution of a system's inner pair
+(`geoforge_stars::binary`: Roche-lobe overflow by Eggleton, Hurley et al.'s critical mass
+ratios, stable transfer with a rejuvenated companion, common envelopes with αλ = 0.5,
+mergers); the other stars' light on each star's planets; a gyre front under each band of
+westerlies on fast spinners; Titan's methane cycle (`MethaneCycle`: the cold trap's rain and
+evaporation, no sea, a 0.85 m inventory filled coldest first: ~1% lakes poleward of 55°)
+over a drainage core shared with water (`hydrology::drain`); a `dunes` view for any world
+with rivers (Fryberger's RDP/DP for the form).
+
+The substellar point of a locked world is 0°E by the IAU's convention for synchronous bodies
+(the mean sub-parent point); its continents fall anywhere relative to it, as the tectonics
+seed places them.
+
+Open:
+- Land is assumed even for a locked world's weathering (a continent under the star would
+  hold less CO₂): the air is decided before the surface exists.
+- Giants: storms do not drift by date; colour by class only.
+- Titan: the climate gives no methane rain, so the dunes view bounds its dune belt by lakes
+  and rivers alone (±50° against ±30°), and its pole-to-equator contrast is 12 K, not 3; its
+  seas lie equally north and south, and its rain ignores the seasons.
+- Binary evolution: second transfers, donors of 8 M☉ or more, contact binaries; the sky's
+  stars live as if alone (a pair's members are worked out only where its system is built).
 
 ## 1. Climate at a glance: Köppen–Geiger view — done
 
@@ -305,30 +342,32 @@ import at any 2:1 size; optional polar cap views (azimuthal equidistant, polewar
 georeferenced) merge back where painted; a Blender round-trip guide (`V2_PIPELINE.md`,
 Editing a layer). Open: caps for derived views; a cap edge other than 60°.
 
-## 8a. Weather and hazards as one — done
+## 8a. Galaxy sectors — done (November 2026)
 
-`place` counts tropical cyclones from the storm field's tracks (and the cyclone map is their
-track density); the daily weather draws thunderstorms, tornadoes, floods, landslides,
-blizzards, wildfires, dust, fog, quakes, eruptions, tsunamis and auroras from the same
-yearly rates, on the days that favour them. Open: lows merging or repelling rather than
-piling up; hail; storm surge with cyclones; magnitudes for drawn quakes.
+OpenSpec change `galaxy-sectors`. A galaxy is a list of components
+(`geoforge_galaxy`): shapes (exponential disks whose stars thicken with age,
+exponential ellipsoids for bulges and bars, Hernquist spheroids, Plummer nuclei, flattened
+broken power-law halos), histories and metallicity relations, logarithmic arms that gather
+young stars, and dust. Stars are generated where they are looked at
+(`geoforge_starfield::sectors`): each brightness bin in cubes half as wide as it is seen from,
+each cube a pure function of the galaxy's seed and its key, each star an identity that seeds
+its system; young stars come from birth events (clusters and associations of 100 M☉ and more,
+a twentieth bound, the rest spreading at 1.5 pc/Myr), dust from a smooth layer and molecular
+clouds placed with them. The sky reads them through the dust (`sky`, `starfield` with the
+world's edits). Calibration: the galaxy-integrated IMF (α = 2.6 above 1 M☉; with the canonical
+2.3 the Sun's sky held 11,400 stars and twice the third- and fourth-magnitude ones) and the
+thin disk's mass set by the 10 pc census. A sky takes under a second on two cores.
 
-## Refactoring — done
+## 8b. A system's local environment — later
 
-- `geoforge-almanac` holds everything in time: ephemeris and calendar (from core), eclipses,
-  the sky, the storm field, daily weather and hazards near a place (from the pipeline);
-  `geoforge-pipeline` is orchestration, views and the place report.
-- `geoforge-analysis` holds the derived readings (Köppen, ground, hazards, oceans,
-  pressure, resources); `geoforge-surface` the generators of stored layers.
-- Store: `render/{mod, maps, sky, weather}`, `edit/{mod, import, patch}`, `cache`.
-- CLI: a module per command family (`world`, `edit`, `system`, `almanac`), full help.
-- A crate per layer and concern under `packages/rust/libs/<group>/` (Bloomery's layout;
-  `CLAUDE.md` has the table): no crate over about 1,900 production lines, so each builds and
-  is checked on its own.
-- v1 (`crates/bins/geoforge`, examples) removed; the binary is `geoforge`.
-- `rustfmt.toml` matches the codebase's long-line style; a `justfile`; `GETTING_STARTED.md`.
-
-Open: cache the ground and views so commands start in under a second.
+A system's site is only its distance from the galactic centre. Young systems should often
+sit in or near where they were born: an open cluster, an OB association, the nebula that
+made them, or a superbubble like the Sun's Local Bubble and Gould Belt. Draw a local
+environment from the system's age and the galaxy's star formation (cluster membership
+falling with age; nearby OB associations by the local young-star density); put its
+clusters, nebulae (emission, reflection, dark clouds) and supernova remnants into the sky
+chart and catalogue; let it raise the sky's young-star count (the Gould Belt gap) and the
+supernova risk.
 
 ## 8c. Names — crate done; languages later
 
@@ -386,165 +425,7 @@ Open: SPI-6 and -12, onset and end of each drought, eclipses and meteor showers 
 almanac, a printable month page, the far teleconnections from the circulation, and the
 internals (weather, storms, sky) on `Instant`.
 
-## 8a. Galaxy sectors — done (November 2026)
-
-OpenSpec change `galaxy-sectors`. A galaxy is a list of components
-(`geoforge_galaxy`): shapes (exponential disks whose stars thicken with age,
-exponential ellipsoids for bulges and bars, Hernquist spheroids, Plummer nuclei, flattened
-broken power-law halos), histories and metallicity relations, logarithmic arms that gather
-young stars, and dust. Stars are generated where they are looked at
-(`geoforge_starfield::sectors`): each brightness bin in cubes half as wide as it is seen from,
-each cube a pure function of the galaxy's seed and its key, each star an identity that seeds
-its system; young stars come from birth events (clusters and associations of 100 M☉ and more,
-a twentieth bound, the rest spreading at 1.5 pc/Myr), dust from a smooth layer and molecular
-clouds placed with them. The sky reads them through the dust (`sky`, `starfield` with the
-world's edits). Calibration: the galaxy-integrated IMF (α = 2.6 above 1 M☉; with the canonical
-2.3 the Sun's sky held 11,400 stars and twice the third- and fourth-magnitude ones) and the
-thin disk's mass set by the 10 pc census. A sky takes under a second on two cores.
-
-## 8h. One universe per seed, and the viewer — done (November 2026)
-
-OpenSpec change `universe-addresses`. Every item of a universe has an address
-(`geoforge_core::address`) and is generated from the universe's seed and that address alone
-(`geoforge_universe::resolve`): a galaxy (generated, with a model of its own — its type's preset
-scaled to its mass and size), the system born with one of its stars, a body of that system.
-A universe's default body is an address chosen by a fixed rule (its galaxy most like the Milky
-Way nearest its origin; the nearest Sun-like star with a wet world near that galaxy's
-reference circle; its focus). A universe directory keeps what is made or edited
-(`universe.json`, shared `galaxies/<galaxy>/` documents, a world per body at
-`bodies/<galaxy>/<star>/<body>/`). Every body has a true-colour face (`appearance`: a generated
-surface's seas, ice, land cover and snow; a body without one drawn from what it is; stars by
-temperature). The viewer, `geoforge-viewer DIR` (its own program and crate: scenes, search and maps in
-Rust behind a local server; the page draws them with three.js).
-
-## 8g. The universe and the sky's figures — done (November 2026)
-
-OpenSpec change `universe-and-figures`. A universe from a seed
-(`geoforge_universe`): dark-matter halos by the z = 0 mass function in thirteen
-half-decade bins, each bin in cubes of its own size, clustered by a lognormal field with
-mass-dependent bias; in each halo a central (Moster 2013 stellar masses, types by mass and
-environment, Shen 2003 sizes) and satellites in subhalos, heavy ones sunk by friction and
-inner ones torn apart by tides. Each galaxy has an identity (`h{bin}:{i},{j},{k}:{n}.{m}`)
-that regenerates it. A world's galaxy is the generated galaxy like it nearest the origin;
-the Sun's universe is the real one (the Local Group and the bright galaxies to magnitude
-7.5). The sky lists galaxies to magnitude 8 with how they are seen (by magnitude and
-central surface brightness) and adds them to the glow through the home galaxy's dust.
-Worlds without constellations of their own get figures drawn from the brightest stars
-(`geoforge_deep_sky::constellations`), which `constellation auto` saves to edit.
-Open: visiting another galaxy's stars, superclusters' filaments, more than one system in a
-world.
-
-## 8i. Temperate defaults, habitable systems, moons and rings — done (November 2026)
-OpenSpec `habitable-moons-rings`. A climate estimate before generating
-(`worlds::climate_estimate`: the band energy balance the climate layer is built on, 2.5 K
-colder for the land; within ~2 K of the generated means) grades every solid world temperate,
-habitable or not (`worlds::habitability`). The default star rule asks first for a Sun-like
-star whose best world is temperate (all eight test seeds find one within 2 s); the Earth-like
-score weighs habitability. The viewer circles systems with open water in the star view
-(green temperate, blue other; `/api/habitable`, ~1 s for 800 systems, cached), marks bodies in
-the system view and gives each body's estimate; `geoforge show` prints it. Moons come from one
-generator (`moons`): 3–6 regular moons for gas giants and 3–5 for ice giants, shared over 2.5
-decades, small inner moons, Triton-like captures for a third of ice giants, irregular moons as
-a population, captured specks beside asteroid belts. Every giant has rings, a quarter of cold
-ones bright ice (`Population::optical_depth`: Saturn's 0.4), drawn banded in the viewer. The
-star chart shows the zodiacal light and gegenschein, scaled by the system's belts.
-
-## 8j. Compact objects, asteroids, fictional materials, nebulae, galaxy centres — done (November 2026)
-OpenSpec `compact-objects`, `asteroids-and-fictional-materials`, `nebulae-and-galaxy-centres`.
-- **Compact objects.** A dark bin after the 30 lit ones holds brown dwarfs (a stratum of their
-  own, one per four stars born, by their own mass function; their mass is left out of the
-  populations') and dark remnants. Universe 7's default star has 80,188 stars within 40 pc:
-  15,628 brown dwarfs, 1,885 white dwarfs, 49 neutron stars, 35 black holes. `remnants` tells
-  a neutron star's spin (birth period and field per star, dipole spin-down, death line,
-  magnetars, recycling), a black hole's horizon and whether either feeds. Systems with no
-  solid body open in the viewer.
-- **Asteroids.** `asteroids`: spectral types by distance against the frost line (the Sun's
-  belt's mass shares), meteorite analogs' elements with a ±15% spread, porosity and density by
-  size, families of a third of members sharing type and orbit. Belt mixes in the viewer and
-  CLI; belt members by address.
-- **Fictional materials.** `exotics.toml` in a universe directory (templated on creation)
-  lists materials and where they occur (asteroids by type, worlds by kind, nebulae by kind,
-  optionally round given stars) with a chance each; each material its own stream keyed by
-  name. Deposits and markers only, flagged fictional, in the viewer (pins, facts, finds,
-  flags, search) and `geoforge show`.
-- **Nebulae.** Two more bins hold the just dead (white dwarfs within 25 kyr, neutron stars and
-  black holes within 100 kyr) in 2 kpc cubes. `nebulae::near` finds H II regions round birth
-  events under 10 Myr with ionising stars, reflection nebulae round B stars in gas, dark clouds
-  over 10⁴ M☉, planetary nebulae and supernova remnants round the just dead; within 1 kpc of
-  the Sun's place in a Milky Way: ~21 H II regions, ~17 dark clouds, ~21 planetary nebulae, ~3
-  remnants (0.8 s for 1.5 kpc). Nebulae have no address level: they are named by their maker
-  and lead to its star (the change's design weighs it).
-- **Galaxy centres and globular clusters.** `nuclei`: black holes from classical bulges
-  (Kormendy & Ho) or stars (Reines & Volonteri), all galaxies over 10¹⁰ M☉ holding one and a
-  fifth at 10⁸; activity by an Eddington-ratio draw (a Milky Way-like galaxy: 2.5% Seyferts,
-  20% LINERs; an elliptical 1.5% and 33%); globular systems at 2.9×10⁻⁵ of the halo (a Milky
-  Way halo: ~176, median 3.2 kpc from the centre).
-- **Sky and viewer.** `geoforge sky` lists nebulae and clusters to magnitude 9 and draws them
-  toned by surface brightness; the viewer glows nebulae round the home star, lists those round
-  a system, shows galaxy centres and clusters and rings active galaxies.
-- **Follow-ups.** Size laws with a knee (`PowerLaw::with_knee`, `count_above`,
-  `diameter_at_rank`): Kuiper belts and Trojans steepen past 100 and 50 km. M dwarfs'
-  bolometric corrections from nearby stars replace Torres's fit below 3900 K.
-
-## 8l. Soil water, bulk evaporation and storm-track eddies — done (November 2026)
-OpenSpec `soil-water-and-bulk-evaporation`. The moisture model checked against NCEP's June
-column water as well as GPCP's rain, on observed and on the model's winds (`V2_REALISM`,
-*Rain*):
-- `moisture::soil_evaporation`, `budyko_evaporation`: land evaporates the Budyko share
-  (Fu, ω 2.6) of its year's rain, spread over the seasons by their demand; the seasons run
-  from a wet start, then twice more on the rain they made (`FIRST_RUN_STEPS`,
-  `SOIL_PASSES`, `SOIL_PASS_STEPS`).
-- Sea evaporation by the bulk formula (C_E 1.3 × 10⁻³, vapour scale height 2.2 km, gusts
-  4 m/s); eddy diffusivity 3 × 10⁴ + 8 × 10⁵ × storminess m²/s; the column's capacity on 60%
-  of the seasonal swing; orographic gain 3 → 1; subsidence export over land
-  (7 × 10⁻⁷ s⁻¹ per unit of ln(1/ascent)).
-- `transport::diffuse_rows` runs rows in parallel and takes sub-steps of up to 0.5.
-- Earth A/B: rain correlation 0.59 → 0.68 (model air), 0.62 → 0.71 (observed air);
-  Köppen group 61% → 68%; the Earth climate suite 186 → 190 of 253.
-- Tried and set aside: moisture flux convergence from the winds (needs the circulation's
-  divergence fixed: TODO 7), vapour lost climbing onto high ground, higher rain thresholds.
-
-## 8k. Basins, swells and dying rivers — done (November 2026)
-OpenSpec `basins-swells-and-dying-rivers`. Measured on seven worlds first: the drainage code
-on Earth's own map gives Earth's basin sizes, so the misses were the terrain's.
-- `ElevationParams::basin_swell_m` / `basin_swell_km` (1500 m, 1200 km): broad sags and
-  rises on old stable crust, subdued behind active margins; `plateau_m` 1800 → 1200 m. The
-  five largest basins drain 19% of land (was 28%; Earth 14%), the largest 8.4 Mkm²
-  Earth-scaled (was 14.8; the Amazon 6.9).
-- `ErosionParams::peak_limit_m` (9000 m × 1/g, `erosion::hold_peak`): the highest point
-  averages 8.9 km (was 9.9, up to 11.8).
-- `HydrologyParams::dead_runoff_mm` (10 mm/yr): a basin of 20 000 km² or more yielding less
-  has no river to the sea; 16.5% of land drains to no sea (was 7%; Earth 18%).
-- `stats`: Earth's rivers over 10 000 m³/s are 16, not 8.
-- Test `earthlike_terrain`: the Earth archetype's high ground, peaks, largest basin and
-  closed land against Earth's.
-
-## 8b. A system's local environment — next
-
-A system's site is only its distance from the galactic centre. Young systems should often
-sit in or near where they were born: an open cluster, an OB association, the nebula that
-made them, or a superbubble like the Sun's Local Bubble and Gould Belt. Draw a local
-environment from the system's age and the galaxy's star formation (cluster membership
-falling with age; nearby OB associations by the local young-star density); put its
-clusters, nebulae (emission, reflection, dark clouds) and supernova remnants into the sky
-chart and catalogue; let it raise the sky's young-star count (the Gould Belt gap) and the
-supernova risk.
-
-## 8f. Report — done
-
-`geoforge report` writes one page (`index.html` and `img/`) to take a world's pulse:
-maps grouped as rock, air and sea, water and life, resources, hazards, each with its key
-(`render::legend` for products, the view's classes or ramp for derived views); numbers
-against Earth's; three places picked by Köppen class (or named) with hazards and weather;
-the weather map; the sky chart with a key to magnitudes, spectral colours and planets.
-Open: a verdict section written by hand stays outside it.
-
-`geoforge compare REAL MODEL…` (November 2026) writes the Earth A/B page the same way: for
-each product the real world holds as authored observations, the observed map and each
-model's with one key, the numbers between them and the values at named probes
-(`pipeline/src/compare.rs`). It replaced `ab_page.py`.
-
-## 8e. Mountains, gyres and the weak climates — todo
+## 8e. Mountains, gyres and the weak climates — mostly done; the rest open
 
 From the Thumi pulse (November 2026). The Earth checks in brackets are what each item should
 reproduce on the ETOPO-forced run or a generated Earth-like world.
@@ -719,6 +600,137 @@ The first guesses, before the A/B:
 
 **Sky**: neighbourhood stars are drawn from the galaxy's statistics, not its systems; tie
 the brightest ones to systems that can be generated and visited.
+
+## 8f. Report — done
+
+`geoforge report` writes one page (`index.html` and `img/`) to take a world's pulse:
+maps grouped as rock, air and sea, water and life, resources, hazards, each with its key
+(`render::legend` for products, the view's classes or ramp for derived views); numbers
+against Earth's; three places picked by Köppen class (or named) with hazards and weather;
+the weather map; the sky chart with a key to magnitudes, spectral colours and planets.
+Open: a verdict section written by hand stays outside it.
+
+`geoforge compare REAL MODEL…` (November 2026) writes the Earth A/B page the same way: for
+each product the real world holds as authored observations, the observed map and each
+model's with one key, the numbers between them and the values at named probes
+(`pipeline/src/compare.rs`). It replaced `ab_page.py`.
+
+## 8g. The universe and the sky's figures — done (November 2026)
+
+OpenSpec change `universe-and-figures`. A universe from a seed
+(`geoforge_universe`): dark-matter halos by the z = 0 mass function in thirteen
+half-decade bins, each bin in cubes of its own size, clustered by a lognormal field with
+mass-dependent bias; in each halo a central (Moster 2013 stellar masses, types by mass and
+environment, Shen 2003 sizes) and satellites in subhalos, heavy ones sunk by friction and
+inner ones torn apart by tides. Each galaxy has an identity (`h{bin}:{i},{j},{k}:{n}.{m}`)
+that regenerates it. A world's galaxy is the generated galaxy like it nearest the origin;
+the Sun's universe is the real one (the Local Group and the bright galaxies to magnitude
+7.5). The sky lists galaxies to magnitude 8 with how they are seen (by magnitude and
+central surface brightness) and adds them to the glow through the home galaxy's dust.
+Worlds without constellations of their own get figures drawn from the brightest stars
+(`geoforge_deep_sky::constellations`), which `constellation auto` saves to edit.
+Open: visiting another galaxy's stars, superclusters' filaments, more than one system in a
+world.
+
+## 8h. One universe per seed, and the viewer — done (November 2026)
+
+OpenSpec change `universe-addresses`. Every item of a universe has an address
+(`geoforge_core::address`) and is generated from the universe's seed and that address alone
+(`geoforge_universe::resolve`): a galaxy (generated, with a model of its own — its type's preset
+scaled to its mass and size), the system born with one of its stars, a body of that system.
+A universe's default body is an address chosen by a fixed rule (its galaxy most like the Milky
+Way nearest its origin; the nearest Sun-like star with a wet world near that galaxy's
+reference circle; its focus). A universe directory keeps what is made or edited
+(`universe.json`, shared `galaxies/<galaxy>/` documents, a world per body at
+`bodies/<galaxy>/<star>/<body>/`). Every body has a true-colour face (`appearance`: a generated
+surface's seas, ice, land cover and snow; a body without one drawn from what it is; stars by
+temperature). The viewer, `geoforge-viewer DIR` (its own program and crate: scenes, search and maps in
+Rust behind a local server; the page draws them with three.js).
+
+## 8i. Temperate defaults, habitable systems, moons and rings — done (November 2026)
+OpenSpec `habitable-moons-rings`. A climate estimate before generating
+(`worlds::climate_estimate`: the band energy balance the climate layer is built on, 2.5 K
+colder for the land; within ~2 K of the generated means) grades every solid world temperate,
+habitable or not (`worlds::habitability`). The default star rule asks first for a Sun-like
+star whose best world is temperate (all eight test seeds find one within 2 s); the Earth-like
+score weighs habitability. The viewer circles systems with open water in the star view
+(green temperate, blue other; `/api/habitable`, ~1 s for 800 systems, cached), marks bodies in
+the system view and gives each body's estimate; `geoforge show` prints it. Moons come from one
+generator (`moons`): 3–6 regular moons for gas giants and 3–5 for ice giants, shared over 2.5
+decades, small inner moons, Triton-like captures for a third of ice giants, irregular moons as
+a population, captured specks beside asteroid belts. Every giant has rings, a quarter of cold
+ones bright ice (`Population::optical_depth`: Saturn's 0.4), drawn banded in the viewer. The
+star chart shows the zodiacal light and gegenschein, scaled by the system's belts.
+
+## 8j. Compact objects, asteroids, fictional materials, nebulae, galaxy centres — done (November 2026)
+OpenSpec `compact-objects`, `asteroids-and-fictional-materials`, `nebulae-and-galaxy-centres`.
+- **Compact objects.** A dark bin after the 30 lit ones holds brown dwarfs (a stratum of their
+  own, one per four stars born, by their own mass function; their mass is left out of the
+  populations') and dark remnants. Universe 7's default star has 80,188 stars within 40 pc:
+  15,628 brown dwarfs, 1,885 white dwarfs, 49 neutron stars, 35 black holes. `remnants` tells
+  a neutron star's spin (birth period and field per star, dipole spin-down, death line,
+  magnetars, recycling), a black hole's horizon and whether either feeds. Systems with no
+  solid body open in the viewer.
+- **Asteroids.** `asteroids`: spectral types by distance against the frost line (the Sun's
+  belt's mass shares), meteorite analogs' elements with a ±15% spread, porosity and density by
+  size, families of a third of members sharing type and orbit. Belt mixes in the viewer and
+  CLI; belt members by address.
+- **Fictional materials.** `exotics.toml` in a universe directory (templated on creation)
+  lists materials and where they occur (asteroids by type, worlds by kind, nebulae by kind,
+  optionally round given stars) with a chance each; each material its own stream keyed by
+  name. Deposits and markers only, flagged fictional, in the viewer (pins, facts, finds,
+  flags, search) and `geoforge show`.
+- **Nebulae.** Two more bins hold the just dead (white dwarfs within 25 kyr, neutron stars and
+  black holes within 100 kyr) in 2 kpc cubes. `nebulae::near` finds H II regions round birth
+  events under 10 Myr with ionising stars, reflection nebulae round B stars in gas, dark clouds
+  over 10⁴ M☉, planetary nebulae and supernova remnants round the just dead; within 1 kpc of
+  the Sun's place in a Milky Way: ~21 H II regions, ~17 dark clouds, ~21 planetary nebulae, ~3
+  remnants (0.8 s for 1.5 kpc). Nebulae have no address level: they are named by their maker
+  and lead to its star (the change's design weighs it).
+- **Galaxy centres and globular clusters.** `nuclei`: black holes from classical bulges
+  (Kormendy & Ho) or stars (Reines & Volonteri), all galaxies over 10¹⁰ M☉ holding one and a
+  fifth at 10⁸; activity by an Eddington-ratio draw (a Milky Way-like galaxy: 2.5% Seyferts,
+  20% LINERs; an elliptical 1.5% and 33%); globular systems at 2.9×10⁻⁵ of the halo (a Milky
+  Way halo: ~176, median 3.2 kpc from the centre).
+- **Sky and viewer.** `geoforge sky` lists nebulae and clusters to magnitude 9 and draws them
+  toned by surface brightness; the viewer glows nebulae round the home star, lists those round
+  a system, shows galaxy centres and clusters and rings active galaxies.
+- **Follow-ups.** Size laws with a knee (`PowerLaw::with_knee`, `count_above`,
+  `diameter_at_rank`): Kuiper belts and Trojans steepen past 100 and 50 km. M dwarfs'
+  bolometric corrections from nearby stars replace Torres's fit below 3900 K.
+
+## 8k. Basins, swells and dying rivers — done (November 2026)
+OpenSpec `basins-swells-and-dying-rivers`. Measured on seven worlds first: the drainage code
+on Earth's own map gives Earth's basin sizes, so the misses were the terrain's.
+- `ElevationParams::basin_swell_m` / `basin_swell_km` (1500 m, 1200 km): broad sags and
+  rises on old stable crust, subdued behind active margins; `plateau_m` 1800 → 1200 m. The
+  five largest basins drain 19% of land (was 28%; Earth 14%), the largest 8.4 Mkm²
+  Earth-scaled (was 14.8; the Amazon 6.9).
+- `ErosionParams::peak_limit_m` (9000 m × 1/g, `erosion::hold_peak`): the highest point
+  averages 8.9 km (was 9.9, up to 11.8).
+- `HydrologyParams::dead_runoff_mm` (10 mm/yr): a basin of 20 000 km² or more yielding less
+  has no river to the sea; 16.5% of land drains to no sea (was 7%; Earth 18%).
+- `stats`: Earth's rivers over 10 000 m³/s are 16, not 8.
+- Test `earthlike_terrain`: the Earth archetype's high ground, peaks, largest basin and
+  closed land against Earth's.
+
+## 8l. Soil water, bulk evaporation and storm-track eddies — done (November 2026)
+OpenSpec `soil-water-and-bulk-evaporation`. The moisture model checked against NCEP's June
+column water as well as GPCP's rain, on observed and on the model's winds (`V2_REALISM`,
+*Rain*):
+- `moisture::soil_evaporation`, `budyko_evaporation`: land evaporates the Budyko share
+  (Fu, ω 2.6) of its year's rain, spread over the seasons by their demand; the seasons run
+  from a wet start, then twice more on the rain they made (`FIRST_RUN_STEPS`,
+  `SOIL_PASSES`, `SOIL_PASS_STEPS`).
+- Sea evaporation by the bulk formula (C_E 1.3 × 10⁻³, vapour scale height 2.2 km, gusts
+  4 m/s); eddy diffusivity 3 × 10⁴ + 8 × 10⁵ × storminess m²/s; the column's capacity on 60%
+  of the seasonal swing; orographic gain 3 → 1; subsidence export over land
+  (7 × 10⁻⁷ s⁻¹ per unit of ln(1/ascent)).
+- `transport::diffuse_rows` runs rows in parallel and takes sub-steps of up to 0.5.
+- Earth A/B: rain correlation 0.59 → 0.68 (model air), 0.62 → 0.71 (observed air);
+  Köppen group 61% → 68%; the Earth climate suite 186 → 190 of 253.
+- Tried and set aside: moisture flux convergence from the winds (needs the circulation's
+  divergence fixed: TODO 7), vapour lost climbing onto high ground, higher rain thresholds.
 
 ## 8m. Heights from the crust: the log to 18 December 2026
 
@@ -1027,6 +1039,31 @@ h. Generated stable interiors stand 150–250 m above the Earth case's (platform
    Slowing land winds dries the tropical continents, whose rain is tuned to today's
    winds: the winds and the tropical rain have to be retuned together.
 
+## 8n. Weather and hazards as one — done
+
+`place` counts tropical cyclones from the storm field's tracks (and the cyclone map is their
+track density); the daily weather draws thunderstorms, tornadoes, floods, landslides,
+blizzards, wildfires, dust, fog, quakes, eruptions, tsunamis and auroras from the same
+yearly rates, on the days that favour them. Open: lows merging or repelling rather than
+piling up; hail; storm surge with cyclones; magnitudes for drawn quakes.
+
+## Refactoring — done
+
+- `geoforge-almanac` holds everything in time: ephemeris and calendar (from core), eclipses,
+  the sky, the storm field, daily weather and hazards near a place (from the pipeline);
+  `geoforge-pipeline` is orchestration, views and the place report.
+- `geoforge-analysis` holds the derived readings (Köppen, ground, hazards, oceans,
+  pressure, resources); `geoforge-surface` the generators of stored layers.
+- Store: `render/{mod, maps, sky, weather}`, `edit/{mod, import, patch}`, `cache`.
+- CLI: a module per command family (`world`, `edit`, `system`, `almanac`), full help.
+- A crate per layer and concern under `packages/rust/libs/<group>/` (Bloomery's layout;
+  `CLAUDE.md` has the table): no crate over about 1,900 production lines, so each builds and
+  is checked on its own.
+- v1 (`crates/bins/geoforge`, examples) removed; the binary is `geoforge`.
+- `rustfmt.toml` matches the codebase's long-line style; a `justfile`; `GETTING_STARTED.md`.
+
+Open: cache the ground and views so commands start in under a second.
+
 ## 9. Deep-time tectonics — done, the default (proposal 0009)
 
 20 December: merged into `v2-implementation`; `drift` is the default method and the
@@ -1069,42 +1106,6 @@ Myr), so sutures, old orogens, failed rifts, accreted terranes and ocean ages co
 history. We infer the history from a present-day plate snapshot. A forward kinematic
 history would place failed rifts that steer big rivers, terranes and their ophiolites,
 and give resources their ages (coal basins, banded iron). Large; worth doing.
-
-## Still open (from earlier work)
-
-Done (OpenSpec `systems-and-worlds`): ice shells (`geoforge_lid::shell`: ridged plains,
-chaos, bands and ridges on a thin shell, dark and grooved terrain on a thick one); locked
-oceans carry the day side's heat (an eastward oceanic superrotation, Zeng & Yang 2021, and
-the sea-surface anomaly on the substellar baseline); thermal-tide rotation of locked worlds
-with 0.5–5 bar (Leconte et al. 2015; Valente et al. 2024); brown dwarfs (Burrows & Liebert
-1993; a fifth of systems, Kirkpatrick et al. 2024) and planets of wide companions; giants'
-polar cyclone rings and polygonal jets; fast spinners' ice cliff (the balance lets frost in
-no faster than radiation and transport answer) and rain lines at their fronts.
-
-Done (OpenSpec `other-worlds-2`): thermal tides of thick air (the day lengthens as
-(p/5 bar)² past 5 bar, which gives Venus its 117-day day; such worlds turn backward half the
-time, Correia & Laskar 2001); binary evolution of a system's inner pair
-(`geoforge_stars::binary`: Roche-lobe overflow by Eggleton, Hurley et al.'s critical mass
-ratios, stable transfer with a rejuvenated companion, common envelopes with αλ = 0.5,
-mergers); the other stars' light on each star's planets; a gyre front under each band of
-westerlies on fast spinners; Titan's methane cycle (`MethaneCycle`: the cold trap's rain and
-evaporation, no sea, a 0.85 m inventory filled coldest first: ~1% lakes poleward of 55°)
-over a drainage core shared with water (`hydrology::drain`); a `dunes` view for any world
-with rivers (Fryberger's RDP/DP for the form).
-
-The substellar point of a locked world is 0°E by the IAU's convention for synchronous bodies
-(the mean sub-parent point); its continents fall anywhere relative to it, as the tectonics
-seed places them.
-
-Open:
-- Land is assumed even for a locked world's weathering (a continent under the star would
-  hold less CO₂): the air is decided before the surface exists.
-- Giants: storms do not drift by date; colour by class only.
-- Titan: the climate gives no methane rain, so the dunes view bounds its dune belt by lakes
-  and rivers alone (±50° against ±30°), and its pole-to-equator contrast is 12 K, not 3; its
-  seas lie equally north and south, and its rain ignores the seasons.
-- Binary evolution: second transfers, donors of 8 M☉ or more, contact binaries; the sky's
-  stars live as if alone (a pair's members are worked out only where its system is built).
 
 ## Notes on the Artifexian summaries
 

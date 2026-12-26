@@ -21,7 +21,7 @@ cells, row 0 at the north pole.
 | `earth_plumes.csv` | Hotspot name, latitude, longitude (°): the 54 rows with coordinates | Wikipedia's *List of volcanic hotspots* (after Morgan & Morgan 2007, *GSA Special Paper* 430), typed in |
 | `earth_upwellings.csv` | Upwelling name, latitude, longitude (°): the centres of the African and South Pacific superswells | Nyblade & Robinson (1994), *Geophys. Res. Lett.* 21, 765; McNutt (1998), *Rev. Geophys.* 36, 211; the African one over the African LLSVP |
 | `earth_edge_ages.csv` | Plate pair (PB2002 codes), how long the edge between them has run as it runs today (Ma), what it is: India's and Arabia's collisions, the Alps, the Andes' shortening, Taiwan, Timor, the Southern Alps, California's Big Bend | Textbook onsets (India–Asia ~50 Ma, Arabia–Eurasia ~25 Ma, the Alps ~35 Ma, the Andes' Incaic phase ~45 Ma, Taiwan ~6 Ma, the Transverse Ranges ~5 Ma: Atwater & Stock 1998) |
-| `earth_crust_thickness_360x180.png` | Earth's crust thickness, sediments and crystalline crust, one-degree cells, 16-bit, units of 10 m | CRUST1.0 (Laske, Ma, Masters & Pasyanos 2013), from the `crust1.bnds` model file |
+| `earth_crust_thickness_360x180.png` | Earth's crust thickness, sediments and crystalline crust, one-degree cells, 16-bit, units of 10 m | CRUST1.0 (Laske, Ma, Masters & Pasyanos 2013), from the `crust1.bnds` model file; terms in `THIRD_PARTY.md` |
 
 ## How the topography is conditioned
 

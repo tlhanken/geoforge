@@ -2,7 +2,7 @@
 
 - Proposal #: 0006
 - Start Date: 2026-12-08
-- Status: draft
+- Status: implemented (events, roots and stretching, stages 1 and 1b; generated pasts by proposal 0009). Not kept: Earth's blocks from Hasterok's provinces (stage 2). Open: basins inside continents (stage 4), in `docs/TODO.md`
 - Origin: emerged in discussion, from the error map of proposal 0005 (stage 10)
 
 ## Summary

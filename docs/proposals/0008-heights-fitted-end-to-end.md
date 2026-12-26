@@ -2,7 +2,7 @@
 
 - Proposal #: 0008
 - Start Date: 2026-12-17
-- Status: draft
+- Status: deferred (stage 1 implemented; stage 3 tried and not kept; stages 2 and 4 wait for basins inside continents)
 - Origin: emerged in discussion, from the experiments of 15–17 December (`docs/TODO.md` h)
 
 ## Summary

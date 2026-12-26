@@ -5,6 +5,13 @@ change measured and what it left open. Kept for its numbers and reasons; nothing
 scheduled. What comes next is in `TODO.md`, which carries over the open items still wanted.
 "Item N" in the realism notes and proposals means the numbers below.
 
+## 26 December 2026: the repository made ready for main
+
+- Licence: MIT (Trevor), with what others made and its terms in `THIRD_PARTY.md`.
+- `just view 42`, and every other task, takes a world by its short name.
+- v1's plans, reviews and guides (nine documents), a broken script and its folder are gone; the roadmap's
+  sections are in order; the proposals' statuses say what was built and what waits.
+
 ## 25 December 2026: dates, weather and places in the viewer
 
 Trevor: "Add date box (local day/year, or earth day/year). Do for skybox, and a weather display", "how do I select a

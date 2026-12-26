@@ -2,7 +2,7 @@
 
 - Proposal #: 0010
 - Start Date: 2026-12-21
-- Status: draft (stages 1 and 2 implemented, stage 3 tried and rejected)
+- Status: implemented (stages 1, 2 and 4, 22 December 2026; stage 3 tried and rejected)
 - Origin: review of the climate layer after monsoon rounds 1 and 2
 
 ## Summary

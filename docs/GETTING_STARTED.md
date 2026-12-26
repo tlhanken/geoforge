@@ -29,10 +29,14 @@ geoforge show worlds/demo                    # the star, planets, and the world:
 ```
 
 Or in one go: `just world 42` (makes `worlds/world-42`). It starts from scratch every time, so
-after pulling a new version the same command gives you that version's world. `just clear
-worlds/world-42` removes a world, `just clear` every world in `worlds/`. None of these touches a
-world you have painted or edited: they say what keeps it, and `just generate worlds/world-42`
-brings it up to date with your work in it.
+after pulling a new version the same command gives you that version's world. `just clear 42`
+removes a world, `just clear` every world in `worlds/`. None of these touches a world you have
+painted or edited: they say what keeps it, and `just generate 42` brings it up to date with your
+work in it.
+
+`just` takes a world by its short name: `just view 42` opens `worlds/world-42`, and `just view
+middle_earth` opens `worlds/middle_earth`. Rename a world's folder to name it (`mv worlds/world-42
+worlds/middle_earth`); `just world 42` then makes a new one beside it.
 
 - `worlds/demo` is a universe directory: universe 42, and each body made in it at its
   address (`7/h6:0,0,-1:17.0/f12:3,-4,0:5/4` reads universe / galaxy / star / body). The
@@ -207,5 +211,5 @@ outright.
 - [V2_PIPELINE.md](V2_PIPELINE.md): every command, the layers and products, editing in
   depth (Blender round trip), and the models in short.
 - [V2_REALISM.md](V2_REALISM.md): how each layer compares with Earth and other worlds.
-- [V2_ROADMAP.md](V2_ROADMAP.md): what comes next.
+- [TODO.md](TODO.md): what comes next; [V2_ROADMAP.md](V2_ROADMAP.md): the detail behind it.
 - `geoforge help <command>`: every option.

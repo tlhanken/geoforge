@@ -11,7 +11,7 @@ deposits, hazards, oceans, pressure) and time (orbits, calendar, eclipses, night
 daily weather) are worked out from the stored world. Everything is deterministic by seed.
 
 ## Current Status
-- Branch `v2-implementation`: the v2 workspace below; v1 has been removed. Generated worlds'
+- The v2 workspace below; v1 is only in git's history (up to `65be0a7`). Generated worlds'
   plates run forward from a supercontinent (`drift`, proposal 0009); painted plates take the
   partition's way.
 - Each layer is checked against real Earth (and Mars, the Moon) in the `known_cases` test
@@ -133,9 +133,10 @@ See `docs/V2_ROADMAP.md`. Layers and products: `docs/V2_PIPELINE.md`.
 ## Development Commands
 ```bash
 just build        # target/release/geoforge and target/release/geoforge-viewer
-just view worlds/world-42   # the viewer at http://127.0.0.1:8137/
+just view 42      # the viewer at http://127.0.0.1:8137/
 just world 42     # make worlds/world-42 from scratch and generate it with previews
-just clear        # remove the worlds in worlds/ that hold no edits
+just clear        # remove the worlds in worlds/ that hold no edits (just clear 42: that one)
+                  # every task takes a world by its short name: 42, or middle_earth for worlds/middle_earth
 just check        # bloomery check: the gate (below)
 just test         # every crate's tests and the viewer page's Playwright tests
 bloomery check    # formats, then the static checks (code health, Clippy suppressions, unused

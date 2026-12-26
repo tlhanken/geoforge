@@ -4,54 +4,54 @@ version = 7
 cargo-lock-hash = "4b999ee65a6136d690eed027cabe53f1cc11012134b2045325d7dd28d8b167fb"
 
 [manifest-hashes]
-geoforge-analysis = "7891a80027b6f6b0827fd165efc6e77f9ec5e20a92c88caac9081f9c9269b97d"
-geoforge-atmosphere = "fa9fa3c5f4e2a1b71dba221731cf99ee28754cfe7da56b2387862c1a73c7f730"
-geoforge-bands = "a56889f009830585ac495f1f0f57a593fca9f27fecd0606f933fc2f815c4b156"
-geoforge-biomes = "c3f0c637eefca7ac61c038fdd4bfdef7506c48e84fee17130c36ebf393e6f2be"
-geoforge-bodies = "1ec95a1cb5bea44465a7cb13efe4f6ea9fbc876012fa5e2977600db524f4905c"
-geoforge-body = "c50e4ade67d1e328e72be9b1510bc31f2508847ed6bee9c3e5274f52d2b92853"
-geoforge-clear = "b7031fab708e5bf1d81130a13fcab43b2a4d15dba99f1a370f9f973e00a5e4b5"
-geoforge-cli = "f3b2f30e01effb750208cbbddf04092ecc984e7fd3cf33f566be11818eecbe68"
-geoforge-climate = "aa60edb7add2469de21931769ba25580126db5394a1781e5bbd45a455c724bd4"
-geoforge-core = "4b710110bf0e463d4bdc031e452c89ed575fd86796ad81b6ae76033cabb35f6e"
-geoforge-crust = "43180fc1968c4250e7f4dad87a2907fa5b4729aecfc37b6281c88f8b29f165ea"
-geoforge-deep-sky = "507a09582735f21a2d8fd92a53a9c478b95335e2831a483905c7e9a24fd98e52"
-geoforge-deposits = "c4d3b7fc1ef2f2e8eb6d4bc3f23149318d3ebfb5360962f473d119321d437edb"
-geoforge-draw = "cab29047356c0ba65aea82c7f434e2c0ffa8011b44eb3dbab0bd380026054fda"
-geoforge-drift = "fd3a2f446366cf6f1b36ef58c620e722ad82a4799495bb32d48afc6ee221cc85"
-geoforge-elevation = "166626a50f6d0876a036ffd46086bbd3043c10ea59ccf49485c71629a5a5c264"
-geoforge-ephemeris = "fe35fa9a20443dda4af36d0c45ac241c28c74a7cde050060401da7571a2bae72"
-geoforge-files = "c984659a4d46df4a10206c52be23b30bc4c36bab7e4ef80989ff3e8c041a944e"
-geoforge-galaxy = "fbb534bd9f0dbffd1401b2edde1f91d2cbf4da9d16781e1691f213339581a327"
-geoforge-geology = "ac98abf69ba61a6710fc99524224ca784ee2c7e7d500b5ae6afc80fbeb1e0b4f"
-geoforge-heat = "f1726be1f4f2fb06094dbb6c539155d9f1c3e26f0ed8821ec5b0f0cfd819e7d0"
-geoforge-history = "b5ed8e7aebaf5c9da9c592bb294b145f6d7f2106f82d437953048ce13ce9d11d"
-geoforge-http = "f77dc432ac97830b44ca95162bd383775a6e3de69b9549353218b7cde0ead5a9"
-geoforge-hydrology = "d9141d5724430e912c4edfd3802e4bde77c9062af9b767715cfdf0d0fe5bdbc9"
-geoforge-lid = "66338daafb815cdf16420f6198bc6ce22498ac435727c2f1672455f39ecd2f64"
-geoforge-lithology = "436d48c315ceeaada514cea965eaa6cb3b76e1ac0f5de70b2dc3d61d41d343f1"
-geoforge-local-country = "ec57764028b51e859d8bed59df1d888b0ee2294429b03f658b11755bcfd49fb3"
-geoforge-local-map = "97b3d581eed916468ca08122306db477c398a35bef61202dc0cd669d0deb8357"
-geoforge-local-terrain = "da41587b3b87f3349804e5bf8f9c916fd9ff8ad31ed0479d854ba2ba30fe4661"
-geoforge-names = "9cbfc6bf216b53d36aff1478e72c19adc17d57cc3f2ba3559a9b9ef3b6133b85"
-geoforge-people = "b07293194d14a028a3935dca518dbce7ead28d91b27da79d72b84af8dea78c96"
-geoforge-physics = "61fd5cae183fde75af61747ca16ac01c49723fa9c9143121634a6590ed1407ee"
-geoforge-pipeline = "9eb32b7ab3a983f781c235eaee1d94e08db2c6db43e1c5f2df661f9797c26159"
-geoforge-products = "3640df0b6307104624fe1bc37b00a869b4b695be12a26e48e7334e98fb766f7c"
-geoforge-rain = "59d8d49ff04b17456a05bb1bc66d577eef0ed24a8f412757665278be3fb62abf"
-geoforge-render = "8963a5574546418807fe4e22bf505f8221da12f3b8d43a994d60ee9064495946"
-geoforge-report = "50920b6bc8571124666be39fa3d24d05f32b872cae9d6b740bc34ef68cbe6988"
-geoforge-starfield = "a22353b939fc3eefc1750bc2dc72855314e12ca93204972db24522e18bcdd6f9"
-geoforge-stars = "1f09c54159df4d2863a5c3d63f55b472ee0c419197082dffddf80e62680a6f69"
-geoforge-store = "e6fdba6f1b2eb5aef56a3240c564a54c0edfccbd90034d950d2b43f9ed5a86e9"
-geoforge-strokes = "0c6def1ce977b0bff6900725e9cf0d4641dbc7b1c88453cff8ae0216d9d92cec"
-geoforge-surface-common = "2bbd29071419f80edbfc89088c5157a386e04d8d7df97c762c7acc71a2d1fbe1"
-geoforge-systems = "d87872a1787f83d94a12551f2ba1701771000ab03d16b6fed6c7f12565eac21a"
-geoforge-tectonics = "1b66532301655ae11bc0718cd7d7c65bece61b563c9cca1667a113b3b7dfccd6"
-geoforge-towns = "2b85b6adbd95a8b48887736084afe17647230d1a1f66311afc6b60c960381fdf"
-geoforge-universe = "a8347e0ac1d290f897d9e60c41d2ac9d9ef1d96fcb5777e709c39171cdcda1c0"
-geoforge-viewer = "bfbc6cab6d04c6cc0d660d2d77f7b5442ab65af908ef6ab66bb83c4afad7a12f"
-geoforge-weather = "186e129e4df8e1c8c93067aa6c9a6a82b011cc3563a5887f987f119c4e2e0c5b"
+geoforge-analysis = "58096205841683306444059e2fa4b36604fedb7e1b29039907d6bf3976e4cc1e"
+geoforge-atmosphere = "30c0ddd6f89114af94c0759865a14fc50338bf1c757c43ecd09900f9025d9aec"
+geoforge-bands = "4e75e39d992c01c4cac0349992f361a9b20d648ab300f77c200d3f8329cc8533"
+geoforge-biomes = "34eeced5be13cae3fc06d32d4702b48a7c1f9d0fb5d604e6ab01a3ce44f17e28"
+geoforge-bodies = "a18d321ae1afddc078b30ee82c84886b9cdc580e9d3c74babbd926ec34b057f5"
+geoforge-body = "6f6ce29d91c88cadc65df56219c35a869b5115596757c954f6e98eb99b42e45b"
+geoforge-clear = "cffcb40b6aa8f8d7396f2acdc51e0e3ab9b1c8d0f2b51790520189b9562e1410"
+geoforge-cli = "1c5c5907b88b91aa560e4f8832dbf2a119906744e43130728958cb68fd0c1345"
+geoforge-climate = "8e9430ab9063469ca676be1129a9e972c5ef56a513690603d312d0e66c18931e"
+geoforge-core = "3fdf7f54d62ebad2f88ae65868030676ded36109392cc0e7ac7a1e0439c6c964"
+geoforge-crust = "3026915bbe624893b5e914b5efba1c11a134117823111b5f831a7536086ff0d2"
+geoforge-deep-sky = "ce553731dbc305a0609369f783b0f6c48906ce859b03b231c53a7154d87e08f5"
+geoforge-deposits = "32789dc37a7996d1904098012252c4e368564d7597533496a308f2dd07e18e84"
+geoforge-draw = "16fb9105d44f39ce069972caffcb75c77715f45c78f08731b2283028b05a32e7"
+geoforge-drift = "f95f0e3e31da2cbf4875ba189880d519476df8b24138201c7873a4782f68410f"
+geoforge-elevation = "028d76477a7e1004458f2dd09728634e5b315b44a54c0566e9fc3b9f44565fb1"
+geoforge-ephemeris = "17345e7290181f7db9da28058b3c9d32c64dc19fe3bee9aa3fbbab6c21250227"
+geoforge-files = "a1ce249bc6b5c7d0438bcbb1d5698ad21e5e5637d5c4a78ab6340c2a0429cf08"
+geoforge-galaxy = "4d9212971c86f24937ee73d21ea43c35901b5dcd07a2a2106e9f6381cb1f86ad"
+geoforge-geology = "feff66bb6002a5af631e1fa59d3d57e60ad523f22e9c4efcab179fe7693020d0"
+geoforge-heat = "6af90c14a59285f5518aadedd5a74565b162b1fc1135c5ef3226b6e3ec2f98e3"
+geoforge-history = "64b791d8db4883c77acba5a805049f9f9b296da48d0be5cec4b4635a113989e0"
+geoforge-http = "92d08c2fe5b03dac828cac25e1520e534428ff83ee54f232b8d0ba5936ec145c"
+geoforge-hydrology = "7659df3a42e51d7db66f5259d9bc2f62acf59352932ba2103d1dc96a20d89ccd"
+geoforge-lid = "8667ee67b0cd2064a33011347c0d0a0bbbe32608d1434ed52ac6d20cfd80379d"
+geoforge-lithology = "0ae5ac6e421973f7290fdefcdeab68c507c088de272f1b70425ef0a8fccc8cf5"
+geoforge-local-country = "bc9b19ab02e53fe4c2e8760c79411564157f503d92c7d68476ed87e5e7d2e4bf"
+geoforge-local-map = "94ba8fdddb20804c13146ce00f4f155738badfd60155b368e55d69adc92ab1c6"
+geoforge-local-terrain = "4df245b3b9c19b52264b993376d678858080f4a17f4cf42675b4a0498410c449"
+geoforge-names = "4cfb5a8e89c0d6dbddbf50d31aaa704a22184e176837ccbc80cf2346ed658924"
+geoforge-people = "6515fa5c2dd2ab0a157758a96f9b3a12dc1802622e27d8350a10057f52d3844d"
+geoforge-physics = "b2bdadb93e7c98645f6ab48616976f0c130124eb2a0ce71a21e18611a24668af"
+geoforge-pipeline = "389f37cb61883dd80d9e9312820a2f7e8b3b2d39c1c455b5a6214ec7c3c8dce8"
+geoforge-products = "4820f27538a0a1fd38978b180073d95c480d206350668bbb83bcf454d913e942"
+geoforge-rain = "048eb822c00228bd39ba2e255375a3294896db12e094225f13ff54e75e90715d"
+geoforge-render = "aefc243daa4541818679d7faa2738f4d017f9d175071092dbda93f791720079a"
+geoforge-report = "315c5ed9a20383ee41c2da2e18d079da2aee6327c2ad73e4900b3bc6374c8947"
+geoforge-starfield = "53ba76d5df39b8d70749ca7a51c43aa1e3b6e8a59d9ea823c1dd28cdbede2718"
+geoforge-stars = "8a5f4198d2fdf4d88615979fced803b59960a6794dd0b0af02b7c23ac3839e68"
+geoforge-store = "2e99f7ec8059c596b3eceef2274b06de80b3c82c8d84890d55646d26698a6157"
+geoforge-strokes = "15e039bf7fc72ab95f2f42ade3c6ca86ad4d662ed6558cddd4ba84a70865498d"
+geoforge-surface-common = "d20040cea0b2dc0a4d05e7bc87cccc07eee42ca821aeafebe207a43228c70f7b"
+geoforge-systems = "22f36385049a9b807e8274262417ef033747653d1a7e96edeee02e70e46fd90d"
+geoforge-tectonics = "136009ec7937796948a46588bc40efa271b5e25266332da09d178a59d47cd4fe"
+geoforge-towns = "2194bea0bda3c759ec3a8b71b26bf9b6ba5c8cf9d777e03f785e6c1cb2acc68d"
+geoforge-universe = "00376d82747185a33e980748082cff4bd1402c6783c318a2e57e0be1181687de"
+geoforge-viewer = "f4696808ea9264e0f85d9def7038c0b214bb2193657f09f2a412f6cc75d29f6d"
+geoforge-weather = "978c764466ba33a45ec0c8249c14b49f97b4ab1dab9e1ac69325f18df8789deb"
 
 [packages."adler2-2.0.1"]
 published = "2025-06-09T22:31:53Z"
@@ -232,286 +232,286 @@ license = "MIT OR Apache-2.0"
 lib-name = "geoforge_analysis"
 dependency-edges = ["geoforge-body-0.2.0", "geoforge-core-0.2.0", "geoforge-physics-0.2.0", "geoforge-products-0.2.0", "geoforge-surface-common-0.2.0", "geoforge-tectonics-0.2.0", "rayon-1.12.0", "serde-1.0.228"]
 edition = "2024"
-license = "MIT OR Apache-2.0"
+license = "MIT"
 
 [packages."geoforge-atmosphere-0.2.0"]
 lib-name = "geoforge_atmosphere"
 dependency-edges = ["geoforge-body-0.2.0", "geoforge-core-0.2.0", "geoforge-physics-0.2.0", "geoforge-surface-common-0.2.0", "rayon-1.12.0"]
 edition = "2024"
-license = "MIT OR Apache-2.0"
+license = "MIT"
 
 [packages."geoforge-bands-0.2.0"]
 lib-name = "geoforge_bands"
 dependency-edges = ["geoforge-body-0.2.0", "geoforge-core-0.2.0", "geoforge-products-0.2.0", "geoforge-surface-common-0.2.0", "rayon-1.12.0", "serde-1.0.228"]
 edition = "2024"
-license = "MIT OR Apache-2.0"
+license = "MIT"
 
 [packages."geoforge-biomes-0.2.0"]
 lib-name = "geoforge_biomes"
 dependency-edges = ["geoforge-body-0.2.0", "geoforge-climate-0.2.0", "geoforge-core-0.2.0", "geoforge-elevation-0.2.0", "geoforge-products-0.2.0", "geoforge-surface-common-0.2.0", "rayon-1.12.0", "serde-1.0.228", { package = "toml-0.8.23", kind = "dev" }]
 edition = "2024"
-license = "MIT OR Apache-2.0"
+license = "MIT"
 
 [packages."geoforge-bodies-0.2.0"]
 lib-name = "geoforge_bodies"
 dependency-edges = ["geoforge-body-0.2.0", "geoforge-core-0.2.0", "geoforge-draw-0.2.0", "geoforge-names-0.2.0", "geoforge-physics-0.2.0", "serde-1.0.228"]
 edition = "2024"
-license = "MIT OR Apache-2.0"
+license = "MIT"
 
 [packages."geoforge-body-0.2.0"]
 lib-name = "geoforge_body"
 dependency-edges = ["geoforge-core-0.2.0", "serde-1.0.228", { package = "serde_json-1.0.157", kind = "dev" }]
 edition = "2024"
-license = "MIT OR Apache-2.0"
+license = "MIT"
 
 [packages."geoforge-clear-0.2.0"]
 lib-name = "geoforge_clear"
 dependency-edges = [{ package = "geoforge-body-0.2.0", kind = "dev" }, { package = "geoforge-core-0.2.0", kind = "dev" }, "geoforge-files-0.2.0", "geoforge-store-0.2.0", { package = "serde_json-1.0.157", kind = "dev" }, "thiserror-2.0.18", "toml-0.8.23"]
 edition = "2024"
-license = "MIT OR Apache-2.0"
+license = "MIT"
 
 [packages."geoforge-cli-0.2.0"]
 dependency-edges = ["clap-4.6.1", "geoforge-atmosphere-0.2.0", "geoforge-bands-0.2.0", "geoforge-bodies-0.2.0", "geoforge-body-0.2.0", "geoforge-clear-0.2.0", "geoforge-core-0.2.0", "geoforge-ephemeris-0.2.0", "geoforge-galaxy-0.2.0", "geoforge-local-map-0.2.0", "geoforge-names-0.2.0", "geoforge-physics-0.2.0", "geoforge-pipeline-0.2.0", "geoforge-render-0.2.0", "geoforge-report-0.2.0", "geoforge-starfield-0.2.0", "geoforge-stars-0.2.0", "geoforge-store-0.2.0", "geoforge-systems-0.2.0", "geoforge-towns-0.2.0", "geoforge-universe-0.2.0", "geoforge-weather-0.2.0", { package = "libc-0.2.186", target = "cfg(unix)" }, "serde_json-1.0.157", "toml-0.8.23"]
 edition = "2024"
-license = "MIT OR Apache-2.0"
+license = "MIT"
 
 [packages."geoforge-climate-0.2.0"]
 lib-name = "geoforge_climate"
 dependency-edges = ["geoforge-atmosphere-0.2.0", "geoforge-body-0.2.0", "geoforge-core-0.2.0", "geoforge-heat-0.2.0", "geoforge-physics-0.2.0", "geoforge-products-0.2.0", "geoforge-rain-0.2.0", "geoforge-surface-common-0.2.0", "rayon-1.12.0", "serde-1.0.228"]
 edition = "2024"
-license = "MIT OR Apache-2.0"
+license = "MIT"
 
 [packages."geoforge-core-0.2.0"]
 lib-name = "geoforge_core"
 dependency-edges = ["serde-1.0.228", "serde_json-1.0.157", "thiserror-2.0.18"]
 edition = "2024"
-license = "MIT OR Apache-2.0"
+license = "MIT"
 
 [packages."geoforge-crust-0.2.0"]
 lib-name = "geoforge_crust"
 dependency-edges = ["geoforge-core-0.2.0", "geoforge-history-0.2.0", "geoforge-products-0.2.0", "geoforge-surface-common-0.2.0"]
 edition = "2024"
-license = "MIT OR Apache-2.0"
+license = "MIT"
 
 [packages."geoforge-deep-sky-0.2.0"]
 lib-name = "geoforge_deep_sky"
 dependency-edges = ["geoforge-body-0.2.0", "geoforge-core-0.2.0", "geoforge-draw-0.2.0", "geoforge-galaxy-0.2.0", "geoforge-names-0.2.0", "geoforge-starfield-0.2.0", "geoforge-stars-0.2.0", "rayon-1.12.0"]
 edition = "2024"
-license = "MIT OR Apache-2.0"
+license = "MIT"
 
 [packages."geoforge-deposits-0.2.0"]
 lib-name = "geoforge_deposits"
 dependency-edges = ["geoforge-analysis-0.2.0", "geoforge-body-0.2.0", "geoforge-core-0.2.0", "geoforge-products-0.2.0", "geoforge-surface-common-0.2.0", "serde-1.0.228"]
 edition = "2024"
-license = "MIT OR Apache-2.0"
+license = "MIT"
 
 [packages."geoforge-draw-0.2.0"]
 lib-name = "geoforge_draw"
 dependency-edges = ["geoforge-core-0.2.0"]
 edition = "2024"
-license = "MIT OR Apache-2.0"
+license = "MIT"
 
 [packages."geoforge-drift-0.2.0"]
 lib-name = "geoforge_drift"
 dependency-edges = ["geoforge-core-0.2.0", "geoforge-products-0.2.0", "geoforge-surface-common-0.2.0", "rayon-1.12.0", "serde-1.0.228"]
 edition = "2024"
-license = "MIT OR Apache-2.0"
+license = "MIT"
 
 [packages."geoforge-elevation-0.2.0"]
 lib-name = "geoforge_elevation"
 dependency-edges = ["geoforge-body-0.2.0", "geoforge-core-0.2.0", "geoforge-crust-0.2.0", "geoforge-geology-0.2.0", "geoforge-history-0.2.0", "geoforge-products-0.2.0", "geoforge-surface-common-0.2.0", "geoforge-tectonics-0.2.0", "rayon-1.12.0", "serde-1.0.228"]
 edition = "2024"
-license = "MIT OR Apache-2.0"
+license = "MIT"
 
 [packages."geoforge-ephemeris-0.2.0"]
 lib-name = "geoforge_ephemeris"
 dependency-edges = [{ package = "geoforge-bodies-0.2.0", kind = "dev" }, "geoforge-body-0.2.0", "geoforge-core-0.2.0", "geoforge-deep-sky-0.2.0", "geoforge-galaxy-0.2.0", "geoforge-physics-0.2.0", "geoforge-starfield-0.2.0", "geoforge-store-0.2.0", "geoforge-universe-0.2.0", "serde-1.0.228", { package = "serde_json-1.0.157", kind = "dev" }, "thiserror-2.0.18"]
 edition = "2024"
-license = "MIT OR Apache-2.0"
+license = "MIT"
 
 [packages."geoforge-files-0.2.0"]
 lib-name = "geoforge_files"
 edition = "2024"
-license = "MIT OR Apache-2.0"
+license = "MIT"
 
 [packages."geoforge-galaxy-0.2.0"]
 lib-name = "geoforge_galaxy"
 dependency-edges = ["geoforge-core-0.2.0", "geoforge-draw-0.2.0", "serde-1.0.228"]
 edition = "2024"
-license = "MIT OR Apache-2.0"
+license = "MIT"
 
 [packages."geoforge-geology-0.2.0"]
 lib-name = "geoforge_geology"
 dependency-edges = ["geoforge-body-0.2.0", "geoforge-core-0.2.0", "geoforge-crust-0.2.0", "geoforge-history-0.2.0", "geoforge-lithology-0.2.0", "geoforge-products-0.2.0", "geoforge-surface-common-0.2.0", "geoforge-tectonics-0.2.0", "rand-0.8.6", "serde-1.0.228"]
 edition = "2024"
-license = "MIT OR Apache-2.0"
+license = "MIT"
 
 [packages."geoforge-heat-0.2.0"]
 lib-name = "geoforge_heat"
 dependency-edges = ["geoforge-atmosphere-0.2.0", "geoforge-body-0.2.0", { package = "geoforge-core-0.2.0", kind = "dev" }, "geoforge-surface-common-0.2.0", "rayon-1.12.0"]
 edition = "2024"
-license = "MIT OR Apache-2.0"
+license = "MIT"
 
 [packages."geoforge-history-0.2.0"]
 lib-name = "geoforge_history"
 dependency-edges = ["geoforge-core-0.2.0", "geoforge-products-0.2.0", "geoforge-surface-common-0.2.0", "rand-0.8.6", { package = "serde_json-1.0.157", kind = "dev" }]
 edition = "2024"
-license = "MIT OR Apache-2.0"
+license = "MIT"
 
 [packages."geoforge-http-0.2.0"]
 lib-name = "geoforge_http"
 dependency-edges = ["serde-1.0.228", "serde_json-1.0.157"]
 edition = "2024"
-license = "MIT OR Apache-2.0"
+license = "MIT"
 
 [packages."geoforge-hydrology-0.2.0"]
 lib-name = "geoforge_hydrology"
 dependency-edges = ["geoforge-body-0.2.0", "geoforge-climate-0.2.0", "geoforge-core-0.2.0", "geoforge-elevation-0.2.0", { package = "geoforge-geology-0.2.0", kind = "dev" }, "geoforge-lithology-0.2.0", "geoforge-products-0.2.0", "geoforge-surface-common-0.2.0", "rayon-1.12.0", "serde-1.0.228"]
 edition = "2024"
-license = "MIT OR Apache-2.0"
+license = "MIT"
 
 [packages."geoforge-lid-0.2.0"]
 lib-name = "geoforge_lid"
 dependency-edges = ["geoforge-body-0.2.0", "geoforge-core-0.2.0", "geoforge-elevation-0.2.0", "geoforge-geology-0.2.0", "geoforge-lithology-0.2.0", "geoforge-products-0.2.0", "geoforge-surface-common-0.2.0", "rand-0.8.6", "rayon-1.12.0", "serde-1.0.228"]
 edition = "2024"
-license = "MIT OR Apache-2.0"
+license = "MIT"
 
 [packages."geoforge-lithology-0.2.0"]
 lib-name = "geoforge_lithology"
 dependency-edges = ["geoforge-core-0.2.0", "geoforge-products-0.2.0", "geoforge-surface-common-0.2.0", "rayon-1.12.0", "serde-1.0.228", { package = "toml-0.8.23", kind = "dev" }]
 edition = "2024"
-license = "MIT OR Apache-2.0"
+license = "MIT"
 
 [packages."geoforge-local-country-0.2.0"]
 lib-name = "geoforge_local_country"
 dependency-edges = ["geoforge-analysis-0.2.0", "geoforge-biomes-0.2.0", "geoforge-body-0.2.0", "geoforge-core-0.2.0", "geoforge-deposits-0.2.0", "geoforge-local-terrain-0.2.0", "geoforge-names-0.2.0", "geoforge-people-0.2.0", "geoforge-physics-0.2.0", "geoforge-products-0.2.0", "geoforge-surface-common-0.2.0", "geoforge-towns-0.2.0", "rayon-1.12.0"]
 edition = "2024"
-license = "MIT OR Apache-2.0"
+license = "MIT"
 
 [packages."geoforge-local-map-0.2.0"]
 lib-name = "geoforge_local_map"
 dependency-edges = ["geoforge-biomes-0.2.0", { package = "geoforge-body-0.2.0", kind = "dev" }, "geoforge-core-0.2.0", "geoforge-deposits-0.2.0", "geoforge-files-0.2.0", "geoforge-local-country-0.2.0", "geoforge-local-terrain-0.2.0", "geoforge-names-0.2.0", "geoforge-people-0.2.0", { package = "geoforge-pipeline-0.2.0", kind = "dev" }, "geoforge-render-0.2.0", "geoforge-store-0.2.0", "geoforge-surface-common-0.2.0", { package = "geoforge-systems-0.2.0", kind = "dev" }, "geoforge-towns-0.2.0", "image-0.24.9", "rayon-1.12.0", "serde_json-1.0.157"]
 edition = "2024"
-license = "MIT OR Apache-2.0"
+license = "MIT"
 
 [packages."geoforge-local-terrain-0.2.0"]
 lib-name = "geoforge_local_terrain"
 dependency-edges = ["geoforge-biomes-0.2.0", "geoforge-body-0.2.0", "geoforge-core-0.2.0", "geoforge-hydrology-0.2.0", "geoforge-physics-0.2.0", "geoforge-products-0.2.0", "geoforge-surface-common-0.2.0", "rayon-1.12.0"]
 edition = "2024"
-license = "MIT OR Apache-2.0"
+license = "MIT"
 
 [packages."geoforge-names-0.2.0"]
 lib-name = "geoforge_names"
 edition = "2024"
-license = "MIT OR Apache-2.0"
+license = "MIT"
 
 [packages."geoforge-people-0.2.0"]
 lib-name = "geoforge_people"
 dependency-edges = ["geoforge-analysis-0.2.0", "geoforge-body-0.2.0", "geoforge-core-0.2.0", "geoforge-names-0.2.0", "geoforge-physics-0.2.0", "geoforge-products-0.2.0", "geoforge-surface-common-0.2.0", "rayon-1.12.0", "serde-1.0.228"]
 edition = "2024"
-license = "MIT OR Apache-2.0"
+license = "MIT"
 
 [packages."geoforge-physics-0.2.0"]
 lib-name = "geoforge_physics"
 dependency-edges = ["geoforge-body-0.2.0", "geoforge-core-0.2.0", "serde-1.0.228", { package = "serde_json-1.0.157", kind = "dev" }]
 edition = "2024"
-license = "MIT OR Apache-2.0"
+license = "MIT"
 
 [packages."geoforge-pipeline-0.2.0"]
 lib-name = "geoforge_pipeline"
 dependency-edges = ["geoforge-analysis-0.2.0", "geoforge-bands-0.2.0", "geoforge-biomes-0.2.0", "geoforge-bodies-0.2.0", "geoforge-body-0.2.0", "geoforge-climate-0.2.0", "geoforge-core-0.2.0", "geoforge-deposits-0.2.0", "geoforge-elevation-0.2.0", "geoforge-ephemeris-0.2.0", "geoforge-files-0.2.0", { package = "geoforge-galaxy-0.2.0", kind = "dev" }, "geoforge-geology-0.2.0", "geoforge-hydrology-0.2.0", "geoforge-lid-0.2.0", { package = "geoforge-local-country-0.2.0", kind = "dev" }, { package = "geoforge-local-terrain-0.2.0", kind = "dev" }, "geoforge-people-0.2.0", "geoforge-products-0.2.0", "geoforge-render-0.2.0", { package = "geoforge-starfield-0.2.0", kind = "dev" }, { package = "geoforge-stars-0.2.0", kind = "dev" }, "geoforge-store-0.2.0", "geoforge-systems-0.2.0", "geoforge-tectonics-0.2.0", "geoforge-towns-0.2.0", "geoforge-universe-0.2.0", "geoforge-weather-0.2.0", { package = "image-0.24.9", kind = "dev" }, "serde-1.0.228", "serde_json-1.0.157", "thiserror-2.0.18"]
 edition = "2024"
-license = "MIT OR Apache-2.0"
+license = "MIT"
 
 [packages."geoforge-products-0.2.0"]
 lib-name = "geoforge_products"
 dependency-edges = ["geoforge-body-0.2.0", "geoforge-core-0.2.0", "serde-1.0.228"]
 edition = "2024"
-license = "MIT OR Apache-2.0"
+license = "MIT"
 
 [packages."geoforge-rain-0.2.0"]
 lib-name = "geoforge_rain"
 dependency-edges = ["geoforge-atmosphere-0.2.0", "geoforge-surface-common-0.2.0", "rayon-1.12.0"]
 edition = "2024"
-license = "MIT OR Apache-2.0"
+license = "MIT"
 
 [packages."geoforge-render-0.2.0"]
 lib-name = "geoforge_render"
 dependency-edges = ["geoforge-body-0.2.0", "geoforge-core-0.2.0", "geoforge-products-0.2.0", "geoforge-store-0.2.0", "image-0.24.9", "serde-1.0.228"]
 edition = "2024"
-license = "MIT OR Apache-2.0"
+license = "MIT"
 
 [packages."geoforge-report-0.2.0"]
 lib-name = "geoforge_report"
 dependency-edges = ["geoforge-bodies-0.2.0", "geoforge-body-0.2.0", "geoforge-core-0.2.0", "geoforge-deposits-0.2.0", "geoforge-ephemeris-0.2.0", "geoforge-people-0.2.0", "geoforge-pipeline-0.2.0", "geoforge-products-0.2.0", "geoforge-render-0.2.0", "geoforge-store-0.2.0", { package = "geoforge-systems-0.2.0", kind = "dev" }, "geoforge-towns-0.2.0", "geoforge-weather-0.2.0", "image-0.24.9", "serde-1.0.228", "serde_json-1.0.157"]
 edition = "2024"
-license = "MIT OR Apache-2.0"
+license = "MIT"
 
 [packages."geoforge-starfield-0.2.0"]
 lib-name = "geoforge_starfield"
 dependency-edges = ["geoforge-body-0.2.0", "geoforge-core-0.2.0", "geoforge-draw-0.2.0", "geoforge-galaxy-0.2.0", "geoforge-names-0.2.0", "geoforge-stars-0.2.0", "rayon-1.12.0", "serde-1.0.228"]
 edition = "2024"
-license = "MIT OR Apache-2.0"
+license = "MIT"
 
 [packages."geoforge-stars-0.2.0"]
 lib-name = "geoforge_stars"
 dependency-edges = ["geoforge-body-0.2.0", "geoforge-core-0.2.0", "geoforge-draw-0.2.0"]
 edition = "2024"
-license = "MIT OR Apache-2.0"
+license = "MIT"
 
 [packages."geoforge-store-0.2.0"]
 lib-name = "geoforge_store"
 dependency-edges = ["blake3-1.8.7", "geoforge-body-0.2.0", "geoforge-core-0.2.0", "geoforge-files-0.2.0", "geoforge-physics-0.2.0", "geoforge-products-0.2.0", "image-0.24.9", "serde-1.0.228", "serde_json-1.0.157", "thiserror-2.0.18", "toml-0.8.23"]
 edition = "2024"
-license = "MIT OR Apache-2.0"
+license = "MIT"
 
 [packages."geoforge-strokes-0.2.0"]
 lib-name = "geoforge_strokes"
 dependency-edges = [{ package = "geoforge-body-0.2.0", kind = "dev" }, "geoforge-core-0.2.0", "geoforge-files-0.2.0", "geoforge-names-0.2.0", "geoforge-people-0.2.0", "geoforge-pipeline-0.2.0", "geoforge-products-0.2.0", "geoforge-store-0.2.0", "geoforge-surface-common-0.2.0", { package = "geoforge-systems-0.2.0", kind = "dev" }, "geoforge-tectonics-0.2.0", { package = "image-0.24.9", kind = "dev" }, "serde-1.0.228", "serde_json-1.0.157"]
 edition = "2024"
-license = "MIT OR Apache-2.0"
+license = "MIT"
 
 [packages."geoforge-surface-common-0.2.0"]
 lib-name = "geoforge_surface_common"
 dependency-edges = ["geoforge-body-0.2.0", "geoforge-core-0.2.0"]
 edition = "2024"
-license = "MIT OR Apache-2.0"
+license = "MIT"
 
 [packages."geoforge-systems-0.2.0"]
 lib-name = "geoforge_systems"
 dependency-edges = ["geoforge-bodies-0.2.0", "geoforge-body-0.2.0", "geoforge-core-0.2.0", "geoforge-draw-0.2.0", "geoforge-galaxy-0.2.0", "geoforge-names-0.2.0", { package = "geoforge-physics-0.2.0", kind = "dev" }, "geoforge-starfield-0.2.0", "geoforge-stars-0.2.0"]
 edition = "2024"
-license = "MIT OR Apache-2.0"
+license = "MIT"
 
 [packages."geoforge-tectonics-0.2.0"]
 lib-name = "geoforge_tectonics"
 dependency-edges = ["geoforge-body-0.2.0", "geoforge-core-0.2.0", "geoforge-drift-0.2.0", "geoforge-products-0.2.0", "geoforge-surface-common-0.2.0", "rand-0.8.6", "rayon-1.12.0", "serde-1.0.228"]
 edition = "2024"
-license = "MIT OR Apache-2.0"
+license = "MIT"
 
 [packages."geoforge-towns-0.2.0"]
 lib-name = "geoforge_towns"
 dependency-edges = ["geoforge-analysis-0.2.0", "geoforge-body-0.2.0", "geoforge-core-0.2.0", "geoforge-deposits-0.2.0", "geoforge-names-0.2.0", "geoforge-people-0.2.0", "geoforge-products-0.2.0", "geoforge-surface-common-0.2.0", "rayon-1.12.0", "serde-1.0.228"]
 edition = "2024"
-license = "MIT OR Apache-2.0"
+license = "MIT"
 
 [packages."geoforge-universe-0.2.0"]
 lib-name = "geoforge_universe"
 dependency-edges = ["geoforge-bodies-0.2.0", "geoforge-body-0.2.0", "geoforge-core-0.2.0", "geoforge-deep-sky-0.2.0", "geoforge-draw-0.2.0", "geoforge-galaxy-0.2.0", "geoforge-names-0.2.0", "geoforge-starfield-0.2.0", "geoforge-systems-0.2.0", "serde-1.0.228"]
 edition = "2024"
-license = "MIT OR Apache-2.0"
+license = "MIT"
 
 [packages."geoforge-viewer-0.2.0"]
 lib-name = "geoforge_viewer"
 dependency-edges = ["clap-4.6.1", "geoforge-analysis-0.2.0", "geoforge-bodies-0.2.0", "geoforge-body-0.2.0", "geoforge-core-0.2.0", "geoforge-deep-sky-0.2.0", "geoforge-ephemeris-0.2.0", "geoforge-galaxy-0.2.0", "geoforge-http-0.2.0", "geoforge-local-map-0.2.0", "geoforge-pipeline-0.2.0", "geoforge-products-0.2.0", "geoforge-render-0.2.0", "geoforge-report-0.2.0", "geoforge-starfield-0.2.0", "geoforge-stars-0.2.0", "geoforge-store-0.2.0", "geoforge-strokes-0.2.0", "geoforge-universe-0.2.0", "image-0.24.9", "rayon-1.12.0", "serde-1.0.228", "serde_json-1.0.157"]
 edition = "2024"
-license = "MIT OR Apache-2.0"
+license = "MIT"
 
 [packages."geoforge-weather-0.2.0"]
 lib-name = "geoforge_weather"
 dependency-edges = ["geoforge-analysis-0.2.0", "geoforge-body-0.2.0", "geoforge-core-0.2.0", "geoforge-ephemeris-0.2.0", "geoforge-names-0.2.0", "geoforge-physics-0.2.0", "geoforge-products-0.2.0", "geoforge-render-0.2.0", "geoforge-store-0.2.0", "image-0.24.9", "rayon-1.12.0", "serde-1.0.228"]
 edition = "2024"
-license = "MIT OR Apache-2.0"
+license = "MIT"
 
 [packages."getrandom-0.2.17"]
 features = ["std"]

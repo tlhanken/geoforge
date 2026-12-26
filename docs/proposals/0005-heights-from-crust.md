@@ -2,7 +2,7 @@
 
 - Proposal #: 0005
 - Start Date: 2026-12-02
-- Status: accepted
+- Status: implemented (stages 1 to 9 and after, December 2026; what is still short is under "Heights and plates" in `docs/TODO.md`)
 - Origin: emerged in discussion, after the model Earth critique and proposal 0004's Tibet work
 
 ## Summary

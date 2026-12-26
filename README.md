@@ -20,14 +20,14 @@ With [`just`](https://github.com/casey/just) (`just` lists every task):
 
 ```bash
 just quick 7                      # a 1024×512 world from seed 7, every layer, with previews
-just report worlds/quick-7        # one page: every map with its key, places, weather, the sky
-just view worlds/quick-7          # look around its universe in a browser (127.0.0.1:8137)
-just place worlds/quick-7 45 10   # what is at a place
-just weather worlds/quick-7 45 10 100      # two weeks of weather from day 100
-just sky worlds/quick-7 30        # the night sky on day 30
+just report quick-7        # one page: every map with its key, places, weather, the sky
+just view quick-7          # look around its universe in a browser (127.0.0.1:8137)
+just place quick-7 45 10   # what is at a place
+just weather quick-7 45 10 100      # two weeks of weather from day 100
+just sky quick-7 30        # the night sky on day 30
 just body mars                    # a real body instead (earth, mars, venus, titan, …)
-just edit worlds/quick-7 rough_elevation   # export a layer; edit the PNG; then
-just apply worlds/quick-7 rough_elevation  # import it and regenerate what follows
+just edit quick-7 rough_elevation   # export a layer; edit the PNG; then
+just apply quick-7 rough_elevation  # import it and regenerate what follows
 just ab                           # the Earth A/B page (needs the observed data, see below)
 ```
 
@@ -42,4 +42,4 @@ report or edit files. `just world 42` makes the full 2048×1024 version (a few m
 - [Roadmap](docs/V2_ROADMAP.md)
 - [The crates](packages/rust/libs/README.md)
 
-Licensed under MIT or Apache-2.0.
+Under the [MIT licence](LICENSE); what others made is in [THIRD_PARTY.md](THIRD_PARTY.md).
