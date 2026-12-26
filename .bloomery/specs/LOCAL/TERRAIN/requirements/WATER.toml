@@ -32,3 +32,10 @@ design = "design/terrain.md#water"
 type = "ubiquitous"
 system = "geoforge-local-terrain"
 action = "wear soft rock down more than hard"
+
+[[requirements]]
+id = "LOCAL-TERRAIN-WATER-004"
+title = "Wet country keeps its height"
+manual = false
+design = "design/terrain.md#water"
+ears = { type = "ubiquitous", system = "geoforge-local-terrain", action = "wear wet and dry country of the same relief alike" }

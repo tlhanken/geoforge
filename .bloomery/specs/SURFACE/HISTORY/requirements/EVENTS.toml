@@ -156,3 +156,10 @@ title = "A drifted world keeps its run's past"
 manual = false
 design = "design/events.md#drifted-pasts"
 ears = { type = "ubiquitous", system = "geoforge-history", action = "take a forward run past with the drawn past events other than its sutures and failed rifts for a world whose plates ran forward and that is given no past" }
+
+[[requirements]]
+id = "SURFACE-HISTORY-EVENTS-016"
+title = "No event's edge is a circle"
+manual = false
+design = "design/events.md#outlines"
+ears = { type = "ubiquitous", system = "geoforge-history", action = "stray the edge of an event given by points or a line about its reach, the same way for every layer that reads it, keeping an area drawn as an outline" }

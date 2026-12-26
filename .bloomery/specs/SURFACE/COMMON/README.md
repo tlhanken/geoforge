@@ -23,6 +23,7 @@ Owned by `packages/rust/libs/surface/common`.
 - [Blurs](design/blur.md)
 - [Body scaling](design/scaling.md)
 - [Ring systems](design/ring.md)
+- [Noise](design/noise.md)
 
 ## Requirement groups
 
@@ -30,3 +31,4 @@ Owned by `packages/rust/libs/surface/common`.
 - `SCALING`
 - `BLUR`
 - `RING`
+- `NOISE`

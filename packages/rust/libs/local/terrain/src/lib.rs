@@ -211,6 +211,8 @@ struct Climate {
 
 impl Climate {
     fn read(guide: &Guide<'_>, at: &[geoforge_core::geom::UnitVec3], height: &[f32]) -> Self {
+        // Where the ground's heights are read, so that no border of the climate's runs straight.
+        let at: Vec<_> = at.par_iter().map(|&p| guide.bent(p)).collect();
         let on = |id: ProductId, else_: f64| -> Vec<f64> { at.par_iter().map(|&p| guide.read_at(id, p, Some(false)).unwrap_or(else_)).collect() };
         // The height the world's cells were read at.
         let lie: Vec<f64> = at.par_iter().map(|&p| guide.read_at(ProductId::Elevation, p, Some(false)).unwrap_or(0.0).max(0.0)).collect();

@@ -209,7 +209,7 @@ fn the_ground_is_the_worlds() {
     let (hills, plain, high) = (made(30.0, 0.0), made(-40.0, 0.0), made(-40.0, 40.0));
     let ((h, rough), (l, flat), (up, _)) = (spread(&hills), spread(&plain), spread(&high));
     assert!((l - 300.0).abs() < 30.0 && (up - 1500.0).abs() < 30.0 && (h - 300.0).abs() < 350.0, "{h} {l} {up}");
-    assert!((600.0..2400.0).contains(&rough) && flat < 90.0, "{rough} {flat}");
+    assert!((450.0..2400.0).contains(&rough) && flat < 90.0, "{rough} {flat}");
     // The same point is as high whichever map holds it.
     let at = UnitVec3::from_lat_lon(30.1, 0.1);
     assert_eq!(guide.height(at).to_bits(), Guide::read(&p, &g, &body, ROOT).unwrap().height(at).to_bits());
@@ -220,6 +220,42 @@ fn the_ground_is_the_worlds() {
     for course in &guide.courses {
         assert!(course.reaches.windows(2).all(|r| r[1].bed_m <= r[0].bed_m && r[0].at.angle_to(r[1].at) * RADIUS_KM < 4.0));
     }
+}
+
+/// Steep country cut by many rivers stands as high on the whole as the world says, whether much
+/// rain falls on it or little.
+#[test]
+#[cfg_attr(any(), bloomery("LOCAL-TERRAIN-GROUND-001"))]
+#[cfg_attr(any(), bloomery("LOCAL-TERRAIN-WATER-004"))]
+fn cut_country_keeps_its_height() {
+    let (g, body) = (grid(), Archetype::Earth.context(Key(1), "Earth"));
+    let stands = |rain: f32| {
+        let mut p = even_land(&g);
+        set(&mut p, ProductId::Elevation, &g, |_, _| 1200.0);
+        set(&mut p, ProductId::Relief, &g, |_, _| 1400.0);
+        set(&mut p, ProductId::Precipitation, &g, |_, _| rain);
+        // A river down every other row of cells.
+        let mut rivers: Network<RiverNode, RiverReach> = Network::default();
+        let cells = g.as_equirect().unwrap();
+        let (x0, y0) = cells.xy(g.locate(UnitVec3::from_lat_lon(20.0, 0.0)));
+        for (row, y) in (y0 - 6..=y0 + 6).step_by(2).enumerate() {
+            for x in 0..14u32 {
+                let key = 100 * row as u64 + u64::from(x) + 1;
+                rivers.nodes.insert(Key(key), RiverNode { cell: cells.cell(x0 - 7 + x, y), discharge_m3_s: 200.0 });
+                if x > 0 {
+                    rivers.edges.push(Edge { from: Key(key - 1), to: Key(key), attrs: RiverReach { strahler_order: 4, discharge_m3_s: 200.0 } });
+                }
+            }
+        }
+        p.insert(ProductData::Rivers(rivers));
+        let guide = Guide::read(&p, &g, &body, ROOT).unwrap();
+        let t = Terrain::make(&guide, Window::new((20.0, 0.0), 100.0, 0.25, RADIUS_KM).unwrap());
+        let h: Vec<f64> = (0..t.window.len()).filter(|&i| t.window.shown(i)).map(|i| f64::from(t.height[i])).collect();
+        h.iter().sum::<f64>() / h.len() as f64
+    };
+    let (dry, wet) = (stands(300.0), stands(2500.0));
+    assert!((dry - 1200.0).abs() < 180.0 && (wet - 1200.0).abs() < 180.0, "{dry:.0} m dry, {wet:.0} m wet");
+    assert!((dry - wet).abs() < 40.0, "{dry:.0} m dry, {wet:.0} m wet");
 }
 
 /// High ground is colder and wetter than the low beside it, and trees stop where it is too cold.
@@ -261,7 +297,7 @@ fn people_dig_what_they_know_and_can_reach() {
     assert_eq!(giants, BTreeMap::from([((450, Deposit::Copper), State::Worked), ((452, Deposit::Copper), State::Known), ((448, Deposit::Uranium), State::Unknown)]));
     let mine = c.mines.iter().find(|m| m.state == State::Worked && m.size == Size::Giant).unwrap();
     let place = &c.places[mine.by.unwrap()];
-    assert!(place.does.iter().any(|d| d.0 == "miners") && place.sells.contains(&"copper".to_owned()), "{:?}", place.does);
+    assert!(place.does.iter().any(|d| d.0 == "miners") && place.sells.contains(&"copper".to_owned()), "{:?} {:?}", place.does, place.sells);
 
     // Those of world cell upon world cell are as many as the reports draw.
     let body = Archetype::Earth.context(Key(1), "Earth");

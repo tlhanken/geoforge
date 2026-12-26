@@ -70,3 +70,9 @@ left alone: the ground and its thickness tell the crust, as no ocean floor the g
 under such ground is as thick. A plain raised from the sea stands as wide as it was painted, on a
 plain's crust from 120 km in. Crust thickness given as
 its own map stands over both.
+
+## Borders
+
+Where the geology draws its blocks and works out its belts, the border between one piece of crust and
+the next is as ragged as real ones: each continental place has the crust of one up to some tens of
+km off, by noise from ~300 km down to a cell. Blocks that are given keep their borders.

@@ -124,7 +124,8 @@ fn about(here: &Here<'_>, t: &Terrain, ways: &ways::Ways, spot: &Spot) -> About 
 /// What a place has more of than it uses.
 fn sells(p: &Spot, a: &About, digs: impl Iterator<Item = &'static str>) -> Vec<&'static str> {
     let hh = p.households();
-    let mut goods: Vec<(f64, &'static str)> = digs.map(|k| (3.0, k)).collect();
+    // A place eats of its grain first; the best of what it digs all goes to market.
+    let mut goods: Vec<(f64, &'static str)> = digs.enumerate().map(|(n, k)| (if n == 0 { f64::INFINITY } else { 3.0 }, k)).collect();
     if p.living == Living::Hunting {
         goods.push((1.0, "furs"));
     } else if p.living == Living::Herding {

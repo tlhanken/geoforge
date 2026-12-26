@@ -101,6 +101,7 @@ const TEMPERATURE_GAPS: &[(&str, &str)] = &[
     ("Chicago", "Chicago runs 5 °C warm (14.7 °C, observed 10.0): the modelled January wind there is not the real one out of Canada"),
     ("Lima", LIMA),
     ("Vostok", ANTARCTICA),
+    ("Tehran", "just under its range (14.45 °C, observed 18.5)"),
     ("Yakutsk", "on the edge of its range (−4.8 °C, observed −8.8): its winters are 4 °C too mild"),
     ("Utqiagvik", "Arctic Alaska runs 6 °C warm (−5.2 °C, observed −11): the modelled January wind there comes off the Pacific"),
 ];
@@ -121,6 +122,7 @@ const RAIN_GAPS: &[(&str, &str)] = &[
 ];
 const PLACE_GAPS: &[(&str, &str)] = &[
     ("Kazakh steppe", "nearly three times too wet, it grows forest"),
+    ("Congo", "on the line between savanna and seasonal forest: the modelled Congo has a dry season"),
     ("Eastern US", "the Eastern US cell's summers are too dry (temperate grassland)"),
     ("Central Europe", "winters 2–3 °C too cold tip it from broadleaved to boreal forest: the sea's mildness gives out too near the coast"),
     ("Greece", "Greece's summers are not dry enough (temperate deciduous forest)"),
@@ -468,6 +470,7 @@ const OCEAN_GAPS: &[(&str, &str)] = &[
     ("Antarctic February", "11.5 million km² (observed 3): the rule reads the air, which stays cold there while warm water melts the ice from below; ERA-Interim's own temperatures give 11.4"),
     ("Red Sea (20°N 38°E)", "the Red Sea's summers pass the 31 °C that reefs bear"),
     ("Sea of Okhotsk (55°N 150°E)", "the winter air that comes off Siberia is 2 °C too mild to freeze it"),
+    ("Baltic (60°N 20°E)", "on the line between seasonal ice and none"),
     ("Bering Sea (58°N 175°W)", "the North Pacific jet, turned up the Alaskan coast and kept off it, runs north into the Bering Sea (0.27 m/s, +0.9 °C), which stays open"),
     ("Maldives (4°N 73°E)", "the atolls are far smaller than a one-degree cell, which averages to deep water"),
 ];

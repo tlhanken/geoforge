@@ -211,7 +211,7 @@ design = "design/heights.md#isostasy"
 type = "optional"
 feature = "past events are given"
 system = "geoforge-elevation"
-action = "warm continental lithosphere as much as its plume heads' heat still does, and raise the floors of filled sags to 10 m above the sea"
+action = "warm continental lithosphere as much as its plume heads' heat still does, and raise the floors of filled sags in dry land to 10 m above the sea"
 
 [[requirements]]
 id = "SURFACE-ELEVATION-HEIGHTS-020"
@@ -260,3 +260,24 @@ title = "Painted land rises from the sea"
 manual = false
 design = "design/heights.md#isostasy"
 ears = { type = "state", state = "land is painted on ocean crust, or deep sea on a continent", system = "geoforge-elevation", action = "stand it as land or sea floor, and sag no ground behind a range painted without a plate edge" }
+
+[[requirements]]
+id = "SURFACE-ELEVATION-HEIGHTS-025"
+title = "Hills and hollows grow with height"
+manual = false
+design = "design/heights.md#hills-and-hollows"
+ears = { type = "optional", feature = "a crust thickness is given", system = "geoforge-elevation", action = "roughen continental ground with hills and hollows that grow with its height above the sea, run along its block and leave its level as it was" }
+
+[[requirements]]
+id = "SURFACE-ELEVATION-HEIGHTS-026"
+title = "Sags fill to the country round them"
+manual = false
+design = "design/heights.md#isostasy"
+ears = { type = "ubiquitous", system = "geoforge-elevation", action = "fill a sag no higher than the ground round it, so one in a shallow sea makes no island" }
+
+[[requirements]]
+id = "SURFACE-ELEVATION-HEIGHTS-027"
+title = "No hollow in dry ground lies under the sea"
+manual = false
+design = "design/heights.md#hills-and-hollows"
+ears = { type = "state", state = "ground stands above the sea on the whole", system = "geoforge-elevation", action = "keep the floors of its hollows above the sea" }

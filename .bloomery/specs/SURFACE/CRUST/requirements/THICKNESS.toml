@@ -184,3 +184,10 @@ title = "Past collisions carry root thickness"
 manual = false
 design = "design/thickness.md#base"
 ears = { type = "optional", feature = "past events are given", system = "geoforge-crust", action = "use a past collision event root thickness when given, decaying with its age, and default to 10 km otherwise" }
+
+[[requirements]]
+id = "SURFACE-CRUST-THICKNESS-018"
+title = "Borders in the crust are ragged"
+manual = false
+design = "design/thickness.md#borders"
+ears = { type = "ubiquitous", system = "geoforge-crust", action = "give each continental place the crust of one near by on the continent, so a straight border between two pieces of crust comes out ragged, and leave ocean floor its own" }

@@ -294,7 +294,7 @@ pub struct Biomes;
 impl Generator for Biomes {
     type Params = BiomesParams;
     const NAME: &'static str = "biomes";
-    const VERSION: u32 = 4;
+    const VERSION: u32 = 5;
     const LAYER: LayerId = LayerId::Biomes;
 
     fn needs() -> &'static [ProductId] {

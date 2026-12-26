@@ -8,6 +8,7 @@ use geoforge_core::grid::{Cell, Grid};
 use geoforge_core::shapes::Partition;
 use geoforge_products::surface::{Block, BlockKind, BoundarySegment, CrustType, GeologicProvince as G, Province};
 use geoforge_surface_common::easing::smoothstep;
+use geoforge_surface_common::noise::TerrainNoise;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// Ocean crust, km; on oceanic plateaus and hotspot tracks.
@@ -338,6 +339,25 @@ fn fill(cells: &[(f64, f64, f64)], volume: f64) -> f64 {
     order.last().map_or(0.0, |c| c.1 / c.0)
 }
 
+/// How far the border between two pieces of crust strays, km, and over what distance.
+const BORDER_KM: f64 = 60.0;
+const BORDER_LOBES_KM: f64 = 300.0;
+const BORDER_OCTAVES: u32 = 5;
+
+/// For each cell the one near by whose crust it has, so that borders drawn smooth are as ragged as
+/// real ones, down to the size of a cell: its own at sea, and where the one near by is.
+#[must_use]
+pub fn strays(grid: &dyn Grid, crust: &[CrustType], radius_km: f64, seed: u64) -> Vec<Cell> {
+    let noise = [0xB0_4DE4_u64, 0x00C4_A66E].map(|k| TerrainNoise::new(seed ^ k));
+    let near = |c: Cell| {
+        let p = grid.center(c);
+        let [east, north] = [0, 1].map(|i| BORDER_KM / radius_km * noise[i].fbm(p, radius_km / BORDER_LOBES_KM, BORDER_OCTAVES));
+        (p.v() + p.east() * east + p.north() * north).normalized().map_or(c, |q| grid.locate(q))
+    };
+    let on_land = |c: Cell| crust[c as usize] == CrustType::Continental;
+    grid.cells().map(|c| if on_land(c) { Some(near(c)).filter(|&n| on_land(n)).unwrap_or(c) } else { c }).collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -346,6 +366,26 @@ mod tests {
     use geoforge_core::key::Key;
     use geoforge_core::shapes::{Field, Table};
     use geoforge_products::surface::BoundaryKind;
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-CRUST-THICKNESS-018"))]
+    fn borders_are_ragged() {
+        let grid = GridSpec::Equirect { width: 720, height: 360 }.build().unwrap();
+        let at = |c: Cell| grid.center(c).to_lat_lon();
+        // Two pieces of crust meet along the Greenwich meridian, and ocean lies south of 30°S.
+        let crust: Vec<CrustType> = grid.cells().map(|c| if at(c).lat_deg < -30.0 { CrustType::Oceanic } else { CrustType::Continental }).collect();
+        let whose = strays(&grid, &crust, 6371.0, 5);
+        let strayed: Vec<(f64, bool)> =
+            grid.cells().filter(|&c| (at(c).lon_deg < 0.0) != (at(whose[c as usize]).lon_deg < 0.0) && at(c).lon_deg.abs() < 90.0).map(|c| (at(c).lon_deg, at(c).lon_deg < 0.0)).collect();
+        let (west, east) = (strayed.iter().filter(|s| s.1).count(), strayed.iter().filter(|s| !s.1).count());
+        assert!(west > 20 && east > 20, "the border strays both ways: {west} {east}");
+        for c in grid.cells() {
+            let from = whose[c as usize];
+            assert!(crust[from as usize] == crust[c as usize], "crust stays its own kind");
+            assert!(crust[c as usize] == CrustType::Continental || from == c, "ocean floor is left");
+            assert!(grid.center(c).angle_to(grid.center(from)) * 6371.0 < 2.0 * BORDER_KM + 60.0, "from near by");
+        }
+    }
 
     /// One continental plate of platform on a 2° grid, its blocks numbered by `block` from
     /// (lat, lon) into `rows` (0: none).

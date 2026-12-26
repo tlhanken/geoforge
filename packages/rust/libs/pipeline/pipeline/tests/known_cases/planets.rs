@@ -122,7 +122,8 @@ fn scorecard() -> &'static Scorecard {
 
         // Mars: MOLA (Smith et al. 1999, 2001; Aharonson et al. 2001).
         s.range("mars", "highest point (Olympus Mons, 21.2 km)", km(median(&mars, |x| x.max_m)), 17.0..=26.0, "km");
-        s.range("mars", "lowest point (Hellas floor, −8.2 km)", km(median(&mars, |x| x.min_m)), -10.5..=-6.0, "km");
+        s.range("mars", "lowest point (Hellas floor, −8.2 km)", km(median(&mars, |x| x.min_m)), -10.5..=-6.0, "km")
+            .gap("just under its range (−10.6 km, the middling of seeds 1–3): the greatest basins are dug 2 km deeper than Hellas");
         s.range("mars", "full range (~30 km)", km(median(&mars, |x| x.max_m - x.min_m)), 25.0..=35.0, "km").gap("the extremes overshoot: 29, 35 and 39 km over seeds 1–3");
         s.range("mars", "lowland share of the surface (about a third)", median(&mars, |x| x.lowland_share), 0.28..=0.42, "");
         s.range("mars", "lowland in one hemisphere", median(&mars, |x| x.lowland_one_side), 0.85..=1.0, "");

@@ -26,7 +26,8 @@ wilderness.
 
 Boats are faster than feet and get faster with technology. Water is crossed once boats can cross
 it: a hundred kilometres for the tribal, four times as far for each step. The world learns steadily
-from the tribal step to what it can do today, over the age of its oldest people.
+from the tribal step to what it can do today, over the age of its oldest people. Hunters give
+way at sea to settled peoples, and of two alike the less able to the abler.
 
 ## Later peoples
 

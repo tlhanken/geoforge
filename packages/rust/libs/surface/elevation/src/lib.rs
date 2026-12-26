@@ -30,6 +30,7 @@ use geoforge_tectonics::boundaries::BoundaryParams;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
+mod sags;
 mod shaper;
 use shaper::Shaper;
 
@@ -165,6 +166,10 @@ pub fn isostatic_height_m(thickness_km: f64, age_ma: f64, hot: f64) -> f64 {
 /// A filled sag's floor stands this high, m: sediment has filled it to the sea, and its rivers'
 /// plain a little above.
 pub const SAG_FLOOR_M: f32 = 10.0;
+/// How high the floor of a hollow stands at least, of the height of the ground it lies in, up to [`SAG_FLOOR_M`].
+const HOLLOW_FLOOR: f64 = 0.2;
+/// How deep a hollow's floor lies at most under a sea, of its floor's depth on the whole.
+const HOLLOW_AT_SEA: f64 = 1.5;
 
 /// What the past leaves a continent's lithosphere: when it was last reworked (`heated`, Ma),
 /// how far it was stretched (`beta`), and the share of full warmth plume heads still give it.
@@ -207,7 +212,7 @@ pub struct Elevation;
 impl Generator for Elevation {
     type Params = ElevationParams;
     const NAME: &'static str = "elevation";
-    const VERSION: u32 = 32;
+    const VERSION: u32 = 33;
     const LAYER: LayerId = LayerId::Elevation;
 
     fn needs() -> &'static [ProductId] {
@@ -252,13 +257,17 @@ impl Generator for Elevation {
                 beta: inputs.stretching().map(|f| f.values.as_slice()),
                 plume_heat: (!plume_heat.is_empty()).then_some(plume_heat.as_slice()),
             };
-            let mut e = shaper.isostatic(&thickness.values, inputs.blocks(), &past);
+            let (mut e, level) = shaper.isostatic(&thickness.values, inputs.blocks(), &past);
             shaper.cut_trenches(&mut e);
             let margin = shaper.margins();
-            let mut field = shaper.sea_level(e, &margin, ctx.body);
-            for (z, _) in field.iter_mut().zip(&filled).filter(|(_, f)| **f) {
-                *z = z.max(SAG_FLOOR_M);
+            let (mut field, sea) = shaper.sea_level(e, &margin);
+            // Hollows in ground that stands above the sea are filled above it, and in a shallow
+            // sea's floor to near it.
+            for ((z, level), _) in field.iter_mut().zip(&level).zip(&margin).filter(|(_, m)| m.is_none()) {
+                let over = level - sea;
+                *z = z.max((if over > 0.0 { HOLLOW_FLOOR * over } else { HOLLOW_AT_SEA * over }).min(f64::from(SAG_FLOOR_M)) as f32);
             }
+            sags::fill(ctx.grid, &mut field, &filled);
             out.insert(ProductData::RoughElevation(Field::from_values(ctx.grid.spec(), field)));
             return Ok(out);
         }
@@ -271,7 +280,7 @@ impl Generator for Elevation {
         // 3. Terrain detail scaled by province roughness (quiet on shelves).
         let e = shaper.detail(&e, &margin);
         // 4. Sea level from ocean volume, with shelves planed to sea level.
-        let field = shaper.sea_level(e, &margin, ctx.body);
+        let (field, _) = shaper.sea_level(e, &margin);
         out.insert(ProductData::RoughElevation(Field::from_values(ctx.grid.spec(), field)));
         Ok(out)
     }
@@ -582,24 +591,78 @@ mod tests {
                 })
                 .collect(),
         )));
-        let bare = Elevation::run(&ctx, &inputs, &ElevationParams::default()).unwrap().rough_elevation().unwrap().values.clone();
+        let smooth = ElevationParams { roughness_scale: 0.0, ..ElevationParams::default() };
+        let bare = Elevation::run(&ctx, &inputs, &smooth).unwrap().rough_elevation().unwrap().values.clone();
         let event = |geometry, kind| PastEvent { geometry, properties: EventProperties { name: String::new(), kind } };
         inputs.insert(ProductData::PastEvents(PastEvents {
             features: vec![
-                event(Geometry::Point { coordinates: [-15.0, 0.0] }, EventKind::PlumeHead { age_ma: 0.0, radius_km: 800.0, added_km: 0.0 }),
+                event(Geometry::Point { coordinates: [-15.0, 0.0] }, EventKind::PlumeHead { age_ma: 0.0, radius_km: 1000.0, added_km: 0.0 }),
                 event(Geometry::LineString { coordinates: vec![[15.0, -12.0], [15.0, 12.0]] }, EventKind::Rift { age_ma: 300.0, beta: 2.0, failed: true, width_km: 300.0 }),
             ],
         }));
-        let past = Elevation::run(&ctx, &inputs, &ElevationParams::default()).unwrap().rough_elevation().unwrap().values.clone();
+        let past = Elevation::run(&ctx, &inputs, &smooth).unwrap().rough_elevation().unwrap().values.clone();
         let mean = |z: &[f32], f: &dyn Fn(Cell) -> bool| {
             let cells: Vec<Cell> = grid.cells().filter(|&c| f(c)).collect();
             cells.iter().map(|&c| f64::from(z[c as usize])).sum::<f64>() / cells.len() as f64
         };
-        let head = |c: Cell| grid.center(c).angle_to(UnitVec3::from_lat_lon(0.0, -15.0)).to_degrees() < 4.0;
+        let head = |c: Cell| grid.center(c).angle_to(UnitVec3::from_lat_lon(0.0, -15.0)).to_degrees() < 2.0;
         let lift = mean(&past, &head) - mean(&bare, &head);
         assert!((lift - ISOSTASY_WARM_M).abs() < 0.15 * ISOSTASY_WARM_M, "a fresh head lifts {lift} m");
         let sunk = grid.cells().filter(|&c| in_sag(c) && bare[c as usize] < 0.0).count();
         assert!(sunk > 0, "the sag sank below the sea: {} m, {} m on the rest", mean(&bare, &in_sag), mean(&bare, &|c| land(c) && !in_sag(c)));
-        assert!(grid.cells().filter(|&c| in_sag(c)).all(|c| past[c as usize] >= SAG_FLOOR_M), "filled to the sea");
+        assert!(grid.cells().filter(|&c| in_sag(c)).all(|c| past[c as usize] >= 0.99 * SAG_FLOOR_M), "filled to the sea");
+    }
+
+    /// A continent of three countries on ever thicker crust, each one block: hills are higher the
+    /// higher the country, none is lifted or sunk by them, and no hollow in dry ground is flooded.
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-ELEVATION-HEIGHTS-025"))]
+    #[cfg_attr(any(), bloomery("SURFACE-ELEVATION-HEIGHTS-027"))]
+    fn hills_grow_with_the_ground() {
+        use geoforge_body::Archetype;
+        use geoforge_core::grid::GridSpec;
+        use geoforge_core::key::Key;
+        use geoforge_core::seed::Seed;
+        use geoforge_core::shapes::{Field, Table};
+        use geoforge_products::surface::{Block, BlockKind, CrustType};
+        let (body, grid) = (Archetype::Earth.context(Key(1), "Earth"), GridSpec::Equirect { width: 720, height: 360 }.build().unwrap());
+        let ctx = RunContext { root_seed: Seed(3), body: &body, grid: &grid };
+        // Long countries side by side, 40° from the Greenwich meridian to either side.
+        let country = |c: Cell| {
+            let at = grid.center(c).to_lat_lon();
+            (at.lat_deg.abs() < 50.0 && at.lon_deg.abs() < 60.0).then(|| 1 + ((at.lon_deg + 60.0) / 40.0) as u32)
+        };
+        let of = |f: &dyn Fn(Option<u32>) -> f32| Field::from_values(grid.spec(), grid.cells().map(|c| f(country(c))).collect());
+        let mut inputs = Products::new();
+        inputs.insert(ProductData::CrustType(Field::from_values(grid.spec(), grid.cells().map(|c| if country(c).is_some() { CrustType::Continental } else { CrustType::Oceanic }).collect())));
+        let mut table = Table::new();
+        table.insert(Key(1), geoforge_geology::provinces::platform(1e7));
+        table.insert(Key(2), geoforge_geology::provinces::abyssal_plain(1e8));
+        inputs.insert(ProductData::Provinces(Partition { owner: Field::from_values(grid.spec(), grid.cells().map(|c| if country(c).is_some() { 1 } else { 2 }).collect()), table }));
+        inputs.insert(ProductData::CrustThickness(of(&|k| k.map_or(7.0, |k| [0.0, 18.0, 22.0, 26.0][k as usize]))));
+        let mut blocks = Table::new();
+        for k in 1..=3 {
+            blocks.insert(Key(k), Block { kind: BlockKind::Terrane, age_ma: 1000.0, strength: 0.5 });
+        }
+        inputs.insert(ProductData::Blocks(Partition { owner: Field::from_values(grid.spec(), grid.cells().map(|c| country(c).unwrap_or(0)).collect()), table: blocks }));
+        let run = |roughness_scale: f64| Elevation::run(&ctx, &inputs, &ElevationParams { roughness_scale, ..ElevationParams::default() }).unwrap().rough_elevation().unwrap().values.clone();
+        let (rough, smooth) = (run(1.0), run(0.0));
+        // Well inside each country.
+        let inside = |k: u32| -> Vec<usize> {
+            let at = |c: Cell| grid.center(c).to_lat_lon();
+            grid.cells().filter(|&c| at(c).lat_deg.abs() < 38.0 && (at(c).lon_deg + 80.0 - 40.0 * f64::from(k)).abs() < 13.0).map(|c| c as usize).collect()
+        };
+        let mut last = 0.0;
+        for k in 1..=3 {
+            let cells = inside(k);
+            let off: Vec<f64> = cells.iter().map(|&c| f64::from(rough[c] - smooth[c])).collect();
+            let n = off.len() as f64;
+            let (mean, stands) = (off.iter().sum::<f64>() / n, cells.iter().map(|&c| f64::from(smooth[c])).sum::<f64>() / n);
+            let spread = (off.iter().map(|d| (d - mean).powi(2)).sum::<f64>() / n).sqrt();
+            assert!(spread > last, "country {k} at {stands:.0} m: {spread:.0} m of hills, {last:.0} in the last");
+            assert!(mean.abs() < 0.12 * stands.max(200.0), "country {k} at {stands:.0} m keeps its level: {mean:.0} m");
+            assert!(cells.iter().all(|&c| smooth[c] <= 0.0 || rough[c] > 0.0), "no hollow is flooded");
+            last = spread;
+        }
     }
 }

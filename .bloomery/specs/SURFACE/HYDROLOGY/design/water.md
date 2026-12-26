@@ -43,6 +43,13 @@ leaves the land. Rivers cross and cut the rims of the hollows that spill; a clos
 its rim, and its floor stands as it fills, as low as it is today. Sediment sinks as it loads the plate, by ρ_sediment / ρ_mantle (2.3 / 3.3)
 of what is laid, shared alike among the cells it was laid round. Rivers cut for 3 Myr.
 
+A river's valley is narrower than a cell. The river's bed is kept apart from the cell's height: water
+runs, cuts and is ponded by the beds, and a cell comes down by a quarter of what its river first cuts and by
+more as the valley widens, by all of it once the river has cut 3 km on cells 20 km wide (as the root
+of their width on others). Sediment fills the valley before it raises the ground. When rivers are
+done, ground that stands in one's way comes down as far as its bed, so the way of the water can be
+found from the heights alone.
+
 ## Peak limit
 
 Final heights stay under a limit of 9 km at Earth's gravity, scaled as 1/g; peaks under

@@ -3,7 +3,7 @@
 //! [`ValueNoise`] is a line-for-line port of geoforge v1's boundary-refinement noise so that
 //! the ported domain warp reproduces v1 plate maps exactly.
 
-use geoforge_core::geom::UnitVec3;
+use geoforge_core::geom::{UnitVec3, Vec3};
 
 /// v1's hashed trilinear value noise with smoothstep, summed over octaves.
 #[derive(Debug, Clone, Copy)]
@@ -88,7 +88,22 @@ fn lerp(a: f64, b: f64, t: f64) -> f64 {
     a + (b - a) * t
 }
 
-/// Value noise with a well-mixed lattice hash and quintic fade, for terrain detail.
+/// The turn from one octave's lattice to the next's: 1.1 radians about (1, 2, 3), so no two
+/// octaves' lattices line up, nor any with the poles or the meridians, and nothing drawn by
+/// noise runs straight or meets at right angles.
+const TURN: [Vec3; 3] = [
+    Vec3::new(0.492_624_969_895_178_8, -0.636_497_860_615_334, 0.593_456_917_111_829_7),
+    Vec3::new(0.792_613_254_493_740_5, 0.609_711_515_303_983_7, -0.004_012_095_033_902_624),
+    Vec3::new(-0.359_283_826_294_219_95, 0.472_358_276_669_122_2, 0.804_855_757_651_991_9),
+];
+
+fn turned(p: Vec3) -> Vec3 {
+    let [x, y, z] = TURN.map(|row| row.dot(p));
+    Vec3::new(x, y, z)
+}
+
+/// Value noise with a well-mixed lattice hash and quintic fade, for terrain detail, each octave's
+/// lattice turned its own way.
 #[derive(Debug, Clone, Copy)]
 pub struct TerrainNoise {
     pub seed: u64,
@@ -131,6 +146,13 @@ impl TerrainNoise {
     /// Fractal noise in about `[-1, 1]` on the sphere; `freq` is in cycles per radian.
     #[must_use]
     pub fn fbm(&self, p: UnitVec3, freq: f64, octaves: u32) -> f64 {
+        self.fbm_at(p.v(), freq, octaves)
+    }
+
+    /// [`TerrainNoise::fbm`] at any point of space.
+    #[must_use]
+    pub fn fbm_at(&self, p: Vec3, freq: f64, octaves: u32) -> f64 {
+        let mut p = turned(p);
         let (mut f, mut amp, mut sum, mut norm) = (freq, 1.0, 0.0, 0.0);
         for o in 0..octaves {
             let off = f64::from(o) * 17.31;
@@ -138,6 +160,7 @@ impl TerrainNoise {
             norm += amp;
             amp *= 0.5;
             f *= 2.03;
+            p = turned(p);
         }
         sum / norm
     }
@@ -145,6 +168,13 @@ impl TerrainNoise {
     /// Ridged fractal noise in `[0, 1]`: sharp crests, like mountain ranges.
     #[must_use]
     pub fn ridged(&self, p: UnitVec3, freq: f64, octaves: u32) -> f64 {
+        self.ridged_at(p.v(), freq, octaves)
+    }
+
+    /// [`TerrainNoise::ridged`] at any point of space.
+    #[must_use]
+    pub fn ridged_at(&self, p: Vec3, freq: f64, octaves: u32) -> f64 {
+        let mut p = turned(p);
         let (mut f, mut amp, mut sum, mut norm) = (freq, 1.0, 0.0, 0.0);
         for o in 0..octaves {
             let off = f64::from(o) * 9.71 + 3.3;
@@ -153,6 +183,7 @@ impl TerrainNoise {
             norm += amp;
             amp *= 0.5;
             f *= 2.07;
+            p = turned(p);
         }
         sum / norm
     }
@@ -170,4 +201,33 @@ pub fn uniform_ranks(v: &[f64]) -> Vec<f64> {
         out[i] = (r as f64 + 0.5) / n;
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// How ridges run is told by how the noise changes along the parallel and across it, near a
+    /// place where the lattice of an unturned octave lies along both.
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-COMMON-NOISE-001"))]
+    fn no_octave_lines_up_with_the_map() {
+        // For each octave, the share of its own steepest slopes that run within 15° of the parallel or the meridian.
+        for (name, octaves) in [("one octave", 1), ("many", 5)] {
+            let (mut along, mut all) = (0u32, 0u32);
+            for seed in 0..12 {
+                let noise = TerrainNoise::new(seed);
+                for k in 0..900u32 {
+                    let p = UnitVec3::from_lat_lon(f64::from(k / 30) - 15.0, f64::from(k % 30) - 15.0);
+                    let at = |bearing: f64| noise.ridged(p.travel(bearing, 1e-4), 40.0, octaves);
+                    let (north, east) = (at(0.0) - at(180.0), at(90.0) - at(270.0));
+                    let off = north.atan2(east).to_degrees().rem_euclid(90.0);
+                    all += 1;
+                    along += u32::from(!(15.0..=75.0).contains(&off));
+                }
+            }
+            let share = f64::from(along) / f64::from(all);
+            assert!((share - 1.0 / 3.0).abs() < 0.07, "{name}: {share:.2} of slopes face the four points, a third if by chance");
+        }
+    }
 }

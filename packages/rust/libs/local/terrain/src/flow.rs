@@ -7,6 +7,8 @@ use std::collections::BinaryHeap;
 /// How far up a stream of 1 m³/s its cutting works in all, km, and the power of the flow it goes with.
 const CUTS_KM: f64 = 9.0;
 const BY_FLOW: f64 = 0.45;
+/// The rain that runs off the ground in a year as it is worn, mm.
+const WEARS_MM: f64 = 200.0;
 /// Rounds of running and cutting.
 const ROUNDS: usize = 10;
 /// The share of the difference to the ground about it that a slope creeps away each round.
@@ -131,11 +133,14 @@ fn steepest(w: &Window, height: &[f32], down: &mut [u32], order: &[u32]) {
 }
 
 /// Wear `height` down by rain, leaving the cells that are `mouth`s as they are, and tell where
-/// the water runs on what is left.
+/// the water runs on what is left. All of it is worn as by [`WEARS_MM`] of rain: how much a wet
+/// country's rain has worn it more than a dry one's is in the world's relief already.
 #[must_use]
 pub fn wear(w: &Window, height: &mut [f32], mouth: &(dyn Fn(usize) -> bool + Sync), runs_off: &[f32], soft: &[f32]) -> Drainage {
+    let even = (WEARS_MM / 1000.0 * (1000.0 * w.cell_km).powi(2) / 31_557_600.0) as f32;
+    let wears: Vec<f32> = (0..w.len()).map(|i| if mouth(i) { 0.0 } else { even }).collect();
     for _ in 0..ROUNDS {
-        let d = Drainage::new(w, height, mouth, runs_off);
+        let d = Drainage::new(w, height, mouth, &wears);
         d.breach(height, mouth);
         d.cut(w, height, soft);
         creep(w, height, mouth);

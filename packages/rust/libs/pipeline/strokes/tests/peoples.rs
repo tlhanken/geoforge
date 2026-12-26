@@ -69,12 +69,15 @@ fn near(towns: &[&Settlement], at: (f64, f64), km: f64) -> Vec<Settlement> {
 fn what_is_made_from_a_painted_map_follows() {
     let mut s = Studio::new("maps");
     assert_eq!(paint::brushes(&s.world).unwrap().maps, SHADES);
-    // Three crowded places far from each other.
+    // Three crowded places far from each other, the first cool and wet enough
+    // for hard winters to tell in what grows.
+    let (rain, warmth) = (&s.first.precipitation().unwrap().values, &s.first.temperature().unwrap().values);
+    let cool = |c: Cell| rain[c as usize] > 700.0 && (3.0..11.0).contains(&warmth[c as usize]);
     let n = &s.first.population().unwrap().values;
     let mut cells: Vec<Cell> = s.grid.cells().filter(|&c| s.at(c).0.abs() < 60.0).collect();
     cells.sort_by(|&a, &b| n[b as usize].total_cmp(&n[a as usize]));
     let mut places: Vec<Cell> = Vec::new();
-    for c in cells {
+    for c in cells.iter().copied().find(|&c| cool(c)).into_iter().chain(cells.iter().copied()) {
         if places.iter().all(|&p| s.grid.center(p).angle_to(s.grid.center(c)) > 0.5) {
             places.push(c);
         }

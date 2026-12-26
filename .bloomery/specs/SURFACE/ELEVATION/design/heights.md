@@ -42,7 +42,7 @@ mantle lithosphere (as much as a plume head's heat still warms it, where past ev
 given), and stretched lithosphere stands McKenzie's thermal uplift higher still (~2.9 km per
 unit of 1 − 1/β, cooling over 62.8 Myr). Calibrated on CRUST1.0 against ETOPO1; heights
 scale as 1/g. A failed rift's sag that sediment has filled (see the history layer) stands no
-lower than 10 m above the sea. Ocean floor keeps its age–depth curve. Passive margins keep
+lower than the ground round it, up to 10 m above the sea: one in a shallow sea is filled to its floor. Ocean floor keeps its age–depth curve. Passive margins keep
 their slope and shelf, a range's load bends a foreland basin down beside it. The mantle
 lifts and sags the crust too: each plume, a swell up to 600 m high and ~800 km wide round
 it, neighbouring swells merging but never higher (fitted to Earth's hotspots); each
@@ -61,6 +61,15 @@ rift's heat is its own swell. Isostasy holds whatever the gravity, so these heig
 Earth's on any world: gravity enters through how thick crust piles before it spreads (70 km
 on Earth, scaled by 9.81/g) and how high the mantle lifts the surface (its swells and sags,
 scaled the same way).
+
+## Hills and hollows
+
+Ages of wear leave old rock in hills and hollows, from ~260 km across down to the grid's cells: folds,
+faults and hard beds. They grow with the ground's height over the sea, to 1.5 km, past which rivers
+make the relief; some countries have many times what others have; and they run along their block's
+length, drawn out most in belts. Hollows go no deeper than about half the height their ground stands
+at, and hills no higher, so a country keeps its level, and a hollow in ground that stands above the
+sea has its floor above it. A shallow sea's floor is planed, its hollows no more than half as deep again.
 
 ## Plateaus
 

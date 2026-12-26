@@ -1,0 +1,8 @@
+group = "NOISE"
+
+[[requirements]]
+id = "SURFACE-COMMON-NOISE-001"
+title = "No octave lines up with another"
+manual = false
+design = "design/noise.md#lattices"
+ears = { type = "ubiquitous", system = "geoforge-surface-common", action = "turn each octave of terrain noise its own way, so its ridges run no more along the meridians and parallels than across them" }

@@ -56,7 +56,7 @@ pub struct IceShellElevation;
 impl Generator for IceShellElevation {
     type Params = IceShellElevationParams;
     const NAME: &'static str = "ice_shell_elevation";
-    const VERSION: u32 = 1;
+    const VERSION: u32 = 2;
     const LAYER: LayerId = LayerId::Elevation;
 
     fn needs() -> &'static [ProductId] {

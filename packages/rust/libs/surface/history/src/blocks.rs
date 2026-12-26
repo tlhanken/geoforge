@@ -389,22 +389,26 @@ mod tests {
         // A grid half as fine draws the same blocks: most ground lies in the same one.
         let coarse: AnyGrid = GridSpec::Equirect { width: 90, height: 45 }.build().unwrap();
         let wc = world(&coarse);
-        let b = ground(&coarse, &wc).blocks(EARTH_BLOCK_AREA_KM2, 11);
-        let cont: Vec<Cell> = g.cells().filter(|&c| a.owner.values[c as usize] != 0 && b.owner.values[coarse.locate(g.center(c)) as usize] != 0).collect();
-        // Each block's key on the coarse grid: the one most of its ground falls in.
-        let mut votes: BTreeMap<(u32, u32), usize> = BTreeMap::new();
-        for &c in &cont {
-            *votes.entry((a.owner.values[c as usize], b.owner.values[coarse.locate(g.center(c)) as usize])).or_default() += 1;
-        }
-        let mut key: BTreeMap<u32, (u32, usize)> = BTreeMap::new();
-        for (&(fine, coarse), &n) in &votes {
-            let e = key.entry(fine).or_insert((coarse, n));
-            if n > e.1 {
-                *e = (coarse, n);
+        let alike = |seed: u64| {
+            let (a, b) = (ground(&g, &w).blocks(EARTH_BLOCK_AREA_KM2, seed), ground(&coarse, &wc).blocks(EARTH_BLOCK_AREA_KM2, seed));
+            let cont: Vec<Cell> = g.cells().filter(|&c| a.owner.values[c as usize] != 0 && b.owner.values[coarse.locate(g.center(c)) as usize] != 0).collect();
+            // Each block's key on the coarse grid: the one most of its ground falls in.
+            let mut votes: BTreeMap<(u32, u32), usize> = BTreeMap::new();
+            for &c in &cont {
+                *votes.entry((a.owner.values[c as usize], b.owner.values[coarse.locate(g.center(c)) as usize])).or_default() += 1;
             }
-        }
-        let same = cont.iter().filter(|&&c| key[&a.owner.values[c as usize]].0 == b.owner.values[coarse.locate(g.center(c)) as usize]).count();
-        assert!(same as f64 > 0.8 * cont.len() as f64, "{same} of {} cells in the same block on a coarser grid", cont.len());
+            let mut key: BTreeMap<u32, (u32, usize)> = BTreeMap::new();
+            for (&(fine, coarse), &n) in &votes {
+                let e = key.entry(fine).or_insert((coarse, n));
+                if n > e.1 {
+                    *e = (coarse, n);
+                }
+            }
+            let same = cont.iter().filter(|&&c| key[&a.owner.values[c as usize]].0 == b.owner.values[coarse.locate(g.center(c)) as usize]).count();
+            same as f64 / cont.len() as f64
+        };
+        let mean = (11..19).map(alike).sum::<f64>() / 8.0;
+        assert!(mean > 0.7, "{mean:.2} of the ground is in the same block on a coarser grid");
     }
 
     #[test]

@@ -9,8 +9,7 @@ use super::{
     PLUME_HEAD_MAX_AGE_MA, PLUME_SWELL_KM, PLUME_SWELL_M, STRAIGHT_COAST_KM, SUPERSWELL_DEG, SUPERSWELL_M, gdh1_depth_m, isostatic_height_m, lithosphere_heat, plateau_interior_km, plateau_tops,
     sea_level_for_volume, sparse_dist, stretch_lift_m,
 };
-use geoforge_body::BodyContext;
-use geoforge_core::geom::UnitVec3;
+use geoforge_core::geom::{UnitVec3, Vec3};
 use geoforge_core::grid::{Cell, Grid, distance_field};
 use geoforge_core::key::Key;
 use geoforge_core::product::ProductId;
@@ -56,6 +55,9 @@ pub(crate) struct Shaper<'a> {
     plateau_top: HashMap<Cell, f64>,
     spacing_km: f64,
     relief: f64,
+    /// The depth of the body's surface water if spread evenly, m, and each cell's area, sr.
+    gel_m: f64,
+    areas: Vec<f64>,
     /// Plumes and their strengths.
     plumes: Vec<(UnitVec3, f64)>,
     /// Upwellings and their strengths.
@@ -108,6 +110,8 @@ impl<'a> Shaper<'a> {
             plateau_top: plateau_tops(grid, provinces, r, relief),
             spacing_km: grid.spacing_rad() * r,
             relief,
+            gel_m: ctx.body.interior.surface_ocean_gel_km() * 1000.0,
+            areas: grid.cells().map(|c| grid.area_sr(c)).collect(),
             plumes: plumes(grid, inputs, provinces),
             upwellings: inputs.upwellings().map_or_else(Vec::new, |f| grid.cells().filter(|&c| f.values[c as usize] > 0.0).map(|c| (grid.center(c), f64::from(f.values[c as usize]))).collect()),
         }
@@ -144,13 +148,18 @@ impl<'a> Shaper<'a> {
     /// block's), its stretching and the heat plume heads left hold them (see
     /// [`isostatic_height_m`]); ocean floor as in
     /// [`Self::base`].
-    pub(crate) fn isostatic(&self, thickness: &[f32], blocks: Option<&Partition<Block>>, past: &crate::Past<'_>) -> Vec<f64> {
+    pub(crate) fn isostatic(&self, thickness: &[f32], blocks: Option<&Partition<Block>>, past: &crate::Past<'_>) -> (Vec<f64>, Vec<f64>) {
         let (heated, beta) = (past.heated, past.beta);
-        (0..self.grid.len() as Cell)
+        let grains = blocks.map(|b| grains(self.grid, b)).unwrap_or_default();
+        let along = |c: Cell| {
+            let pt = self.grid.center(c);
+            blocks.and_then(|b| b.owner_of(c)).and_then(|k| grains.get(&k)).map_or(pt.v(), |g| g.along(pt))
+        };
+        let (level, rough): (Vec<f64>, Vec<f64>) = (0..self.grid.len() as Cell)
             .into_par_iter()
             .map(|c| {
                 if self.crust[c as usize] == CrustType::Oceanic {
-                    return self.base_at(c) + self.oceanic_peaks_m(c, self.provinces.row_at(c));
+                    return (self.base_at(c) + self.oceanic_peaks_m(c, self.provinces.row_at(c)), 0.0);
                 }
                 let block = blocks.and_then(|b| b.row_at(c));
                 let age = rooted_only_on_cratons(block, lithosphere_age(block, heated.map(|h| f64::from(h[c as usize]))));
@@ -169,13 +178,40 @@ impl<'a> Shaper<'a> {
                 // relief), and ranges and basins where the crust has been thickened, as rough
                 // as it is thickened (Tibet's ~1 km between its ranges and its lakes).
                 let (pt, t) = (self.grid.center(c), f64::from(thickness[c as usize]));
-                let faulted = SQUEEZED_RELIEF_M_PER_KM * (t - SQUEEZED_FROM_KM).max(0.0) * (self.noise.ridged(pt, DETAIL_FREQ * 3.0, 5) - 0.5);
+                let faulted = SQUEEZED_RELIEF_M_PER_KM * (t - SQUEEZED_FROM_KM).max(0.0) * (self.noise.ridged_at(along(c), DETAIL_FREQ * 3.0, 5) - 0.5);
                 let rough = self.p.roughness_scale * (SEED_ROUGHNESS_M * self.noise.fbm(pt, DETAIL_FREQ, 5) + faulted);
                 // Isostasy holds whatever the gravity; gravity sets how thick the crust piles
                 // (the crust's own limit) and how high the mantle lifts it.
-                isostatic_height_m(f64::from(thickness[c as usize]), age, hot) + stretched + self.mantle(c) + moat + rough
+                let level = isostatic_height_m(t, age, hot) + stretched + self.mantle(c) + moat;
+                (level, rough)
             })
-            .collect()
+            .unzip();
+        let sea = self.sea_over(&level);
+        let heights = (0..self.grid.len() as Cell)
+            .into_par_iter()
+            .map(|c| {
+                let i = c as usize;
+                let fabric = if self.crust[i] == CrustType::Oceanic { 0.0 } else { self.fabric((self.grid.center(c), along(c)), level[i] - sea) };
+                level[i] + rough[i] + self.p.roughness_scale * fabric
+            })
+            .collect();
+        (heights, level)
+    }
+
+    /// The hills and hollows of old rock, m, on ground that stands `level` over the sea: folds, faults and
+    /// hard beds that ages of wear have left, as rough at each size as Earth's land is there, in some
+    /// countries many times what it is in others.
+    fn fabric(&self, (p, along): (UnitVec3, Vec3), level: f64) -> f64 {
+        let stands = FABRIC_M.0 + FABRIC_M.1 * level.clamp(0.0, FABRIC_TOP_M.0);
+        // Higher ground is as rough as its rivers make it, and a shallow sea's floor is planed.
+        let own = stands * (1.0 - smoothstep(FABRIC_TOP_M.0, FABRIC_TOP_M.1, level)) * smoothstep(-PLANED_M, 0.0, level);
+        let rugged = (FABRIC_DIFFERS * self.basin_noise.fbm(p, self.r / FABRIC_COUNTRY_KM, 3)).exp();
+        let sizes = std::iter::successors(Some(FABRIC_KM), |km| Some(km / 2.0)).take_while(|km| *km >= 2.0 * self.spacing_km);
+        let hills = own * rugged * sizes.map(|km| (km / FABRIC_KM).powf(FABRIC_SLOPE) * self.noise.fbm_at(along, self.r / km + 0.37, 1)).sum::<f64>();
+        // Hollows fill as they sink, so none goes down to the sea; hills stand no higher over their
+        // country than hollows lie under it, so the country keeps its level.
+        let room = HOLLOWS * level.max(HOLLOWS_LEAST_M);
+        room * (hills / room).tanh()
     }
 
     /// The mantle's lift or sag under a continent, m: plume swells and superswells; hot mantle
@@ -519,17 +555,20 @@ impl<'a> Shaper<'a> {
         }
     }
 
+    /// The level the body's water fills ground `e` to: 0 without any.
+    fn sea_over(&self, e: &[f64]) -> f64 {
+        if self.gel_m > 0.0 { sea_level_for_volume(e, &self.areas, self.gel_m) } else { 0.0 }
+    }
+
     /// Step 4: sea level from the ocean's volume, with shelves planed to sea level (wave
     /// base), iterating shelves ↔ sea level to a fixed point; heights then from sea level.
-    pub(crate) fn sea_level(&self, mut e: Vec<f64>, margin: &[Margin], body: &BodyContext) -> Vec<f32> {
+    pub(crate) fn sea_level(&self, mut e: Vec<f64>, margin: &[Margin]) -> (Vec<f32>, f64) {
         let grid = self.grid;
         let rs = self.p.roughness_scale;
-        let gel_m = body.interior.surface_ocean_gel_km() * 1000.0;
-        let areas: Vec<f64> = grid.cells().map(|c| grid.area_sr(c)).collect();
-        let cell_km: Vec<f64> = areas.iter().map(|&a| a.sqrt() * self.r).collect();
+        let cell_km: Vec<f64> = self.areas.iter().map(|&a| a.sqrt() * self.r).collect();
         let interior = e.clone();
         let detail: Vec<f64> = grid.cells().map(|c| 60.0 * rs * self.noise.fbm(grid.center(c), DETAIL_FREQ * 2.0, 4)).collect();
-        let mut sea = if gel_m > 0.0 { sea_level_for_volume(&e, &areas, gel_m) } else { 0.0 };
+        let mut sea = self.sea_over(&e);
         for _ in 0..6 {
             for (i, m) in margin.iter().enumerate() {
                 if let Some(m) = *m {
@@ -540,17 +579,17 @@ impl<'a> Shaper<'a> {
                     e[i] = interior[i].max(sea + COASTAL_PLAIN_M);
                 }
             }
-            if gel_m <= 0.0 {
+            if self.gel_m <= 0.0 {
                 break;
             }
-            let next = sea_level_for_volume(&e, &areas, gel_m);
+            let next = self.sea_over(&e);
             let done = (next - sea).abs() < 1.0;
             sea = next;
             if done {
                 break;
             }
         }
-        e.iter().map(|z| (z - sea) as f32).collect()
+        (e.iter().map(|z| (z - sea) as f32).collect(), sea)
     }
 }
 
@@ -609,6 +648,23 @@ fn rift_lift_m(d_km: f64) -> f64 {
 /// How rough isostatic heights are before erosion, m; and how much rougher thickened crust
 /// is, m per km thicker than this.
 const SEED_ROUGHNESS_M: f64 = 150.0;
+/// Old rock's hills: their height on ground at the sea's level, m, and how much more for each metre
+/// it stands; the levels at which that stops growing and at which rivers alone make the relief, m; the widest,
+/// km, and how much less high smaller ones are; and by what factor (its logarithm) one country's
+/// differ from another's, over what distance, km.
+const FABRIC_M: (f64, f64) = (60.0, 0.45);
+const FABRIC_TOP_M: (f64, f64) = (1500.0, 3000.0);
+const FABRIC_KM: f64 = 260.0;
+/// How far under the sea the waves and the mud have planed the ground, m.
+const PLANED_M: f64 = 60.0;
+/// The deepest hollow, of the height its ground stands at, and of the least height reckoned, m.
+const HOLLOWS: f64 = 0.45;
+const HOLLOWS_LEAST_M: f64 = 90.0;
+/// How much longer than wide hills are along a block's grain: in a belt, and in others.
+const DRAWN_OUT: (f64, f64) = (3.5, 2.0);
+const FABRIC_SLOPE: f64 = 0.35;
+const FABRIC_DIFFERS: f64 = 3.0;
+const FABRIC_COUNTRY_KM: f64 = 900.0;
 const SQUEEZED_RELIEF_M_PER_KM: f64 = 40.0;
 const SQUEEZED_FROM_KM: f64 = 40.0;
 
@@ -722,6 +778,39 @@ fn behind_arcs(grid: &dyn Grid, provinces: &Partition<Province>, owner: Option<&
         }
     }
     d
+}
+
+/// Which way a block's rock runs, and how far it is drawn out that way.
+struct Grain {
+    axis: Vec3,
+    drawn: f64,
+}
+
+impl Grain {
+    /// `p` with distances along the grain shortened, so what is drawn round there comes out long.
+    fn along(&self, p: UnitVec3) -> Vec3 {
+        p.v() - self.axis * (p.v().dot(self.axis) * (1.0 - 1.0 / self.drawn))
+    }
+}
+
+/// Each block's grain: along its own length, as its folds and faults were when it was
+/// squeezed and stretched into its shape.
+fn grains(grid: &dyn Grid, blocks: &Partition<Block>) -> BTreeMap<Key, Grain> {
+    blocks
+        .cells_by_owner()
+        .into_iter()
+        .filter_map(|(key, cells)| {
+            let middle = cells.iter().fold(Vec3::default(), |a, &c| a + grid.center(c).v()) * (1.0 / cells.len() as f64);
+            let off: Vec<Vec3> = cells.iter().map(|&c| grid.center(c).v() - middle).collect();
+            // Drawn again and again through the block's spread, any direction turns to its longest.
+            let mut axis = Vec3::new(0.61, 0.53, 0.59);
+            for _ in 0..24 {
+                axis = off.iter().fold(Vec3::default(), |a, &d| a + d * d.dot(axis)).normalized()?.v();
+            }
+            let drawn = if blocks.table.get(key).is_some_and(|b| b.kind == BlockKind::Belt) { DRAWN_OUT.0 } else { DRAWN_OUT.1 };
+            Some((key, Grain { axis, drawn }))
+        })
+        .collect()
 }
 
 /// How fast each cell's plate moves, cm/yr.
@@ -876,7 +965,7 @@ mod tests {
         let s = Shaper::new(&ctx, &Products::new(), &crust, &provinces, &p);
         let margin = s.margins();
         let e: Vec<f64> = crust.iter().map(|&k| if k == CrustType::Continental { -400.0 } else { -4000.0 }).collect();
-        let z = s.sea_level(e, &margin, &body);
+        let z = s.sea_level(e, &margin).0;
         let (mut near, mut far) = (Vec::new(), Vec::new());
         for c in grid.cells().filter(|&c| crust[c as usize] == CrustType::Continental && margin[c as usize].is_none()) {
             if s.edge_raw[c as usize] < COASTAL_PLAIN_REACH_KM { near.push(z[c as usize]) } else { far.push(z[c as usize]) }
@@ -1137,7 +1226,7 @@ mod tests {
         let s = Shaper::new(&ctx, &Products::new(), &crust, &provinces, &p);
         let thick = vec![7.0_f32; grid.len()];
         let past = crate::Past { heated: None, beta: None, plume_heat: None };
-        let iso = s.isostatic(&thick, None, &past);
+        let (iso, _) = s.isostatic(&thick, None, &past);
         let base = s.base();
         let arc_max_diff = grid.cells().filter(|&c| owner[c as usize] == 1).map(|c| iso[c as usize] - base[c as usize]).fold(0.0_f64, f64::max);
         let arc_max_iso = grid.cells().filter(|&c| owner[c as usize] == 1).map(|c| iso[c as usize]).fold(f64::NEG_INFINITY, f64::max);

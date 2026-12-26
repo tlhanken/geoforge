@@ -5,6 +5,36 @@ change measured and what it left open. Kept for its numbers and reasons; nothing
 scheduled. What comes next is in `TODO.md`, which carries over the open items still wanted.
 "Item N" in the realism notes and proposals means the numbers below.
 
+## 25 December 2026: heights, and the noise under them
+
+Trevor: "Do that next": high ground twice too rough, zigzag ridges, small round islands, and local maps' mountain
+country a third too low.
+
+- **Noise ran along the map.** Every octave of the noise that terrain is drawn with lay on one lattice, square to the
+  poles and meridians, so sharp ridges ran north–south and east–west and met at right angles: 52% of an octave's
+  slopes faced the four points, 33% if by chance. Each octave is now turned its own way (33%). Every world changes;
+  their statistics do not (32 worlds each way: land above 3 km 6.0% and 6.0%, mean height 791 and 802 m).
+- **Valleys narrower than cells.** Erosion took a whole 20 km cell down to its river. The river's bed is now kept
+  apart from the cell's height, which comes down by a quarter at first and by all once the valley fills it. The middling spread
+  of heights between neighbours above 3 km: 492 m before, 308 now, 236 on Earth; at 2–3 km 563, 323, 318.
+- **Hills in old rock** along each block's grain, growing with height: 1–2 km 141 m on Earth's 170, unchanged; 500 m–1 km
+  70 (103); under 200 m 14 (24).
+- **Outlines.** Past events were perfect circles and sausages: plume heads, terranes, sutures and rifts now have ragged
+  edges, domes fade, and the borders between drawn blocks are ragged down to a cell.
+- **Round islands** were old rifts' sags filled to 10 m above the sea though they lay in a shallow one. They fill to the
+  ground round them. Islands of 10 to 500 thousand km² that are near circles: 11% before, none now, none on Earth.
+- **Local maps**: ground starts as much higher as its valleys will take, worked out for each world cell, and a wet
+  country is worn no more than a dry one of the same relief. Middling heights against the world's: southern England 96
+  (99 m), the Alps 1872 (1743), southern Norway 239 (315; 175 before), New York 51 (42), Nepal 1894 (1916; 1255 before).
+- **A loop without end**, found by the Earth A/B run: two peoples of hunters who met at sea took the same water from
+  each other for ever. Of any two at sea one now gives way.
+- 20 worlds against Earth (`scorecard.sh`): Earth lies outside the worlds' 10th–90th percentile on 2 of 28 measures
+  (land in active settings, steppe).
+- **Luck in the known cases.** New draws showed which had passed by the draw of one seed. Deposits are now scored over five
+  draws of the rocks: coal, gold, potash, sulfur, tin and uranium fail and are recorded as gaps. Also gaps now, by a hair: the
+  Congo's forest, Tehran's warmth, the Baltic's ice, Mars's lowest point, the Sunda shelf. Land above 3 km
+  on Earth's plates now overlaps Earth's by 0.62 and is a gap no more.
+
 ## 25 December 2026: local maps, and trade
 
 Trevor: "Go to local. Be sure to take into account local climate, resources, population densities. Should we

@@ -112,14 +112,23 @@ test('paint applied raises the ground, and comes off again', {
   // The world is generated twice, its climate with it.
   test.setTimeout(400_000);
   const body = await studio(page);
-  const heightAt = async () => {
-    const h = await api(page, `/api/here?at=${q(body.address)}&lat=10&lon=-40&layer=rough_elevation`);
+  const height = async (lat: number, lon: number) => {
+    const h = await api(page, `/api/here?at=${q(body.address)}&lat=${lat}&lon=${lon}&layer=rough_elevation`);
     const read = h.readings.find((r: any) => r.map === 'rough_elevation').value as string;
     return Number(read.replace('−', '-').replace(/[^\d.-]/g, ''));
   };
+  // Low land for a range to rise on.
+  const places = [10, -10, 25, -25, 40].flatMap((lat) => [-100, -40, 20, 80].map((lon) => [lat, lon] as [number, number]));
+  let [lat, lon] = places[0];
+  for ([lat, lon] of places) {
+    const z = await height(lat, lon);
+    if (z > 0 && z < 1500) break;
+  }
+  const heightAt = () => height(lat, lon);
   const before = await heightAt();
+  expect(before).toBeLessThan(1500);
   await page.locator('#kind').selectOption('collision_orogen');
-  await brush(page, [10, -55], [10, -25]);
+  await brush(page, [lat, lon - 15], [lat, lon + 15]);
   await page.locator('#apply').click();
   await expect(page.locator('#apply')).toBeDisabled();
   // The heights are up while the rest is still being made.
@@ -177,15 +186,19 @@ test('ground goes to a new plate, and to the one brushed from', {
   expect(cut.plates.map((a: any) => a.plate)).toContain(first.new.plate);
   const one = await tinted(page);
   expect(one).toBeGreaterThan(1000);
-  // Brushed from the new plate, more ground is its own: its middle moves to the wider band.
+  // Brushed from the new plate, more ground is its own: its middle, the place furthest from
+  // any other plate, moves.
   const own = (plates: any[]) => plates.find((a) => a.plate === first.new.plate);
-  const { from: at, to } = own(cut.plates);
-  // On the side its arrow, which would be dragged instead, does not go.
-  const side = to[0] > at[0] ? -1 : 1;
+  const { from: at } = own(cut.plates);
+  // On the side further from any arrow, which would be dragged instead.
+  const along = (a: any) => [0, 1, 2, 3, 4, 5, 6, 7, 8].map((k) => [0, 1].map((i) => a.from[i] + ((a.to[i] - a.from[i]) * k) / 8));
+  const off = (side: number) => Math.min(...cut.plates.flatMap(along).map((p: number[]) => Math.hypot(p[0] - at[0] - 8 * side, p[1] - at[1])));
+  const side = off(1) > off(-1) ? 1 : -1;
   await page.locator('#radius').fill('2000');
-  const [grown] = await Promise.all([told(page), brush(page, [at[0] + 6 * side, at[1]], [at[0] + 6 * side, at[1] + 40])]);
+  const [grown] = await Promise.all([told(page), brush(page, [at[0] + 8 * side, at[1]], [at[0] + 8 * side, at[1] + 40])]);
   expect(grown.plates.length).toBe(cut.plates.length);
-  expect(side * (own(grown.plates).from[0] - at[0])).toBeGreaterThan(2);
+  const { from: then } = own(grown.plates);
+  expect(Math.hypot(then[0] - at[0], then[1] - at[1])).toBeGreaterThan(2);
   expect(await tinted(page)).toBeGreaterThan(one);
 });
 

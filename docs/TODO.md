@@ -11,13 +11,12 @@ every change to a layer.
 Done since the review, with their measurements in `DONE.md`: painted provinces, safety, rivers,
 relief, a faster climate, painting ground, heights and plates in the viewer, resources, the
 technology dial and density, cultures, towns, naming styles, painting any map, peoples, homelands
-and towns, plateaus that froze over, the climate as far as its form goes, local maps and trade.
+and towns, plateaus that froze over, the climate as far as its form goes, local maps and trade, heights
+and their noise.
 
-1. **Heights**: ground above 3 km twice as rough as Earth's for want of flat plateaus, zigzag
-   ridges on plains, small round islands.
-2. **`bloomery check` in full** on a machine with Nix and the network (its Nix half has never run),
+1. **`bloomery check` in full** on a machine with Nix and the network (its Nix half has never run),
    then in the push checks.
-3. **Speed**: erosion and geology on more cores; later a fast way of generating, tested against the
+2. **Speed**: erosion and geology on more cores; later a fast way of generating, tested against the
    full one (Trevor, 23 December 2026).
 
 ## Later, by component
@@ -31,10 +30,13 @@ Wanted, not scheduled. Each is described in `DONE.md` or `V2_ROADMAP.md`.
   80% silt (Earth about a sixth); the Ukrainian steppe is given forest and forest soil.
 - **Native life** (`ideas/native-life.md`): a biosphere of a world's own, and how much of it people
   can eat.
+- **Deposits**: coal, gold, potash, sulfur, tin and uranium rate Earth's great deposits no better than chance or
+  little better (0.47 to 0.57 over five draws of the rocks; the one draw scored before had flattered them).
 - **Basins inside continents** (West Siberia, Permian, Michigan) are seldom made, on Earth's plates
   or generated ones, so oil lies almost only along margins and in front of ranges.
 - **Heights and plates**: islands and land in active settings are short on generated worlds
-  (19.9% of land, Earth 32.3%); round domes and plume heads; on Earth's plates the Altiplano,
+  (17.8% of land, Earth 32.3%); ground under 200 m half as rough as Earth's; on Earth's plates the Sunda shelf at the
+  sea's level, not under it; the Altiplano,
   Mongolia, the Tarim, plateaus over hot mantle and the width of plate edges (the Rockies).
 - **Climate**, once something new can be brought to it (`V2_REALISM.md`, "What limits the rest"): a jet that stands where it should, which the
   winter winds of eastern Asia, the Great Plains and the North Atlantic wait on; July's wind off the Gulf of Mexico;
@@ -55,8 +57,7 @@ Wanted, not scheduled. Each is described in `DONE.md` or `V2_ROADMAP.md`.
   Kazakhstan); states and their borders; nomads and townspeople sharing one land; technology that lags with loneliness and not only youth.
 - **Towns**: the greatest stand by great rivers too often; capitals, holy places and forts; passes.
 - **Local maps** (proposal 0014): editing one and keeping the edits; a town's streets; seas and lakes named;
-  what industry and later steps do to the land; steep country full of rivers comes out a third lower than the
-  world has it (Norway, Nepal); rivers' courses cross where world cells crowd them, and long straight ones have ruled gullies; standing (free, bound) by culture; prices, and years of dearth.
+  what industry and later steps do to the land; rivers' courses cross where world cells crowd them, and long straight ones have ruled gullies; standing (free, bound) by culture; prices, and years of dearth.
 - **How much water a world has**, set for a made world: land painted at sea raises the sea a
   little, and stays so (Trevor, 23 December 2026); less water, or more, is how to move the
   coast. `surface_ocean_gel_km` already sets the sea's level.

@@ -9,8 +9,9 @@ of a pole, and maps of more cells than can be worked out, are refused.
 ## Ground
 
 The height at a point depends on the point alone: a smooth surface by the world's heights, bent by
-noise so that no cell shows, roughened by as much as the world's relief says and higher where that is
-to be worn off. Whose country a point is follows the same bends. Coasts are ragged, and land stands
+noise so that no cell shows, and roughened by as much as the world's relief says. It starts higher by
+what its valleys and rain will take, worked out for each world cell, so that the ground between deep
+valleys stands above the world's height and all of it together at that height. Whose country a point is follows the same bends. Coasts are ragged, and land stands
 above the sea it borders.
 
 ## Rivers
@@ -23,6 +24,7 @@ bound for the sea ends at the first shore.
 
 All rain that runs off goes down to a river, lake, sea or the map's edge. Streams cut the ground in
 rounds, more with more water and softer rock, wearing down the lips of hollows, and slopes creep.
+Wet country is worn no more than dry: what its rain has done to it is in the world's relief already.
 Then water only falls.
 
 ## Climate

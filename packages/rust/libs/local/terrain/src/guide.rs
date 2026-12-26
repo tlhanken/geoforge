@@ -12,6 +12,7 @@ use geoforge_products::Products;
 use geoforge_surface_common::easing::smoothstep;
 use geoforge_surface_common::noise::TerrainNoise;
 use std::collections::HashMap;
+use std::sync::OnceLock;
 
 /// How far the lie of the land is bent, of a world cell, and over what distance.
 const BENT: f64 = 0.75;
@@ -19,10 +20,14 @@ const BENT_OVER: f64 = 1.7;
 const BENT_OCTAVES: u32 = 4;
 /// How far the lie of the land is eased between the world's heights rather than run through them.
 const EASED: f64 = 0.6;
-/// Noise for each metre of relief, m, before rain wears it, and how much higher than the world
-/// says the ground starts for what valleys and rain will take off it, of the relief.
+/// Noise for each metre of relief, m, before rain wears it, and what the rain will take off it on
+/// the whole, of the relief.
 const ROUGH: f64 = 0.8;
-const LIFT: f64 = 0.3;
+const WORN: f64 = 0.15;
+/// The most the ground between valleys starts above the world's height for the valleys to leave
+/// that the middling one, of the relief; and places looked at along a world cell to tell how much.
+const MOST_LIFT: f64 = 1.5;
+const LOOKS: u32 = 6;
 /// The longest swell of the roughness, km, and its octaves.
 const SWELL_KM: f64 = 24.0;
 const OCTAVES: u32 = 7;
@@ -105,6 +110,8 @@ pub struct Guide<'a> {
     near: HashMap<Cell, Vec<u32>>,
     /// Where rivers end inland, dry or in lakes.
     pub ends: Vec<UnitVec3>,
+    /// How far the ground of each world cell starts above its height, m, once it is asked for.
+    lifts: Vec<OnceLock<f64>>,
 }
 
 /// How hard the land's fall to the sea floor is taken where a coast is drawn, m.
@@ -135,6 +142,7 @@ impl<'a> Guide<'a> {
             courses: Vec::new(),
             near: HashMap::new(),
             ends: Vec::new(),
+            lifts: std::iter::repeat_with(OnceLock::new).take(elevation.values.len()).collect(),
         };
         if guide.wet {
             guide.heights.iter_mut().for_each(|h| *h = shelved(*h));
@@ -202,20 +210,47 @@ impl<'a> Guide<'a> {
     /// The lie of the land at `p`: a smooth surface by the world's heights, m.
     #[must_use]
     pub fn lie(&self, p: UnitVec3) -> f64 {
+        self.smooth(p, &|c| self.heights[c as usize])
+    }
+
+    /// What `of` says of the world's cells about `p`, without a crease between them.
+    fn smooth(&self, p: UnitVec3, of: &dyn Fn(Cell) -> f64) -> f64 {
         let (x, y, fx, fy) = self.corner(p);
-        let row = |dy: i64| eased([-1, 0, 1, 2].map(|dx| self.heights[self.wrapped(x + dx, y + dy) as usize]), fx);
+        let row = |dy: i64| eased([-1, 0, 1, 2].map(|dx| of(self.wrapped(x + dx, y + dy))), fx);
         eased([-1, 0, 1, 2].map(row), fy)
     }
 
     /// The relief at `p`: metres from valley floor to peak about it.
     #[must_use]
     pub fn relief(&self, p: UnitVec3) -> f64 {
-        self.read_at(ProductId::Relief, p, None).unwrap_or(0.0).max(0.0)
+        self.read_at(ProductId::Relief, self.bent(p), None).unwrap_or(0.0).max(0.0)
     }
 
     /// The ground's height at `p` before rain wears it down, m.
     #[must_use]
     pub fn height(&self, p: UnitVec3) -> f64 {
+        self.raised(p, self.smooth(self.bent(p), &|c| self.lift(c)).max(0.0))
+    }
+
+    /// How far world cell `c`'s ground starts above its height, m, so that once its rivers have
+    /// their valleys and rain has worn it, it stands at that height on the whole.
+    fn lift(&self, c: Cell) -> f64 {
+        *self.lifts[c as usize].get_or_init(|| {
+            let (corner, step) = (self.grid.center(c).to_lat_lon(), 1.0 / f64::from(LOOKS));
+            let along = |k: u32| (f64::from(k) + 0.5) * step - 0.5;
+            let looks = (0..LOOKS * LOOKS).map(|k| UnitVec3::from_lat_lon(corner.lat_deg + along(k / LOOKS) * self.grid.lat_res_deg(), corner.lon_deg + along(k % LOOKS) * self.grid.lon_res_deg()));
+            let most = MOST_LIFT * self.products.relief().map_or(0.0, |r| f64::from(r.values[c as usize]).max(0.0));
+            // What is wanting as it is, and what the greatest lift would add.
+            let (wanting, adds) = looks.filter(|&p| !self.at_sea(p)).fold((0.0, 0.0), |(wanting, adds), p| {
+                let plain = self.raised(p, 0.0);
+                (wanting + self.shore(p) + WORN * self.relief(p) - plain, adds + self.raised(p, most) - plain)
+            });
+            if adds > 0.0 { most * (wanting / adds).clamp(0.0, 1.0) } else { 0.0 }
+        })
+    }
+
+    /// The ground's height at `p` before rain wears it down where it starts `lift` m above the lie of the land.
+    fn raised(&self, p: UnitVec3, lift: f64) -> f64 {
         let relief = self.relief(p);
         let swell = self.radius_km / SWELL_KM;
         // Crests are sharper than valleys are where the land is rough.
@@ -227,10 +262,13 @@ impl<'a> Guide<'a> {
         if self.wet && shore < 0.0 {
             return shore;
         }
-        let lie = shore + LIFT * relief;
+        let lie = shore + lift;
         let h = self.nearest(p).map_or(lie + rough, |(km, r)| {
-            // A long slope to a river is as broken as it is high.
-            let rough = rough * (1.0 + BROKEN * (lie - r.bed_m).abs() / relief.max(1.0)).min(3.0);
+            // A long slope to a river is as broken as it is high, and less the further off the
+            // river is, to nothing where it is out of sight ([`Self::nearest`]).
+            let sight = self.cell_km() * p.to_lat_lon().lat_deg.to_radians().cos();
+            let broken = BROKEN * (1.0 - smoothstep(0.3 * sight, sight, km));
+            let rough = rough * (1.0 + broken * (lie - r.bed_m).abs() / relief.max(1.0)).min(3.0);
             valley(lie, rough, (km, km * self.uneven(p)), &r)
         });
         if self.wet && h < SHORE_M { SHORE_M * ((h - SHORE_M) / (4.0 * SHORE_M)).exp() } else { h }

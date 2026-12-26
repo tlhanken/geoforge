@@ -115,9 +115,7 @@ pub fn heights(s: &mut Scorecard, h: &Heights) {
     s.range("shape", "skill over flat continents at 400 m, Earth's land", h.skill(&land), 0.1..=1.0, "");
     s.range("shape", "skill over the age–depth curve, deep ocean", h.skill(&deep), 0.1..=1.0, "");
     s.range("shape", "overlap of land above 1 km with Earth's", h.overlap(1000.0, &all), 0.45..=1.0, "");
-    s.range("shape", "overlap of land above 3 km with Earth's", h.overlap(3000.0, &all), 0.6..=1.0, "").gap(
-        "the model's land above 3 km has Earth's area but misplaced: the Peruvian Andes stand ~550 m above Earth's and the Altiplano ~1.3 km below (0.61 before erosion), and rivers cutting the rims a cell wide move cells across 3 km both ways",
-    );
+    s.range("shape", "overlap of land above 3 km with Earth's", h.overlap(3000.0, &all), 0.6..=1.0, "");
     let flanks = |v: &[f64]| h.median_relief(v, &h.cells(|c| (1000.0..2000.0).contains(&v[c as usize])));
     s.range("shape", format!("relief between neighbouring cells on land at 1–2 km (ETOPO1 {:.0})", flanks(r)), flanks(z), 350.0..=750.0, "m");
     let floor = |v: &[f64]| h.median_relief(v, &h.cells(|c| v[c as usize] < -3000.0));

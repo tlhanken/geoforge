@@ -228,20 +228,24 @@ impl Studio {
         (place(((self.at.1 + SIZE.1 / 2) * W + self.at.0 + SIZE.0 / 2) as Cell), place(sea))
     }
 
-    /// The mean height within 350 km of `at`, and the most the ground moved 3000 km and more
-    /// away.
-    fn after(&self, p: &Products, at: (f64, f64)) -> (f64, f64) {
+    /// The mean height within 350 km of `at`, and how far the sea's level and, over that, the
+    /// ground moved at most 3000 km and more away.
+    fn after(&self, p: &Products, at: (f64, f64)) -> (f64, (f64, f64)) {
         let g = self.world.manifest.grid.build().unwrap();
         let (z, was) = (&p.rough_elevation().unwrap().values, &self.first.rough_elevation().unwrap().values);
         let away = |c: Cell| g.center(c).angle_to(UnitVec3::from_lat_lon(at.0, at.1)) * 6371.0;
         let near: Vec<f64> = g.cells().filter(|&c| away(c) < 350.0).map(|c| f64::from(z[c as usize])).collect();
-        let far = g.cells().filter(|&c| away(c) > 3000.0).map(|c| f64::from((z[c as usize] - was[c as usize]).abs())).fold(0.0, f64::max);
-        (near.iter().sum::<f64>() / near.len() as f64, far)
+        let mut far: Vec<f64> = g.cells().filter(|&c| away(c) > 3000.0).map(|c| f64::from(z[c as usize] - was[c as usize])).collect();
+        far.sort_by(f64::total_cmp);
+        // The deep sea moves by as much as its surface does.
+        let sea = far[far.len() / 2];
+        let moved = (far[0] - sea).abs().max(far[far.len() - 1] - sea);
+        (near.iter().sum::<f64>() / near.len() as f64, (sea.abs(), moved))
     }
 }
 
 /// Ground brushed on land and out at sea stands as its kind does, and the rest of the world
-/// stays, but for the sea finding its level.
+/// stays, but for the sea finding its level, and hills on low ground with it.
 #[test]
 #[cfg_attr(any(), bloomery("PIPELINE-GENERATION-PAINTING-003"))]
 #[cfg_attr(any(), bloomery("SURFACE-CRUST-PAINTED-004"))]
@@ -253,8 +257,8 @@ fn brushed_ground_stands_on_land_and_at_sea() {
         let edited = paint::paint(&mut s.world, &[ground(kind, rate, at)]).unwrap();
         assert!(matches!(edited[..], [(ProductId::Provinces, cells)] if cells > 25), "{edited:?}");
         let p = heights(&mut s.world);
-        let (height, moved) = s.after(&p, at);
-        assert!(moved < 40.0, "{kind:?} at {at:?}: the far side moved {moved:.0} m");
+        let (height, (sea, moved)) = s.after(&p, at);
+        assert!(sea < 40.0 && moved < 40.0, "{kind:?} at {at:?}: the sea moved {sea:.0} m and the far side {moved:.0} m over that");
         assert_eq!((p.plates(), p.crust_type()), (s.first.plates(), s.first.crust_type()), "the plates and their crust stay");
         paint::unpaint(&mut s.world).unwrap();
         height

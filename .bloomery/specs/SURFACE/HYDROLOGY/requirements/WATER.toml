@@ -119,3 +119,17 @@ title = "Erosion keeps closed basins"
 manual = false
 design = "design/water.md#erosion"
 ears = { type = "state", state = "a basin is closed", system = "geoforge-hydrology", action = "leave its rim uncut and its floor as low as it was while rivers wear the land" }
+
+[[requirements]]
+id = "SURFACE-HYDROLOGY-WATER-014"
+title = "A valley is narrower than its cell"
+manual = false
+design = "design/water.md#erosion"
+ears = { type = "state", state = "a river has cut less than fills its cell with valley", system = "geoforge-hydrology", action = "lower the cell by less than its river cut, and by more of it the deeper the cut" }
+
+[[requirements]]
+id = "SURFACE-HYDROLOGY-WATER-015"
+title = "Rivers can be followed down the heights"
+manual = false
+design = "design/water.md#erosion"
+ears = { type = "ubiquitous", system = "geoforge-hydrology", action = "bring ground standing in the way of a river down as far as its bed" }

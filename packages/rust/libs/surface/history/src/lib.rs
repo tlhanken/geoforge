@@ -9,10 +9,12 @@ pub mod blocks;
 
 use geoforge_core::geom::UnitVec3;
 use geoforge_core::grid::{Cell, Grid, distance_field};
+use geoforge_core::seed::mix;
 use geoforge_core::shapes::Partition;
 use geoforge_products::history::{EventKind, EventProperties, Geometry, PastEvent, PastEvents, Side, TerraneOrigin};
 use geoforge_products::surface::{Block, BlockKind, CrustType};
 use geoforge_surface_common::easing::smoothstep;
+use geoforge_surface_common::noise::TerrainNoise;
 use rand::rngs::StdRng;
 use rand::{Rng, SeedableRng};
 
@@ -368,7 +370,7 @@ pub fn plume_heat(ground: &Ground<'_>, past: &PastEvents) -> Vec<f32> {
                 return 0.0;
             }
             let p = ground.grid.center(c);
-            heads.iter().filter_map(|f| f.outside(p).map(|d| (-f.age.max(0.0) / PLUME_HEAT_MYR).exp() * (1.0 - smoothstep(0.0, edge, d)))).fold(0.0, f64::max) as f32
+            heads.iter().filter_map(|f| f.outside(p).map(|d| (-f.age.max(0.0) / PLUME_HEAT_MYR).exp() * (1.0 - smoothstep(0.0, edge + f.fades, d)))).fold(0.0, f64::max) as f32
         })
         .collect()
 }
@@ -407,7 +409,7 @@ pub fn plume_crust(ground: &Ground<'_>, past: &PastEvents) -> Vec<f32> {
                 return 0.0;
             }
             let p = ground.grid.center(c);
-            heads.iter().filter_map(|(f, km)| f.outside(p).map(|d| km * (1.0 - smoothstep(0.0, edge, d)))).sum::<f64>() as f32
+            heads.iter().filter_map(|(f, km)| f.outside(p).map(|d| km * (1.0 - smoothstep(0.0, edge + f.fades, d)))).sum::<f64>() as f32
         })
         .collect()
 }
@@ -421,10 +423,25 @@ fn footprints(past: &PastEvents, radius_km: f64, keep: impl Fn(&EventKind) -> bo
     past.features.iter().filter(|e| keep(&e.properties.kind)).filter_map(|e| Footprint::of(e, radius_km)).collect()
 }
 
+/// How far an event's edge strays from its reach on either side, against the reach, and how many
+/// lobes it has to a reach: no plume head is a disc, and no belt as wide all along. A polygon is an outline
+/// somebody drew, and is kept.
+const RAGGED: f64 = 1.1;
+const LOBES: f64 = 0.9;
+const LOBE_OCTAVES: u32 = 5;
+/// A plume head is a dome: whole within this share of its reach, it fades over as much more
+/// ground as the second.
+const HEAD_WHOLE: f64 = 0.6;
+const HEAD_FADES: f64 = 0.75;
+
 /// Where an event heats, and when.
 struct Footprint {
     age: f64,
     shape: Shape,
+    /// What its edge strays by.
+    ragged: TerrainNoise,
+    /// How much further than others' its edge fades, radians.
+    fades: f64,
     /// A cap holding the footprint and the widest fade past it: its centre and angular radius.
     cap: (UnitVec3, f64),
 }
@@ -494,23 +511,27 @@ impl Footprint {
             (Geometry::Point { coordinates }, EventKind::PlumeHead { radius_km, .. }) => {
                 let pts = vec![pt(coordinates)];
                 let w = rad(*radius_km);
-                (Shape::Near(pts.clone(), w), pts, w)
+                (Shape::Near(pts.clone(), HEAD_WHOLE * w), pts, w)
             }
             (Geometry::MultiPoint { coordinates }, kind) => {
                 let pts: Vec<UnitVec3> = coordinates.iter().map(pt).collect();
                 let w = rad(kind.reach_km());
-                let clusters = cluster_points(&pts, w, fade);
+                let clusters = cluster_points(&pts, (1.0 + RAGGED) * w, fade);
                 (Shape::Scattered(clusters, w), pts, w)
             }
             _ => return None,
         };
         let first = *cap_pts.first()?;
+        let fades = if matches!((&e.geometry, &e.properties.kind), (Geometry::Point { .. }, EventKind::PlumeHead { .. })) { HEAD_FADES * width } else { 0.0 };
+        // An event strays the same way whichever layer reads it.
+        let [x, y, z] = [first.x, first.y, first.z].map(f64::to_bits);
+        let ragged = TerrainNoise::new(mix(x ^ mix(y ^ mix(z ^ age.to_bits()))));
         // An outline wrapping the globe has no useful centre: then nothing is culled.
         let cap = match cap_pts.iter().fold(geoforge_core::geom::Vec3::default(), |a, q| a + q.v()).normalized() {
-            Some(centre) => (centre, cap_pts.iter().map(|q| centre.angle_to(*q)).fold(0.0, f64::max) + width + fade),
+            Some(centre) => (centre, cap_pts.iter().map(|q| centre.angle_to(*q)).fold(0.0, f64::max) + (1.0 + RAGGED) * width + fades + fade),
             None => (first, std::f64::consts::PI),
         };
-        Some(Self { age, shape, cap })
+        Some(Self { age, shape, ragged, fades, cap })
     }
 
     /// How far (radians) `p` lies outside the footprint: zero inside, `None` where the event
@@ -519,12 +540,14 @@ impl Footprint {
         if self.cap.0.angle_to(p) > self.cap.1 {
             return None;
         }
+        // The reach at `p`, for one of `half`.
+        let strays = |half: f64| half * (1.0 + RAGGED * self.ragged.fbm(p, LOBES / half.max(1e-6), LOBE_OCTAVES)).max(0.1);
         match &self.shape {
             Shape::Area(rings) => {
                 let inside = rings.first().is_some_and(|r| winds(r, p)) && !rings[1..].iter().any(|r| winds(r, p));
                 Some(if inside { 0.0 } else { rings.iter().map(|r| ring_distance(r, p)).fold(f64::INFINITY, f64::min) })
             }
-            Shape::Near(pts, half) => Some((nearest(pts, p).0 - half).max(0.0)),
+            Shape::Near(pts, half) => Some((nearest(pts, p).0 - strays(*half)).max(0.0)),
             Shape::Scattered(clusters, half) => {
                 let mut best = f64::INFINITY;
                 for (c, cap_r, pts) in clusters {
@@ -535,11 +558,11 @@ impl Footprint {
                         best = best.min(q.angle_to(p));
                     }
                 }
-                best.is_finite().then_some((best - half).max(0.0))
+                best.is_finite().then_some((best - strays(*half)).max(0.0))
             }
             Shape::Beside(pts, side, reach) => {
                 let (d, left) = nearest(pts, p);
-                (left == (*side == Side::Left)).then_some((d - reach).max(0.0))
+                (left == (*side == Side::Left)).then_some((d - strays(*reach)).max(0.0))
             }
         }
     }
@@ -713,13 +736,33 @@ mod tests {
     #[cfg_attr(any(), bloomery("SURFACE-HISTORY-EVENTS-004"))]
     fn heat_fades_past_an_events_edge() {
         let w = world();
-        // On cell centres, a degree (~111 km) apart.
-        let ages = w.compile(vec![welded(0.5, 40.5, 30.0, 300.0)]);
-        let at = |deg: f64| w.at(&ages, 0.5 + deg, 40.5);
-        assert!((at(2.0) - 30.0).abs() < 1e-3, "inside {}", at(2.0));
-        let (near, far) = (at(3.0), at(4.0));
-        assert!(30.0 < near && near < far && far < 1000.0, "{near} {far}");
-        assert_eq!(at(5.0), 1000.0, "past the edge");
+        let (middle, reach) = (UnitVec3::from_lat_lon(0.5, 40.5), 600.0);
+        let ages = w.compile(vec![welded(0.5, 40.5, 30.0, reach)]);
+        assert!((w.at(&ages, 0.5, 40.5) - 30.0).abs() < 1e-3, "inside");
+        let on = |km: f64, bearing: f64| w.at(&ages, middle.travel(bearing, km / R).to_lat_lon().lat_deg, middle.travel(bearing, km / R).to_lat_lon().lon_deg);
+        let bearings = || (0..72).map(|k| 5.0 * f64::from(k));
+        assert!(bearings().all(|b| on(2.1 * reach + HEAT_EDGE_KM + 60.0, b) == 1000.0), "beyond the edge at its furthest");
+        assert!(bearings().filter(|&b| (1..40).map(|k| on(50.0 * f64::from(k), b)).any(|a| 60.0 < a && a < 950.0)).count() > 60, "fading all round");
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-HISTORY-EVENTS-016"))]
+    fn no_events_edge_is_a_circle() {
+        let w = world();
+        let ground = Ground { grid: &w.grid, radius_km: R, crust: &w.crust, crust_age: None, blocks: None };
+        let head = PastEvents { features: vec![event(Geometry::Point { coordinates: [40.5, 20.5] }, EventKind::PlumeHead { age_ma: 5.0, radius_km: 900.0, added_km: 4.0 })] };
+        let (added, middle) = (plume_crust(&ground, &head), UnitVec3::from_lat_lon(20.5, 40.5));
+        // How far out half the crust it added is left, by bearing.
+        let edge: Vec<f64> = (0..36).map(|k| (1..80).map(|i| 25.0 * f64::from(i)).find(|km| added[w.grid.locate(middle.travel(10.0 * f64::from(k), km / R)) as usize] < 2.0).unwrap()).collect();
+        let mean = edge.iter().sum::<f64>() / 36.0;
+        let (least, most) = (edge.iter().copied().fold(f64::INFINITY, f64::min), edge.iter().copied().fold(0.0, f64::max));
+        assert!((mean - 900.0).abs() < 250.0, "near its reach on the whole: {mean:.0} km");
+        assert!(most > 1.25 * least, "from {least:.0} to {most:.0} km");
+        assert_eq!(added, plume_crust(&ground, &head), "the same each time");
+        // An outline somebody drew is kept.
+        let drawn = Geometry::Polygon { coordinates: vec![vec![[30.0, 0.0], [50.0, 0.0], [50.0, 20.0], [30.0, 20.0], [30.0, 0.0]]] };
+        let ages = w.compile(vec![event(drawn, EventKind::Terrane { age_ma: 30.0, origin: TerraneOrigin::Arc, radius_km: 0.0 })]);
+        assert!((1..19).all(|k| w.at(&ages, f64::from(k) + 0.5, 49.5) < 31.0 && w.at(&ages, f64::from(k) + 0.5, 52.5) == 1000.0));
     }
 
     #[test]
@@ -762,9 +805,9 @@ mod tests {
         let at = |lat: f64, lon: f64| roots[w.grid.locate(UnitVec3::from_lat_lon(lat, lon)) as usize];
         assert_eq!(at(20.5, 40.5), Some(Root { age_ma: 60.0, share: 1.0, root_km: None }), "the youngest of equals");
         assert_eq!(at(20.5, -5.5).map(|r| r.share), Some(1.0), "over a craton too");
-        let flank = at(21.5, 40.5).unwrap().share;
-        assert!(0.0 < flank && flank < 1.0, "fading past the edge: {flank}");
-        assert_eq!(at(23.5, 40.5), None, "beyond the fade");
+        let flank = (0..50).filter_map(|k| at(21.5, f64::from(k) + 0.5)).filter(|r| 0.0 < r.share && r.share < 1.0).count();
+        assert!(flank > 5, "fading past the edge: {flank}");
+        assert_eq!(at(24.5, 40.5), None, "beyond the fade");
         assert_eq!(at(-50.0, 40.0), None, "not under the ocean");
     }
 

@@ -63,7 +63,7 @@ pub struct LidElevation;
 impl Generator for LidElevation {
     type Params = LidElevationParams;
     const NAME: &'static str = "lid_elevation";
-    const VERSION: u32 = 1;
+    const VERSION: u32 = 2;
     const LAYER: LayerId = LayerId::Elevation;
 
     fn needs() -> &'static [ProductId] {
@@ -183,10 +183,21 @@ mod tests {
     use geoforge_core::key::Key;
     use geoforge_core::seed::Seed;
 
+    /// The lowest, highest and mean height of three worlds, the middling of each.
     fn relief(a: Archetype) -> (f64, f64, f64) {
+        let of: Vec<_> = (9..12).map(|seed| one(a, seed)).collect();
+        let middling = |f: fn(&(f64, f64, f64)) -> f64| {
+            let mut v: Vec<f64> = of.iter().map(f).collect();
+            v.sort_by(f64::total_cmp);
+            v[1]
+        };
+        (middling(|r| r.0), middling(|r| r.1), middling(|r| r.2))
+    }
+
+    fn one(a: Archetype, seed: u64) -> (f64, f64, f64) {
         let body = a.context(Key(1), a.slug());
         let grid = GridSpec::Equirect { width: 512, height: 256 }.build().unwrap();
-        let ctx = RunContext { root_seed: Seed(9), body: &body, grid: &grid };
+        let ctx = RunContext { root_seed: Seed(seed), body: &body, grid: &grid };
         let mut all = LidTectonics::run(&ctx, &Products::new(), &LidTectonicsParams::default()).unwrap();
         all.extend(LidGeology::run(&ctx, &all, &LidGeologyParams::default()).unwrap());
         all.extend(LidElevation::run(&ctx, &all, &LidElevationParams::default()).unwrap());

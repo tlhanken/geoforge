@@ -93,6 +93,37 @@ What changed (all specified and tied in Bloomery; `Tectonics::VERSION` 13 → 14
   noise (`ab-drift` → new: land per-cell MAE 335.6 → 337.1 m, regional 220.1 → 221.2 m, bias
   −29.7 → −26.9 m; sea per-cell 587.5 → 586.8 m, regional 371.5 → 370.7 m).
 
+### Follow-up: heights (25 December 2026)
+
+What changed is in `DONE.md`. How far heights differ between neighbouring cells of 20 km (the spread over three by
+three), at the middle of each band, m:
+
+| Ground at | Earth (ETOPO1) | before | now |
+|---|---|---|---|
+| 0–200 m | 24 | 15 | 14 |
+| 200–500 m | 46 | 46 | 36 |
+| 500–1000 m | 103 | 82 | 70 |
+| 1–2 km | 170 | 141 | 141 |
+| 2–3 km | 318 | 563 | 323 |
+| over 3 km | 236 | 492 | 308 |
+
+Twenty worlds at 512, seeds 1–20, against Earth (`scorecard.sh`):
+
+| Measure | Earth | before | now |
+|---|---|---|---|
+| Land 60°S–60°N under 200 m, % | 28.3 | 31.5 | 24.2 ± 2.1 |
+| Land above 4 km, % | 2.1 | 2.2 | 2.0 ± 0.4 |
+| Mean land height, m | 687 | 689 | 744 ± 45 |
+| Plateau land, % | 8.7 | 9.3 | 10.0 ± 1.3 |
+| Rugged land, % | 27.3 | 22.8 | 20.6 ± 1.8 |
+| Islands | 26 | 18.9 | 19.5 ± 1.4 |
+| Land draining inland, % | 24.0 | 17.1 | 21.3 ± 1.9 |
+| Land in active settings, % | 32.3 | 19.1 | 17.8 ± 1.4 |
+| Steppe, % of land | 10.9 | 16.0 | 16.6 ± 0.7 |
+
+Earth lies outside the worlds' 10th–90th percentile on the last two alone, of 28. Still open: ground below 1 km is
+a quarter to two fifths smoother than Earth's, and the bands of height sit further from Earth's (26 points of 100, from 20).
+
 ### Follow-up: moist air, an overturning that pays its way, and mountains upwind (24 December 2026)
 
 Trevor: "Keep going till you get climate right before we go local". What changed, each a general rule:
@@ -754,7 +785,7 @@ Each run writes its scorecard to `target/known-cases/<suite>.txt`.
 
 | Suite | Inputs | Checked against | Cases | Gaps |
 |---|---|---|---|---|
-| `known_cases::earth_tectonics` | PB2002 plates and Euler poles over the hotspots, half-degree; crust from ETOPO1; Earth's old blocks (cratons, young terranes and old belts, coarse outlines), hotspots and first past events (proposal 0006); then circulation, climate and erosion on the model's own heights | PB2002 boundary classes; crust ages; provinces at named places; ETOPO1 heights (half-degree), and their shape: coasts, land by height, roughness, overlap of high ground, Tibet's outline, skill over a model of the inputs alone; earthquake rates and corner magnitudes | 83 | 17 |
+| `known_cases::earth_tectonics` | PB2002 plates and Euler poles over the hotspots, half-degree; crust from ETOPO1; Earth's old blocks (cratons, young terranes and old belts, coarse outlines), hotspots and first past events (proposal 0006); then circulation, climate and erosion on the model's own heights | PB2002 boundary classes; crust ages; provinces at named places; ETOPO1 heights (half-degree), and their shape: coasts, land by height, roughness, overlap of high ground, Tibet's outline, skill over a model of the inputs alone; earthquake rates and corner magnitudes | 83 | 6 |
 | `known_cases::earth_climate` | ETOPO1, one degree, as authored elevation | winds and currents; SST departures; 31 station normals; Köppen groups and full classes; closed basins and the Nile; biome shares and 20 places; the biome and Köppen classifiers fed station normals directly; cyclone tracks; sea-level pressure; sea ice, reefs, productivity | 253 | 60 |
 | `known_cases::earth_crust` | Earth's inputs as above and CRUST1.0's crust thickness (proposal 0005, stage 1); tectonics, geology and elevation | ETOPO1 heights (half-degree) of continents stood by isostasy: land and sea, skill, overlap of high ground, heights by crust thickness, named regions | 21 | 2 |
 | `known_cases::planets` | generated Mars and Moon, median of seeds 1–3 | MOLA, LOLA, InSight and the CO₂ frost point | 15 | 4 |
@@ -940,10 +971,11 @@ Brazilian shield; corner magnitudes 9.5 in Chile, 8.5 in the Himalaya and on the
 0.7 a year per 10,000 km² in the Philippine Sea, 0.6 in the Gulf of Mexico, 0.5 in the Bay
 of Bengal, none off Peru or on the equator. Gap: 0.25 in the South Atlantic, where the
 modelled summer sea is too warm and wet and wind shear (which stops real storms there) is
-not modelled. Resources are checked by where Earth's great deposits lie (`earth_deposits`, 23 December 2026):
-the share of land rated below them averages 0.60 or more for 16 of 21 kinds (chance is 0.5;
-salt 0.89, diamonds and bauxite 0.81, iron 0.77); lead–zinc, toolstone, nickel, rare earths and
-lithium do not stand out. The rates themselves are orders of magnitude.
+not modelled. Resources are checked by where Earth's great deposits lie (`earth_deposits`), over five
+draws of the rocks, as one draw flatters some kinds and wrongs others by up to 0.15: the share of land rated
+below them averages 0.60 or more for 11 of 21 kinds (chance is 0.5; peat 0.93, bauxite 0.85, diamonds 0.82, iron
+and salt 0.76); gold, coal, potash, sulfur, tin, uranium, lead–zinc, toolstone, nickel and lithium do not stand
+out. The rates themselves are orders of magnitude.
 
 ### People
 

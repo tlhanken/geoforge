@@ -286,7 +286,7 @@ fn open_water_sst(atmo: &Atmo, base: &Baseline, sst: &[f64]) -> Vec<f64> {
 impl Generator for Climate {
     type Params = ClimateParams;
     const NAME: &'static str = "climate";
-    const VERSION: u32 = 22;
+    const VERSION: u32 = 23;
     const LAYER: LayerId = LayerId::Climate;
 
     fn needs() -> &'static [ProductId] {

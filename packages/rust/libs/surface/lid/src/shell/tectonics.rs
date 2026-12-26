@@ -91,7 +91,7 @@ pub struct IceShellTectonics;
 impl Generator for IceShellTectonics {
     type Params = IceShellTectonicsParams;
     const NAME: &'static str = "ice_shell_tectonics";
-    const VERSION: u32 = 1;
+    const VERSION: u32 = 2;
     const LAYER: LayerId = LayerId::Tectonics;
 
     fn needs() -> &'static [ProductId] {

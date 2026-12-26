@@ -191,16 +191,17 @@ impl Land<'_> {
             }
             let feeds = |of: &Start| self.feeds(c, of.living, could(of.technology, a.ago, oldest));
             let barred = if self.sea[c] {
-                there.is_some_and(|p| could(own.technology, a.ago, oldest) <= could(p.technology, a.ago, oldest) && p.living != Living::Hunting)
+                // Settled peoples keep hunters off their water, and the abler the less able: of any
+                // two one gives way, or they would take it from each other for ever.
+                let holds = |of: &Start| (of.living != Living::Hunting, could(of.technology, a.ago, oldest));
+                there.is_some_and(|p| holds(own) <= holds(p))
             } else {
-                {
-                    let need = match own.living {
-                        Living::Farming => FARMERS_NEED,
-                        Living::Herding => HERDERS_NEED,
-                        Living::Hunting => HUNTERS_NEED,
-                    };
-                    feeds(own) < there.map_or(0.0, |p| OUTNUMBERS * feeds(p)).max(need)
-                }
+                let need = match own.living {
+                    Living::Farming => FARMERS_NEED,
+                    Living::Herding => HERDERS_NEED,
+                    Living::Hunting => HUNTERS_NEED,
+                };
+                feeds(own) < there.map_or(0.0, |p| OUTNUMBERS * feeds(p)).max(need)
             };
             // A homeland is its people's whatever it is like.
             if barred && a.from != a.cell {
@@ -339,6 +340,23 @@ mod tests {
         let reached = |technology| w.settle(&[start(27, 10_000.0, technology)]).first[at(35)] > 0.0;
         assert!(!reached(2.0) && reached(4.0), "ancient boats do not, industrial ships do");
         assert!(w.settle(&[start(27, 10_000.0, 4.0)]).people[at(31)].is_none(), "nobody lives at sea");
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("ANALYSIS-PEOPLE-CULTURES-003"))]
+    fn hunters_who_meet_at_sea_settle_who_has_it() {
+        let mut w = Even::new();
+        // Two peoples of hunters, each on an island in a wide water all of which boats can cross.
+        for c in 0..w.sea.len() {
+            w.sea[c] = c != at(20) && c != at(40);
+            w.shore_km[c] = 40.0;
+        }
+        let hunters = |x, technology| Start { living: Living::Hunting, ..start(x, 120_000.0, technology) };
+        // Were each to take the water back from the other, this would not end.
+        for abler in [2.0, 2.5] {
+            let s = w.settle(&[hunters(20, 2.0), hunters(40, abler)]);
+            assert_eq!((s.people[at(20)], s.people[at(40)]), (Some(0), Some(1)));
+        }
     }
 
     #[test]

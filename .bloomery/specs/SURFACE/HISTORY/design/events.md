@@ -12,6 +12,14 @@ its age, how far it stretched, whether it failed) and a plume head (a point, its
 radius and the crust it added). An area may also be given as points, each covering the
 event's radius or half its width round it. Any GIS opens and edits it.
 
+## Outlines
+
+An event given by a point, points or a line has no smooth edge: how far it reaches strays about its
+radius or width all round it, by half as much again or more, in lobes of every size. The straying
+is the event's own, from its place and age, so every layer that reads it sees one outline. A plume
+head is a dome: whole within 0.6 of its reach and fading over three-quarters of it more. An area
+drawn as an outline is kept as drawn.
+
 ## Thermotectonic age
 
 When each cell's lithosphere was last reworked, Ma: the youngest event that covers it and

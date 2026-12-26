@@ -57,7 +57,7 @@ pub struct Geology;
 impl Generator for Geology {
     type Params = GeologyParams;
     const NAME: &'static str = "geology";
-    const VERSION: u32 = 43;
+    const VERSION: u32 = 44;
     const LAYER: LayerId = LayerId::Geology;
 
     fn needs() -> &'static [ProductId] {
@@ -250,6 +250,12 @@ fn built_over<'a>(
     };
     let seeds = Seeds { provinces: ctx.seed(ProductId::Provinces).value(), blocks: ctx.seed(ProductId::Blocks).value() };
     let mut built = build(&on, &seeds, inputs.blocks(), p);
+    // What is worked out is given ragged borders; what is given keeps its own.
+    let strays = geoforge_crust::strays(ctx.grid, crust, ctx.radius_km(), ctx.seed(ProductId::CrustThickness).value());
+    built.thickness = strays.iter().map(|&c| built.thickness[c as usize]).collect();
+    if inputs.blocks().is_none() {
+        built.blocks.owner.values = strays.iter().map(|&c| built.blocks.owner.values[c as usize]).collect();
+    }
     let paint = inputs.provinces().and_then(|given| painted::Paint::of(given, &built.provinces));
     if let Some(paint) = &paint {
         let standing = paint.standing(crust);
