@@ -8,6 +8,7 @@
 //! folder (`index.html`, `img/`).
 
 pub mod compare;
+pub mod menu;
 pub mod readings;
 pub mod stats;
 
@@ -226,7 +227,7 @@ pub fn build(world: &World, opts: &Options) -> Result<Report> {
         figs.push((format!("{:.0}%", 100.0 * l), "land (Earth 29%)".into()));
     }
     let figs_html: String = figs.iter().map(|(a, b)| format!(r#"<div class="fig"><b>{}</b><span>{}</span></div>"#, esc(a), esc(b))).collect();
-    let present = system.as_ref().and_then(|s| real_date(s, 0.0)).map_or(String::new(), |d| format!(" Its present is {d}."));
+    let present = system.as_ref().and_then(|s| real_date(s.root.present_jd_tt, 0.0)).map_or(String::new(), |d| format!(" Its present is {d}."));
     let (w, h) = match world.manifest.grid {
         geoforge_core::grid::GridSpec::Equirect { width, height } => (width, height),
         _ => (0, 0),

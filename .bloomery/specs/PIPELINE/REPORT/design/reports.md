@@ -27,3 +27,9 @@ A world's layers read at one place, in words: each stored layer's value at the p
 (the plate and its motion, the crust, province and rock, heights, winds and currents, climate,
 river, lake, basin and biome), grouped under the headings its maps are drawn under, in the
 pipeline's order, with any derived maps given read there too.
+
+## Menu
+
+Maps to choose from are listed by what a person looks for, not by what makes them: an overview of the
+most looked at, then land and rivers, climate, oceans, soils and plants, people, resources, dangers,
+rocks and the deep Earth, each map once, by a short name.

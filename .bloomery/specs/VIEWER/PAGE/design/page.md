@@ -44,13 +44,16 @@ its body.
 
 A body is a turning globe in true colour, made or not, a generated one first facing its
 widest land; the globe stops turning when touched, and a button or the space bar turns it
-again. A generated body offers each of its maps by caption, the arrow keys stepping through
-them, grouped under its layer's heading, on the
+again. A generated body offers each of its maps by a short name, grouped by what is looked for (the
+report's menu), an overview first, the arrow keys stepping through them in that order, on the
 globe or laid flat as a map (G and M), with the map's key beside it; its coastlines, rivers and lakes,
 plate boundaries and a grid of latitude and longitude can be laid over any map, on globe or
-map, and stay as maps change. Picking a place on a generated
-body pins it and tells what every layer holds there, the map shown marked; the place stays
-pinned as maps change, until cleared. Fictional deposits are pinned where they are, on globe
+map, and stay as maps change.
+
+A click on the globe or map, though the hand slips a little, picks the place there; so does naming
+one in the panel's box, which says so: a latitude and longitude or a city. The place is pinned and the
+panel tells what every layer holds there, the map shown marked; what cannot be read says why, such
+as layers not generated yet. The place stays pinned as maps change, until cleared. Fictional deposits are pinned where they are, on globe
 and map. A body not made can be made, and a made body generated in the background, the panel
 saying so until every layer is offered.
 
@@ -99,6 +102,20 @@ From a place on a made body the sky stands over the place's horizon: its stars b
 and colour, its constellations named, the galaxy's glow, other galaxies, nebulae and
 clusters as faint patches, and the system's stars, planets and moons where they are that
 day, the ones up listed. The hour turns the sky about its pole as the world turns, played or
-set by hand (space plays, the arrow keys step half an hour), and the day steps forward or
-back (`[` and `]`); daylight washes the stars out and twilight
+set by hand (space plays, the arrow keys step half an hour), and the date is chosen ([Dates](#dates)); daylight washes the stars out and twilight
 brings them back. Dragging looks around and scrolling zooms; the sky leads back to the body.
+
+## Dates
+
+The sky and the weather share one date, chosen in boxes for the year and the day, counted in the
+world's own days or in Earth's; a world of the Solar System takes a real date in place of Earth days.
+Buttons step it by a day or by thirty, of the days counted in, `[` and `]` by one, and one leads
+back to the present. Both ways of telling the date are always shown, and the link carries it.
+
+## The weather
+
+A generated body with a climate shows its weather on a date: the day's weather map over the globe or
+the flat map, with its isobars, rain, fronts and storms, the storms named and listed. Picking a place
+tells its next ten days: highs and lows, rain or snow, wind and what else they bring; a day picked
+in the list becomes the date. The weather and the sky of a place lead to each other, and back to
+the body.

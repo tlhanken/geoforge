@@ -38,3 +38,6 @@ Owned by `packages/rust/bins/geoforge-viewer`.
 - `SYSTEMS`
 - `BODIES`
 - `PAINTING`
+- `NIGHT`
+- `DATES`
+- `WEATHER`

@@ -17,3 +17,9 @@ warm season and under storms, blizzards in winter.
 
 Sunrise comes later in winter and not at all in polar night. Seasons split the year into
 halves, the first half the northern summer.
+
+## Asking again and again
+
+What every day and place of a world's weather shares, its storm field, the year of storms that places
+are measured by and the seasons' pressures, is worked out once and kept with the world's layers, so
+another place or day is told from it at once and the same as if asked for alone.

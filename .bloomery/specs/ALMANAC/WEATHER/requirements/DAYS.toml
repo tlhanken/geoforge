@@ -54,3 +54,10 @@ design = "design/days.md#sun-and-seasons"
 type = "ubiquitous"
 system = "geoforge-weather"
 action = "split the year into hemispheric halves for seasonal hazards"
+
+[[requirements]]
+id = "ALMANAC-WEATHER-DAYS-006"
+title = "A kept world tells the same weather"
+manual = false
+design = "design/days.md#asking-again-and-again"
+ears = { type = "state", state = "a world's weather is kept", system = "geoforge-weather", action = "tell any place's days, and any day's map and storms, as it would if asked for alone" }

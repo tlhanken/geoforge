@@ -409,7 +409,7 @@ pub fn droughts(world: &World, lat: f64, lon: f64, now: f64, years: usize) -> Re
     let span = years as f64 * calendar.year_days;
     // A month more at the start, so the first whole month is whole.
     let from = now - span - calendar.year_days / 12.0;
-    let f = crate::weather::forecast(world, lat, lon, from, ((now - from) / step).ceil() as usize + 1)?;
+    let f = crate::outlook::forecast(world, lat, lon, from, ((now - from) / step).ceil() as usize + 1)?;
     let days: Vec<Drawn> = f.days.iter().map(|d| Drawn::of(d, step)).collect();
     Ok(Droughts { enso: f.enso, ..record(&days, calendar.year_days / 12.0, years) })
 }

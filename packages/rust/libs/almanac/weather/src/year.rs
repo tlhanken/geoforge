@@ -64,7 +64,7 @@ pub fn year(world: &World, lat: f64, lon: f64, year: i64, calendar: &dyn Calenda
     // and two days after, so its last month is whole.
     let lead = (3.0 * year_days / 12.0 / step).ceil() as usize;
     let tail = (2.0 / step).ceil() as usize;
-    let forecast = weather::forecast(world, lat, lon, start - lead as f64 * step, lead + count + tail)?;
+    let forecast = crate::outlook::forecast(world, lat, lon, start - lead as f64 * step, lead + count + tail)?;
     let droughts = drought::droughts(world, lat, lon, start - 1.0, DROUGHT_YEARS)?;
     let drawn: Vec<drought::Drawn> = forecast.days.iter().map(|d| drought::Drawn::of(d, step)).collect();
     let (from, to) = (clock.year_start(year).earth_days(), clock.year_start(year + 1).earth_days());

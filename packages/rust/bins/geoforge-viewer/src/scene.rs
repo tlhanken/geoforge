@@ -85,7 +85,7 @@ pub struct GalaxyScene {
     pub systems: Vec<SystemDot>,
     /// What sits at its centre ([`geoforge_deep_sky::nuclei::Nucleus::line`]).
     pub centre: String,
-    pub globulars: Vec<crate::nebulae::DeepSkyDot>,
+    pub globulars: Vec<geoforge_universe::dots::DeepSkyDot>,
 }
 
 #[derive(Debug, Serialize)]
@@ -204,7 +204,7 @@ pub struct BodyScene {
     pub made: bool,
     /// The maps it can show now (true colour for every body).
     pub layers: Vec<String>,
-    /// The same maps with their captions and the layer each is drawn under.
+    /// The same maps as a menu.
     pub maps: Vec<MapInfo>,
     /// The longitude to face to show the most land ([`geoforge_report::landward`]), once
     /// generated.
@@ -222,10 +222,11 @@ pub struct BodyScene {
     pub cities: Vec<geoforge_products::surface::Settlement>,
 }
 
-/// A map a body can show: its name, caption and the layer it is drawn under.
+/// A map a body can show: its name, its label and heading in the menu, and its caption.
 #[derive(Debug, Serialize)]
 pub struct MapInfo {
     pub name: String,
+    pub label: String,
     pub title: String,
     pub group: &'static str,
 }
@@ -351,7 +352,7 @@ impl Viewer {
             });
         }
         let home = systems.first().map_or([0.0; 3], |s| s.position_kpc.map(|v| f64::from(v) * 1000.0));
-        let globulars = crate::nebulae::globular_dots(&g.at, home);
+        let globulars = geoforge_universe::dots::globulars(&g.at, home);
         Ok(GalaxyScene {
             address: galaxy.to_string(),
             name: model.name.clone(),
@@ -484,11 +485,13 @@ impl Viewer {
             Some(w) => w.load_body()?,
             None => body_of(address, &sys)?,
         };
-        let mut layers = vec!["appearance".to_string()];
-        if let Some(w) = &world {
-            layers.extend(geoforge_report::map_names(w).into_iter().filter(|n| *n != "appearance").map(str::to_string));
+        let mut names = world.as_ref().map(geoforge_report::map_names).unwrap_or_default();
+        if !names.contains(&"appearance") {
+            names.push("appearance");
         }
-        let maps = layers.iter().map(|n| MapInfo { name: n.clone(), title: geoforge_report::caption(n), group: geoforge_report::heading(n).unwrap_or("Other maps") }).collect();
+        let maps: Vec<MapInfo> =
+            geoforge_report::menu::menu(&names).iter().map(|i| MapInfo { name: i.name.into(), label: i.label.into(), title: geoforge_report::caption(i.name), group: i.group }).collect();
+        let layers = maps.iter().map(|m| m.name.clone()).collect();
         let mut facts = geoforge_bodies::worlds::facts(&body);
         if let Some(a) = geoforge_bodies::asteroids::of(&sys, body.key) {
             facts.extend(a.facts(body.exterior.mass_kg).into_iter().map(|(k, v)| [k.to_string(), v]));

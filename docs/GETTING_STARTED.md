@@ -69,6 +69,11 @@ layers generated, from its panel. Round the home star the galaxy view glows with
 (emission, reflection, planetary, supernova remnants, dark clouds) and shows the galaxy's
 globular clusters and centre; each tells about itself and leads to its star.
 
+On a generated body, click the globe or map to pick a place (or type coordinates or a city's name
+in the panel): the panel then tells every layer there, and leads to a map of that country, the night
+sky from there and its weather. The sky and the weather have a date box: a year and a day, in the
+world's own days or in Earth's, with buttons to step it. While Paint is open a click paints instead.
+
 ## Your setting's own materials
 
 A universe directory holds `exotics.toml`, a commented list of fictional materials. Each

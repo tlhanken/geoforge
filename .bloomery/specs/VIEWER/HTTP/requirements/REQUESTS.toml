@@ -34,3 +34,10 @@ title = "Long bodies are not taken"
 manual = false
 design = "design/requests.md#connections"
 ears = { type = "unwanted_behavior", trigger = "a request's body runs past 1 MiB", system = "geoforge-http", action = "read no further and refuse it" }
+
+[[requirements]]
+id = "VIEWER-HTTP-REQUESTS-006"
+title = "The oldest kept answers are let go"
+manual = false
+design = "design/requests.md#kept-answers"
+ears = { type = "event", trigger = "what is kept runs past its bytes", system = "geoforge-http", action = "let the oldest go until it fits" }

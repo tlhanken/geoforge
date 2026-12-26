@@ -890,6 +890,7 @@ dependencies = [
  "geoforge-names",
  "geoforge-starfield",
  "geoforge-systems",
+ "serde",
 ]
 
 [[package]]

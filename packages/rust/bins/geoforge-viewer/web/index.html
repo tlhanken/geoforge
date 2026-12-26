@@ -47,6 +47,21 @@
   #labels div.figure { color: #6f8cc8; font-style: italic; }
   #labels div.sun { color: #ffe9a8; }
   #hour { flex: 1; }
+  #date label { color: var(--dim); }
+  aside input:not([type=range], [type=checkbox]) { font: inherit; color: var(--text); background: #1a2238; border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; color-scheme: dark; }
+  #date #year, #date #day { width: 5.2em; }
+  .ask { color: var(--text); font-size: 12px; margin-top: 8px; }
+  .why { color: #ffb38f; font-size: 12px; }
+  #find { margin-top: 4px !important; }
+  #find input { flex: 1; min-width: 0; }
+  #days { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+  #days th { text-align: left; color: var(--dim); font-weight: normal; }
+  #days th, #days td { padding: 3px 6px 3px 0; vertical-align: top; }
+  #days td:nth-child(-n+4) { white-space: nowrap; }
+  #days tbody tr { cursor: pointer; border-top: 1px solid var(--line); }
+  #days tbody tr:hover, #days tbody tr:focus-visible { background: var(--line); }
+  #storms { margin: 0; padding-left: 16px; font-size: 12px; }
+  #storms a { color: var(--accent); }
   #tip { position: fixed; left: 12px; bottom: 12px; color: var(--dim); font-size: 12px; z-index: 2; max-width: calc(100vw - 400px); }
   #key { position: fixed; left: 12px; bottom: 34px; width: min(340px, calc(100vw - 400px)); max-height: 38vh; overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px 10px; z-index: 2; font-size: 12px; }
   #key b { display: block; font-weight: 600; margin-bottom: 6px; }

@@ -5,8 +5,9 @@
 // Everything is placed in the world's right ascension and declination and turned into the
 // place's sky by one matrix (latitude and local sidereal angle), so moving the hour only
 // turns the sky. The server gives the sky on a day (/api/sky) and the glow (/api/skyglow).
-import { THREE, $, api, camera, canvas, controls, drawn, esc, fresh, go, panel, q, redraw, sprite, state, texture, tip, views, DOT } from '/core.js';
+import { THREE, $, api, camera, canvas, controls, drawn, esc, fresh, go, panel, q, redraw, sprite, state, texture, views, DOT } from '/core.js';
 import { degrees } from '/body.js';
+import { dateBox, goTo, stepped, typing, when, wireDates } from '/dates.js';
 
 const R = 100;                       // the sky's radius
 const RAD = Math.PI / 180;
@@ -43,7 +44,7 @@ function altaz(p) {
   return { alt: Math.asin(v.y) / RAD, az: ((Math.atan2(v.x, -v.z) / RAD) + 360) % 360 };
 }
 
-const sky = { chart: null, group: null, lst: 0, lat: 0, sunAlt: -90, hour: 22, day: 0, lines: true, names: true, deep: true, playing: false, layers: [], fov: 70 };
+const sky = { chart: null, group: null, lst: 0, lat: 0, sunAlt: -90, hour: 22, on: null, lines: true, names: true, deep: true, playing: false, layers: [], fov: 70 };
 
 function drawSky(s, reframe) {
   const scene = fresh(R * 2, 0x02040a);
@@ -68,7 +69,7 @@ function drawSky(s, reframe) {
   scene.add(ground);
   const ring = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints([...Array(128)].map((_, k) => new THREE.Vector3(R * 0.89 * Math.sin(k / 64 * Math.PI), 0, -R * 0.89 * Math.cos(k / 64 * Math.PI)))), new THREE.LineBasicMaterial({ color: 0x3a4a40 }));
   scene.add(ring);
-  if (!sky.chart || sky.chart.address !== s.address || sky.chart.day !== sky.day) load(s);
+  if (!sky.chart || sky.chart.address !== s.address || sky.on !== when.on) load(s);
   else build(s);
   drawn.tick = (dt) => {
     if (!sky.playing) return false;
@@ -86,14 +87,12 @@ function drawSky(s, reframe) {
   };
 }
 
-async function load(s) {
-  try {
-    const chart = await api(`/api/sky?at=${q(s.address)}&day=${sky.day}`);
-    chart.address = s.address;
-    sky.chart = chart;
-    if (state.scene === s) { drawSky(s, false); panel(s); }
-  } catch (e) { tip(e.message); }
-}
+// Ask for the sky on the date `on`, and draw it.
+const load = (s, on = when.on) => goTo(on, (d) => api(`/api/sky?at=${q(s.address)}&on=${q(d)}`), (chart) => {
+  if (chart) { chart.address = s.address; sky.chart = chart; }
+  sky.on = when.on;
+  if (state.scene === s) { if (chart) drawSky(s, false); panel(s); }
+});
 
 // Draw the chart in the sky's frame, then turn it to the place and hour.
 function build(s) {
@@ -206,27 +205,23 @@ function skyPanel(s) {
   const c = sky.chart && sky.chart.address === s.address ? sky.chart : null;
   const p = $('panel');
   const head = `<h2>The sky of ${esc(s.name)}</h2><div class="sub">from ${esc(degrees(s.place.lat, s.place.lon))}</div>`;
-  if (!c) { p.innerHTML = head + '<div class="note">working out the sky…</div>'; return; }
+  if (!c) { p.innerHTML = head + `<div class="note">${when.why ? esc(when.why) : 'working out the sky…'}</div>`; return; }
   const where = (b) => altaz(radec(b.ra_deg, b.dec_deg).applyMatrix4(sky.group.matrix));
   const above = c.bodies.filter((b) => b.kind !== 'sun').map((b) => ({ b, at: where(b) })).filter((x) => x.at.alt > 0);
   const light = sky.sunAlt > 0 ? 'day' : sky.sunAlt > -6 ? 'civil twilight' : sky.sunAlt > -12 ? 'nautical twilight' : sky.sunAlt > -18 ? 'astronomical twilight' : 'night';
   const compass = (az) => COMPASS[Math.round(az / 22.5) % 16];
-  p.innerHTML = head +
-    `<dl><dt>Date</dt><dd>year ${c.year}, day ${Math.floor(c.day_of_year) + 1}${c.date ? ` (${esc(c.date.slice(0, 10))})` : ''}</dd>` +
-    `<dt>Local time</dt><dd>${c.solar_day_h ? `${fmtHour(sky.hour)} of a ${c.solar_day_h.toFixed(1)} h day` : 'none: it keeps one face to its star'}</dd>` +
+  p.innerHTML = head + dateBox(c.when) +
+    `<dl><dt>Local time</dt><dd>${c.solar_day_h ? `${fmtHour(sky.hour)} of a ${c.solar_day_h.toFixed(1)} h day` : 'none: it keeps one face to its star'}</dd>` +
     `<dt>Sun</dt><dd>${Math.abs(sky.sunAlt).toFixed(0)}° ${sky.sunAlt >= 0 ? 'up' : 'down'}: ${light}</dd>` +
     `<dt>Stars</dt><dd>${(c.stars.length / 4).toLocaleString()} to the naked eye</dd></dl>` +
     (c.solar_day_h ? `<div class="row"><input id="hour" type="range" min="0" max="24" step="0.05" value="${sky.hour}" aria-label="Local time"><button id="play" class="${sky.playing ? 'on' : ''}">${sky.playing ? 'Pause' : 'Play'}</button></div>` : '') +
-    `<div class="row"><button id="prev">− day</button><button id="next">+ day</button><button id="nextmonth">+ 30 days</button></div>` +
     `<div class="row"><button data-show="lines" class="${sky.lines ? 'on' : ''}">Constellations</button><button data-show="names" class="${sky.names ? 'on' : ''}">Names</button><button data-show="deep" class="${sky.deep ? 'on' : ''}">Deep sky</button></div>` +
     (above.length ? `<h3>Up now</h3><dl>${above.map(({ b, at }) => `<dt>${esc(b.name)}</dt><dd>${esc(b.kind)}, ${at.alt.toFixed(0)}° up in the ${compass(at.az)}${b.lit === null ? '' : `, ${Math.round(100 * b.lit)}% lit`}</dd>`).join('')}</dl>` : '') +
-    `<div class="row"><button id="globe">Back to the globe</button></div><div class="note">Drag to look around, scroll to zoom. The stars are its galaxy's around its system, at their places in its own sky.</div><div class="hint">Keys: space plays the hours, ← → half an hour, [ ] a day, Esc back.</div>`;
+    `<div class="row"><button id="globe">Back to the globe</button>${s.layers.includes('precipitation') ? '<button id="weatherhere">Weather here</button>' : ''}</div><div class="note">Drag to look around, scroll to zoom. The stars are its galaxy's around its system, at their places in its own sky.</div><div class="hint">Keys: space plays the hours, ← → half an hour, [ ] a day, Esc back.</div>`;
   if ($('hour')) $('hour').oninput = (e) => { sky.hour = Number(e.target.value); place(s); panel(s); };
   if ($('play')) $('play').onclick = () => { sky.playing = !sky.playing; panel(s); redraw(); };
-  const day = (d) => { sky.day += d; load(s); };
-  $('prev').onclick = () => day(-1);
-  $('next').onclick = () => day(1);
-  $('nextmonth').onclick = () => day(30);
+  wireDates(c.when, (on) => load(s, on), () => panel(s));
+  if ($('weatherhere')) $('weatherhere').onclick = () => go(s.address, { weather: { lat: s.place.lat, lon: s.place.lon } });
   for (const b of p.querySelectorAll('[data-show]')) {
     b.onclick = () => {
       const k = b.dataset.show;
@@ -243,7 +238,7 @@ function skyPanel(s) {
 function key(e, s) {
   if (e.key === ' ' && sky.chart?.solar_day_h) sky.playing = !sky.playing;
   else if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && sky.chart?.solar_day_h) { sky.hour = (sky.hour + (e.key === 'ArrowRight' ? 0.5 : 23.5)) % 24; place(s); }
-  else if (e.key === '[' || e.key === ']') { sky.day += e.key === ']' ? 1 : -1; load(s); }
+  else if (e.key === '[' || e.key === ']') { if (sky.chart) load(s, stepped(sky.chart.when, e.key === ']' ? 1 : -1)); }
   else return false;
   panel(s);
   redraw();
@@ -252,7 +247,7 @@ function key(e, s) {
 
 views.sky = {
   draw: drawSky,
-  panel: skyPanel,
+  panel: (s) => { if (!typing()) skyPanel(s); },
   key,
   leave: () => { sky.playing = false; canvas.onwheel = null; camera.fov = 55; camera.updateProjectionMatrix(); },
 };

@@ -42,3 +42,10 @@ title = "The globe faces the land"
 manual = false
 design = "design/reports.md#report-pages"
 ears = { type = "ubiquitous", system = "geoforge-report", action = "face a world's globe to the middle of the 90 degrees of longitude holding the most land" }
+
+[[requirements]]
+id = "PIPELINE-REPORT-REPORT-006"
+title = "A menu of the maps"
+manual = false
+design = "design/reports.md#menu"
+ears = { type = "event", trigger = "maps are to be chosen from", system = "geoforge-report", action = "list each once by a short name, grouped by what a person looks for" }

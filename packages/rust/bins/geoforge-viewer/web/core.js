@@ -1,6 +1,6 @@
 // The page's core: the renderer and camera, the scene being drawn, navigation by address, the
 // side panel, picking, labels and the frame loop. Each level's drawing registers itself in
-// `views` (levels.js, body.js, sky.js); everything shown is worked out by the server.
+// `views` (levels.js, body.js, sky.js, weather.js); everything shown is worked out by the server.
 import * as THREE from '/three.js';
 
 export { THREE };
@@ -16,7 +16,8 @@ controls.enableDamping = true;
 // { object, pick(i), label(i) }), labels ({ position, text, dim }), the mesh that turns, and
 // what to do each frame (`tick(dt)`, returning whether anything moved).
 export const drawn = { scene: new THREE.Scene(), pickables: [], labels: [], spinning: null, tick: null };
-export const state = { address: null, stars: false, sky: false, scene: null, layer: 'appearance', flat: false, start: null, spin: true, turn: null, overlays: new Set() };
+// `aside` is the view shown of a body besides its maps: its 'sky' or its 'weather'.
+export const state = { address: null, stars: false, aside: null, when: null, scene: null, layer: 'appearance', flat: false, start: null, spin: true, turn: null, overlays: new Set() };
 // Each level's drawing: { draw(scene, reframe), panel(scene) }.
 export const views = {};
 
@@ -204,33 +205,38 @@ export function circle(r, n) {
 
 // ---------------------------------------------------------------- navigation
 
-// The link for a scene: its address, and the stars round it, its sky from a place, or the
-// map shown of a body.
+// The link for a scene: its address, and the stars round it, its sky from a place or its
+// weather and their date, or the map shown of a body.
+const latLon = (p) => `${p.lat.toFixed(2)},${p.lon.toFixed(2)}`;
 function link(address, opts) {
   let h = `#at=${q(address)}`;
   if (opts.stars) h += '&stars=1';
-  if (opts.sky) h += `&sky=${opts.sky.lat.toFixed(2)},${opts.sky.lon.toFixed(2)}`;
+  if (opts.sky) h += `&sky=${latLon(opts.sky)}`;
+  else if (opts.weather) h += `&weather=${Number.isFinite(opts.weather.lat) ? latLon(opts.weather) : 1}${state.flat ? '&flat=1' : ''}`;
+  if (opts.sky || opts.weather) h += `${state.when.on === '0' ? '' : `&on=${q(state.when.on)}`}${state.when.own ? '' : '&days=earth'}`;
   else if (state.scene?.level === 'body' && state.address === address && (state.layer !== 'appearance' || state.flat)) h += `&map=${q(state.layer)}${state.flat ? '&flat=1' : ''}`;
   return h;
 }
 
-// Keep the link in step with the map shown, without a step in the history.
+// Keep the link in step with the map, place and date shown, without a step in the history.
 export function relink() {
-  history.replaceState(null, '', link(state.address, { stars: state.stars }));
+  const place = state.aside && (state.scene.place || {});
+  history.replaceState(null, '', link(state.address, { stars: state.stars, ...(place ? { [state.aside]: place } : {}) }));
 }
 
 export async function go(address, opts = {}) {
   busy('scenes', 1);
   try {
     const s = await api(`/api/scene?at=${q(address)}${opts.stars ? '&stars=1' : ''}`);
-    if (opts.sky) s.level = 'sky';
-    s.place = opts.sky || null;
+    const aside = opts.sky ? 'sky' : opts.weather ? 'weather' : null;
+    if (aside) s.level = aside;
+    s.place = opts.sky || opts.weather || null;
     const changed = address !== state.address || !!opts.stars !== state.stars;
     state.address = address;
     state.stars = !!opts.stars;
-    state.sky = !!opts.sky;
+    state.aside = aside;
     state.scene = s;
-    if (!opts.keepLayer && changed) { state.layer = 'appearance'; state.flat = false; state.spin = true; }
+    if (!opts.keepLayer && changed && !aside) { state.layer = 'appearance'; state.flat = false; state.spin = true; }
     if (changed) state.turn = null;
     const hash = link(address, opts);
     if (location.hash !== hash) history.pushState(null, '', hash);
@@ -247,28 +253,30 @@ window.addEventListener('popstate', () => fromHash());
 export function fromHash() {
   const p = new URLSearchParams(location.hash.slice(1));
   const at = p.get('at');
-  const sky = p.get('sky')?.split(',').map(Number);
+  const place = (name) => { const n = p.get(name)?.split(',').map(Number); return n?.length === 2 && n.every(Number.isFinite) ? { lat: n[0], lon: n[1] } : null; };
   if (p.get('map')) { state.layer = p.get('map'); state.flat = p.has('flat'); }
-  if (at) go(at, { stars: p.has('stars'), keepLayer: p.has('map'), sky: sky && sky.length === 2 && sky.every(Number.isFinite) ? { lat: sky[0], lon: sky[1] } : null });
+  if (p.has('weather')) state.flat = p.has('flat');
+  if (place('sky') || p.has('weather')) Object.assign(state.when, { on: p.get('on') || '0', own: p.get('days') !== 'earth' });
+  if (at) go(at, { stars: p.has('stars'), keepLayer: p.has('map'), sky: place('sky'), weather: p.has('weather') ? place('weather') || {} : null });
   else go(state.start.home);
 }
 
 function crumbs() {
   const out = (state.scene.crumbs || []).map((c) => ({ a: c.address, label: c.name, stars: c.stars }));
-  if (state.sky) out.push({ a: state.address, label: 'Sky', stars: false, sky: true });
+  if (state.aside) out.push({ a: state.address, label: state.aside === 'sky' ? 'Sky' : 'Weather', stars: false });
   $('crumbs').innerHTML = out.map((c, k) => {
-    const here = k === out.length - 1 || (c.a === state.address && c.stars === state.stars && !state.sky);
+    const here = k === out.length - 1 || (c.a === state.address && c.stars === state.stars && !state.aside);
     return `${k ? '<span>›</span>' : ''}<a href="#" data-a="${esc(c.a)}" data-s="${c.stars ? 1 : ''}" class="${here ? 'here' : ''}" title="${esc(c.a)}">${esc(c.label)}</a>`;
   }).join('');
   for (const el of $('crumbs').querySelectorAll('a')) el.onclick = (ev) => { ev.preventDefault(); go(el.dataset.a, { stars: !!el.dataset.s }); };
   $('crumbs').scrollLeft = $('crumbs').scrollWidth;
 }
 
-// Up a level: from a sky to its body, a body to its system, a system to the stars round it,
+// Up a level: from a sky or the weather to its body, a body to its system, a system to the stars round it,
 // the stars to their galaxy, a galaxy to the universe.
 export function up() {
   const c = state.scene?.crumbs || [];
-  if (state.sky) return go(state.address);
+  if (state.aside) return go(state.address);
   const k = c.findIndex((x) => x.address === state.address && x.stars === state.stars);
   if (k > 0) go(c[k - 1].address, { stars: c[k - 1].stars });
 }
@@ -297,9 +305,10 @@ window.addEventListener('keydown', (e) => {
 const ray = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
 let downAt = null;
-canvas.addEventListener('pointerdown', (e) => { downAt = [e.clientX, e.clientY]; state.spin = false; $('spin')?.classList.remove('on'); });
+canvas.addEventListener('pointerdown', (e) => { downAt = [e.clientX, e.clientY, e.timeStamp]; state.spin = false; $('spin')?.classList.remove('on'); });
 canvas.addEventListener('pointerup', (e) => {
-  if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 6) return;
+  // A click, though the hand slips: the quicker, the further it may.
+  if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > (e.timeStamp - downAt[2] < 400 ? 16 : 6)) return;
   const h = hit(e);
   if (h) h.go();
 });

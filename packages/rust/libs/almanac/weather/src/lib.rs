@@ -4,6 +4,7 @@
 
 pub mod drought;
 pub mod exposure;
+pub mod outlook;
 pub mod storms;
 pub mod weather;
 pub mod year;

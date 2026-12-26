@@ -87,3 +87,24 @@ design = "design/ephemeris.md#the-real-solar-system"
 type = "ubiquitous"
 system = "geoforge-ephemeris"
 action = "write Julian dates as UTC calendar dates"
+
+[[requirements]]
+id = "ALMANAC-EPHEMERIS-ORBITS-009"
+title = "A moment's date in local and Earth days"
+manual = false
+design = "design/ephemeris.md#dates"
+ears = { type = "ubiquitous", system = "geoforge-ephemeris", action = "tell a moment's year and day in the world's own days and in Earth's, and its real date in the Solar System" }
+
+[[requirements]]
+id = "ALMANAC-EPHEMERIS-ORBITS-010"
+title = "A date asked for is found"
+manual = false
+design = "design/ephemeris.md#dates"
+ears = { type = "event", trigger = "a date is given in local days, in Earth days or as a real date", system = "geoforge-ephemeris", action = "find the moment its day begins, days past the end of a year running on into the next" }
+
+[[requirements]]
+id = "ALMANAC-EPHEMERIS-ORBITS-011"
+title = "What is no date is refused"
+manual = false
+design = "design/ephemeris.md#dates"
+ears = { type = "unwanted_behavior", trigger = "what is given is no date, or one too far off, or a real date on a world without one", system = "geoforge-ephemeris", action = "refuse it, saying why" }

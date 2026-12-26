@@ -28,7 +28,7 @@ pub fn local(dir: &Path, lat: f64, lon: f64, options: geoforge_local_map::Option
 }
 
 pub fn weather(dir: &Path, lat: f64, lon: f64, day: f64, days: usize, json: bool) -> R<()> {
-    let f = geoforge_weather::weather::forecast(&World::open(dir)?, lat, lon, day, days)?;
+    let f = geoforge_weather::outlook::forecast(&World::open(dir)?, lat, lon, day, days)?;
     if json {
         println!("{}", serde_json::to_string_pretty(&f)?);
     } else {
@@ -116,7 +116,7 @@ pub fn weather_map(dir: &Path, day: f64, to: Option<PathBuf>, width: u32) -> R<(
     if let Some(parent) = to.parent() {
         std::fs::create_dir_all(parent)?;
     }
-    let storms = geoforge_weather::weather::weather_map(&w, day, width, &to)?;
+    let storms = geoforge_weather::outlook::weather_map(&w, day, width, &to)?;
     println!("{} storms on day {day}:", storms.len());
     for s in &storms {
         let kind = if s.kind == geoforge_weather::storms::StormKind::Low { "low" } else { "tropical cyclone" };
@@ -234,7 +234,7 @@ pub fn sky(w: &World, day: f64, to: Option<&Path>, width: u32) -> R<()> {
     let s = geoforge_ephemeris::sky::sky(&sys, w.manifest.focus, day, calendar.year_days, &field)?;
     let figures = s.figures(&s.constellations_or_automatic(w.load_constellations()?), &field);
     let (year, local) = calendar.date(day);
-    let date = |t: f64| geoforge_ephemeris::real_date(&sys, t).map_or(String::new(), |d| format!(", {d}"));
+    let date = |t: f64| geoforge_ephemeris::real_date(sys.root.present_jd_tt, t).map_or(String::new(), |d| format!(", {d}"));
     println!("The sky of {} on day {day} (year {year}, day {local:.1}{}): {} naked-eye stars; {} {:.1} kpc from its centre", body.name, date(day), s.stars.len(), s.galaxy, s.radius_kpc);
     print_stars(&s);
     print_galaxies(&s);

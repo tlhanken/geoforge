@@ -178,7 +178,7 @@ function aimAt(s, at) {
 
 // ---------------------------------------------------------------- the brush
 
-const here = () => state.scene?.level === 'body' && !state.sky && isPainting(state.scene) && !underWay(state.scene) ? state.scene : null;
+const here = () => state.scene?.level === 'body' && !state.aside && isPainting(state.scene) && !underWay(state.scene) ? state.scene : null;
 
 function under(e) {
   const found = ground && ndc(e).intersectObject(ground, false)[0];

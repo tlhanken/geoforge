@@ -3,6 +3,7 @@
 //! programs may ask ([`Request::ours`]), and what one request may cost is limited.
 
 pub mod held;
+pub mod shelf;
 
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{Shutdown, TcpListener, TcpStream};

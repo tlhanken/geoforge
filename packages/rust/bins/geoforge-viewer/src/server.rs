@@ -11,7 +11,7 @@
 //!                                         {materials: [{name, colour}], systems: [{address,
 //!                                         materials}]}, or {error} if exotics.toml is faulty
 //! GET  /api/nebulae?at=ADDRESS            the nebulae round a galaxy's home star or round a
-//!                                         system (nebulae::DeepSkyDot), nearest first
+//!                                         system (geoforge_universe::dots::DeepSkyDot), nearest first
 //! GET  /api/texture?at=ADDRESS&layer=NAME&width=W[&v=STAMP]    a map as PNG (no wider than
 //!                                         its world); with the body's stamp the browser
 //!                                         may keep it
@@ -19,7 +19,11 @@
 //! GET  /api/here?at=ADDRESS&lat=D&lon=D[&layer=NAME]   what a made world holds there (here::Here)
 //! GET  /api/local?at=ADDRESS&lat=D&lon=D     a map of the country about a place, a page of its own
 //! GET  /api/overlay?at=ADDRESS&name=coast|rivers|plates[&v=STAMP]   an overlay, transparent PNG
-//! GET  /api/sky?at=ADDRESS&day=D            a made world's sky on day D (chart::Chart)
+//! GET  /api/sky?at=ADDRESS[&on=DATE]        a made world's sky on a date (date::On; the present
+//!                                         if left out) (chart::Chart)
+//! GET  /api/weather?at=ADDRESS[&on=DATE][&lat=D&lon=D]   its storms, and a place's days from it
+//!                                         (outlook::Told)
+//! GET  /api/weathermap?at=ADDRESS[&on=DATE]&width=W[&v=STAMP]   the date's weather map as PNG
 //! GET  /api/skyglow?at=ADDRESS[&v=STAMP]   its galaxy's glow and zodiacal light as PNG
 //! POST /api/make?at=ADDRESS                make the body's world (and focus it)
 //! POST /api/generate?at=ADDRESS            generate its layers, in the background
@@ -40,13 +44,14 @@
 use crate::{Result, ViewError, Viewer, scene};
 use geoforge_bodies::worlds::Habitability;
 use geoforge_core::address::Address;
+use geoforge_ephemeris::date::On;
 use geoforge_http::{Answer, Request, json, refusal, text};
 use std::net::TcpListener;
 use std::sync::Arc;
 
 const PAGE: &str = include_str!("../web/index.html");
 /// The page's modules, by path.
-const MODULES: [(&str, &str); 9] = [
+const MODULES: [(&str, &str); 11] = [
     ("/app.js", include_str!("../web/app.js")),
     ("/core.js", include_str!("../web/core.js")),
     ("/levels.js", include_str!("../web/levels.js")),
@@ -55,6 +60,8 @@ const MODULES: [(&str, &str); 9] = [
     ("/pins.js", include_str!("../web/pins.js")),
     ("/plates.js", include_str!("../web/plates.js")),
     ("/sky.js", include_str!("../web/sky.js")),
+    ("/dates.js", include_str!("../web/dates.js")),
+    ("/weather.js", include_str!("../web/weather.js")),
     ("/three.js", include_str!("../web/three.js")),
 ];
 
@@ -109,6 +116,7 @@ fn handle(viewer: &Arc<Viewer>, request: &Request) -> Answer {
     let arg = |k: &str| request.arg(k);
     let width = || request.number("width").unwrap_or(1024);
     let degrees = |k: &str| request.number(k).filter(|v: &f64| v.is_finite()).ok_or_else(|| ViewError(format!("give {k}=degrees")));
+    let on = || arg("on").map_or(Ok(On::Day(0.0)), |d| d.parse());
     // What is named by a stamp stays the same.
     let lasting = arg("v").is_some_and(|v| !v.is_empty());
     let picture = |d: std::sync::Arc<crate::cache::Drawn>| Answer { status: 200, kind: "image/png", body: d.png.clone(), lasting };
@@ -131,7 +139,13 @@ fn handle(viewer: &Arc<Viewer>, request: &Request) -> Answer {
         ("GET", "/api/texture") => at(viewer, arg("at")).and_then(|a| viewer.drawn(&a, &arg("layer").unwrap_or_else(|| "appearance".into()), width()).map(picture)),
         ("GET", "/api/legend") => at(viewer, arg("at")).and_then(|a| viewer.key(&a, &arg("layer").unwrap_or_else(|| "appearance".into()), width()).map(|k| Answer { lasting, ..json(&k) })),
         ("GET", "/api/overlay") => at(viewer, arg("at")).and_then(|a| viewer.overlay(&a, &arg("name").unwrap_or_default())).map(picture),
-        ("GET", "/api/sky") => at(viewer, arg("at")).and_then(|a| Ok(json(&viewer.sky(&a)?.chart(request.number("day").unwrap_or(0.0))))),
+        ("GET", "/api/sky") => at(viewer, arg("at")).and_then(|a| Ok(json(&viewer.layers(&a)?.sky()?.chart_on(on()?)?))),
+        ("GET", "/api/weather") => at(viewer, arg("at")).and_then(|a| {
+            let place = arg("lat").map(|_| Ok::<_, ViewError>((degrees("lat")?.clamp(-90.0, 90.0), degrees("lon")?))).transpose()?;
+            let l = viewer.layers(&a)?;
+            Ok(json(&l.outlook()?.tell(&l.world, &l, on()?, place)?))
+        }),
+        ("GET", "/api/weathermap") => at(viewer, arg("at")).and_then(|a| viewer.weather_map(&a, on()?, width())).map(picture),
         ("GET", "/api/skyglow") => at(viewer, arg("at")).and_then(|a| viewer.sky_glow(&a)).map(picture),
         ("GET", "/api/here") => at(viewer, arg("at")).and_then(|a| viewer.here(&a, degrees("lat")?, degrees("lon")?, arg("layer").as_deref())).map(|h| json(&h)),
         ("GET", "/api/local") => at(viewer, arg("at")).and_then(|a| viewer.local(&a, degrees("lat")?, degrees("lon")?)).map(|page| text(&page, "text/html; charset=utf-8")),
@@ -224,6 +238,39 @@ mod tests {
             assert!(answer.starts_with("HTTP/1.1 200 OK\r\n") && answer.contains("Connection: close") && answer.contains("\"universe\":\"3\""), "{answer}");
         }
         drop(idle);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// A made world's weather on a date, however the date is given: its map, its storms and a
+    /// place's ten days; what is no date, and a body not made, say why not.
+    #[test]
+    #[cfg_attr(any(), bloomery("VIEWER-SCENES-SERVER-028"))]
+    fn the_weather_on_a_date() {
+        let (dir, v, body) = crate::testing::generated("weather");
+        let viewer = std::sync::Arc::new(v);
+        let at = |a: &Address| a.to_string().replace('/', "%2F");
+        let ask =
+            |path: &str, a: &Address, extra: &str| super::handle(&viewer, &geoforge_http::Request { method: "GET".into(), target: format!("/api/{path}?at={}{extra}", at(a)), ..Default::default() });
+        let told = |extra: &str| serde_json::from_slice::<serde_json::Value>(&ask("weather", &body, extra).body).unwrap();
+        let there = told("&on=local:0:40&lat=20&lon=30");
+        assert_eq!((&there["when"]["local"]["day"], there["forecast"]["days"].as_array().unwrap().len()), (&serde_json::json!(40), 10));
+        assert_eq!(there["forecast"]["dates"][1]["local"]["day"], 41);
+        // The same moment by its Earth days, and without a place only the storms.
+        let same = told(&format!("&on={}", there["when"]["day"]));
+        assert!(same["forecast"].is_null() && same["storms"] == there["storms"]);
+        let map = ask("weathermap", &body, "&on=earth:0:91&width=128");
+        let img = image::load_from_memory(&map.body).unwrap();
+        assert_eq!((map.kind, img.width(), img.height()), ("image/png", 128, 64));
+        assert_ne!(map.body, ask("weathermap", &body, "&on=earth:0:200&width=128").body, "another day, other weather");
+        for (path, a, extra, why) in [
+            ("weather", body, "&on=soon", "no date"),
+            ("weathermap", body, "&on=real:2026-01-01", "Solar System"),
+            ("sky", body, "&on=earth:0", "no date"),
+            ("weather", body.up_to(geoforge_core::address::Level::System).body(geoforge_core::key::Key(3)), "", "not made"),
+        ] {
+            let refused = ask(path, &a, extra);
+            assert!(refused.status == 400 && String::from_utf8_lossy(&refused.body).contains(why), "{path} {extra}");
+        }
         let _ = std::fs::remove_dir_all(&dir);
     }
 

@@ -9,6 +9,7 @@
 //! noon. The world's clock gives the day's fraction at the prime meridian (`of_day`); a
 //! place's is that plus its longitude's share of a turn.
 
+use crate::date::{Dated, On, Reckoning};
 use crate::sky::{self, Figure, Kind, Sky};
 use crate::{Calendar, Result};
 use geoforge_body::SolarSystem;
@@ -29,6 +30,7 @@ pub struct Charted {
     system: SolarSystem,
     world: Key,
     calendar: Calendar,
+    reckoning: Reckoning,
 }
 
 /// Something of the system in the sky on a day.
@@ -65,11 +67,8 @@ pub struct Deep {
 pub struct Chart {
     /// Earth days from the present.
     pub day: f64,
-    /// The local date: the year (0 the present one) and the day of it, in local days.
-    pub year: i64,
-    pub day_of_year: f64,
-    /// Its real date, for a world with a present in the real calendar.
-    pub date: Option<String>,
+    /// Its date.
+    pub when: Dated,
     /// The share of the local day passed at the prime meridian (0 midnight, 0.5 noon), and
     /// the solar day's length; `None` for a world that keeps one face to its star.
     pub of_day: f64,
@@ -96,6 +95,7 @@ impl Charted {
         let field = sky::starfield(world)?;
         let key = world.manifest.focus;
         let sky = sky::sky(&system, key, 0.0, 0.0, &field).map_err(crate::Error::Invalid)?;
+        let body = world.load_body()?;
         let figures = sky.figures(&sky.constellations_or_automatic(world.load_constellations()?), &field);
         let galaxy = system.root.placement.and_then(|a| geoforge_universe::resolve::galaxy(&a).ok());
         let patch = |name: String, kind: String, ra_deg, dec_deg, v, radius_deg| Deep { name, kind, ra_deg, dec_deg, v, radius_deg };
@@ -104,14 +104,21 @@ impl Charted {
         if let Some(g) = &galaxy {
             deep.extend(sky.globulars(g, &field, DEEP_LIMIT).into_iter().map(|c| patch(c.name, "globular".into(), c.ra_deg, c.dec_deg, Some(c.v), c.radius_deg)));
         }
-        Ok(Self { sky, figures, deep, calendar: Calendar::of_body(&world.load_body()?), system, world: key })
+        Ok(Self { sky, figures, deep, calendar: Calendar::of_body(&body), reckoning: Reckoning::of(&body, Some(&system)), system, world: key })
+    }
+
+    /// The sky on the date `on`.
+    ///
+    /// # Errors
+    /// If it is no date here ([`Reckoning::day`]).
+    pub fn chart_on(&self, on: On) -> Result<Chart> {
+        Ok(self.chart(self.reckoning.day(on)?))
     }
 
     /// The sky on `day` (Earth days from the present).
     #[must_use]
     pub fn chart(&self, day: f64) -> Chart {
         let s = &self.sky;
-        let (year, day_of_year) = self.calendar.date(day);
         let of_day = self.calendar.solar_day_h.map_or(0.5, |h| (day * 24.0 / h).rem_euclid(1.0));
         let named = s.stars.iter().enumerate().filter(|(_, o)| o.v <= NAMED_TO).filter_map(|(i, o)| o.name.clone().map(|n| (i, n))).collect();
         let bodies = sky::bodies_on(&self.system, self.world, day, &s.frame.equatorial)
@@ -121,9 +128,7 @@ impl Charted {
             .collect();
         Chart {
             day,
-            year,
-            day_of_year,
-            date: crate::real_date(&self.system, day),
+            when: self.reckoning.date(day),
             of_day,
             solar_day_h: self.calendar.solar_day_h,
             stars: s.stars.iter().flat_map(|o| [o.ra_deg, o.dec_deg, o.v, o.temperature_k].map(|x| x as f32)).collect(),

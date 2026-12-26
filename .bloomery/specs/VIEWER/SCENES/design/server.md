@@ -63,7 +63,13 @@ A made world's coastlines, rivers and lakes, and plate boundaries are served as 
 pictures to lay over any of its maps, kept as its maps are. A generated world tells the
 longitude to face to show the most land.
 
+## Weather
+
+A made world's weather on a day is served: the weather map as a picture, the storms on it, and at a
+place the ten days from it. What days share is worked out once while the world is kept.
+
 ## Skies
 
 A made world's sky is charted once while the world is kept and served on any day, with its
-glow as a picture in right ascension and declination.
+glow as a picture in right ascension and declination. The day of a sky or a weather map is given
+as any date the ephemeris reads.

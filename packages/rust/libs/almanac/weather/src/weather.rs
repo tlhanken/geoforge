@@ -35,12 +35,13 @@
 //! date's weather does not depend on where the window starts (to within a thousandth of a
 //! degree, the anomaly's memory of the start).
 
-use crate::storms::{self, Atmosphere, Effect, StormKind};
+use crate::storms::{self, Atmosphere, Effect, Storm, StormKind};
 use geoforge_analysis::hazards::Hazard;
 use geoforge_analysis::koppen;
 use geoforge_core::geom::UnitVec3;
 use geoforge_core::grid::Grid;
 use geoforge_core::seed::{Seed, unit};
+use geoforge_ephemeris::date::Dated;
 use geoforge_ephemeris::{self as ephemeris, Calendar, Equatorial};
 use geoforge_ephemeris::{Error, Result};
 use geoforge_store::World;
@@ -53,7 +54,7 @@ const RAIN_PERSISTENCE: f64 = 0.35;
 /// Daily rain at which half of days are wet, mm.
 pub(crate) const HALF_WET_MM: f64 = 4.0;
 /// Steps simulated before the window.
-const SPIN_UP: i64 = 30;
+pub(crate) const SPIN_UP: i64 = 30;
 
 /// One day's weather.
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -142,6 +143,8 @@ pub struct Forecast {
     /// Earth days per step: the solar day, or one Earth day on a world without days.
     pub step_days: f64,
     pub days: Vec<Day>,
+    /// Each day's date.
+    pub dates: Vec<Dated>,
     /// The world's ENSO-like cycle as the place feels it; `None` without one.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub enso: Option<Enso>,
@@ -174,46 +177,6 @@ pub struct Climate {
     pub wind_jul: [f64; 2],
     /// Latitude, degrees: which hemisphere's season applies.
     pub lat: f64,
-}
-
-/// `count` days of weather at (`lat`, `lon`) from `from_day` (Earth days from the present).
-///
-/// # Errors
-/// If the world's climate is not generated yet.
-pub fn forecast(world: &World, lat: f64, lon: f64, from_day: f64, count: usize) -> Result<Forecast> {
-    let body = world.load_body()?;
-    let grid = world.manifest.grid.build()?;
-    let p = world.load_products()?;
-    let (climate, c) = climate_at(&p, &grid, &body, lat, lon)?;
-    let at_sea = climate.at_sea;
-    let calendar = Calendar::new(&body, &[]);
-    let year = calendar.year_days;
-    let step_days = calendar.solar_day_h.map_or(1.0, |h| h / 24.0);
-    let system = world.load_system()?;
-    let atm = atmosphere(world, &p, &grid, &body)?;
-    let near = crate::exposure::hazards_near(world, lat, lon, NEAR_KM)?;
-    let rates: Vec<(Phenomenon, f64)> = std::iter::once((Phenomenon::Thunderstorm, near.thunder_days))
-        .chain(near.hazards.iter().filter_map(|h| Hazard::from_slug(h.hazard).map(|k| (Phenomenon::Hazard(k), h.per_year))))
-        .filter(|(p, r)| *r > 0.0 && *p != Phenomenon::Hazard(Hazard::Cyclones))
-        .collect();
-    let to_day = from_day + count as f64 * step_days;
-    let passing = atm.storms(from_day - step_days * SPIN_UP as f64, to_day);
-    let place = Storminess::of(&atm, lat, lon, year);
-    let storms_at = |t: f64| storms::effect(&passing, lat, lon, t, atm.radius_km, atm.omega);
-    let seed = world.manifest.root_seed.child(b"weather").child_u64(b"cell", c as u64);
-    let basin = p
-        .elevation()
-        .filter(|_| body.interior.has_surface_liquid_water())
-        .and_then(|e| crate::drought::equatorial_basin(|la, lo| e.values[grid.locate(UnitVec3::from_lat_lon(la, lo)) as usize] < 0.0, body.exterior.radius_km));
-    let wet = crate::drought::Wetness::of(world, lat, lon, &climate, year, basin);
-    let enso = basin.filter(|_| wet.cycle_share() != 0.0).map(|basin| Enso { basin, periods_years: wet.periods_years(), share_here: wet.cycle_share() });
-    let season = season_of(system, world.manifest.focus, &body, year);
-    let mut days =
-        simulate(&Weather { climate: &climate, season: &season, year, storms: &storms_at, place: &place, rates: &rates, slow: &|t| wet.factor(t) }, &Steps { step_days, from_day, count, seed });
-    for d in &mut days {
-        (d.year, d.local_day) = calendar.date(d.day);
-    }
-    Ok(Forecast { lat, lon, at_sea, step_days, days, enso })
 }
 
 /// The climate of the cell holding (`lat`, `lon`), and the cell.
@@ -250,80 +213,12 @@ pub fn atmosphere(world: &World, p: &geoforge_products::Products, grid: &dyn geo
     Atmosphere::read(p, grid, body, year, season, world.manifest.root_seed).ok_or_else(|| Error::Invalid("the climate is not generated yet: run generate".into()))
 }
 
-/// A storm on the weather map.
-#[derive(Debug, Clone, Serialize)]
-pub struct StormNow {
-    pub name: String,
-    pub kind: StormKind,
-    pub lat: f64,
-    pub lon: f64,
-    pub depth_hpa: f64,
-    /// Days since it formed.
-    pub age_days: f64,
-}
-
-/// Draw the weather map of day `day` (`width` wide) to `to` ([`weather_map_image`]).
-/// Returns the storms on the map.
-///
-/// # Errors
-/// If the climate is not generated, or on IO errors.
-pub fn weather_map(world: &World, day: f64, width: u32, to: &std::path::Path) -> Result<Vec<StormNow>> {
-    let (img, storms) = weather_map_image(world, day, width)?;
-    img.save(to).map_err(geoforge_store::StoreError::from)?;
-    Ok(storms)
-}
-
-/// The weather map of day `day`, `width` wide: the season's sea-level pressure plus the
-/// storms, isobars every 4 hPa, rain, fronts and storm centres; and the storms on it.
-///
-/// # Errors
-/// If the climate is not generated.
-pub fn weather_map_image(world: &World, day: f64, width: u32) -> Result<(image::RgbImage, Vec<StormNow>)> {
-    use rayon::prelude::*;
-    let body = world.load_body()?;
-    let grid = world.manifest.grid.build()?;
-    let p = world.load_products()?;
-    let missing = || Error::Invalid("the climate is not generated yet: run generate".into());
-    let year = Calendar::new(&body, &[]).year_days;
-    let system = world.load_system()?;
-    let season = season_of(system.clone(), world.manifest.focus, &body, year);
-    let atm = atmosphere(world, &p, &grid, &body)?;
-    let storms = atm.storms(day, day);
-    // The season's pressure: January's and July's blended, a month behind the star.
-    let pressure = |july| geoforge_analysis::pressure::seasonal(&p, &grid, &body, july);
-    let (jan, jul) = (pressure(false), pressure(true));
-    let mix = 0.5 * (1.0 + season(day - year / 12.0));
-    let elevation = &p.elevation().ok_or_else(missing)?.values;
-    let sea_world = body.interior.has_surface_liquid_water();
-    let height = width / 2;
-    let pixels: Vec<([u8; 3], f32, f32)> = (0..(width * height) as usize)
-        .into_par_iter()
-        .map(|i| {
-            let (lat, lon) = (90.0 - ((i / width as usize) as f64 + 0.5) * 180.0 / f64::from(height), -180.0 + ((i % width as usize) as f64 + 0.5) * 360.0 / f64::from(width));
-            let c = grid.locate(UnitVec3::from_lat_lon(lat, lon)) as usize;
-            let e = f64::from(elevation[c]);
-            let base = if sea_world && e < 0.0 { [24, 52, 96] } else { geoforge_render::elevation_color(e.max(0.0)).map(|v| (f64::from(v) * 0.75) as u8) };
-            let seasonal = match (&jan, &jul) {
-                (Some(a), Some(b)) => a[c] * (1.0 - mix) + b[c] * mix,
-                _ => 1013.0,
-            };
-            let fx = storms::effect(&storms, lat, lon, day, atm.radius_km, atm.omega);
-            (base, (seasonal + fx.pressure_hpa) as f32, fx.rain as f32)
-        })
-        .collect();
-    let now: Vec<(&storms::Storm, storms::Fix)> = storms.iter().filter_map(|s| s.at(day).map(|f| (s, f))).filter(|(_, f)| f.depth_hpa > 2.0).collect();
-    let fronts: Vec<(Vec<(f64, f64)>, bool)> = now.iter().filter_map(|(s, f)| s.fronts(*f, atm.radius_km)).flat_map(|[warm, cold]| [(warm, true), (cold, false)]).collect();
-    let centres: Vec<(f64, f64, bool)> = now.iter().map(|(s, f)| (f.lat, f.lon, s.kind == StormKind::TropicalCyclone)).collect();
-    let base: Vec<[u8; 3]> = pixels.iter().map(|p| p.0).collect();
-    let pressure: Vec<f32> = pixels.iter().map(|p| p.1).collect();
-    let rain: Vec<f32> = pixels.iter().map(|p| p.2).collect();
-    let img = geoforge_render::render_weather(width, &base, &pressure, &rain, &fronts, &centres);
-    Ok((img, now.iter().map(|(s, f)| StormNow { name: s.name.clone(), kind: s.kind, lat: f.lat, lon: f.lon, depth_hpa: f.depth_hpa, age_days: day - s.born_day }).collect()))
-}
+/// The northern season (−1 to 1) on an Earth day.
+pub type Season = Box<dyn Fn(f64) -> f64 + Send + Sync>;
 
 /// The northern season (−1 to 1) on Earth day `t`: the star's declination as a share of its
 /// swing; a plain sinusoid from the equinox for a world without a system; 0 without tilt.
-pub fn season_of(system: Option<geoforge_body::SolarSystem>, focus: geoforge_core::key::Key, body: &geoforge_body::BodyContext, year: f64) -> Box<dyn Fn(f64) -> f64> {
+pub fn season_of(system: Option<geoforge_body::SolarSystem>, focus: geoforge_core::key::Key, body: &geoforge_body::BodyContext, year: f64) -> Season {
     let obliquity = body.exterior.obliquity_deg.to_radians().sin().abs();
     let frame = system.and_then(|s| {
         let (f, star) = (Equatorial::of(&s, focus)?, ephemeris::light_source(&s, focus)?);
@@ -348,6 +243,11 @@ pub struct Storminess {
     samples: Vec<(f64, Effect)>,
     /// Whether storms reach the place at all.
     stormy: bool,
+}
+
+/// The stretch of a `year` that places' storminess is measured over, days.
+fn span(year: f64) -> f64 {
+    year.min(400.0)
 }
 
 /// Wetness factor of a storm effect: the odds of rain relative to a calm day.
@@ -375,15 +275,20 @@ impl Storminess {
         share / expected.max(1e-12)
     }
 
-    /// The place's storminess over the first year from the present (the same for every
-    /// window asked for).
+    /// The storms of the first year from the present, that places are measured by, the same for
+    /// every window asked for.
     #[must_use]
-    pub fn of(atm: &Atmosphere, lat: f64, lon: f64, year: f64) -> Self {
-        let span = year.min(400.0);
-        let reference = atm.storms(0.0, span);
+    pub fn reference(atm: &Atmosphere, year: f64) -> Vec<Storm> {
+        atm.storms(0.0, span(year))
+    }
+
+    /// The place's storminess over those storms ([`Self::reference`]).
+    #[must_use]
+    pub fn of(atm: &Atmosphere, reference: &[Storm], lat: f64, lon: f64, year: f64) -> Self {
+        let span = span(year);
         let n = 240;
         let times: Vec<f64> = (0..n).map(|k| span * f64::from(k) / f64::from(n)).collect();
-        let effects: Vec<Effect> = times.iter().map(|&t| storms::effect(&reference, lat, lon, t, atm.radius_km, atm.omega)).collect();
+        let effects: Vec<Effect> = times.iter().map(|&t| storms::effect(reference, lat, lon, t, atm.radius_km, atm.omega)).collect();
         let wet: Vec<f64> = effects.iter().map(wetness).collect();
         let mean_wet = wet.iter().sum::<f64>() / f64::from(n);
         let warmth = effects.iter().map(|e| e.warmth).sum::<f64>() / f64::from(n);
@@ -439,7 +344,7 @@ pub struct Steps {
 #[must_use]
 pub fn simulate(w: &Weather<'_>, run: &Steps) -> Vec<Day> {
     let sim = Sim::new(w, run.step_days, normals(w.climate, w.season, w.year));
-    let first = (run.from_day / run.step_days).floor() as i64;
+    let first = (run.from_day / run.step_days + 1e-9).floor() as i64;
     let mut state = sim.spin_up((first - SPIN_UP) as f64 * run.step_days);
     let mut out = Vec::with_capacity(run.count);
     for n in first - SPIN_UP..first + run.count as i64 {
@@ -691,7 +596,7 @@ mod tests {
         let c = temperate();
         let storms = atm.storms(-20.0, 3653.0);
         let run = |lat: f64, lon: f64, seed: u64| {
-            let place = Storminess::of(&atm, lat, lon, 365.25);
+            let place = Storminess::of(&atm, &Storminess::reference(&atm, 365.25), lat, lon, 365.25);
             let at = |t: f64| storms::effect(&storms, lat, lon, t, atm.radius_km, atm.omega);
             simulate(
                 &Weather { climate: &Climate { lat, ..c }, season: &earth_season, year: 365.25, storms: &at, place: &place, rates: &[], slow: &|_| 1.0 },
@@ -717,7 +622,7 @@ mod tests {
         let atm = crate::storms::tests::earthlike(11);
         let c = Climate { lat: 45.0, ..temperate() };
         let storms = atm.storms(-20.0, 3653.0);
-        let place = Storminess::of(&atm, 45.0, -30.0, 365.25);
+        let place = Storminess::of(&atm, &Storminess::reference(&atm, 365.25), 45.0, -30.0, 365.25);
         let at = |t: f64| storms::effect(&storms, 45.0, -30.0, t, atm.radius_km, atm.omega);
         let rates = [(Phenomenon::Thunderstorm, 25.0), (Phenomenon::Hazard(Hazard::Tornadoes), 2.0), (Phenomenon::Hazard(Hazard::Blizzards), 4.0), (Phenomenon::Hazard(Hazard::Earthquakes), 1.0)];
         let days = simulate(

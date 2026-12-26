@@ -49,7 +49,7 @@ macro_rules! from_error {
         }
     )+};
 }
-from_error!(geoforge_store::StoreError, geoforge_pipeline::PipelineError, geoforge_core::Error, resolve::Unresolved, image::ImageError, String);
+from_error!(geoforge_store::StoreError, geoforge_ephemeris::Error, geoforge_pipeline::PipelineError, geoforge_core::Error, resolve::Unresolved, image::ImageError, String);
 
 pub type Result<T> = std::result::Result<T, ViewError>;
 
@@ -307,14 +307,17 @@ impl Viewer {
     pub fn warm(&self) {
         let home = self.home();
         let _ = self.scene(&home, false);
-        let _ = self.nebulae(&home);
-        if let (_, Some(focus)) = self.start() {
-            if let Ok(Some(l)) = self.loaded(&focus) {
-                for v in here::READ_AT_PLACES {
-                    let _ = l.view(v);
-                }
-                let _ = self.sky_glow(&focus);
+        let (_, focus) = self.start();
+        // A sky takes longest, and is a click away.
+        if let Some(l) = focus.and_then(|f| self.loaded(&f).ok().flatten()) {
+            let _ = l.sky();
+            for v in here::READ_AT_PLACES {
+                let _ = l.view(v);
             }
+        }
+        let _ = self.nebulae(&home);
+        if let Some(focus) = focus {
+            let _ = self.sky_glow(&focus);
             if let Ok(scene::Scene::Stars(st)) = self.scene(&focus, true) {
                 let around: Vec<Address> = st.stars.iter().filter_map(|s| s.address.parse().ok()).collect();
                 let _ = self.habitability(&around);

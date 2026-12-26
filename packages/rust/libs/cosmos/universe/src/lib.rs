@@ -13,6 +13,7 @@
 //!
 //! Not yet: superclusters' filaments beyond the lognormal field.
 
+pub mod dots;
 pub mod exotics;
 pub mod resolve;
 

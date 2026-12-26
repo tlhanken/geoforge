@@ -18,6 +18,7 @@
 
 pub mod calendar;
 pub mod chart;
+pub mod date;
 pub mod sky;
 
 use geoforge_body::derived::orbital_period_days;
@@ -140,11 +141,21 @@ pub fn utc_date(jd_tt: f64) -> String {
     format!("{year:.0}-{month:02.0}-{day:02.0} {:02}:{:02} UTC", minutes / 60, minutes % 60)
 }
 
-/// The real calendar date `t_days` after the present, for a system that keeps one (the Solar
-/// System).
+/// The Julian date (TT) at which the UTC calendar day begins (Meeus, *Astronomical
+/// Algorithms*, ch. 7): Gregorian from 15 October 1582, Julian before.
 #[must_use]
-pub fn real_date(system: &SolarSystem, t_days: f64) -> Option<String> {
-    system.root.present_jd_tt.map(|jd| utc_date(jd + t_days))
+pub fn utc_midnight(year: i64, month: i64, day: i64) -> f64 {
+    let (y, m) = if month > 2 { (year as f64, month as f64) } else { (year as f64 - 1.0, month as f64 + 12.0) };
+    let century = (y / 100.0).floor();
+    let leap = if (year, month, day) >= (1582, 10, 15) { 2.0 - century + (century / 4.0).floor() } else { 0.0 };
+    (365.25 * (y + 4716.0)).floor() + (30.6001 * (m + 1.0)).floor() + day as f64 + leap - 1524.5 + TT_MINUS_UTC_DAYS
+}
+
+/// The real calendar date `t_days` after a `present` (its Julian date, TT) the Solar System
+/// keeps and others do not.
+#[must_use]
+pub fn real_date(present: Option<f64>, t_days: f64) -> Option<String> {
+    present.map(|jd| utc_date(jd + t_days))
 }
 
 /// What a world's seasons follow: the nearest star or barycentre up the tree.

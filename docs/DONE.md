@@ -5,6 +5,23 @@ change measured and what it left open. Kept for its numbers and reasons; nothing
 scheduled. What comes next is in `TODO.md`, which carries over the open items still wanted.
 "Item N" in the realism notes and proposals means the numbers below.
 
+## 25 December 2026: dates, weather and places in the viewer
+
+Trevor: "Add date box (local day/year, or earth day/year). Do for skybox, and a weather display", "how do I select a
+location?", "can we sort the layer list on a planet to be a bit more easy?"
+
+- **Dates.** The night sky and the weather share one date: a year and a day, counted in the world's own days or in
+  Earth's (a calendar date in the Solar System), stepped by one or thirty. The sky's old buttons stepped 24-hour days:
+  90 of them are 64 days of a world whose day is 33.5 h. Links carry the date.
+- **Weather.** A day's isobars, rain, fronts and storms on the globe or the map; a place's ten days beside it, each one
+  a click from being the date. A forecast took 4.4 s, for the storms every place is measured by were drawn anew, then
+  2.2 s, for the cache of slow fields read every stored layer's file to know itself; now about 0.4 s.
+- **Places.** A click that slipped by 7 pixels was dropped, and on a world not generated yet a click only changed a dim
+  line at the foot. Now a quick click may slip 16, every click drops a pin and says in the panel what is there or
+  what to do first, and a place can be typed: coordinates or a city.
+- **Layers** are listed by what one looks for, each once under a short name; they were in the order they are made, with
+  climate in four places.
+
 ## 25 December 2026: worlds made by older builds
 
 Trevor: "just world 42 failed for missing field oceanic_area_share", then "I want just world 42 to build new world from

@@ -122,11 +122,10 @@ pub fn hazards_in(world: &World, w: &Snapshot, g: &Ground, near: &Near, count_cy
 ///
 /// # Errors
 /// If the world's layers are not generated yet.
-pub fn hazards_near(world: &World, lat: f64, lon: f64, radius_km: f64) -> Result<HazardsNear> {
-    let w = world.snapshot()?;
-    let g = ground(&w)?;
+pub fn hazards_near(world: &World, w: &Snapshot, lat: f64, lon: f64, radius_km: f64) -> Result<HazardsNear> {
+    let g = ground(w)?;
     let year = Calendar::new(&w.body, &[]).year_days;
-    hazards_in(world, &w, &g, &Near { lat, lon, radius_km, from_day: 0.0, days: year }, false)
+    hazards_in(world, w, &g, &Near { lat, lon, radius_km, from_day: 0.0, days: year }, false)
 }
 
 /// Version of the cached hazard fields: bump when a hazard formula changes.

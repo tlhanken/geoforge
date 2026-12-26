@@ -1,4 +1,4 @@
-//! A world's stored layers loaded once, with the derived maps worked out from them kept, for
+//! A world's stored layers loaded once, with the derived maps, sky and weather worked out from them kept, for
 //! whatever reads a world again and again (the viewer).
 //!
 //! Its stamp names the stored layers as they were loaded ([`World::stamp`]): anything worked
@@ -6,24 +6,57 @@
 
 use crate::Result;
 use crate::views::{self, Map, View};
-use geoforge_body::BodyContext;
-use geoforge_core::grid::AnyGrid;
-use geoforge_products::Products;
-use geoforge_store::World;
+use geoforge_ephemeris::chart::Charted;
+use geoforge_store::{Snapshot, World};
+use geoforge_weather::outlook::Outlook;
 use std::collections::VecDeque;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 
 /// Derived maps kept, newest last.
 const VIEWS_KEPT: usize = 8;
 
-/// A world's stored layers, loaded.
+/// A world's stored layers, loaded: its [`Snapshot`], with what is worked out from it.
 pub struct Loaded {
     pub stamp: String,
     pub world: World,
-    pub products: Products,
-    pub grid: AnyGrid,
-    pub body: BodyContext,
+    layers: Snapshot,
     views: Mutex<VecDeque<(View, Arc<Map>)>>,
+    sky: Once<Charted>,
+    outlook: Once<Outlook>,
+}
+
+/// What is worked out the first time it is asked for, or tried again if it could not be;
+/// whoever asks meanwhile waits for it rather than working it out too.
+struct Once<T> {
+    made: OnceLock<T>,
+    making: Mutex<()>,
+}
+
+impl<T> Default for Once<T> {
+    fn default() -> Self {
+        Self { made: OnceLock::new(), making: Mutex::new(()) }
+    }
+}
+
+impl<T> Once<T> {
+    fn get(&self, make: impl FnOnce() -> geoforge_ephemeris::Result<T>) -> Result<&T> {
+        if let Some(made) = self.made.get() {
+            return Ok(made);
+        }
+        let _making = self.making.lock().expect("making");
+        if let Some(made) = self.made.get() {
+            return Ok(made);
+        }
+        let made = make()?;
+        Ok(self.made.get_or_init(|| made))
+    }
+}
+
+impl std::ops::Deref for Loaded {
+    type Target = Snapshot;
+    fn deref(&self) -> &Snapshot {
+        &self.layers
+    }
 }
 
 impl Loaded {
@@ -32,7 +65,23 @@ impl Loaded {
     /// # Errors
     /// On unreadable files.
     pub fn load(world: World) -> Result<Self> {
-        Ok(Self { stamp: world.stamp(), products: world.load_products()?, grid: world.manifest.grid.build()?, body: world.load_body()?, world, views: Mutex::default() })
+        Ok(Self { stamp: world.stamp(), layers: world.snapshot()?, world, views: Mutex::default(), sky: Once::default(), outlook: Once::default() })
+    }
+
+    /// The world's sky, its unchanging part charted once while this is kept.
+    ///
+    /// # Errors
+    /// If the world has no system.
+    pub fn sky(&self) -> Result<&Charted> {
+        self.sky.get(|| Charted::of(&self.world))
+    }
+
+    /// The world's weather, what its days share worked out once while this is kept.
+    ///
+    /// # Errors
+    /// If its climate is not generated.
+    pub fn outlook(&self) -> Result<&Outlook> {
+        self.outlook.get(|| Outlook::of(&self.world, &self.layers))
     }
 
     /// The derived map `view`, worked out once while this is kept; `None` if the world lacks

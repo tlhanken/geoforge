@@ -72,10 +72,10 @@ action = "generate the world, saying so meanwhile, and then offer every layer"
 
 [[requirements]]
 id = "VIEWER-PAGE-BODIES-007"
-title = "Maps by caption under their layer"
+title = "Maps by what is looked for"
 manual = false
 design = "design/page.md#bodies"
-ears = { type = "ubiquitous", system = "geoforge-viewer", action = "offer a generated body's maps by caption, grouped under their layer's heading" }
+ears = { type = "ubiquitous", system = "geoforge-viewer", action = "offer a generated body's maps by short names, grouped by what is looked for" }
 
 [[requirements]]
 id = "VIEWER-PAGE-BODIES-008"
@@ -146,3 +146,17 @@ title = "The country about a place"
 manual = false
 design = "design/page.md#bodies"
 ears = { type = "event", trigger = "the map of a pinned place's country is asked for", system = "geoforge-viewer", action = "open its local map beside the globe, each place telling who lives there" }
+
+[[requirements]]
+id = "VIEWER-PAGE-BODIES-018"
+title = "A place is named"
+manual = false
+design = "design/page.md#bodies"
+ears = { type = "event", trigger = "a latitude and longitude or a city is entered in the panel's place box", system = "geoforge-viewer", action = "pick that place and turn the globe to it" }
+
+[[requirements]]
+id = "VIEWER-PAGE-BODIES-019"
+title = "A place that cannot be read says why"
+manual = false
+design = "design/page.md#bodies"
+ears = { type = "unwanted_behavior", trigger = "a place is picked on a body whose layers are not generated", system = "geoforge-viewer", action = "pin the place and say in the panel what to do first" }

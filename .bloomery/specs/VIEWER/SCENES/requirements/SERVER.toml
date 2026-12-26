@@ -172,3 +172,10 @@ title = "The country about a place"
 manual = false
 design = "design/server.md#places-and-keys"
 ears = { type = "event", trigger = "the country about a place on a made world is asked for", system = "geoforge-viewer", action = "serve its local map as a page, or say why there is none" }
+
+[[requirements]]
+id = "VIEWER-SCENES-SERVER-028"
+title = "The weather on a day"
+manual = false
+design = "design/server.md#weather"
+ears = { type = "event", trigger = "the weather of a made world is asked for on a date", system = "geoforge-viewer", action = "serve its weather map and storms, and a place's ten days from it, or say why there are none" }

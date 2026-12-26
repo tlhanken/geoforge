@@ -8,6 +8,7 @@ geoforge-galaxy = { workspace = true }
 geoforge-names = { workspace = true }
 geoforge-starfield = { workspace = true }
 geoforge-systems = { workspace = true }
+serde = { workspace = true }
 
 [package]
 description = "Geoforge's universe: its galaxies, every address resolved from the seed, and where its fictional materials are"

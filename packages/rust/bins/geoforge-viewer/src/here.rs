@@ -31,7 +31,7 @@ impl Viewer {
     /// # Errors
     /// If the body is not made.
     pub fn here(&self, address: &Address, lat: f64, lon: f64, layer: Option<&str>) -> Result<Here> {
-        let l = self.loaded(address)?.ok_or_else(|| ViewError(format!("{address} is not made: make it to read its layers")))?;
+        let l = self.layers(address)?;
         let cell = l.grid.locate(UnitVec3::from_lat_lon(lat.clamp(-90.0, 90.0), lon));
         let shown = layer.and_then(View::from_name).filter(|v| !READ_AT_PLACES.contains(v));
         let maps: Vec<_> = READ_AT_PLACES.into_iter().chain(shown).filter_map(|v| l.view(v).map(|m| (v, m))).collect();
@@ -99,8 +99,8 @@ mod tests {
         assert!(v.key(&body, "plates", 64).unwrap().is_none());
         let crate::scene::Scene::Body(b) = v.scene(&body, false).unwrap() else { panic!("body") };
         let koppen = b.maps.iter().find(|m| m.name == "koppen").unwrap();
-        assert_eq!((koppen.title.as_str(), koppen.group), ("Köppen–Geiger climates", "Climate"));
-        assert!(b.maps.iter().all(|m| !m.title.is_empty() && m.group != "Other maps"), "{:?}", b.maps.iter().filter(|m| m.group == "Other maps").map(|m| &m.name).collect::<Vec<_>>());
+        assert_eq!((koppen.title.as_str(), koppen.label.as_str(), koppen.group), ("Köppen–Geiger climates", "Climate types (Köppen)", "Overview"));
+        assert!(b.maps.iter().all(|m| !m.title.is_empty() && m.group != "Other"), "{:?}", b.maps.iter().filter(|m| m.group == "Other").map(|m| &m.name).collect::<Vec<_>>());
         let _ = std::fs::remove_dir_all(&dir);
     }
 

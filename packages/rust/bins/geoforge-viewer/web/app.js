@@ -1,9 +1,10 @@
 // The geoforge viewer's page: it asks the server for the scene at an address and draws it
-// (core.js; each level in levels.js, body.js and sky.js), with search and keys to move about.
+// (core.js; each level in levels.js, body.js, sky.js and weather.js), with search and keys to move about.
 import { $, api, fromHash, go, run, state, tip } from '/core.js';
 import '/levels.js';
 import '/body.js';
 import '/sky.js';
+import '/weather.js';
 
 // ---------------------------------------------------------------- search
 

@@ -22,6 +22,35 @@ export function mapUrl(s, layer, kind = 'texture') {
   return `/api/${kind}?at=${q(s.address)}&layer=${q(layer)}&width=${s.made ? width : 1024}${s.stamp ? `&v=${s.stamp}` : ''}`;
 }
 
+// Lay picture `map` round the globe or out flat in the scene begun, and frame it: the surface,
+// and the place found at a point picked on it.
+export function layGround(s, map, reframe) {
+  const bare = !drawn.scene.children.length;
+  if (state.flat) {
+    const surface = new THREE.Mesh(new THREE.PlaneGeometry(4, 2), new THREE.MeshBasicMaterial({ map }));
+    drawn.scene.add(surface);
+    controls.enableRotate = false;
+    // Far enough off that the map fits the room the panel leaves.
+    const room = (window.innerWidth - side()) / window.innerHeight;
+    if (reframe) { camera.position.set(0, 0, Math.max(2.4, 4 / (0.92 * room) / (2 * Math.tan(camera.fov * Math.PI / 360)))); controls.target.set(0, 0, 0); controls.update(); }
+    return { surface, place: (found) => fromMap(found.point) };
+  }
+  // Without lights of its own, the scene shows the picture as it is.
+  const surface = new THREE.Mesh(new THREE.SphereGeometry(1, 128, 64), bare ? new THREE.MeshBasicMaterial({ map }) : new THREE.MeshStandardMaterial({ map, roughness: 1, metalness: 0 }));
+  drawn.scene.add(surface);
+  drawn.spinning = surface;
+  // First facing its land.
+  if (state.turn === null) state.turn = s.facing === null || s.facing === undefined ? 0 : facing(s.facing);
+  surface.rotation.y = state.turn;
+  if (reframe) aim(s.ring && s.ring.icy ? 2.2 : 1.1, [0.0, 0.25, 1.0]);
+  return { surface, place: (found) => fromGlobe(surface.worldToLocal(found.point.clone())) };
+}
+
+// How far the globe is turned when longitude `lon` faces the camera.
+const facing = (lon) => (-90 - lon) * Math.PI / 180;
+const readable = (s) => s.made && s.layers.length > 1;
+const hasWeather = (s) => s.made && s.layers.includes('precipitation');
+
 function drawBody(s, reframe) {
   const scene = fresh(10);
   const plain = state.layer === 'appearance';
@@ -30,33 +59,14 @@ function drawBody(s, reframe) {
   sun.position.set(5, 2, 4);
   scene.add(sun);
   const map = texture(mapUrl(s, state.layer));
-  let surface;
-  if (state.flat) {
-    surface = new THREE.Mesh(new THREE.PlaneGeometry(4, 2), new THREE.MeshBasicMaterial({ map }));
-    scene.add(surface);
-    for (const d of s.deposits) sprite(DIAMOND, d.colour, 0.03, onMap(d.lat, d.lon));
-    controls.enableRotate = false;
-    // Far enough off that the map fits the room the panel leaves.
-    const room = (window.innerWidth - side()) / window.innerHeight;
-    if (reframe) { camera.position.set(0, 0, Math.max(2.4, 4 / (0.92 * room) / (2 * Math.tan(camera.fov * Math.PI / 360)))); controls.target.set(0, 0, 0); controls.update(); }
-  } else {
-    surface = new THREE.Mesh(new THREE.SphereGeometry(1, 128, 64), new THREE.MeshStandardMaterial({ map, roughness: 1, metalness: 0 }));
-    scene.add(surface);
-    drawn.spinning = surface;
-    // First facing its land: the longitude L faces the camera when turned by −90° − L.
-    if (state.turn === null) state.turn = s.facing === null || s.facing === undefined ? 0 : (-90 - s.facing) * Math.PI / 180;
-    surface.rotation.y = state.turn;
-    // Fictional deposits, pinned where they are (they turn with the globe).
-    for (const d of s.deposits) sprite(DIAMOND, d.colour, 0.03, onGlobe(d.lat, d.lon, 1.01), { parent: surface });
-    if (s.ring) addRing(s.ring, 1, new THREE.Vector3());
-    if (reframe) aim(s.ring && s.ring.icy ? 2.2 : 1.1, [0.0, 0.25, 1.0]);
-  }
+  const { surface, place } = layGround(s, map, reframe);
+  // Fictional deposits, pinned where they are (they turn with the globe).
+  for (const d of s.deposits) sprite(DIAMOND, d.colour, 0.03, state.flat ? onMap(d.lat, d.lon) : onGlobe(d.lat, d.lon, 1.01), { parent: state.flat ? null : surface });
+  if (!state.flat && s.ring) addRing(s.ring, 1, new THREE.Vector3());
   // A place on the surface: named under the pointer, read when picked.
-  const place = (found) => (state.flat ? fromMap(found.point) : fromGlobe(surface.worldToLocal(found.point.clone())));
-  const readable = s.made && s.layers.length > 1;
-  drawn.pickables.push({ object: surface, pick: (i, found) => pickPlace(s, place(found)), label: (i, found) => { const p = place(found); return `${degrees(p.lat, p.lon)}${readable ? ' · pick to read every layer here' : ''}`; } });
+  drawn.pickables.push({ object: surface, pick: (i, found) => pickPlace(s, place(found)), label: (i, found) => { const p = place(found); return `${degrees(p.lat, p.lon)}${readable(s) ? ' · click to read every layer here' : ' · click to mark it'}`; } });
   if (s.made && s.layers.length > 1) for (const name of state.overlays) overlay(s, name, surface);
-  if (s.here) pin(s, surface);
+  if (s.here) pin(s.here, surface);
   paintOver(s, surface);
   showKey(s);
 }
@@ -98,27 +108,60 @@ function overlay(s, name, surface) {
 // ---------------------------------------------------------------- a place
 
 // Mark the place picked: a pin that turns with the globe, or sits on the map.
-function pin(s, surface) {
-  const at = state.flat ? onMap(s.here.lat, s.here.lon, 0.02) : onGlobe(s.here.lat, s.here.lon, 1.012);
+export function pin(place, surface) {
+  const at = state.flat ? onMap(place.lat, place.lon, 0.02) : onGlobe(place.lat, place.lon, 1.012);
   const parent = state.flat ? null : surface;
   sprite(DOT, [255, 255, 255], 0.035, at, { parent });
   sprite(DOT, [255, 90, 60], 0.02, at, { parent });
 }
 
+// A box to name a place in, since a click on the map is easily missed: what for, and the towns
+// it knows.
+export function placeBox(s, why) {
+  return `<div class="ask">Click the ${state.flat ? 'map' : 'globe'} to pick a place ${why}, or name one:</div><form id="find" class="row"><input id="place" list="towns" autocomplete="off" aria-label="Place" placeholder="12.5N 30E${s.cities.length ? ', or a city' : ''}"><button>Go</button></form><datalist id="towns">${s.cities.map((c) => `<option value="${esc(c.name)}">`).join('')}</datalist>`;
+}
+
+// The place `text` names: a city, or a latitude and longitude; null if it is neither.
+export function readPlace(text, cities) {
+  const town = cities.find((c) => c.name.toLowerCase() === text.trim().toLowerCase());
+  if (town) return { lat: town.lat_deg, lon: town.lon_deg };
+  const m = text.replace(/[−–]/g, '-').match(/^\s*([+-]?\d+(?:\.\d+)?)\s*°?\s*([NS])?(?:\s*,\s*|\s+|(?<=[NS]))([+-]?\d+(?:\.\d+)?)\s*°?\s*([EW])?\s*$/i);
+  if (!m) return null;
+  const lat = Number(m[1]) * (/s/i.test(m[2] || '') ? -1 : 1), lon = Number(m[3]) * (/w/i.test(m[4] || '') ? -1 : 1);
+  return Math.abs(lat) > 90 || Math.abs(lon) > 360 ? null : { lat, lon: ((lon + 540) % 360) - 180 };
+}
+
+// Turn the globe to a place not pointed at, and still it there.
+export function findPlace(place) {
+  state.spin = false;
+  state.turn = facing(place.lon);
+  return place;
+}
+
+export function wirePlaceBox(s, picked) {
+  $('find').onsubmit = (e) => {
+    e.preventDefault();
+    const place = readPlace($('place').value, s.cities);
+    if (place) { document.activeElement.blur(); picked(findPlace(place)); } else { $('place').setCustomValidity('A latitude and longitude, such as 12.5N 30E, or a city on this world'); $('place').reportValidity(); }
+  };
+  $('place').oninput = () => $('place').setCustomValidity('');
+}
+
 async function pickPlace(s, place) {
-  if (!s.made || s.layers.length < 2) { tip(`${degrees(place.lat, place.lon)}: generate this world to read its layers`); return; }
-  s.here = { lat: place.lat, lon: place.lon, readings: null };
+  s.here = { lat: place.lat, lon: place.lon, readings: null, why: readable(s) ? null : `Nothing to read here yet: ${s.made ? 'generate its layers' : 'make and generate this world'} first (the button below).` };
   views.body.draw(s, false);
   panel(s);
+  $('panel').scrollTop = 0;
+  if (s.here.why) return;
   try {
     const h = await api(`/api/here?at=${q(s.address)}&lat=${place.lat}&lon=${place.lon}&layer=${q(state.layer)}`);
     if (s.here && s.here.lat === place.lat && s.here.lon === place.lon) { s.here = { ...h, picked: place }; panel(s); }
-  } catch (e) { tip(e.message); }
+  } catch (e) { if (s.here) { s.here.why = e.message; panel(s); } }
 }
 
 function herePanel(s) {
   const h = s.here;
-  if (!h.readings) return `<h3>Here: ${esc(degrees(h.lat, h.lon))}</h3><div class="note">reading every layer…</div>`;
+  if (!h.readings) return `<h3>Here: ${esc(degrees(h.lat, h.lon))}</h3>${h.why ? `<div class="why">${esc(h.why)}</div><div class="row"><button id="unpin">Clear the place</button></div>` : '<div class="note">reading every layer…</div>'}`;
   const groups = [];
   for (const r of h.readings) {
     let g = groups.find((x) => x.name === r.group);
@@ -126,7 +169,7 @@ function herePanel(s) {
     g.rows.push(r);
   }
   return `<h3>Here: ${esc(degrees(h.lat, h.lon))}</h3><div id="here">${groups.map((g) => `<h4>${esc(g.name)}</h4><dl>${g.rows.map((r) => `<dt>${esc(r.name)}</dt><dd class="${r.map === state.layer ? 'shown' : ''}">${esc(r.value)}</dd>`).join('')}</dl>`).join('')}</div>` +
-    `<div class="row"><a class="button" id="localmap" target="_blank" rel="noopener" href="/api/local?at=${q(s.address)}&lat=${h.lat}&lon=${h.lon}">Map this country</a><button id="skyhere">Night sky from here</button><button id="unpin">Clear the place</button></div>`;
+    `<div class="row"><a class="button" id="localmap" target="_blank" rel="noopener" href="/api/local?at=${q(s.address)}&lat=${h.lat}&lon=${h.lon}">Map this country</a><button id="skyhere">Night sky from here</button>${hasWeather(s) ? '<button id="weatherhere">Weather here</button>' : ''}<button id="unpin">Clear the place</button></div>`;
 }
 
 // ---------------------------------------------------------------- the map's key
@@ -142,7 +185,7 @@ async function showKey(s) {
   box.innerHTML = `<b>${esc(info.title)}</b>`;
   let key;
   try { key = await api(mapUrl(s, state.layer, 'legend')); } catch (e) { return; }
-  if (state.scene !== s || state.layer !== info.name || state.sky) return;
+  if (state.scene !== s || state.layer !== info.name || state.aside) return;
   if (!key) { box.innerHTML += '<div class="note">Colours tell areas apart.</div>'; return; }
   if (key.ramp) {
     const { stops, units } = key.ramp;
@@ -160,12 +203,12 @@ async function showKey(s) {
 
 function layerPicker(s) {
   const groups = [];
-  for (const m of s.maps || s.layers.map((name) => ({ name, title: name, group: '' }))) {
+  for (const m of s.maps || s.layers.map((name) => ({ name, label: name, title: name, group: '' }))) {
     let g = groups.find((x) => x.name === m.group);
     if (!g) groups.push((g = { name: m.group, maps: [] }));
     g.maps.push(m);
   }
-  const option = (m) => `<option value="${esc(m.name)}" ${m.name === state.layer ? 'selected' : ''}>${esc(m.title)}</option>`;
+  const option = (m) => `<option value="${esc(m.name)}" title="${esc(m.title)}" ${m.name === state.layer ? 'selected' : ''}>${esc(m.label)}</option>`;
   return `<select id="layer" aria-label="Map">${groups.map((g) => (g.name ? `<optgroup label="${esc(g.name)}">${g.maps.map(option).join('')}</optgroup>` : g.maps.map(option).join(''))).join('')}</select>`;
 }
 
@@ -177,9 +220,9 @@ function bodyPanel(s) {
   const painting = isPainting(s);
   const note = s.job && s.job !== 'done' ? `Generating: ${esc(s.job)}` : s.made ? (s.layers.length > 1 ? 'Generated here: every layer can be shown.' : 'Made, not generated yet: true colour is drawn from what it is.') : 'Not made: true colour is drawn from what it is.';
   p.innerHTML = head(s.name, s.address) +
-    `<div class="row">${layerPicker(s)}<button id="sphere" class="${state.flat ? '' : 'on'}" title="Globe (G)">Globe</button><button id="flat" class="${state.flat ? 'on' : ''}" title="Map (M)">Map</button>${state.flat ? '' : `<button id="spin" class="${state.spin ? 'on' : ''}" title="Turn the globe (space)">Turn</button>`}${s.made && !s.here ? '<button id="sky" title="The night sky from 30°N, 0°E: pick a place for its own">Sky</button>' : ''}${s.made && s.layers.length > 1 && !painting ? '<button id="painting" title="Paint ground, plates, any map, peoples and towns (P)">Paint</button>' : ''}</div>` +
+    `<div class="row">${layerPicker(s)}<button id="sphere" class="${state.flat ? '' : 'on'}" title="Globe (G)">Globe</button><button id="flat" class="${state.flat ? 'on' : ''}" title="Map (M)">Map</button>${state.flat ? '' : `<button id="spin" class="${state.spin ? 'on' : ''}" title="Turn the globe (space)">Turn</button>`}${s.made && !s.here ? '<button id="sky" title="The night sky from 30°N, 0°E: pick a place for its own">Sky</button>' : ''}${hasWeather(s) && !s.here ? '<button id="weather" title="Its weather, on any date">Weather</button>' : ''}${s.made && s.layers.length > 1 && !painting ? '<button id="painting" title="Paint ground, plates, any map, peoples and towns (P)">Paint</button>' : ''}</div>` +
     (s.made && s.layers.length > 1 ? `<div class="row" id="overlays">${OVERLAYS.map(([n, label]) => `<button data-overlay="${n}" class="${state.overlays.has(n) ? 'on' : ''}">${label}</button>`).join('')}</div>` : '') +
-    (painting ? paintPanel(s) : '') +
+    (painting ? `${paintPanel(s)}<div class="note">While Paint is open a click paints: close it to pick places.</div>` : readable(s) ? placeBox(s, 'to read every layer there') : '') +
     (s.here ? herePanel(s) : '') +
     `<details id="facts" ${s.here || painting || window.innerWidth <= 640 ? '' : 'open'}><summary>About ${esc(s.name)}</summary>${facts(s.facts)}</details>` +
     (make ? `<div class="row">${make}</div>` : '') +
@@ -202,6 +245,9 @@ function bodyPanel(s) {
   }
   if ($('skyhere')) $('skyhere').onclick = () => go(s.address, { sky: { lat: s.here.lat, lon: s.here.lon } });
   if ($('sky')) $('sky').onclick = () => go(s.address, { sky: { lat: 30, lon: 0 } });
+  if ($('weatherhere')) $('weatherhere').onclick = () => go(s.address, { weather: { lat: s.here.lat, lon: s.here.lon } });
+  if ($('weather')) $('weather').onclick = () => go(s.address, { weather: {} });
+  if ($('find')) wirePlaceBox(s, (found) => pickPlace(s, found));
   if ($('unpin')) $('unpin').onclick = () => { s.here = null; views.body.draw(s, false); panel(s); };
   if ($('make')) $('make').onclick = () => act('make', s.address);
   if ($('gen')) $('gen').onclick = async () => { await act('generate', s.address); poll(s.address); };
@@ -245,7 +291,7 @@ async function act(what, address) {
 // Ask how generation goes until it is done, then show what it made.
 function poll(address) {
   const t = setInterval(async () => {
-    if (state.address !== address || state.sky) { clearInterval(t); return; }
+    if (state.address !== address || state.aside) { clearInterval(t); return; }
     const s = await api(`/api/scene?at=${q(address)}`);
     if (!s.job || s.job === 'done' || s.job.startsWith('failed')) {
       clearInterval(t);

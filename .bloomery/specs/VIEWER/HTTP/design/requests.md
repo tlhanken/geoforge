@@ -17,3 +17,7 @@ The server answers its own page, and programs on the computer. A request naming 
 `localhost` or an IP address is refused, so another site cannot point its name here to read the
 answers, and one sent by a page of another origin is refused, so another site cannot make or
 generate worlds.
+
+## Kept answers
+
+Answers that take work are kept by what was asked, up to so many bytes, the oldest let go first.

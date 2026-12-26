@@ -4,7 +4,6 @@
 //! worked out again.
 
 use crate::{World, hash_parts};
-use geoforge_core::product::ProductId;
 
 /// The field `name` (bump `version` when its formula changes), from the cache when the
 /// world is unchanged since it was kept, otherwise from `compute`, then kept.
@@ -28,9 +27,9 @@ pub fn field(world: &World, name: &str, version: u32, compute: impl FnOnce() -> 
 }
 
 /// What the field depends on: its name and version, the body, and every stored product's
-/// provenance.
+/// provenance, as the manifest has them (the products' own files are too long to read each time).
 fn key(world: &World, name: &str, version: u32) -> [u8; 32] {
     let body = std::fs::read(world.body_dir().join("body.json")).unwrap_or_default();
-    let provenance: Vec<u8> = ProductId::ALL.iter().flat_map(|&p| world.stored_provenance(p).map_or([0; 32], |h| h.0)).collect();
+    let provenance: Vec<u8> = world.manifest.provenance.iter().flat_map(|(p, h)| p.bytes().chain(h.0)).collect();
     hash_parts(&[name.as_bytes(), &version.to_le_bytes(), &body, &provenance]).0
 }

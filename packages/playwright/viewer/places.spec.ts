@@ -1,14 +1,14 @@
 import { test } from '@playwright/test';
-import { climateBody, expect, drawn, link, open } from './helpers';
+import { climateBody, expect, drawn, link, open, scene, systemOf } from './helpers';
 
-test('maps are offered by caption under their layer', {
+test('maps are offered by what is looked for', {
   tag: ['@bloomery:VIEWER-PAGE-BODIES-007'],
 }, async ({ page }) => {
   const body = await climateBody(page);
   await open(page, link(body.address), body.name);
   const koppen = body.maps.find((m: any) => m.name === 'koppen');
   const group = page.locator(`#layer optgroup[label="${koppen.group}"]`);
-  await expect(group.locator('option[value="koppen"]')).toHaveText(koppen.title);
+  await expect(group.locator('option[value="koppen"]')).toHaveText(koppen.label);
   const groups = await page.locator('#layer optgroup').evaluateAll((gs) => gs.map((g) => g.getAttribute('label')));
   expect(groups).toEqual([...new Set(body.maps.map((m: any) => m.group))]);
 });
@@ -83,6 +83,44 @@ test('the country about a place opens as a map of its own', {
     await expect(map.locator('#told h2')).toHaveText(await named.first().locator('span').first().textContent() as string);
     await expect(map.locator('#told table')).toBeVisible();
   }
+});
+
+test('a place is picked by name, and by a click that slips', {
+  tag: ['@bloomery:VIEWER-PAGE-BODIES-018', '@bloomery:VIEWER-PAGE-BODIES-009'],
+}, async ({ page }) => {
+  const body = await climateBody(page);
+  await open(page, link(body.address), body.name);
+  await page.locator('#place').fill('12.5S, 30 E');
+  await page.locator('#place').press('Enter');
+  await expect(page.locator('#panel h3')).toHaveText('Here: 12.0°S 30.2°E');
+  await expect(page.locator('#here dt', { hasText: /^Plate$/ })).toBeVisible();
+  await page.locator('#place').fill(body.cities[0].name.toLowerCase());
+  await page.locator('#place').press('Enter');
+  await expect(page.locator('#here dt', { hasText: /^Cit|^Town|^Settle/ }).first()).toBeVisible();
+  const at = await page.locator('#panel h3').textContent();
+  await page.locator('#place').fill('nowhere at all');
+  await page.locator('#place').press('Enter');
+  await expect(page.locator('#panel h3')).toHaveText(at!);
+  expect(await page.locator('#place').evaluate((e: HTMLInputElement) => e.validationMessage)).toContain('12.5N 30E');
+  await page.locator('#unpin').click();
+  const box = page.viewportSize()!;
+  await page.mouse.move(box.width * 0.4, box.height * 0.5);
+  await page.mouse.down();
+  await page.mouse.move(box.width * 0.4 + 9, box.height * 0.5 + 4);
+  await page.mouse.up();
+  await expect(page.locator('#panel h3')).toContainText('Here:');
+});
+
+test('a place on a world not generated says what to do', {
+  tag: ['@bloomery:VIEWER-PAGE-BODIES-019'],
+}, async ({ page }) => {
+  const made = await climateBody(page);
+  const sys = await scene(page, systemOf(made.address));
+  const bare = sys.bodies.find((b: any) => !b.made);
+  await open(page, link(bare.address), bare.name);
+  await pickMiddle(page);
+  await expect(page.locator('#panel h3').first()).toContainText('Here:');
+  await expect(page.locator('#panel .why')).toContainText('generate this world first');
 });
 
 /** The overlays drawn: their meshes' names. */

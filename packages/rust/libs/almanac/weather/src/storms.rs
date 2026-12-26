@@ -161,7 +161,7 @@ pub struct Atmosphere {
     /// Rotation rate, rad/s.
     pub omega: f64,
     year: f64,
-    season: Box<dyn Fn(f64) -> f64>,
+    season: crate::weather::Season,
     seed: Seed,
 }
 
@@ -182,7 +182,7 @@ pub struct Local {
 impl Atmosphere {
     /// From a climate given as a function of (lat, lon); `season(t)` is the northern season
     /// (−1 to 1) on Earth day `t`.
-    pub fn from_fn(radius_km: f64, rotation_h: f64, year: f64, season: Box<dyn Fn(f64) -> f64>, seed: Seed, climate: impl Fn(f64, f64) -> Local) -> Self {
+    pub fn from_fn(radius_km: f64, rotation_h: f64, year: f64, season: crate::weather::Season, seed: Seed, climate: impl Fn(f64, f64) -> Local) -> Self {
         let (rows, cols) = ((180.0 / COARSE_DEG) as usize, (360.0 / COARSE_DEG) as usize);
         let mut a = Self {
             rows,
@@ -218,7 +218,7 @@ impl Atmosphere {
 
     /// From a world's climate products; `None` if the climate is not generated.
     #[must_use]
-    pub fn read(p: &Products, grid: &dyn Grid, body: &BodyContext, year: f64, season: Box<dyn Fn(f64) -> f64>, seed: Seed) -> Option<Self> {
+    pub fn read(p: &Products, grid: &dyn Grid, body: &BodyContext, year: f64, season: crate::weather::Season, seed: Seed) -> Option<Self> {
         let (t, r, e) = (&p.temperature()?.values, &p.temperature_range()?.values, &p.elevation()?.values);
         let (jan, jul) = (p.wind_jan().map(|f| &f.values), p.wind_jul().map(|f| &f.values));
         let sea_world = body.interior.has_surface_liquid_water();
@@ -248,6 +248,12 @@ impl Atmosphere {
         let row = (((90.0 - lat) / COARSE_DEG) as usize).min(self.rows - 1);
         let col = (((wrap(lon) + 180.0) / COARSE_DEG) as usize).min(self.cols - 1);
         row * self.cols + col
+    }
+
+    /// The northern season (−1 to 1) on day `t`, as the star has it.
+    #[must_use]
+    pub fn season(&self, t: f64) -> f64 {
+        (self.season)(t)
     }
 
     /// The northern season felt on day `t`: a month behind the star.

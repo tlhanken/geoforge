@@ -9,8 +9,9 @@
 
 use crate::{Result, ViewError, Viewer};
 use geoforge_core::address::Address;
-use geoforge_ephemeris::chart::Charted;
+use geoforge_ephemeris::date::On;
 use geoforge_http::held::held;
+use geoforge_http::shelf::Shelf;
 pub use geoforge_pipeline::loaded::Loaded;
 use geoforge_render::Legend;
 use std::collections::VecDeque;
@@ -30,13 +31,21 @@ pub struct Drawn {
 /// A drawn map's key: its body, map, width and the body's stamp.
 type MapKey = (Address, String, u32, String);
 
-/// The loaded worlds and drawn maps, newest last.
-#[derive(Default)]
+/// The loaded worlds, newest last, and the drawn maps.
 pub struct Kept {
     worlds: VecDeque<(Address, Arc<Loaded>)>,
-    maps: VecDeque<(MapKey, Arc<Drawn>)>,
-    bytes: usize,
-    skies: VecDeque<(Address, String, Arc<Charted>)>,
+    maps: Shelf<MapKey, Drawn>,
+}
+
+impl Default for Kept {
+    fn default() -> Self {
+        Self { worlds: VecDeque::new(), maps: Shelf::new(MAP_BYTES) }
+    }
+}
+
+/// `img` as served, without a key.
+fn png(img: impl Into<image::DynamicImage>) -> Result<Drawn> {
+    Ok(Drawn { png: geoforge_render::png(&img.into())?, legend: None })
 }
 
 impl Viewer {
@@ -61,6 +70,24 @@ impl Viewer {
         Ok(Some(loaded))
     }
 
+    /// Body `address`'s made world, loaded.
+    ///
+    /// # Errors
+    /// If the body is not made.
+    pub fn layers(&self, address: &Address) -> Result<Arc<Loaded>> {
+        self.loaded(address)?.ok_or_else(|| ViewError(format!("{address} is not made: make it first")))
+    }
+
+    /// The map kept under `key`, drawn by `draw` if it is not.
+    fn kept(&self, key: MapKey, draw: impl FnOnce() -> Result<Drawn>) -> Result<Arc<Drawn>> {
+        if let Some(d) = held(&self.kept).maps.find(&key) {
+            return Ok(d);
+        }
+        let d = draw()?;
+        let bytes = d.png.len();
+        Ok(held(&self.kept).maps.keep(key, d, bytes))
+    }
+
     /// Body `address`'s map `layer` as served, at most `width` pixels wide and never wider
     /// than its world; true colour of a body not made (or not generated) at `width`.
     ///
@@ -69,21 +96,19 @@ impl Viewer {
     pub fn drawn(&self, address: &Address, layer: &str, width: u32) -> Result<Arc<Drawn>> {
         let width = width.clamp(64, 4096);
         let loaded = self.loaded(address)?;
-        let key = (*address, layer.to_string(), width, loaded.as_ref().map_or_else(String::new, |l| l.stamp.clone()));
-        if let Some(d) = held(&self.kept).maps.iter().find(|(k, _)| *k == key).map(|(_, d)| Arc::clone(d)) {
-            return Ok(d);
-        }
-        let map = match &loaded {
-            Some(l) => geoforge_report::map_with_key(layer, &l.products, &l.grid, &l.body)?,
-            None => None,
-        };
-        let (img, legend) = match map {
-            Some((img, legend)) if img.width() > width => (image::imageops::resize(&img, width, width / 2, image::imageops::FilterType::Triangle), legend),
-            Some(found) => found,
-            None if layer == "appearance" => (self.face(address, width)?, None),
-            None => return Err(ViewError(format!("{address} has no {layer} map yet"))),
-        };
-        Ok(self.keep(key, Drawn { png: geoforge_render::png(&image::DynamicImage::ImageRgb8(img))?, legend }))
+        self.kept((*address, layer.to_string(), width, loaded.as_ref().map_or_else(String::new, |l| l.stamp.clone())), || {
+            let map = match &loaded {
+                Some(l) => geoforge_report::map_with_key(layer, &l.products, &l.grid, &l.body)?,
+                None => None,
+            };
+            let (img, legend) = match map {
+                Some((img, legend)) if img.width() > width => (image::imageops::resize(&img, width, width / 2, image::imageops::FilterType::Triangle), legend),
+                Some(found) => found,
+                None if layer == "appearance" => (self.face(address, width)?, None),
+                None => return Err(ViewError(format!("{address} has no {layer} map yet"))),
+            };
+            Ok(Drawn { legend, ..png(img)? })
+        })
     }
 
     /// Body `address`'s overlay `name` ([`geoforge_render::overlay`], or `painted`, where it is
@@ -92,58 +117,35 @@ impl Viewer {
     /// # Errors
     /// If the body is not made or lacks what the overlay is drawn from.
     pub fn overlay(&self, address: &Address, name: &str) -> Result<Arc<Drawn>> {
-        let l = self.loaded(address)?.ok_or_else(|| ViewError(format!("{address} is not made")))?;
-        let key = (*address, format!("overlay {name}"), 0, l.stamp.clone());
-        if let Some(d) = held(&self.kept).maps.iter().find(|(k, _)| *k == key).map(|(_, d)| Arc::clone(d)) {
-            return Ok(d);
-        }
-        if name == "painted" {
-            return Ok(self.keep(key, self.painted(address)?));
-        }
-        let img = geoforge_render::overlay::overlay(name, &l.products, &l.grid).ok_or_else(|| ViewError(format!("{address} has no {name} overlay")))?;
-        Ok(self.keep(key, Drawn { png: geoforge_render::png(&image::DynamicImage::ImageRgba8(img))?, legend: None }))
+        let l = self.layers(address)?;
+        self.kept((*address, format!("overlay {name}"), 0, l.stamp.clone()), || {
+            if name == "painted" {
+                return self.painted(address);
+            }
+            png(geoforge_render::overlay::overlay(name, &l.products, &l.grid).ok_or_else(|| ViewError(format!("{address} has no {name} overlay")))?)
+        })
     }
 
-    /// Body `address`'s sky, its unchanging part worked out once while its world is kept.
+    /// Body `address`'s weather map on the date `on`, no wider than `width`, kept as its maps are.
     ///
     /// # Errors
-    /// If the body is not made or has no system.
-    pub fn sky(&self, address: &Address) -> Result<Arc<Charted>> {
-        let l = self.loaded(address)?.ok_or_else(|| ViewError(format!("{address} is not made: make it to see its sky")))?;
-        if let Some(c) = held(&self.kept).skies.iter().find(|(a, s, _)| a == address && *s == l.stamp).map(|(_, _, c)| Arc::clone(c)) {
-            return Ok(c);
-        }
-        let c = Arc::new(Charted::of(&l.world).map_err(|e| ViewError(e.to_string()))?);
-        let mut kept = held(&self.kept);
-        kept.skies.push_back((*address, l.stamp.clone(), Arc::clone(&c)));
-        while kept.skies.len() > WORLDS_KEPT {
-            kept.skies.pop_front();
-        }
-        Ok(c)
+    /// If the body has no climate, or `on` is no date there.
+    pub fn weather_map(&self, address: &Address, on: On, width: u32) -> Result<Arc<Drawn>> {
+        let (l, width) = (self.layers(address)?, width.clamp(64, 2048));
+        let day = l.outlook()?.date(on)?.day;
+        self.kept((*address, format!("weather {day}"), width, l.stamp.clone()), || png(l.outlook()?.map(&l.world, &l, day, width)?))
     }
 
     /// The glow of body `address`'s sky, 1024 by 512 in right ascension and declination.
     ///
     /// # Errors
-    /// As [`Viewer::sky`].
+    /// If the body is not made or has no system.
     pub fn sky_glow(&self, address: &Address) -> Result<Arc<Drawn>> {
-        let sky = self.sky(address)?;
-        let glow = sky.glow(1024);
-        let img = image::RgbImage::from_fn(1024, 512, |x, y| image::Rgb(glow[(y * 1024 + x) as usize]));
-        Ok(self.keep((*address, "sky glow".into(), 1024, String::new()), Drawn { png: geoforge_render::png(&image::DynamicImage::ImageRgb8(img))?, legend: None }))
-    }
-
-    /// Keep `drawn` under `key`, the oldest let go past the cache's bytes.
-    fn keep(&self, key: MapKey, drawn: Drawn) -> Arc<Drawn> {
-        let drawn = Arc::new(drawn);
-        let mut kept = held(&self.kept);
-        kept.bytes += drawn.png.len();
-        kept.maps.push_back((key, Arc::clone(&drawn)));
-        while kept.bytes > MAP_BYTES {
-            let Some((_, old)) = kept.maps.pop_front() else { break };
-            kept.bytes -= old.png.len();
-        }
-        drawn
+        let l = self.layers(address)?;
+        self.kept((*address, "sky glow".into(), 1024, l.stamp.clone()), || {
+            let glow = l.sky()?.glow(1024);
+            png(image::RgbImage::from_fn(1024, 512, |x, y| image::Rgb(glow[(y * 1024 + x) as usize])))
+        })
     }
 
     /// The true colour of body `address`, drawn from what it is.
@@ -243,14 +245,15 @@ mod tests {
     #[cfg_attr(any(), bloomery("VIEWER-SCENES-SERVER-017"))]
     fn a_made_worlds_sky() {
         let (dir, v, body) = generated("sky");
-        let sky = v.sky(&body).unwrap();
-        assert!(Arc::ptr_eq(&sky, &v.sky(&body).unwrap()), "charted once");
+        let l = v.layers(&body).unwrap();
+        let sky = l.sky().unwrap();
+        assert!(std::ptr::eq(sky, v.layers(&body).unwrap().sky().unwrap()), "charted once");
         let (now, later) = (sky.chart(0.0), sky.chart(100.0));
         assert!(now.stars.len() > 4000 && now.stars == later.stars && now.bodies.iter().any(|b| b.kind == geoforge_ephemeris::sky::Kind::Sun));
         let glow = image::load_from_memory(&v.sky_glow(&body).unwrap().png).unwrap();
         assert_eq!((glow.width(), glow.height()), (1024, 512));
         let other = body.up_to(geoforge_core::address::Level::System).body(geoforge_core::key::Key(3));
-        assert!(v.sky(&other).is_err());
+        assert!(v.layers(&other).is_err());
         let _ = std::fs::remove_dir_all(&dir);
     }
 
