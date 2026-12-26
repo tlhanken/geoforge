@@ -329,6 +329,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "geoforge-clear"
+version = "0.2.0"
+dependencies = [
+ "geoforge-body",
+ "geoforge-core",
+ "geoforge-files",
+ "geoforge-store",
+ "serde_json",
+ "thiserror",
+ "toml",
+]
+
+[[package]]
 name = "geoforge-cli"
 version = "0.2.0"
 dependencies = [
@@ -337,6 +350,7 @@ dependencies = [
  "geoforge-bands",
  "geoforge-bodies",
  "geoforge-body",
+ "geoforge-clear",
  "geoforge-core",
  "geoforge-ephemeris",
  "geoforge-galaxy",

@@ -24,6 +24,13 @@ stored product whose recorded provenance matches and whose contents are whole is
 anything else is rebuilt. A
 second run rebuilds nothing; reopening the world gives the same products.
 
+## Settings
+
+A world keeps the settings it was made with, to be changed by hand. A build with other settings
+than the one that made the world still reads them: a part the world does not say is as in this
+build, one this build does not have is left out, and generating tells both, and every setting
+kept that is not this build's own. A setting that means nothing is refused by its layer's name.
+
 ## Edits
 
 Authored products replace the generator's output; patched products are generated, patched

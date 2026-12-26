@@ -19,7 +19,7 @@ use world::parse_galaxy;
     version,
     about = "Procedural worlds you can edit at any layer",
     long_about = "Procedural worlds you can edit at any layer.\n\nA world is a directory: a solar system drawn from a galaxy, and its focus body generated layer by layer (tectonics, geology, elevation, circulation, climate, erosion, hydrology, biomes, resources, people, towns). Any layer can be exported to images, edited or redrawn, and imported back; downstream layers follow. Places and days can then be asked about: what is there, its weather, its sky.",
-    after_help = "Getting started:\n  geoforge new worlds/demo --seed 42        make a world (a system and its most Earth-like body)\n  geoforge generate worlds/demo --render    build every layer, with preview images in worlds/demo/renders\n  geoforge show worlds/demo                 the system and the world\n  geoforge place worlds/demo --lat 45 --lon 10     what is at a place\n  geoforge weather worlds/demo --lat 45 --lon 10   two weeks of weather there\n\nEditing:\n  geoforge export worlds/demo rough_elevation      write edit images to worlds/demo/edit\n  geoforge import worlds/demo rough_elevation      bring your edit back as a patch\n  geoforge generate worlds/demo                    the layers below follow\n\nRun `geoforge help <command>` for a command's options. Guide: docs/GETTING_STARTED.md"
+    after_help = "Getting started:\n  geoforge new worlds/demo --seed 42        make a world (a system and its most Earth-like body)\n  geoforge generate worlds/demo --render    build every layer, with preview images in the folder it names\n  geoforge show worlds/demo                 the system and the world\n  geoforge place worlds/demo --lat 45 --lon 10     what is at a place\n  geoforge weather worlds/demo --lat 45 --lon 10   two weeks of weather there\n\nEditing:\n  geoforge export worlds/demo rough_elevation      write edit images to the folder it names\n  geoforge import worlds/demo rough_elevation      bring your edit back as a patch\n  geoforge generate worlds/demo                    the layers below follow\n\nRun `geoforge help <command>` for a command's options. Guide: docs/GETTING_STARTED.md"
 )]
 struct Cli {
     #[command(subcommand)]
@@ -39,7 +39,7 @@ enum Cmd {
         /// The universe (or world) directory.
         dir: PathBuf,
         /// The universe's seed: the same seed makes the same universe.
-        #[arg(long, default_value_t = 42)]
+        #[arg(long, default_value_t = 42, value_parser = clap::value_parser!(u64).range(..=i64::MAX as u64))]
         seed: u64,
         /// Where in the universe: an address, e.g. `42/h6:0,0,-1:17.0/f12:3,-4,0:5/4`, or
         /// `real` for the real universe (the Earth). A galaxy is taken to its default star, a
@@ -61,6 +61,22 @@ enum Cmd {
         /// for a belt's n-th largest member.
         #[arg(long, conflicts_with_all = ["body", "archetype"])]
         focus: Option<String>,
+        /// From scratch: first clear away the universe or world the directory holds. One with
+        /// work of your own in it is left alone (see `clear`).
+        #[arg(long)]
+        fresh: bool,
+    },
+    /// Remove universes or worlds: what geoforge made, never files of yours beside it.
+    ///
+    /// A directory with work of your own in it (edits, painted maps, peoples, stars, a
+    /// calendar, changed settings) is left alone unless --edits is given.
+    Clear {
+        /// The universe (or world) directories.
+        #[arg(required = true)]
+        dirs: Vec<PathBuf>,
+        /// Remove your own work in them too.
+        #[arg(long)]
+        edits: bool,
     },
     /// The bodies made in a universe's directory, or make one of them its focus.
     Focus {
@@ -82,7 +98,7 @@ enum Cmd {
         /// Rebuild this layer and everything after it.
         #[arg(long)]
         from: Option<String>,
-        /// Also write preview renders to DIR/renders.
+        /// Also write preview renders to the world's `renders` folder, which is named.
         #[arg(long)]
         render: bool,
     },
@@ -352,7 +368,7 @@ enum Cmd {
     Report {
         /// The world directory.
         dir: PathBuf,
-        /// Folder to write (index.html and img/); default DIR/report.
+        /// Folder to write (index.html and img/); default the world's `report`, which is named.
         #[arg(long)]
         to: Option<PathBuf>,
         /// Width of the maps, px.
@@ -555,7 +571,13 @@ type R<T> = Result<T, Box<dyn std::error::Error>>;
 fn run(cli: Cli) -> R<()> {
     use geoforge_store::World;
     match cli.cmd {
-        Cmd::New { dir, seed, at, width, body, archetype, focus } => world::new_world(&dir, seed, at.as_deref(), width, body, archetype, focus.as_deref()),
+        Cmd::New { dir, seed, at, width, body, archetype, focus, fresh } => {
+            if fresh {
+                world::make_way(&dir)?;
+            }
+            world::new_world(&dir, seed, at.as_deref(), width, body, archetype, focus.as_deref())
+        }
+        Cmd::Clear { dirs, edits } => world::clear(&dirs, edits),
         Cmd::Focus { dir, at } => world::focus(&dir, at.as_deref()),
         Cmd::Star { action } => action.run(),
         Cmd::Stars { action } => match action {
@@ -611,7 +633,7 @@ mod tests {
     #[cfg_attr(any(), bloomery("CLI-COMMANDS-COMMANDS-002"))]
     fn every_command_is_offered() {
         let names: Vec<String> = Cli::command().get_subcommands().map(|c| c.get_name().to_owned()).collect();
-        let want = "new focus generate plan status export import reset render show place local positions sky weather almanac weather-map names seed stats compare report star stars constellation universe visit census";
+        let want = "new clear focus generate plan status export import reset render show place local positions sky weather almanac weather-map names seed stats compare report star stars constellation universe visit census";
         assert_eq!(names.join(" "), want);
     }
 
@@ -623,7 +645,29 @@ mod tests {
     fn a_new_world_has_defaults_and_refuses_conflicts() {
         let Cmd::New { seed, width, at, .. } = Cli::parse_from(["geoforge", "new", "w"]).cmd else { panic!("not new") };
         assert_eq!((seed, width, at), (42, 2048, None));
+        assert!(Cli::try_parse_from(["geoforge", "clear"]).is_err(), "clear names what it clears");
         let Err(err) = Cli::try_parse_from(["geoforge", "new", "w", "--body", "b.toml", "--archetype", "mars"]) else { panic!("accepted") };
         assert_eq!((err.kind(), err.exit_code()), (ErrorKind::ArgumentConflict, 2));
+    }
+
+    /// Made afresh, a world's old directory makes way, unless your own work is in it: then
+    /// nothing goes and what to do is said.
+    #[test]
+    #[cfg_attr(any(), bloomery("CLI-COMMANDS-COMMANDS-006"))]
+    fn a_world_is_made_afresh() {
+        let dir = std::env::temp_dir().join(format!("geoforge-fresh-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let make = |width: &str| super::run(Cli::parse_from(["geoforge", "new", dir.to_str().unwrap(), "--fresh", "--width", width])).map_err(|e| e.to_string());
+        let open = || geoforge_store::World::open(&dir).unwrap();
+        make("64").unwrap();
+        make("32").unwrap();
+        let w = open();
+        assert_eq!(w.manifest.grid, geoforge_core::grid::GridSpec::Equirect { width: 32, height: 16 });
+        std::fs::write(w.edits_dir().join("plates.patch.json"), "{}").unwrap();
+        let refused = make("64").unwrap_err();
+        assert!(["edits", "geoforge generate", "geoforge clear"].iter().all(|say| refused.contains(say)), "{refused}");
+        assert_eq!(open().manifest.grid, w.manifest.grid);
+        super::run(Cli::parse_from(["geoforge", "clear", dir.to_str().unwrap(), "--edits"])).unwrap();
+        assert!(!dir.exists());
     }
 }

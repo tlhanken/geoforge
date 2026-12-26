@@ -180,11 +180,15 @@ impl Implementation {
     /// Stored parameters with defaults filled in, normalised.
     ///
     /// # Errors
-    /// If the stored value does not parse as this implementation's parameters.
+    /// If the stored value does not parse as this implementation's parameters, even with what
+    /// it does not say as this build has it (an older build's world may lack a part).
     pub fn resolve_params(self, stored: Option<&serde_json::Value>) -> crate::Result<serde_json::Value> {
         dispatch!(self, G => {
-            let p: <G as Generator>::Params = match stored {
-                Some(v) => serde_json::from_value(v.clone()).map_err(|e| crate::PipelineError::Invalid(format!("[params.{}]: {e}", self.name())))?,
+            let read = |v| serde_json::from_value::<<G as Generator>::Params>(v);
+            let p = match stored {
+                Some(v) => read(v.clone())
+                    .or_else(|_| read(crate::settings::over(&self.default_params(), v)))
+                    .map_err(|e| crate::PipelineError::Invalid(format!("[params.{}] of the world's world.toml: {e}", self.name())))?,
                 None => Default::default(),
             };
             Ok(serde_json::to_value(p)?)

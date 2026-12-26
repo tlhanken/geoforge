@@ -8,6 +8,7 @@ geoforge-atmosphere = { workspace = true }
 geoforge-bands = { workspace = true }
 geoforge-bodies = { workspace = true }
 geoforge-body = { workspace = true }
+geoforge-clear = { workspace = true }
 geoforge-core = { workspace = true }
 geoforge-ephemeris = { workspace = true }
 geoforge-local-map = { workspace = true }

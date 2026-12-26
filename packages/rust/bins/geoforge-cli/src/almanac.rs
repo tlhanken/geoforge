@@ -368,6 +368,7 @@ fn chart_sky(
     clusters: &[geoforge_ephemeris::sky::ClusterObject],
 ) -> R<()> {
     use geoforge_ephemeris::sky::Kind;
+    use geoforge_render::SkyPatch;
     std::fs::create_dir_all(dir)?;
     let (gw, gh) = (720, 360);
     let glow = s.glow(gw, gh);
@@ -379,8 +380,8 @@ fn chart_sky(
         .map(|o| geoforge_render::SkyPoint { ra_deg: o.ra_deg, dec_deg: o.dec_deg, v: o.v, temperature_k: o.temperature_k, ring: matches!(o.kind, Kind::Planet | Kind::Moon) })
         .collect();
     let zodiacal = s.zodiacal(gw, gh);
-    let mut patches: Vec<geoforge_render::SkyPatch> = nebulae.iter().filter_map(sky_patch).collect();
-    patches.extend(clusters.iter().map(cluster_patch));
+    let mut patches: Vec<_> = nebulae.iter().filter_map(|n| SkyPatch::nebula(n.kind.as_str(), n.surface_brightness?, (n.ra_deg, n.dec_deg), n.radius_deg)).collect();
+    patches.extend(clusters.iter().map(|c| SkyPatch::cluster(c.v, (c.ra_deg, c.dec_deg), c.radius_deg)));
     let chart = geoforge_render::SkyChart { glow: &glow, zodiacal: &zodiacal, glow_width: gw, patches: &patches, points: &points, path: &s.ecliptic, lines: &lines };
     let img = geoforge_render::render_sky(width, &chart);
     let png = dir.join("sky.png");
@@ -391,28 +392,5 @@ fn chart_sky(
     Ok(())
 }
 
-/// How globular cluster `c` is drawn on a chart: by its surface brightness, as for nebulae.
-fn cluster_patch(c: &geoforge_ephemeris::sky::ClusterObject) -> geoforge_render::SkyPatch {
-    let arcsec = c.radius_deg * 3600.0;
-    let sb = c.v + 2.5 * (std::f64::consts::PI * arcsec * arcsec).log10();
-    geoforge_render::SkyPatch { ra_deg: c.ra_deg, dec_deg: c.dec_deg, radius_deg: c.radius_deg, colour: [255, 225, 170], strength: 10f64.powf(-0.4 * (sb - 21.0)).min(1.5) as f32, shell: false }
-}
-
 /// Nebulae fainter than this are left off the sky's list and chart.
 const NEBULA_LIMIT: f64 = 9.0;
-
-/// How nebula `n` is drawn on a chart: lit ones by kind, brighter for a higher surface
-/// brightness (full at 21 mag/″², the Milky Way's), dark ones not at all (the glow already
-/// has their dust).
-fn sky_patch(n: &geoforge_ephemeris::sky::NebulaObject) -> Option<geoforge_render::SkyPatch> {
-    let sb = n.surface_brightness?;
-    let strength = 10f64.powf(-0.4 * (sb - 21.0)).min(1.2) as f32;
-    let colour = match n.kind.as_str() {
-        "emission" => [255, 70, 110],
-        "reflection" => [90, 140, 255],
-        "planetary" => [80, 230, 200],
-        "supernova_remnant" => [255, 130, 150],
-        _ => return None,
-    };
-    (strength >= 0.03).then_some(geoforge_render::SkyPatch { ra_deg: n.ra_deg, dec_deg: n.dec_deg, radius_deg: n.radius_deg, colour, strength, shell: n.kind == "supernova_remnant" })
-}

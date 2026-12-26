@@ -1,0 +1,22 @@
+group = "CLEARING"
+
+[[requirements]]
+id = "STORE-CLEARING-CLEARING-001"
+title = "What was made is cleared away"
+manual = false
+design = "design/clearing.md#what-goes"
+ears = { type = "event", trigger = "a universe or world without work of the user's own is cleared", system = "geoforge-clear", action = "remove everything geoforge made there and the directory with it, whichever build made it" }
+
+[[requirements]]
+id = "STORE-CLEARING-CLEARING-002"
+title = "Own work is not cleared away unasked"
+manual = false
+design = "design/clearing.md#whose-work"
+ears = { type = "unwanted_behavior", trigger = "a directory to be cleared holds edits, calendars, star edits, materials or changed settings", system = "geoforge-clear", action = "remove nothing and name them, unless told to remove them too" }
+
+[[requirements]]
+id = "STORE-CLEARING-CLEARING-003"
+title = "Other files are not cleared away"
+manual = false
+design = "design/clearing.md#whose-work"
+ears = { type = "unwanted_behavior", trigger = "a directory to be cleared is no universe or world, or holds files geoforge did not put there", system = "geoforge-clear", action = "leave them where they are" }

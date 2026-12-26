@@ -179,6 +179,7 @@ mod tests {
             provenance: Default::default(),
             not_applicable: Default::default(),
             address: None,
+            made_with: None,
         };
         let world = World::create(&dir, manifest, Some(&system), &body).unwrap();
         let c = Charted::of(&world).unwrap();

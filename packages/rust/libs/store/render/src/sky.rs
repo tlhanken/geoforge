@@ -28,6 +28,38 @@ pub struct SkyPatch {
     pub shell: bool,
 }
 
+/// How strongly light of surface brightness `sb` (mag/″²) shows: full at the Milky Way's 21, up
+/// to `most`.
+fn strength(sb: f64, most: f64) -> f32 {
+    10f64.powf(-0.4 * (sb - 21.0)).min(most) as f32
+}
+
+impl SkyPatch {
+    /// A globular cluster of magnitude `v` at right ascension and declination `at`, by its
+    /// surface brightness.
+    #[must_use]
+    pub fn cluster(v: f64, at: (f64, f64), radius_deg: f64) -> Self {
+        let arcsec = radius_deg * 3600.0;
+        let sb = v + 2.5 * (std::f64::consts::PI * arcsec * arcsec).log10();
+        Self { ra_deg: at.0, dec_deg: at.1, radius_deg, colour: [255, 225, 170], strength: strength(sb, 1.5), shell: false }
+    }
+
+    /// A nebula by its kind and surface brightness: those too faint to show, and dark ones (the
+    /// glow already has their dust), are not drawn.
+    #[must_use]
+    pub fn nebula(kind: &str, sb: f64, at: (f64, f64), radius_deg: f64) -> Option<Self> {
+        let strength = strength(sb, 1.2);
+        let colour = match kind {
+            "emission" => [255, 70, 110],
+            "reflection" => [90, 140, 255],
+            "planetary" => [80, 230, 200],
+            "supernova_remnant" => [255, 130, 150],
+            _ => return None,
+        };
+        (strength >= 0.03).then_some(Self { ra_deg: at.0, dec_deg: at.1, radius_deg, colour, strength, shell: kind == "supernova_remnant" })
+    }
+}
+
 /// What a sky chart shows: `glow` a grid `glow_width` wide (0–1) of the galaxy's haze,
 /// `zodiacal` the same grid of the zodiacal light (in the glow's units), drawn warm;
 /// `patches` the nebulae, under the stars; `points` the stars and bodies; `path` (RA, Dec) a

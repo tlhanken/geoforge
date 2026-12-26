@@ -188,6 +188,9 @@ features = ["PIPELINE/REPORT"] # Feature identifiers owned by this crate.
 [checks.specifications.crates."packages/rust/libs/pipeline/strokes/Cargo.toml"]
 features = ["PIPELINE/PAINTING"] # Feature identifiers owned by this crate.
 
+[checks.specifications.crates."packages/rust/libs/store/clear/Cargo.toml"]
+features = ["STORE/CLEARING"] # Feature identifiers owned by this crate.
+
 [checks.specifications.crates."packages/rust/libs/store/files/Cargo.toml"]
 features = ["STORE/FILES"] # Feature identifiers owned by this crate.
 

@@ -15,10 +15,21 @@ use geoforge_store::{UniverseDir, World};
 use geoforge_systems::Recipe;
 use std::path::{Path, PathBuf};
 
-pub fn new_world(dir: &Path, seed: u64, at: Option<&str>, width: u32, body: Option<PathBuf>, archetype: Option<geoforge_body::Archetype>, focus: Option<&str>) -> R<()> {
-    if seed > i64::MAX as u64 {
-        return Err("seed must be at most 9223372036854775807".into());
+/// Clear away what `dir` holds, if it is a universe or world without work of your own.
+pub fn make_way(dir: &Path) -> R<()> {
+    if geoforge_clear::make_way(dir)? {
+        println!("cleared {}", dir.display());
     }
+    Ok(())
+}
+
+pub fn clear(dirs: &[PathBuf], edits: bool) -> R<()> {
+    let (told, kept) = geoforge_clear::clear_each(dirs, edits);
+    println!("{}", told.join("\n"));
+    if kept > 0 { Err(format!("{kept} of {} not cleared", dirs.len()).into()) } else { Ok(()) }
+}
+
+pub fn new_world(dir: &Path, seed: u64, at: Option<&str>, width: u32, body: Option<PathBuf>, archetype: Option<geoforge_body::Archetype>, focus: Option<&str>) -> R<()> {
     let grid = GridSpec::Equirect { width, height: width / 2 };
     if body.is_some() || archetype.is_some() {
         // A world on its own: a real body with the real Solar System at its present, or a

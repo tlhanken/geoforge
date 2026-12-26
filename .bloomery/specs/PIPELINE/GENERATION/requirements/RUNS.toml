@@ -86,3 +86,10 @@ title = "Damaged products are made again"
 manual = false
 design = "design/generation.md#provenance"
 ears = { type = "unwanted_behavior", trigger = "a stored product is damaged", system = "geoforge-pipeline", action = "tell it damaged and rebuild its layer" }
+
+[[requirements]]
+id = "PIPELINE-GENERATION-RUNS-009"
+title = "An older build's settings are read"
+manual = false
+design = "design/generation.md#settings"
+ears = { type = "event", trigger = "a world's settings lack a part this build has or hold one it has not", system = "geoforge-pipeline", action = "take this build's own for the first, leave out the second, and tell what is left out and what differs" }

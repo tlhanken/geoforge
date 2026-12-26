@@ -1,0 +1,18 @@
+[dependencies]
+geoforge-files = { workspace = true }
+geoforge-store = { workspace = true }
+thiserror = { workspace = true }
+toml = { workspace = true }
+
+[dev-dependencies]
+geoforge-body = { workspace = true }
+geoforge-core = { workspace = true }
+serde_json = { workspace = true }
+
+[package]
+description = "Geoforge clearing: a universe's or world's directory cleared away, but for the user's own work"
+edition.workspace = true
+license.workspace = true
+name = "geoforge-clear"
+rust-version.workspace = true
+version.workspace = true

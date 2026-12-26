@@ -66,12 +66,12 @@ pub enum StoreError {
 pub type Result<T> = std::result::Result<T, StoreError>;
 
 /// In a galaxy's directory: its model and the edits over its stars.
-const GALAXY_MODEL: &str = "galaxy.json";
-const STAR_EDITS: &str = "stars.json";
-const CONSTELLATIONS: &str = "constellations.json";
-const UNIVERSE: &str = "universe.json";
+pub const GALAXY_MODEL: &str = "galaxy.json";
+pub const STAR_EDITS: &str = "stars.json";
+pub const CONSTELLATIONS: &str = "constellations.json";
+pub const UNIVERSE: &str = "universe.json";
 /// In a universe directory: its fictional materials, written by hand.
-const EXOTICS: &str = "exotics.toml";
+pub const EXOTICS: &str = "exotics.toml";
 /// What a new universe's `exotics.toml` says: how to write one, with an example left off.
 const EXOTICS_TEMPLATE: &str = r##"# Fictional materials of this universe. They appear only as deposits and markers, flagged
 # fictional, and change nothing else that is made. Each is drawn from its own stream (keyed
@@ -116,9 +116,18 @@ pub struct Manifest {
     /// Where the focus body is in its universe; `None` for a world on its own.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub address: Option<Address>,
+    /// The hash of the `params` the world was made with, by which changed ones are told.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub made_with: Option<Hash>,
 }
 
 impl Manifest {
+    /// The hash of the parameters as they are now.
+    #[must_use]
+    pub fn settings_hash(&self) -> Hash {
+        hash_parts(&[b"params", serde_json::to_string(&self.params).unwrap_or_default().as_bytes()])
+    }
+
     #[must_use]
     pub fn source(&self, p: ProductId) -> Source {
         self.sources.get(p.name()).cloned().unwrap_or_else(Source::generate)
@@ -330,12 +339,13 @@ impl World {
     ///
     /// # Errors
     /// If the directory already holds a world, or on IO errors.
-    pub fn create(root: &Path, manifest: Manifest, system: Option<&SolarSystem>, body: &BodyContext) -> Result<Self> {
+    pub fn create(root: &Path, mut manifest: Manifest, system: Option<&SolarSystem>, body: &BodyContext) -> Result<Self> {
         if root.join("world.toml").exists() {
             return Err(StoreError::Invalid(format!("{} already holds a world", root.display())));
         }
         std::fs::create_dir_all(root)?;
         let universe = manifest.address.and_then(|_| universe_above(root));
+        manifest.made_with = Some(manifest.settings_hash());
         let w = Self { root: root.to_path_buf(), manifest, universe };
         if let Some(s) = system {
             geoforge_files::write_whole(&w.root.join("system.json"), serde_json::to_string_pretty(s)?)?;

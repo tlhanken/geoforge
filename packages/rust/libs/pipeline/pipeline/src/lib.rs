@@ -15,6 +15,7 @@
 pub mod loaded;
 pub mod place;
 pub mod registry;
+pub mod settings;
 pub mod views;
 
 pub use registry::Implementation;
@@ -115,6 +116,7 @@ pub fn create_world(root: &Path, opts: &NewWorld) -> Result<World> {
         provenance: BTreeMap::new(),
         not_applicable: BTreeMap::new(),
         address: None,
+        made_with: None,
     };
     Ok(World::create(root, manifest, system.as_ref(), &body)?)
 }
@@ -166,6 +168,7 @@ pub fn create_at(universe: &mut geoforge_store::UniverseDir, address: &geoforge_
         provenance: BTreeMap::new(),
         not_applicable: BTreeMap::new(),
         address: Some(address),
+        made_with: None,
     };
     let w = World::create(&universe.body_root(&address), manifest, Some(&generated.system), &body)?;
     universe.set_focus(address)?;
@@ -241,6 +244,12 @@ fn edit_hash(world: &World, p: ProductId, src: &Source) -> Result<Option<Hash>> 
 /// If the stored parameters do not parse.
 pub fn params_of(world: &World, i: Implementation) -> Result<serde_json::Value> {
     i.resolve_params(world.manifest.params.get(i.name()))
+}
+
+/// What to tell of an implementation's settings in the world ([`settings::notes`]).
+fn settings_notes(world: &World, i: Implementation) -> Result<Vec<String>> {
+    let Some(stored) = world.manifest.params.get(i.name()) else { return Ok(Vec::new()) };
+    Ok(settings::notes(stored, &params_of(world, i)?, &i.resolve_params(None)?))
 }
 
 /// Work out what is fresh, stale or missing.
@@ -422,7 +431,7 @@ pub fn generate(world: &mut World, opts: &GenerateOptions, mut log: impl FnMut(&
     world.manifest.not_applicable.clear();
     for lp in &plan.layers {
         let l = lp.layer;
-        let mut notes = Vec::new();
+        let mut notes = lp.implementation.map_or(Ok(Vec::new()), |i| settings_notes(world, i))?;
         let action = if let Some(reason) = &lp.not_applicable {
             drop_layer(world, l, reason)?;
             LayerAction::NotApplicable { reason: reason.clone() }

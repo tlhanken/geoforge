@@ -134,7 +134,8 @@ See `docs/V2_ROADMAP.md`. Layers and products: `docs/V2_PIPELINE.md`.
 ```bash
 just build        # target/release/geoforge and target/release/geoforge-viewer
 just view worlds/world-42   # the viewer at http://127.0.0.1:8137/
-just world 42     # make worlds/world-42 and generate it with previews
+just world 42     # make worlds/world-42 from scratch and generate it with previews
+just clear        # remove the worlds in worlds/ that hold no edits
 just check        # bloomery check: the gate (below)
 just test         # every crate's tests and the viewer page's Playwright tests
 bloomery check    # formats, then the static checks (code health, Clippy suppressions, unused
@@ -169,7 +170,7 @@ dependency order:
 | `surface` | one crate per layer, each a `Generator`: `surface-common` (noise, preconditions, relief, easing, blurs), `tectonics`, `drift` (plates run forward from a supercontinent: the tectonics layer's second method, proposal 0009), `history` (a world's old blocks and its past as events, compiled into fields), `crust` (the crust's thickness), `lithology` (the rock catalogue and surface rocks), `geology`, `elevation`, `atmosphere` (the shared model), `heat` (the year's temperatures as a budget of heat), `rain` (the air's water as a closed budget through the year), `climate` (with circulation), `hydrology` (with erosion and the methane cycle), `biomes`, `bands` (giants), `lid` (rigid-lid and ice-shell worlds) |
 | `analysis` | `analysis`: derived readings of the surface: Köppen, soils and timber, hazards, oceans, pressure; `deposits`: where 21 kinds of ore, fuel, salt and stone are likely, and the giant-deposit generator; `people`: homelands, spread and cultures, what people can do (the technology dial) and how many live where (proposal 0013); `towns`: cities and towns, what they make and trade, and the roads between them |
 | `local` | maps of a place, drawn from the world and never stored (proposal 0014): `terrain` (window, heights, streams, climate at some 200 m), `country` (villages by Domesday's law, fields and woods, work, mines, lanes), `map` (the page, pictures and GeoJSON) |
-| `store` | `files` (files written whole, one program changing a directory at a time), `store` (the universe and world directories: manifest, products, edit views and patches, derived cache), `render` (preview renders) |
+| `store` | `files` (files written whole, one program changing a directory at a time), `clear` (a world cleared away, but for your own work), `store` (the universe and world directories: manifest, products, edit views and patches, derived cache), `render` (preview renders) |
 | `almanac` | `ephemeris` (orbits, calendars, eclipses, the night sky), `weather` (storms, daily weather, droughts, hazards near a place) |
 | `pipeline` | `pipeline` (registry, plan, provenance, generation, export/import, views, place reports), `report` (the report page, the Earth A/B page, realism stats, maps by name), `strokes` (brush strokes on a world's ground, maps, peoples and towns, kept as its edits; its homelands) |
 | `viewer` | `http`: the local server: who may ask, and how much |
@@ -182,4 +183,4 @@ galaxy / star's system / body) and is generated from the seed and that address a
 Rules: the `core` group has no algorithms that generate and no I/O; generators never branch
 on the kind of body (another kind gets another generator); surface layers see a
 `BodyContext` and earlier products, never cosmology; algorithms ask a `Grid` for positions
-and neighbours; only `geoforge-store` reads or writes files.
+and neighbours; only the `store` group reads or writes files.

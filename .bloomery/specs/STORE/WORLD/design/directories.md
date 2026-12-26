@@ -6,7 +6,7 @@ A universe directory and its worlds.
 
 A universe directory holds `universe.json`, per-galaxy models and star edits and a world per
 body made. A world holds its manifest (`world.toml`: seed, grid, focus, address, sources,
-provenance), its system, each body's context, canonical products, edits and a cache of
+provenance, and the hash of the settings it was made with), its system, each body's context, canonical products, edits and a cache of
 export baselines.
 
 ## Canonical products

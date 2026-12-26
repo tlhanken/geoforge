@@ -33,18 +33,29 @@ fmt:
 
 # A quick world (1024×512, about a minute): just quick 7
 quick seed="42": build
-    ./target/release/geoforge new {{world_dir}}/quick-{{seed}} --seed {{seed}} --width 1024
+    ./target/release/geoforge new {{world_dir}}/quick-{{seed}} --fresh --seed {{seed}} --width 1024
     ./target/release/geoforge generate {{world_dir}}/quick-{{seed}} --render
 
 # A world from a real body (earth, mars, venus, mercury, moon, titan, europa, gas_giant, ice_giant): just body mars
 body name="earth" width="1024": build
-    ./target/release/geoforge new {{world_dir}}/{{name}} --archetype {{name}} --width {{width}}
+    ./target/release/geoforge new {{world_dir}}/{{name}} --fresh --archetype {{name}} --width {{width}}
     ./target/release/geoforge generate {{world_dir}}/{{name}} --render
 
+# Made from scratch each time; a world you have painted or edited is left alone, and the
+# command says how to go on.
 # Make a world from a seed and generate every layer with previews: just world 42
 world seed="42" *flags="": build
-    ./target/release/geoforge new {{world_dir}}/world-{{seed}} --seed {{seed}} {{flags}}
+    ./target/release/geoforge new {{world_dir}}/world-{{seed}} --fresh --seed {{seed}} {{flags}}
     ./target/release/geoforge generate {{world_dir}}/world-{{seed}} --render
+
+# Bring a world up to date, your edits and paint kept: just generate worlds/world-42
+generate dir: build
+    ./target/release/geoforge generate {{dir}} --render
+
+# With --edits after the directory, it goes even if you have painted or edited it.
+# Remove worlds you have not painted or edited: just clear worlds/world-42, or just clear for all
+clear dirs=(world_dir / "*") *flags="": build
+    @if ls -d {{dirs}} >/dev/null 2>&1; then ./target/release/geoforge clear {{dirs}} {{flags}}; else echo "nothing at {{dirs}}"; fi
 
 # Describe a world's system and focus: just show worlds/world-42
 show dir: build

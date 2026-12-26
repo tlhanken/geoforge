@@ -5,6 +5,18 @@ change measured and what it left open. Kept for its numbers and reasons; nothing
 scheduled. What comes next is in `TODO.md`, which carries over the open items still wanted.
 "Item N" in the realism notes and proposals means the numbers below.
 
+## 25 December 2026: worlds made by older builds
+
+Trevor: "just world 42 failed for missing field oceanic_area_share", then "I want just world 42 to build new world from
+scratch".
+
+- `just world 42` over a world made before 10 December took up the old world and stopped at a setting it did not have.
+  Reproduced with a build of that time. `just world`, `quick` and `body` now start from scratch (`geoforge new --fresh`),
+  `just clear` removes worlds, and neither touches a world with edits, paint or changed settings unless told to.
+- `just generate DIR` brings an older world up to date with its edits kept: settings it lacks are this build's, ones no
+  longer there are left out, and both are told, with those it keeps from its old build.
+- Every `just` recipe but `test`, `check`, `sync` and `fmt` (which need Nix) was run once.
+
 ## 25 December 2026: heights, and the noise under them
 
 Trevor: "Do that next": high ground twice too rough, zigzag ridges, small round islands, and local maps' mountain

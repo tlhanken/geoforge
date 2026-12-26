@@ -7,7 +7,7 @@ can ask about any place and any day: what is there, the weather, the sky.
 
 ## Build
 
-You need Rust (stable, 1.85 or newer; `rustup` installs it). With Nix, `nix develop` gives a
+You need Rust (stable, 1.97 or newer; `rustup` installs it). With Nix, `nix develop` gives a
 shell with everything (the flake is a [Bloomery](https://github.com/actionable-work/bloomery)
 workspace: `nix build` makes `geoforge`, `nix build .#geoforge-viewer` the viewer, and
 `bloomery check` runs the checks). [`just`](https://github.com/casey/just) is optional but handy.
@@ -24,11 +24,15 @@ it first.
 
 ```bash
 geoforge new worlds/demo --seed 42           # universe 42 and its default body: a Sun-like star's wet world
-geoforge generate worlds/demo --render       # every layer, with previews in worlds/demo/renders
+geoforge generate worlds/demo --render       # every layer, with previews in the folder it names
 geoforge show worlds/demo                    # the star, planets, and the world: air, water, field, tides, calendar
 ```
 
-Or in one go: `just world 42` (makes `worlds/world-42`).
+Or in one go: `just world 42` (makes `worlds/world-42`). It starts from scratch every time, so
+after pulling a new version the same command gives you that version's world. `just clear
+worlds/world-42` removes a world, `just clear` every world in `worlds/`. None of these touches a
+world you have painted or edited: they say what keeps it, and `just generate worlds/world-42`
+brings it up to date with your work in it.
 
 - `worlds/demo` is a universe directory: universe 42, and each body made in it at its
   address (`7/h6:0,0,-1:17.0/f12:3,-4,0:5/4` reads universe / galaxy / star / body). The
@@ -151,7 +155,7 @@ years. The day, the year and the second never change with the calendar.
 ## Take its pulse
 
 ```bash
-geoforge report worlds/demo          # worlds/demo/report/index.html: the lite report, seconds
+geoforge report worlds/demo          # the lite report, seconds: open the page it names
 geoforge report worlds/demo --full   # every map, by layer, and the system's bodies
 ```
 
@@ -178,7 +182,7 @@ agreement), plus the values at the probes.
 ## Edit a layer
 
 ```bash
-geoforge export worlds/demo rough_elevation --caps   # worlds/demo/edit/rough_elevation.png (+ polar caps)
+geoforge export worlds/demo rough_elevation --caps   # edit/rough_elevation.png in the world's folder, which it names (+ polar caps)
 #   … paint in GIMP, Krita, QGIS or Blender …
 geoforge import worlds/demo rough_elevation          # only what you changed, as a patch
 geoforge generate worlds/demo --render               # climate, rivers and biomes follow
