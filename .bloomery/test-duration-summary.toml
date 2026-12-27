@@ -1,0 +1,309 @@
+schema_version = 1
+
+[ms.'nix:x86_64-linux:geoforge-climate:test unit "geoforge_climate" binary cpu']
+ms = 92904
+
+[ms.'nix:x86_64-linux:geoforge-climate:test unit "geoforge_climate" test circulation::tests::painted_winds_and_currents_drive_the_sea']
+ms = 25119
+
+[ms.'nix:x86_64-linux:geoforge-drift:test unit "geoforge_drift" binary cpu']
+ms = 92228
+
+[ms.'nix:x86_64-linux:geoforge-drift:test unit "geoforge_drift" test tests::a_plate_is_one_body']
+ms = 26019
+
+[ms.'nix:x86_64-linux:geoforge-drift:test unit "geoforge_drift" test tests::any_width']
+ms = 26435
+
+[ms.'nix:x86_64-linux:geoforge-drift:test unit "geoforge_drift" test tests::colliding_continents_join']
+ms = 25937
+
+[ms.'nix:x86_64-linux:geoforge-drift:test unit "geoforge_drift" test tests::continents_never_sink']
+ms = 25939
+
+[ms.'nix:x86_64-linux:geoforge-drift:test unit "geoforge_drift" test tests::continents_rift_rarely']
+ms = 25937
+
+[ms.'nix:x86_64-linux:geoforge-drift:test unit "geoforge_drift" test tests::continents_stay_whole']
+ms = 26521
+
+[ms.'nix:x86_64-linux:geoforge-drift:test unit "geoforge_drift" test tests::deterministic']
+ms = 25942
+
+[ms.'nix:x86_64-linux:geoforge-drift:test unit "geoforge_drift" test tests::ended_collisions_stay_where_their_crust_piled']
+ms = 26960
+
+[ms.'nix:x86_64-linux:geoforge-drift:test unit "geoforge_drift" test tests::no_stray_plate_cells']
+ms = 26878
+
+[ms.'nix:x86_64-linux:geoforge-drift:test unit "geoforge_drift" test tests::ocean_plates_split_to_keep_the_count']
+ms = 27002
+
+[ms.'nix:x86_64-linux:geoforge-drift:test unit "geoforge_drift" test tests::rifts_follow_weak_sutures_with_failed_arms']
+ms = 25947
+
+[ms.'nix:x86_64-linux:geoforge-drift:test unit "geoforge_drift" test tests::rifts_stay_where_their_crust_stretched']
+ms = 40958
+
+[ms.'nix:x86_64-linux:geoforge-heat:test unit "geoforge_heat" binary cpu']
+ms = 108420
+
+[ms.'nix:x86_64-linux:geoforge-heat:test unit "geoforge_heat" test tests::any_year_settles_and_longer_ones_swing_more']
+ms = 23618
+
+[ms.'nix:x86_64-linux:geoforge-local-map:test integration "map" binary']
+ms = 82765
+
+[ms.'nix:x86_64-linux:geoforge-local-map:test integration "map" binary cpu']
+ms = 249797
+
+[ms.'nix:x86_64-linux:geoforge-local-map:test integration "map" test other_programs_can_place_the_files_on_the_globe']
+ms = 82707
+
+[ms.'nix:x86_64-linux:geoforge-local-map:test integration "map" test the_page_stands_alone_and_tells_every_place']
+ms = 82711
+
+[ms.'nix:x86_64-linux:geoforge-pipeline:test integration "almanac_kept" binary']
+ms = 127732
+
+[ms.'nix:x86_64-linux:geoforge-pipeline:test integration "almanac_kept" binary cpu']
+ms = 458150
+
+[ms.'nix:x86_64-linux:geoforge-pipeline:test integration "almanac_kept" test a_kept_world_tells_the_same_weather']
+ms = 127674
+
+[ms.'nix:x86_64-linux:geoforge-pipeline:test integration "almanac_year" binary']
+ms = 379897
+
+[ms.'nix:x86_64-linux:geoforge-pipeline:test integration "almanac_year" binary cpu']
+ms = 704666
+
+[ms.'nix:x86_64-linux:geoforge-pipeline:test integration "almanac_year" test a_year_at_a_place_day_by_day']
+ms = 379844
+
+[ms.'nix:x86_64-linux:geoforge-pipeline:test integration "edit_cycle" binary']
+ms = 432536
+
+[ms.'nix:x86_64-linux:geoforge-pipeline:test integration "edit_cycle" binary cpu']
+ms = 1795529
+
+[ms.'nix:x86_64-linux:geoforge-pipeline:test integration "edit_cycle" test generate_edit_regenerate']
+ms = 432480
+
+[ms.'nix:x86_64-linux:geoforge-pipeline:test integration "known_cases" binary']
+ms = 185159
+
+[ms.'nix:x86_64-linux:geoforge-pipeline:test integration "known_cases" binary cpu']
+ms = 1048743
+
+[ms.'nix:x86_64-linux:geoforge-pipeline:test integration "known_cases" test earth_climate::climate_known_cases']
+ms = 135234
+
+[ms.'nix:x86_64-linux:geoforge-pipeline:test integration "known_cases" test earth_crust::crust_known_cases']
+ms = 27311
+
+[ms.'nix:x86_64-linux:geoforge-pipeline:test integration "known_cases" test earth_cultures::cultures_known_cases']
+ms = 126809
+
+[ms.'nix:x86_64-linux:geoforge-pipeline:test integration "known_cases" test earth_deposits::deposits_known_cases']
+ms = 185011
+
+[ms.'nix:x86_64-linux:geoforge-pipeline:test integration "known_cases" test earth_people::people_known_cases']
+ms = 124201
+
+[ms.'nix:x86_64-linux:geoforge-pipeline:test integration "known_cases" test earth_soils::soils_known_cases']
+ms = 121612
+
+[ms.'nix:x86_64-linux:geoforge-pipeline:test integration "known_cases" test earth_tectonics::tectonics_known_cases']
+ms = 139688
+
+[ms.'nix:x86_64-linux:geoforge-pipeline:test integration "known_cases" test earth_towns::towns_known_cases']
+ms = 130534
+
+[ms.'nix:x86_64-linux:geoforge-pipeline:test integration "known_cases" test planets::planets_known_cases']
+ms = 119897
+
+[ms.'nix:x86_64-linux:geoforge-pipeline:test integration "local" binary cpu']
+ms = 221865
+
+[ms.'nix:x86_64-linux:geoforge-pipeline:test integration "local" test people_make_fields_of_the_woods']
+ms = 22764
+
+[ms.'nix:x86_64-linux:geoforge-pipeline:test integration "people" binary']
+ms = 300269
+
+[ms.'nix:x86_64-linux:geoforge-pipeline:test integration "people" binary cpu']
+ms = 622305
+
+[ms.'nix:x86_64-linux:geoforge-pipeline:test integration "people" test the_density_follows_a_painted_technology']
+ms = 300195
+
+[ms.'nix:x86_64-linux:geoforge-pipeline:test integration "places" binary']
+ms = 318930
+
+[ms.'nix:x86_64-linux:geoforge-pipeline:test integration "places" binary cpu']
+ms = 345276
+
+[ms.'nix:x86_64-linux:geoforge-pipeline:test integration "places" test dry_worlds_report_without_droughts']
+ms = 318838
+
+[ms.'nix:x86_64-linux:geoforge-pipeline:test integration "world_types" binary']
+ms = 234525
+
+[ms.'nix:x86_64-linux:geoforge-pipeline:test integration "world_types" binary cpu']
+ms = 830239
+
+[ms.'nix:x86_64-linux:geoforge-pipeline:test integration "world_types" test a_pulsar_planet_runs_end_to_end']
+ms = 118242
+
+[ms.'nix:x86_64-linux:geoforge-pipeline:test integration "world_types" test a_seed_is_the_same_world_at_any_resolution']
+ms = 44920
+
+[ms.'nix:x86_64-linux:geoforge-pipeline:test integration "world_types" test flat_slabs_lift_block_ranges_inland']
+ms = 112310
+
+[ms.'nix:x86_64-linux:geoforge-pipeline:test integration "world_types" test giant_deposits_follow_the_ground']
+ms = 234460
+
+[ms.'nix:x86_64-linux:geoforge-pipeline:test integration "world_types" test lid_worlds_generate_deterministically']
+ms = 125483
+
+[ms.'nix:x86_64-linux:geoforge-pipeline:test integration "world_types" test titans_lakes_gather_at_the_poles']
+ms = 53929
+
+[ms.'nix:x86_64-linux:geoforge-report:test integration "compare" binary']
+ms = 126716
+
+[ms.'nix:x86_64-linux:geoforge-report:test integration "compare" binary cpu']
+ms = 469145
+
+[ms.'nix:x86_64-linux:geoforge-report:test integration "compare" test observed_products_are_compared_and_copied_inputs_are_not']
+ms = 126671
+
+[ms.'nix:x86_64-linux:geoforge-report:test integration "report" binary']
+ms = 97211
+
+[ms.'nix:x86_64-linux:geoforge-report:test integration "report" binary cpu']
+ms = 306188
+
+[ms.'nix:x86_64-linux:geoforge-report:test integration "report" test a_report_shows_every_map_with_its_key']
+ms = 97152
+
+[ms.'nix:x86_64-linux:geoforge-strokes:test integration "painting" binary']
+ms = 127525
+
+[ms.'nix:x86_64-linux:geoforge-strokes:test integration "painting" binary cpu']
+ms = 655476
+
+[ms.'nix:x86_64-linux:geoforge-strokes:test integration "painting" test a_world_offers_what_it_can_be_painted_with']
+ms = 29413
+
+[ms.'nix:x86_64-linux:geoforge-strokes:test integration "painting" test brushed_ground_stands_on_land_and_at_sea']
+ms = 76570
+
+[ms.'nix:x86_64-linux:geoforge-strokes:test integration "painting" test damaged_products_are_made_again']
+ms = 33952
+
+[ms.'nix:x86_64-linux:geoforge-strokes:test integration "painting" test edits_of_one_layer_add_up']
+ms = 64709
+
+[ms.'nix:x86_64-linux:geoforge-strokes:test integration "painting" test painted_provinces_shape_the_heightmap']
+ms = 72429
+
+[ms.'nix:x86_64-linux:geoforge-strokes:test integration "painting" test plates_change_hands_and_ways']
+ms = 75618
+
+[ms.'nix:x86_64-linux:geoforge-strokes:test integration "painting" test relief_follows_painted_heights']
+ms = 127420
+
+[ms.'nix:x86_64-linux:geoforge-strokes:test integration "painting" test reset_forgets_an_edit_at_once']
+ms = 30255
+
+[ms.'nix:x86_64-linux:geoforge-strokes:test integration "painting" test strokes_add_to_a_worlds_edits']
+ms = 32091
+
+[ms.'nix:x86_64-linux:geoforge-strokes:test integration "peoples" binary']
+ms = 696177
+
+[ms.'nix:x86_64-linux:geoforge-strokes:test integration "peoples" binary cpu']
+ms = 3634223
+
+[ms.'nix:x86_64-linux:geoforge-strokes:test integration "peoples" test homelands_are_set']
+ms = 196131
+
+[ms.'nix:x86_64-linux:geoforge-strokes:test integration "peoples" test peoples_are_painted']
+ms = 202383
+
+[ms.'nix:x86_64-linux:geoforge-strokes:test integration "peoples" test towns_are_set_by_hand']
+ms = 225452
+
+[ms.'nix:x86_64-linux:geoforge-strokes:test integration "peoples" test what_is_made_from_a_painted_map_follows']
+ms = 696142
+
+[ms.'nix:x86_64-linux:geoforge-systems:test unit "geoforge_systems" binary cpu']
+ms = 96000
+
+[ms.'nix:x86_64-linux:geoforge-systems:test unit "geoforge_systems" test census::tests::milky_way_systems']
+ms = 62109
+
+[ms.'nix:x86_64-linux:geoforge-viewer:test unit "geoforge_viewer" binary']
+ms = 393950
+
+[ms.'nix:x86_64-linux:geoforge-viewer:test unit "geoforge_viewer" binary cpu']
+ms = 3414087
+
+[ms.'nix:x86_64-linux:geoforge-viewer:test unit "geoforge_viewer" test cache::tests::a_changed_world_is_loaded_afresh']
+ms = 377766
+
+[ms.'nix:x86_64-linux:geoforge-viewer:test unit "geoforge_viewer" test cache::tests::a_generated_world_faces_its_land']
+ms = 209625
+
+[ms.'nix:x86_64-linux:geoforge-viewer:test unit "geoforge_viewer" test cache::tests::a_made_worlds_sky']
+ms = 337510
+
+[ms.'nix:x86_64-linux:geoforge-viewer:test unit "geoforge_viewer" test cache::tests::maps_are_no_wider_than_their_world_and_kept']
+ms = 366459
+
+[ms.'nix:x86_64-linux:geoforge-viewer:test unit "geoforge_viewer" test cache::tests::overlays_are_served']
+ms = 393832
+
+[ms.'nix:x86_64-linux:geoforge-viewer:test unit "geoforge_viewer" test every_kind::every_kind_of_star_opens']
+ms = 25226
+
+[ms.'nix:x86_64-linux:geoforge-viewer:test unit "geoforge_viewer" test fictional::fictional_materials_show_where_they_are']
+ms = 112963
+
+[ms.'nix:x86_64-linux:geoforge-viewer:test unit "geoforge_viewer" test here::tests::maps_come_with_keys_captions_and_headings']
+ms = 327165
+
+[ms.'nix:x86_64-linux:geoforge-viewer:test unit "geoforge_viewer" test here::tests::the_country_about_a_place_is_a_page']
+ms = 267981
+
+[ms.'nix:x86_64-linux:geoforge-viewer:test unit "geoforge_viewer" test here::tests::what_is_at_a_place']
+ms = 292270
+
+[ms.'nix:x86_64-linux:geoforge-viewer:test unit "geoforge_viewer" test nebulae_seen::nebulae_round_home']
+ms = 34691
+
+[ms.'nix:x86_64-linux:geoforge-viewer:test unit "geoforge_viewer" test paint::tests::a_world_is_painted_from_the_page']
+ms = 277013
+
+[ms.'nix:x86_64-linux:geoforge-viewer:test unit "geoforge_viewer" test paint::tests::plates_are_told_and_left_alone']
+ms = 152759
+
+[ms.'nix:x86_64-linux:geoforge-viewer:test unit "geoforge_viewer" test paint::tests::unsound_paint_is_refused']
+ms = 116032
+
+[ms.'nix:x86_64-linux:geoforge-viewer:test unit "geoforge_viewer" test server::tests::the_weather_on_a_date']
+ms = 141507
+
+[ms.'nix:x86_64-linux:geoforge-viewer:test unit "geoforge_viewer" test tests::a_universe_seen_level_by_level']
+ms = 26968
+
+[ms.'nix:x86_64-linux:geoforge-viewer:test unit "geoforge_viewer" test warm::warm_start_works_out_ahead']
+ms = 26099
+
+[ms.'nix:x86_64-linux:viewer:playwright playwright "painting.spec.ts" painting.spec.ts › paint applied raises the ground, and comes off again']
+ms = 220066
+
+# end

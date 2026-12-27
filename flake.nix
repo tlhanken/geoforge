@@ -15,6 +15,9 @@
       inherit nixpkgs;
       root = ./.;
       systems = ["x86_64-linux" "aarch64-linux" "aarch64-darwin"];
+      overrides = {
+        geoforge-pipeline.test.parallelIntegrationTests = false;
+      };
       extraOutputs = {
         eachSystem,
         perSystemWorkspace,

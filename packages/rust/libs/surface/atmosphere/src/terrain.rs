@@ -1,6 +1,6 @@
 //! Winds near the ground turned by high ground, on a turning world.
 //!
-//! The moist air near the ground is a layer ([`LAYER_M`] deep over lowlands) that thins over
+//! The moist air near the ground is a layer (`LAYER_M` deep over lowlands) that thins over
 //! high ground, where drag also holds it back. The departure from the wind that would blow
 //! over flat ground is the layer's own steady, linear answer (Matsuno 1966; Gill 1980): air
 //! piles up against the slopes, the pressure it raises pushes back, and the planet's rotation

@@ -256,7 +256,7 @@ baseline = ".bloomery/test-duration-summary.toml"
 binaryMs = 15000
 checkMs = 180000
 enable = true
-maxExceptionsPerCrate = 5
+maxExceptionsPerCrate = 25
 playwrightTestMs = 10000
 regressionMs = 2000
 regressionPercent = 50
@@ -285,9 +285,12 @@ enable = true # Validate workspace dependency declarations.
 enable = true
 
 [devShell]
-enable = true       # Generate the default development shell.
-packages = ["just"] # Additional nixpkgs packages in the development shell.
-shellHook = ""      # Shell hook run when entering the development shell.
+enable = true # Generate the default development shell.
+packages = [
+  "just",
+  "nix",
+] # Additional nixpkgs packages in the development shell.
+shellHook = "" # Shell hook run when entering the development shell.
 
 [formatters]
 

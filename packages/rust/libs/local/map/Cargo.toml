@@ -1,7 +1,6 @@
 [dependencies]
 geoforge-biomes = { workspace = true }
 geoforge-core = { workspace = true }
-geoforge-deposits = { workspace = true }
 geoforge-files = { workspace = true }
 geoforge-local-country = { workspace = true }
 geoforge-local-terrain = { workspace = true }
@@ -10,7 +9,6 @@ geoforge-people = { workspace = true }
 geoforge-render = { workspace = true }
 geoforge-store = { workspace = true }
 geoforge-surface-common = { workspace = true }
-geoforge-towns = { workspace = true }
 image = { workspace = true }
 rayon = { workspace = true }
 serde_json = { workspace = true }

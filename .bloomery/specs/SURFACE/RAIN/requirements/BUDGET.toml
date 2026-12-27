@@ -5,7 +5,7 @@ id = "SURFACE-RAIN-BUDGET-001"
 title = "Land evaporates from its soil water"
 manual = false
 design = "design/budget.md#evaporation"
-ears= { type = "ubiquitous", system = "geoforge-rain", action = "evaporate from land all the demand while its soil is wet, less as it dries, and never more than it holds" }
+ears = { type = "ubiquitous", system = "geoforge-rain", action = "evaporate from land all the demand while its soil is wet, less as it dries, and never more than it holds" }
 
 [[requirements]]
 id = "SURFACE-RAIN-BUDGET-002"

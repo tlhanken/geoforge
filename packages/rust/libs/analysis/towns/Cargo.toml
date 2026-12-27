@@ -6,7 +6,6 @@ geoforge-deposits = { workspace = true }
 geoforge-names = { workspace = true }
 geoforge-people = { workspace = true }
 geoforge-products = { workspace = true }
-geoforge-surface-common = { workspace = true }
 rayon = { workspace = true }
 serde = { workspace = true }
 

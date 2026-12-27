@@ -251,7 +251,7 @@ impl Cells {
     }
 
     /// Where the rain falls under a column ITCZ at `itcz`: the rain belt lags a dry lowland
-    /// heat low by [`RAIN_LAG`] of its pull, and follows one heated from high ground
+    /// heat low by `RAIN_LAG` of its pull, and follows one heated from high ground
     /// (`deep`, 0–1, of the pull) all the way.
     #[must_use]
     pub fn rain_belt(&self, itcz: f64, deep: f64) -> f64 {

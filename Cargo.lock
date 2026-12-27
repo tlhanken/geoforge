@@ -263,10 +263,8 @@ dependencies = [
  "geoforge-core",
  "geoforge-physics",
  "geoforge-products",
- "geoforge-surface-common",
  "geoforge-tectonics",
  "rayon",
- "serde",
 ]
 
 [[package]]
@@ -614,7 +612,6 @@ dependencies = [
  "geoforge-biomes",
  "geoforge-body",
  "geoforge-core",
- "geoforge-deposits",
  "geoforge-files",
  "geoforge-local-country",
  "geoforge-local-terrain",
@@ -625,7 +622,6 @@ dependencies = [
  "geoforge-store",
  "geoforge-surface-common",
  "geoforge-systems",
- "geoforge-towns",
  "image",
  "rayon",
  "serde_json",
@@ -872,7 +868,6 @@ dependencies = [
  "geoforge-names",
  "geoforge-people",
  "geoforge-products",
- "geoforge-surface-common",
  "rayon",
  "serde",
 ]

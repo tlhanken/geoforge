@@ -27,7 +27,7 @@ id = "SURFACE-ATMOSPHERE-CELLS-003"
 title = "The ITCZ follows land"
 manual = false
 design = "design/circulation.md#monsoons"
-ears= { type = "ubiquitous", system = "geoforge-atmosphere", action = "pull the summer ITCZ over large heated land with westerly cross-equatorial monsoon flow" }
+ears = { type = "ubiquitous", system = "geoforge-atmosphere", action = "pull the summer ITCZ over large heated land with westerly cross-equatorial monsoon flow" }
 
 [[requirements]]
 id = "SURFACE-ATMOSPHERE-CELLS-004"

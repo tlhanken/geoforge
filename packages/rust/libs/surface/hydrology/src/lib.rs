@@ -4,7 +4,7 @@
 //!    (Fu's form), so arid land yields almost nothing and wet land most of its rain.
 //! 2. **Drainage**: priority-flood from the sea (Barnes et al. 2014), then from the floors of
 //!    the basins whose lakes would dry before they spill (Chad, the Great Basin) and of seas
-//!    shut in from the ocean (the Caspian): see [`basins`]. Every land cell gets a downstream
+//!    shut in from the ocean (the Caspian): see `basins`. Every land cell gets a downstream
 //!    neighbour, the hollows that spill included.
 //! 3. **Lakes**: a closed basin's lake grows from its floor until the air takes what flows in;
 //!    one with too little water is a dry pan. Overflowing lakes only last where something keeps the basin open

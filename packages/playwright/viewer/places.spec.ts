@@ -103,11 +103,16 @@ test('a place is picked by name, and by a click that slips', {
   await expect(page.locator('#panel h3')).toHaveText(at!);
   expect(await page.locator('#place').evaluate((e: HTMLInputElement) => e.validationMessage)).toContain('12.5N 30E');
   await page.locator('#unpin').click();
+  await expect(page.locator('#panel h3')).toHaveCount(0);
   const box = page.viewportSize()!;
-  await page.mouse.move(box.width * 0.4, box.height * 0.5);
-  await page.mouse.down();
-  await page.mouse.move(box.width * 0.4 + 9, box.height * 0.5 + 4);
-  await page.mouse.up();
+  await page.evaluate(({ x, y }) => {
+    const canvas = document.querySelector('canvas')!;
+    const send = (type: string, clientX: number, clientY: number) =>
+      canvas.dispatchEvent(new PointerEvent(type, { clientX, clientY, bubbles: true, pointerId: 1, button: 0 }));
+    send('pointerdown', x, y);
+    send('pointermove', x + 9, y + 4);
+    send('pointerup', x + 9, y + 4);
+  }, { x: box.width * 0.4, y: box.height * 0.5 });
   await expect(page.locator('#panel h3')).toContainText('Here:');
 });
 

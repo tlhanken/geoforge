@@ -2,6 +2,15 @@ import { test } from '@playwright/test';
 import { expect, link, open, scene, start } from './helpers';
 
 const frames = (page: any) => page.evaluate(() => (window as any).geoforge.frames);
+const rafs = (page: any, n: number) =>
+  page.evaluate((count: number) => new Promise<void>((resolve) => {
+    let left = count;
+    const step = () => {
+      if (--left <= 0) resolve();
+      else requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }), n);
 const memory = (page: any) => page.evaluate(() => ({ ...(window as any).geoforge.renderer.info.memory }));
 
 test('a frame is drawn only when something changes', {
@@ -12,9 +21,15 @@ test('a frame is drawn only when something changes', {
   await open(page, link(s.home), g.name);
   // Once the nebulae are in and the camera has settled, nothing is drawn.
   await expect(page.locator('#panel dt', { hasText: 'Nebulae' })).toBeVisible();
-  await page.waitForTimeout(1500);
-  const still = await frames(page);
-  await page.waitForTimeout(1000);
+  let still = await frames(page);
+  await expect.poll(async () => {
+    const before = await frames(page);
+    await rafs(page, 10);
+    const after = await frames(page);
+    if (after === before) still = after;
+    return after === before;
+  }).toBe(true);
+  await rafs(page, 20);
   expect(await frames(page)).toBe(still);
   // Turning the view draws.
   await page.mouse.move(400, 400);

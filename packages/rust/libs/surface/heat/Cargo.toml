@@ -1,12 +1,11 @@
 [dependencies]
-geoforge-body = { workspace = true }
 geoforge-atmosphere = { workspace = true }
+geoforge-body = { workspace = true }
 geoforge-surface-common = { workspace = true }
 rayon = { workspace = true }
 
 [dev-dependencies]
 geoforge-core = { workspace = true }
-
 
 [package]
 description = "Geoforge heat: the ground's and air's warmth as a budget stepped through the year"

@@ -1,8 +1,8 @@
 [dependencies]
 blake3 = { workspace = true }
 geoforge-body = { workspace = true }
-geoforge-files = { workspace = true }
 geoforge-core = { workspace = true }
+geoforge-files = { workspace = true }
 geoforge-physics = { workspace = true }
 geoforge-products = { workspace = true }
 image = { features = ["jpeg"], workspace = true }

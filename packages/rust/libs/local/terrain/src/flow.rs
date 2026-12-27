@@ -133,7 +133,7 @@ fn steepest(w: &Window, height: &[f32], down: &mut [u32], order: &[u32]) {
 }
 
 /// Wear `height` down by rain, leaving the cells that are `mouth`s as they are, and tell where
-/// the water runs on what is left. All of it is worn as by [`WEARS_MM`] of rain: how much a wet
+/// the water runs on what is left. All of it is worn as by `WEARS_MM` of rain: how much a wet
 /// country's rain has worn it more than a dry one's is in the world's relief already.
 #[must_use]
 pub fn wear(w: &Window, height: &mut [f32], mouth: &(dyn Fn(usize) -> bool + Sync), runs_off: &[f32], soft: &[f32]) -> Drainage {

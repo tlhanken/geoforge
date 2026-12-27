@@ -29,7 +29,6 @@ clap = { default-features = false, features = [
   "usage",
 ], version = "4.4.18" }
 geoforge-analysis = { default-features = false, path = "packages/rust/libs/analysis/analysis" }
-geoforge-deposits = { default-features = false, path = "packages/rust/libs/analysis/deposits" }
 geoforge-atmosphere = { default-features = false, path = "packages/rust/libs/surface/atmosphere" }
 geoforge-bands = { default-features = false, path = "packages/rust/libs/surface/bands" }
 geoforge-biomes = { default-features = false, path = "packages/rust/libs/surface/biomes" }
@@ -40,6 +39,7 @@ geoforge-climate = { default-features = false, path = "packages/rust/libs/surfac
 geoforge-core = { default-features = false, path = "packages/rust/libs/core/core" }
 geoforge-crust = { default-features = false, path = "packages/rust/libs/surface/crust" }
 geoforge-deep-sky = { default-features = false, path = "packages/rust/libs/cosmos/deep-sky" }
+geoforge-deposits = { default-features = false, path = "packages/rust/libs/analysis/deposits" }
 geoforge-draw = { default-features = false, path = "packages/rust/libs/cosmos/draw" }
 geoforge-drift = { default-features = false, path = "packages/rust/libs/surface/drift" }
 geoforge-elevation = { default-features = false, path = "packages/rust/libs/surface/elevation" }
@@ -65,9 +65,9 @@ geoforge-rain = { default-features = false, path = "packages/rust/libs/surface/r
 geoforge-render = { default-features = false, path = "packages/rust/libs/store/render" }
 geoforge-report = { default-features = false, path = "packages/rust/libs/pipeline/report" }
 geoforge-starfield = { default-features = false, path = "packages/rust/libs/cosmos/starfield" }
-geoforge-strokes = { default-features = false, path = "packages/rust/libs/pipeline/strokes" }
 geoforge-stars = { default-features = false, path = "packages/rust/libs/cosmos/stars" }
 geoforge-store = { default-features = false, path = "packages/rust/libs/store/store" }
+geoforge-strokes = { default-features = false, path = "packages/rust/libs/pipeline/strokes" }
 geoforge-surface-common = { default-features = false, path = "packages/rust/libs/surface/common" }
 geoforge-systems = { default-features = false, path = "packages/rust/libs/cosmos/systems" }
 geoforge-tectonics = { default-features = false, path = "packages/rust/libs/surface/tectonics" }
@@ -86,7 +86,10 @@ serde = { default-features = false, features = [
   "derive",
   "std",
 ], version = "1.0" }
-serde_json = { default-features = false, features = ["float_roundtrip", "std"], version = "1" }
+serde_json = { default-features = false, features = [
+  "float_roundtrip",
+  "std",
+], version = "1" }
 thiserror = { default-features = false, features = ["std"], version = "2.0" }
 toml = { default-features = false, features = [
   "display",
