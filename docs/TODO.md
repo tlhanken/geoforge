@@ -14,8 +14,11 @@ technology dial and density, cultures, towns, naming styles, painting any map, p
 and towns, plateaus that froze over, the climate as far as its form goes, local maps and trade, heights
 and their noise, dates, weather and places in the viewer.
 
-1. **`bloomery check` in full** on a machine with Nix and the network (its Nix half has never run; Trevor
-   will run it), then what it finds, then in the push checks, with the browser tests, which run only by hand.
+1. **Wire `bloomery check` and browser tests into CI**: `bloomery check` (`just check`) now passes in full
+   locally (`444/444` checks, Nix `2.35.6` pinned in `[devShell]`, rustdoc/unused-dep/Playwright/duration
+   issues fixed, and code-health & duration baselines refreshed). What remains is adding the Nix half and
+   Playwright browser tests (plus `.bloomery/eval-cost-summary.toml` via `--init-eval-costs`) to the push
+   checks in `.github/workflows/check.yml`.
 2. **Deposits**: coal, gold, potash, sulfur, tin and uranium rate Earth's great deposits no better than
    chance or little better (0.47 to 0.57 over five draws of the rocks; the one draw scored before had
    flattered them).

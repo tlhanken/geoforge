@@ -11,6 +11,11 @@ scheduled. What comes next is in `TODO.md`, which carries over the open items st
 - `just view 42`, and every other task, takes a world by its short name.
 - v1's plans, reviews and guides (nine documents), a broken script and its folder are gone; the roadmap's
   sections are in order; the proposals' statuses say what was built and what waits.
+- `just check` / `bloomery check` passed in full (`444/444` checks, Nix `2.35.6` pinned in `[devShell]`,
+  private intra-doc links and unused dependencies cleaned up, slow Playwright waits replaced with `rAF`
+  polling, `geoforge-pipeline` integration tests serialized, quick-slip click made deterministic,
+  `.bloomery/test-duration-summary.toml` initialized, and `.bloomery/code-health-summary.toml` refreshed
+  across all 48 crates).
 
 ## 25 December 2026: dates, weather and places in the viewer
 
