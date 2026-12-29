@@ -1,0 +1,23 @@
+group = "NAMES"
+
+[[requirements]]
+id = "NAMES-GENERATOR-NAMES-001"
+title = "Names are frozen"
+manual = false
+design = "design/names.md#frozen-derivation"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-names"
+action = "give each seed the same name on every machine, as the golden names pin"
+
+[[requirements]]
+id = "NAMES-GENERATOR-NAMES-002"
+title = "Names are pronounceable"
+manual = false
+design = "design/names.md#sound-set"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-names"
+action = "give names of four to twelve letters that start with a capital"

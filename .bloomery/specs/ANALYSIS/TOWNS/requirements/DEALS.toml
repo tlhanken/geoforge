@@ -1,0 +1,34 @@
+group = "DEALS"
+
+[[requirements]]
+id = "ANALYSIS-TOWNS-DEALS-001"
+title = "Lacks are met"
+manual = false
+design = "design/haulage.md#deals"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-towns"
+action = "have a country that lacks a good buy it from the nearest that has it to spare"
+
+[[requirements]]
+id = "ANALYSIS-TOWNS-DEALS-002"
+title = "Loads pay their way"
+manual = false
+design = "design/haulage.md#deals"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-towns"
+action = "haul a good no further than it is worth"
+
+[[requirements]]
+id = "ANALYSIS-TOWNS-DEALS-003"
+title = "Roads carry goods"
+manual = false
+design = "design/haulage.md#deals"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-towns"
+action = "tell what each town sells and buys and what each road carries"

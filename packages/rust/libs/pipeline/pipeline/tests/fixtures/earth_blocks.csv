@@ -1,0 +1,35 @@
+index,name,kind,age_ma
+1,Laurentia,craton,2700
+2,Greenland,craton,2700
+3,East European craton,craton,2500
+4,Siberian craton,craton,2600
+5,North China craton,craton,2500
+6,Yangtze craton,craton,1800
+7,Tarim craton,craton,2000
+8,Indian craton,craton,2500
+9,Arabian platform,craton,800
+10,West African craton,craton,2500
+11,Congo craton,craton,2500
+12,Kalahari craton,craton,2500
+13,Tanzania craton,craton,2600
+14,Amazonian craton,craton,2000
+15,Sao Francisco craton,craton,2500
+16,Rio de la Plata craton,craton,2000
+17,West Australian craton,craton,3000
+18,North Australian craton,craton,1800
+19,Gawler craton,craton,2500
+20,East Antarctic craton,craton,2500
+21,Central Asian belt,terrane,400
+22,Tibetan terranes,terrane,200
+23,Tethyan belt,terrane,150
+24,Indochina,terrane,500
+25,Wyoming province,terrane,2700
+26,Southwestern Laurentia (Yavapai-Mazatzal),terrane,1700
+27,North American Cordillera,terrane,200
+28,Western and central Europe,terrane,350
+29,Tasmanides,terrane,400
+30,Andean terranes,terrane,200
+31,Appalachians,belt,300
+32,Urals,belt,300
+33,Mongol-Okhotsk belt,belt,150
+34,Altai-Sayan,belt,20

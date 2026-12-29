@@ -1,0 +1,9 @@
+schema_version = 1
+group = "EVAPORATION"
+
+[[requirements]]
+id = "CORE-PHYSICS-EVAPORATION-001"
+title = "Evaporation"
+manual = false
+design = "design/climate.md#evaporation"
+ears = { type = "ubiquitous", system = "geoforge-physics", action = "tell how much water the air takes from wet ground by its warmth" }

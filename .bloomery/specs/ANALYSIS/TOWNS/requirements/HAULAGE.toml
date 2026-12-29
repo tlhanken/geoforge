@@ -1,0 +1,12 @@
+group = "HAULAGE"
+
+[[requirements]]
+id = "ANALYSIS-TOWNS-HAULAGE-001"
+title = "What a load costs"
+manual = false
+design = "design/haulage.md#cost"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-towns"
+action = "cost a load by road, river and sea at each step of technology, and its loading between them"

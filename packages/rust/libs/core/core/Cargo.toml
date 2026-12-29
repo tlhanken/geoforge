@@ -1,0 +1,12 @@
+[dependencies]
+serde = { workspace = true }
+serde_json = { features = ["float_roundtrip"], workspace = true }
+thiserror = { workspace = true }
+
+[package]
+description = "Geoforge core: keys, seeds and addresses, geometry and grids, the five data shapes, product identities and provenance (data only)"
+edition.workspace = true
+license.workspace = true
+name = "geoforge-core"
+rust-version.workspace = true
+version.workspace = true

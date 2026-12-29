@@ -1,0 +1,36 @@
+group = "BIOMES"
+
+[[requirements]]
+id = "SURFACE-BIOMES-BIOMES-001"
+title = "Earth's stations"
+manual = false
+design = "design/biomes.md#classification"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-biomes"
+action = "classify Earth's reference stations as their observed biomes"
+
+[[requirements]]
+id = "SURFACE-BIOMES-BIOMES-002"
+title = "Extra biomes extend the catalogue"
+manual = false
+design = "design/biomes.md#extra-biomes"
+
+[requirements.ears]
+type = "optional"
+feature = "a world lists extra biomes"
+system = "geoforge-biomes"
+action = "add them to the catalogue after Earth's"
+
+[[requirements]]
+id = "SURFACE-BIOMES-BIOMES-003"
+title = "Extra biomes parse from TOML"
+manual = false
+design = "design/biomes.md#extra-biomes"
+
+[requirements.ears]
+type = "optional"
+feature = "a world lists extra biomes"
+system = "geoforge-biomes"
+action = "parse each biome's climate envelope from TOML"

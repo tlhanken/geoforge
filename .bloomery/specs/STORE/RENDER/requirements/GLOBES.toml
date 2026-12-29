@@ -1,0 +1,12 @@
+group = "GLOBES"
+
+[[requirements]]
+id = "STORE-RENDER-GLOBES-001"
+title = "A globe shows the map where asked"
+manual = false
+design = "design/renders.md#globes"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-render"
+action = "centre a globe on the asked point, leave its corners background and light one side"

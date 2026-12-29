@@ -1,0 +1,34 @@
+group = "WAYS"
+
+[[requirements]]
+id = "LOCAL-COUNTRY-WAYS-001"
+title = "The easiest way"
+manual = false
+design = "design/places.md#ways"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-local-country"
+action = "find the way that costs least, round what cannot be crossed"
+
+[[requirements]]
+id = "LOCAL-COUNTRY-WAYS-002"
+title = "A way to market"
+manual = false
+design = "design/places.md#ways"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-local-country"
+action = "lay a way from every village to a market"
+
+[[requirements]]
+id = "LOCAL-COUNTRY-WAYS-003"
+title = "Ways run together"
+manual = false
+design = "design/places.md#ways"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-local-country"
+action = "have ways to one market share their ground"

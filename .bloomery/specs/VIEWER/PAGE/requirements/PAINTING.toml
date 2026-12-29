@@ -1,0 +1,79 @@
+schema_version = 1
+group = "PAINTING"
+
+[[requirements]]
+id = "VIEWER-PAGE-PAINTING-001"
+title = "A world offers its ground and heights"
+manual = false
+design = "design/page.md#painting"
+ears = { type = "event", trigger = "painting is opened on a generated body", system = "the viewer page", action = "offer the tools and kinds of ground the server says it has, each with its settings and what comes of it" }
+
+[[requirements]]
+id = "VIEWER-PAGE-PAINTING-002"
+title = "Strokes show and are undone"
+manual = false
+design = "design/page.md#painting"
+ears = { type = "ubiquitous", system = "the viewer page", action = "show strokes not applied yet as a tint on globe and map, and undo, redo and discard them" }
+
+[[requirements]]
+id = "VIEWER-PAGE-PAINTING-003"
+title = "The globe still turns"
+manual = false
+design = "design/page.md#painting"
+ears = { type = "state", state = "painting is open", system = "the viewer page", action = "paint with a drag and turn the globe with Shift held" }
+
+[[requirements]]
+id = "VIEWER-PAGE-PAINTING-004"
+title = "Applied paint shows its heights first"
+manual = false
+design = "design/page.md#painting"
+ears = { type = "event", trigger = "paint is applied", system = "the viewer page", action = "send the strokes and show the new heights while the rest of the world is made" }
+
+[[requirements]]
+id = "VIEWER-PAGE-PAINTING-005"
+title = "All paint comes off"
+manual = false
+design = "design/page.md#painting"
+ears = { type = "event", trigger = "removing all paint is pressed twice", system = "the viewer page", action = "give the world back the ground and heights it made" }
+
+[[requirements]]
+id = "VIEWER-PAGE-PAINTING-006"
+title = "Plates are driven by their arrows"
+manual = false
+design = "design/page.md#painting"
+ears = { type = "event", trigger = "a plate's arrow is dragged", system = "the viewer page", action = "set the way and speed of the plate" }
+
+[[requirements]]
+id = "VIEWER-PAGE-PAINTING-007"
+title = "Plates are given ground"
+manual = false
+design = "design/page.md#painting"
+ears = { type = "event", trigger = "a drag begins on a plate, or a new plate is asked for", system = "the viewer page", action = "give the brushed ground to that plate and show the arrows it leads to" }
+
+[[requirements]]
+id = "VIEWER-PAGE-PAINTING-008"
+title = "Any map of numbers is painted"
+manual = false
+design = "design/page.md#painting"
+ears = { type = "event", trigger = "a map is picked to paint", system = "the viewer page", action = "show it, and send the strokes that raise, lower or set it" }
+
+[[requirements]]
+id = "VIEWER-PAGE-PAINTING-009"
+title = "Peoples are painted"
+manual = false
+design = "design/page.md#painting"
+ears = { type = "ubiquitous", system = "the viewer page", action = "give land to a people or a new one with a naming style of its own, and offer to change one" }
+
+[[requirements]]
+id = "VIEWER-PAGE-PAINTING-010"
+title = "Towns are moved and changed"
+manual = false
+design = "design/page.md#painting"
+ears = { type = "ubiquitous", system = "the viewer page", action = "move towns by dragging their pins, and change, remove and found them" }
+
+[[requirements]]
+id = "VIEWER-PAGE-PAINTING-011"
+title = "Homelands are moved and set down"
+manual = false
+design = "design/page.md#painting"
+ears = { type = "ubiquitous", system = "the viewer page", action = "move homelands by dragging their pins, set new ones down and send them all" }

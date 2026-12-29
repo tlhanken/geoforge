@@ -1,0 +1,25 @@
+group = "PICKING"
+
+[[requirements]]
+id = "VIEWER-PAGE-PICKING-001"
+title = "The tip names what the pointer rests on"
+manual = false
+design = "design/page.md#picking"
+
+[requirements.ears]
+type = "event"
+trigger = "the pointer rests on something drawn"
+system = "the viewer page"
+action = "name it in the tip"
+
+[[requirements]]
+id = "VIEWER-PAGE-PICKING-002"
+title = "Clicking opens what is drawn"
+manual = false
+design = "design/page.md#picking"
+
+[requirements.ears]
+type = "event"
+trigger = "something drawn is clicked"
+system = "the viewer page"
+action = "open it: a galaxy, or the stars around a made system"

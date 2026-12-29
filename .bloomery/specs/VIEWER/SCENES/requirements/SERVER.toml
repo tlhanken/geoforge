@@ -1,0 +1,181 @@
+group = "SERVER"
+
+[[requirements]]
+id = "VIEWER-SCENES-SERVER-001"
+title = "Search by name"
+manual = false
+design = "design/server.md#search"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-viewer"
+action = "find items by name among those made or near what is shown"
+
+[[requirements]]
+id = "VIEWER-SCENES-SERVER-002"
+title = "Addresses with or without their universe"
+manual = false
+design = "design/server.md#search"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-viewer"
+action = "parse addresses with or without their universe part and refuse another universe's"
+
+[[requirements]]
+id = "VIEWER-SCENES-SERVER-004"
+title = "Every connection is answered"
+manual = false
+design = "design/server.md#connections"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-viewer"
+action = "answer each connection's request and close it, however many other connections are open"
+
+[[requirements]]
+id = "VIEWER-SCENES-SERVER-006"
+title = "Maps no wider than their world"
+manual = false
+design = "design/server.md#maps"
+ears = { type = "ubiquitous", system = "geoforge-viewer", action = "serve a made world's map no wider than the world's grid" }
+
+[[requirements]]
+id = "VIEWER-SCENES-SERVER-007"
+title = "Maps are kept"
+manual = false
+design = "design/server.md#maps"
+ears = { type = "ubiquitous", system = "geoforge-viewer", action = "draw a map once for its body, width and stamp and serve it again from what it kept" }
+
+[[requirements]]
+id = "VIEWER-SCENES-SERVER-008"
+title = "A changed world is loaded afresh"
+manual = false
+design = "design/server.md#maps"
+ears = { type = "event", trigger = "a made world's stored layers change", system = "geoforge-viewer", action = "load them afresh and draw its maps anew" }
+
+[[requirements]]
+id = "VIEWER-SCENES-SERVER-009"
+title = "Stamped maps may be kept by the browser"
+manual = false
+design = "design/server.md#maps"
+ears = { type = "event", trigger = "a map is asked for with its body's stamp", system = "geoforge-viewer", action = "answer that the browser may keep it" }
+
+[[requirements]]
+id = "VIEWER-SCENES-SERVER-010"
+title = "Warm start"
+manual = false
+design = "design/server.md#warm-start"
+ears = { type = "event", trigger = "the server starts", system = "geoforge-viewer", action = "work out the home galaxy's view and nebulae, the stars around the focus and their habitability, and the focus world's layers" }
+
+[[requirements]]
+id = "VIEWER-SCENES-SERVER-011"
+title = "Making a body during parallel work"
+manual = false
+design = "design/server.md#parallel-work"
+ears = { type = "unwanted_behavior", trigger = "a body is made while many systems are being worked out", system = "geoforge-viewer", action = "finish both" }
+
+[[requirements]]
+id = "VIEWER-SCENES-SERVER-012"
+title = "What is at a place"
+manual = false
+design = "design/server.md#places-and-keys"
+ears = { type = "ubiquitous", system = "geoforge-viewer", action = "tell what a made world's layers hold at a place, with its Köppen climate, soil, fertility and timber and the derived map shown" }
+
+[[requirements]]
+id = "VIEWER-SCENES-SERVER-013"
+title = "A place on a body not made"
+manual = false
+design = "design/server.md#places-and-keys"
+ears = { type = "unwanted_behavior", trigger = "a place is asked about on a body not made", system = "geoforge-viewer", action = "say it is not made" }
+
+[[requirements]]
+id = "VIEWER-SCENES-SERVER-014"
+title = "Maps' keys"
+manual = false
+design = "design/server.md#places-and-keys"
+ears = { type = "ubiquitous", system = "geoforge-viewer", action = "serve each map's key, named swatches or a ramp of values with its units, and none for colours that only tell areas apart" }
+
+[[requirements]]
+id = "VIEWER-SCENES-SERVER-015"
+title = "Maps with captions and headings"
+manual = false
+design = "design/server.md#places-and-keys"
+ears = { type = "ubiquitous", system = "geoforge-viewer", action = "list a body's maps with their captions and the headings they are drawn under" }
+
+[[requirements]]
+id = "VIEWER-SCENES-SERVER-016"
+title = "Overlays served"
+manual = false
+design = "design/server.md#overlays"
+ears = { type = "ubiquitous", system = "geoforge-viewer", action = "serve a made world's coastlines, rivers and lakes and plate boundaries as transparent pictures as wide as its grid, the coast twice as wide" }
+
+[[requirements]]
+id = "VIEWER-SCENES-SERVER-017"
+title = "A made world's sky"
+manual = false
+design = "design/server.md#skies"
+ears = { type = "ubiquitous", system = "geoforge-viewer", action = "serve a made world's sky on any day and its glow, charting it once while the world is kept" }
+
+[[requirements]]
+id = "VIEWER-SCENES-SERVER-018"
+title = "The side with the land"
+manual = false
+design = "design/server.md#overlays"
+ears = { type = "ubiquitous", system = "geoforge-viewer", action = "tell, with a generated world's scene, the longitude to face to show its most land" }
+
+[[requirements]]
+id = "VIEWER-SCENES-SERVER-020"
+title = "Worlds are generated in turn"
+manual = false
+design = "design/server.md#generating"
+ears = { type = "event", trigger = "a world is asked to be generated", system = "geoforge-viewer", action = "line it up once, behind the one under way, and refuse it when eight wait" }
+
+[[requirements]]
+id = "VIEWER-SCENES-SERVER-022"
+title = "A failed request leaves the rest answered"
+manual = false
+design = "design/server.md#generating"
+ears = { type = "unwanted_behavior", trigger = "a request fails while it holds a lock", system = "geoforge-viewer", action = "answer the requests after it as usual" }
+
+[[requirements]]
+id = "VIEWER-SCENES-SERVER-023"
+title = "A world is painted from the page"
+manual = false
+design = "design/server.md#painting"
+ears = { type = "event", trigger = "strokes are sent for a made world", system = "geoforge-viewer", action = "keep them as its edits and generate it again, its heights first" }
+
+[[requirements]]
+id = "VIEWER-SCENES-SERVER-024"
+title = "Where a world is painted"
+manual = false
+design = "design/server.md#painting"
+ears = { type = "ubiquitous", system = "geoforge-viewer", action = "serve where a made world is painted as an overlay" }
+
+[[requirements]]
+id = "VIEWER-SCENES-SERVER-025"
+title = "Unsound paint is refused"
+manual = false
+design = "design/server.md#painting"
+ears = { type = "unwanted_behavior", trigger = "what is sent is not sound strokes, or the world is not made or is being generated", system = "geoforge-viewer", action = "refuse it and leave the world as it was" }
+
+[[requirements]]
+id = "VIEWER-SCENES-SERVER-026"
+title = "The server tells which way plates go"
+manual = false
+design = "design/server.md#painting"
+ears = { type = "ubiquitous", system = "the viewer", action = "tell which way a made world's plates go under the strokes sent, changing nothing" }
+
+[[requirements]]
+id = "VIEWER-SCENES-SERVER-027"
+title = "The country about a place"
+manual = false
+design = "design/server.md#places-and-keys"
+ears = { type = "event", trigger = "the country about a place on a made world is asked for", system = "geoforge-viewer", action = "serve its local map as a page, or say why there is none" }
+
+[[requirements]]
+id = "VIEWER-SCENES-SERVER-028"
+title = "The weather on a day"
+manual = false
+design = "design/server.md#weather"
+ears = { type = "event", trigger = "the weather of a made world is asked for on a date", system = "geoforge-viewer", action = "serve its weather map and storms, and a place's ten days from it, or say why there are none" }

@@ -1,0 +1,168 @@
+import { test } from '@playwright/test';
+import { climateBody, expect, drawn, link, open, scene, systemOf } from './helpers';
+
+test('maps are offered by what is looked for', {
+  tag: ['@bloomery:VIEWER-PAGE-BODIES-007'],
+}, async ({ page }) => {
+  const body = await climateBody(page);
+  await open(page, link(body.address), body.name);
+  const koppen = body.maps.find((m: any) => m.name === 'koppen');
+  const group = page.locator(`#layer optgroup[label="${koppen.group}"]`);
+  await expect(group.locator('option[value="koppen"]')).toHaveText(koppen.label);
+  const groups = await page.locator('#layer optgroup').evaluateAll((gs) => gs.map((g) => g.getAttribute('label')));
+  expect(groups).toEqual([...new Set(body.maps.map((m: any) => m.group))]);
+});
+
+test('a map shows its key', {
+  tag: ['@bloomery:VIEWER-PAGE-BODIES-008'],
+}, async ({ page }) => {
+  const body = await climateBody(page);
+  await open(page, link(body.address), body.name);
+  await expect(page.locator('#key')).toBeHidden();
+  await page.locator('#layer').selectOption('elevation');
+  await expect(page.locator('#key .bar')).toBeVisible();
+  await expect(page.locator('#key .units')).toHaveText(/^m\b/);
+  await page.locator('#layer').selectOption('koppen');
+  await expect(page.locator('#key b')).toHaveText('Köppen–Geiger climates');
+  await expect.poll(() => page.locator('#key ul.swatches li').count()).toBeGreaterThan(2);
+});
+
+/** Pick the middle of the globe, once it is drawn and still. */
+async function pickMiddle(page: any) {
+  await expect.poll(async () => (await drawn(page)).globes.length).toBe(1);
+  const box = page.viewportSize();
+  await page.mouse.click(box.width * 0.4, box.height * 0.5);
+}
+
+test('a place picked tells every layer there', {
+  tag: ['@bloomery:VIEWER-PAGE-BODIES-009'],
+}, async ({ page }) => {
+  const body = await climateBody(page);
+  await open(page, link(body.address), body.name);
+  await page.locator('#layer').selectOption('temperature');
+  await pickMiddle(page);
+  await expect(page.locator('#panel h3')).toContainText('Here:');
+  await expect(page.locator('#here dt', { hasText: /^Plate$/ })).toBeVisible();
+  await expect(page.locator('#here h4', { hasText: 'Climate' })).toBeVisible();
+  await expect(page.locator('#here dd.shown')).toHaveText(/°C$/);
+  // A pin marks the place: a white dot round a coral one.
+  expect((await drawn(page)).sprites.filter((p) => p.rgb.join() === '255,90,60').length).toBe(1);
+});
+
+test('a place stays pinned as maps change, until cleared', {
+  tag: ['@bloomery:VIEWER-PAGE-BODIES-010'],
+}, async ({ page }) => {
+  const body = await climateBody(page);
+  await open(page, link(body.address), body.name);
+  await pickMiddle(page);
+  const where = await page.locator('#panel h3').textContent();
+  await expect(page.locator('#here dt', { hasText: /^Plate$/ })).toBeVisible();
+  await page.locator('#layer').selectOption('precipitation');
+  await expect(page.locator('#panel h3')).toHaveText(where!);
+  await expect(page.locator('#here dd.shown')).toHaveText(/mm a year$/);
+  await page.locator('#unpin').click();
+  await expect(page.locator('#here')).toHaveCount(0);
+  expect((await drawn(page)).sprites.filter((p) => p.rgb.join() === '255,90,60').length).toBe(0);
+});
+
+test('the country about a place opens as a map of its own', {
+  tag: ['@bloomery:VIEWER-PAGE-BODIES-017'],
+}, async ({ page, context }) => {
+  const body = await climateBody(page);
+  await open(page, link(body.address), body.name);
+  await pickMiddle(page);
+  await expect(page.locator('#localmap')).toBeVisible();
+  const opened = context.waitForEvent('page');
+  await page.locator('#localmap').click();
+  const map = await opened;
+  await expect(map.locator('canvas')).toBeVisible({ timeout: 90_000 });
+  await expect(map.locator('#lead')).toContainText('80 km across');
+  const named = map.locator('#found button');
+  if (await named.count()) {
+    await named.first().click();
+    await expect(map.locator('#told h2')).toHaveText(await named.first().locator('span').first().textContent() as string);
+    await expect(map.locator('#told table')).toBeVisible();
+  }
+});
+
+test('a place is picked by name, and by a click that slips', {
+  tag: ['@bloomery:VIEWER-PAGE-BODIES-018', '@bloomery:VIEWER-PAGE-BODIES-009'],
+}, async ({ page }) => {
+  const body = await climateBody(page);
+  await open(page, link(body.address), body.name);
+  await page.locator('#place').fill('12.5S, 30 E');
+  await page.locator('#place').press('Enter');
+  await expect(page.locator('#panel h3')).toHaveText('Here: 12.0°S 30.2°E');
+  await expect(page.locator('#here dt', { hasText: /^Plate$/ })).toBeVisible();
+  await page.locator('#place').fill(body.cities[0].name.toLowerCase());
+  await page.locator('#place').press('Enter');
+  await expect(page.locator('#here dt', { hasText: /^Cit|^Town|^Settle/ }).first()).toBeVisible();
+  const at = await page.locator('#panel h3').textContent();
+  await page.locator('#place').fill('nowhere at all');
+  await page.locator('#place').press('Enter');
+  await expect(page.locator('#panel h3')).toHaveText(at!);
+  expect(await page.locator('#place').evaluate((e: HTMLInputElement) => e.validationMessage)).toContain('12.5N 30E');
+  await page.locator('#unpin').click();
+  await expect(page.locator('#panel h3')).toHaveCount(0);
+  const box = page.viewportSize()!;
+  await page.evaluate(({ x, y }) => {
+    const canvas = document.querySelector('canvas')!;
+    const send = (type: string, clientX: number, clientY: number) =>
+      canvas.dispatchEvent(new PointerEvent(type, { clientX, clientY, bubbles: true, pointerId: 1, button: 0 }));
+    send('pointerdown', x, y);
+    send('pointermove', x + 9, y + 4);
+    send('pointerup', x + 9, y + 4);
+  }, { x: box.width * 0.4, y: box.height * 0.5 });
+  await expect(page.locator('#panel h3')).toContainText('Here:');
+});
+
+test('a place on a world not generated says what to do', {
+  tag: ['@bloomery:VIEWER-PAGE-BODIES-019'],
+}, async ({ page }) => {
+  const made = await climateBody(page);
+  const sys = await scene(page, systemOf(made.address));
+  const bare = sys.bodies.find((b: any) => !b.made);
+  await open(page, link(bare.address), bare.name);
+  await pickMiddle(page);
+  await expect(page.locator('#panel h3').first()).toContainText('Here:');
+  await expect(page.locator('#panel .why')).toContainText('generate this world first');
+});
+
+/** The overlays drawn: their meshes' names. */
+const overlays = (page: any) => page.evaluate(() => {
+  const out: string[] = [];
+  (window as any).geoforge.scene.traverse((o: any) => { if (o.name?.startsWith('overlay ')) out.push(o.name.slice(8)); });
+  return out.sort();
+});
+
+test('overlays lie over any map, on globe and map', {
+  tag: ['@bloomery:VIEWER-PAGE-BODIES-011'],
+}, async ({ page }) => {
+  const body = await climateBody(page);
+  await open(page, link(body.address), body.name);
+  await page.locator('[data-overlay=coast]').click();
+  await page.locator('[data-overlay=plates]').click();
+  await page.locator('[data-overlay=grid]').click();
+  await expect.poll(() => overlays(page)).toEqual(['coast', 'grid', 'plates']);
+  await expect(page.locator('[data-overlay=coast]')).toHaveClass(/on/);
+  await page.locator('#layer').selectOption('biome');
+  await expect.poll(() => overlays(page)).toEqual(['coast', 'grid', 'plates']);
+  await page.locator('#flat').click();
+  await expect.poll(() => overlays(page)).toEqual(['coast', 'grid', 'plates']);
+  await page.locator('[data-overlay=plates]').click();
+  await expect.poll(() => overlays(page)).toEqual(['coast', 'grid']);
+});
+
+test('cities are pinned on globe and map', {
+  tag: ['@bloomery:VIEWER-PAGE-BODIES-016'],
+}, async ({ page }) => {
+  const body = await climateBody(page);
+  await open(page, link(body.address), body.name);
+  expect(body.cities.length).toBeGreaterThan(0);
+  const pins = async () => (await drawn(page)).sprites.filter((p) => p.rgb.join() === '200,30,40').length;
+  await expect.poll(pins).toBe(0);
+  await page.locator('[data-overlay=cities]').click();
+  await expect.poll(pins).toBe(body.cities.length);
+  await page.locator('#flat').click();
+  await expect.poll(pins).toBe(body.cities.length);
+});

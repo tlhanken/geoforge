@@ -1,0 +1,35 @@
+group = "SEEDS"
+
+[[requirements]]
+id = "CORE-FOUNDATION-SEEDS-001"
+title = "Seed mixing is frozen"
+manual = false
+design = "design/identity.md#seeds"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-core"
+action = "derive every sub-seed through a mixing function whose golden values are pinned"
+
+[[requirements]]
+id = "CORE-FOUNDATION-SEEDS-002"
+title = "Child seeds are stable and distinct"
+manual = false
+design = "design/identity.md#seeds"
+
+[requirements.ears]
+type = "event"
+trigger = "a seed derives a child for a label or a product for an owner"
+system = "geoforge-core"
+action = "return the same seed for the same inputs and different seeds for different labels, products or owners"
+
+[[requirements]]
+id = "CORE-FOUNDATION-SEEDS-003"
+title = "Unit draws stay in range"
+manual = false
+design = "design/identity.md#seeds"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-core"
+action = "map a seed to a uniform number in [0, 1)"

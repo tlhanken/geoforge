@@ -1,0 +1,45 @@
+group = "GROUND"
+
+[[requirements]]
+id = "LOCAL-TERRAIN-GROUND-001"
+title = "As high as the world"
+manual = false
+design = "design/terrain.md#ground"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-local-terrain"
+action = "make ground whose middling height is near the height the world gives it"
+
+[[requirements]]
+id = "LOCAL-TERRAIN-GROUND-002"
+title = "As rough as the world"
+manual = false
+design = "design/terrain.md#ground"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-local-terrain"
+action = "make ground rough where the world has relief and level where it has none"
+
+[[requirements]]
+id = "LOCAL-TERRAIN-GROUND-003"
+title = "The same on every map"
+manual = false
+design = "design/terrain.md#ground"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-local-terrain"
+action = "give a point the same height before rain whichever map asks"
+
+[[requirements]]
+id = "LOCAL-TERRAIN-GROUND-004"
+title = "The world's rivers"
+manual = false
+design = "design/terrain.md#rivers"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-local-terrain"
+action = "run each of the world's rivers through its cells, as full as it is and never uphill"

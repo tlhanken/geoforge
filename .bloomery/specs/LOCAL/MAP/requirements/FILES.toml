@@ -1,0 +1,23 @@
+group = "FILES"
+
+[[requirements]]
+id = "LOCAL-MAP-FILES-001"
+title = "GeoJSON"
+manual = false
+design = "design/map.md#files"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-local-map"
+action = "write places, ways, waters and deposits as GeoJSON where they lie on the globe"
+
+[[requirements]]
+id = "LOCAL-MAP-FILES-002"
+title = "Heights and cover"
+manual = false
+design = "design/map.md#files"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-local-map"
+action = "write heights and cover as pictures, with what each grey stands for and where they lie"

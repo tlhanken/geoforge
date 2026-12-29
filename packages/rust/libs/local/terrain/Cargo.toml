@@ -1,0 +1,17 @@
+[dependencies]
+geoforge-biomes = { workspace = true }
+geoforge-body = { workspace = true }
+geoforge-core = { workspace = true }
+geoforge-hydrology = { workspace = true }
+geoforge-physics = { workspace = true }
+geoforge-products = { workspace = true }
+geoforge-surface-common = { workspace = true }
+rayon = { workspace = true }
+
+[package]
+description = "Geoforge: the ground of a local map: heights, streams, warmth, rain and what grows, at some hundreds of metres"
+edition.workspace = true
+license.workspace = true
+name = "geoforge-local-terrain"
+rust-version.workspace = true
+version.workspace = true

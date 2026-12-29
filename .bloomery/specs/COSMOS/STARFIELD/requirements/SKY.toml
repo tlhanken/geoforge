@@ -1,0 +1,46 @@
+group = "SKY"
+
+[[requirements]]
+id = "COSMOS-STARFIELD-SKY-001"
+title = "A sky like ours"
+manual = false
+design = "design/sky.md#stars-of-the-sky"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-starfield"
+action = "give a Sun-like place about 9,000 naked-eye stars, about twenty of the first magnitude, and a glow brightest along the plane"
+
+[[requirements]]
+id = "COSMOS-STARFIELD-SKY-002"
+title = "Neighbours see each other"
+manual = false
+design = "design/sky.md#stars-of-the-sky"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-starfield"
+action = "show nearby systems in each other's skies at their true distance and leave a system's own star out"
+
+[[requirements]]
+id = "COSMOS-STARFIELD-SKY-003"
+title = "Crowded skies are cut"
+manual = false
+design = "design/sky.md#crowded-skies"
+
+[requirements.ears]
+type = "state"
+state = "a sky would hold far more stars than the Sun's"
+system = "geoforge-starfield"
+action = "list stars to a brighter limit and leave the rest to the glow"
+
+[[requirements]]
+id = "COSMOS-STARFIELD-SKY-004"
+title = "M dwarfs as bright as they are"
+manual = false
+design = "design/sky.md#magnitudes"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-starfield"
+action = "use a bolometric correction that holds down to 2000 K and is continuous where its fits join"

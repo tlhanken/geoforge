@@ -1,0 +1,23 @@
+schema_version = 1
+group = "WEATHER"
+
+[[requirements]]
+id = "VIEWER-PAGE-WEATHER-001"
+title = "A day's weather over the world"
+manual = false
+design = "design/page.md#the-weather"
+ears = { type = "event", trigger = "the weather of a generated body is opened", system = "geoforge-viewer", action = "lay the date's weather map over it, with its storms listed" }
+
+[[requirements]]
+id = "VIEWER-PAGE-WEATHER-002"
+title = "A place's days ahead"
+manual = false
+design = "design/page.md#the-weather"
+ears = { type = "event", trigger = "a place is picked on the weather map", system = "geoforge-viewer", action = "tell its ten days from the date, any of which can be made the date" }
+
+[[requirements]]
+id = "VIEWER-PAGE-WEATHER-003"
+title = "Weather and sky lead to each other"
+manual = false
+design = "design/page.md#the-weather"
+ears = { type = "event", trigger = "the sky is opened from a place's weather, or the weather from its sky", system = "geoforge-viewer", action = "keep the place and the date" }

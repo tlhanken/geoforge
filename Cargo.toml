@@ -1,30 +1,103 @@
-[package]
-name = "geoforge"
-version = "0.1.0"
-edition = "2021"
-description = "Realistic geological and climate modeling for procedural world generation"
-authors = ["Your Name <email@example.com>"]
-license = "MIT OR Apache-2.0"
-keywords = ["worldgen", "geology", "climate", "procedural", "gis"]
-categories = ["game-development", "science", "simulation"]
+[profile.iter]
+codegen-units = 16
+incremental = true
+inherits = "release"
+lto = false
 
-[dependencies]
-rand = "0.8"
-image = { version = "0.24", optional = true }
-gdal = { version = "0.15", optional = true }
-rayon = "1.11.0"
-thiserror = "2.0.17"
-smallvec = "1.15.1"
-serde = { version = "1.0.228", features = ["derive"] }
-bincode = "1.3"
+[profile.release]
+codegen-units = 1
+lto = "fat"
 
-[features]
-default = []
-export-png = ["dep:image"]
-export-tiff = ["dep:gdal"]
-export-full = ["export-png", "export-tiff"]
-random-seed = []
+# The known-Earth tests run the full generator on 1-degree grids; optimised
+# test builds keep them to minutes rather than hours.
+[profile.test]
+opt-level = 3
 
-[[bin]]
-name = "geoforge"
-path = "src/main.rs"
+[workspace]
+members = ["packages/rust/bins/*", "packages/rust/libs/*/*"]
+resolver = "2"
+
+[workspace.dependencies]
+blake3 = { default-features = false, features = ["std"], version = "1" }
+clap = { default-features = false, features = [
+  "color",
+  "derive",
+  "error-context",
+  "help",
+  "std",
+  "suggestions",
+  "usage",
+], version = "4.4.18" }
+geoforge-analysis = { default-features = false, path = "packages/rust/libs/analysis/analysis" }
+geoforge-atmosphere = { default-features = false, path = "packages/rust/libs/surface/atmosphere" }
+geoforge-bands = { default-features = false, path = "packages/rust/libs/surface/bands" }
+geoforge-biomes = { default-features = false, path = "packages/rust/libs/surface/biomes" }
+geoforge-bodies = { default-features = false, path = "packages/rust/libs/cosmos/bodies" }
+geoforge-body = { default-features = false, path = "packages/rust/libs/core/body" }
+geoforge-clear = { default-features = false, path = "packages/rust/libs/store/clear" }
+geoforge-climate = { default-features = false, path = "packages/rust/libs/surface/climate" }
+geoforge-core = { default-features = false, path = "packages/rust/libs/core/core" }
+geoforge-crust = { default-features = false, path = "packages/rust/libs/surface/crust" }
+geoforge-deep-sky = { default-features = false, path = "packages/rust/libs/cosmos/deep-sky" }
+geoforge-deposits = { default-features = false, path = "packages/rust/libs/analysis/deposits" }
+geoforge-draw = { default-features = false, path = "packages/rust/libs/cosmos/draw" }
+geoforge-drift = { default-features = false, path = "packages/rust/libs/surface/drift" }
+geoforge-elevation = { default-features = false, path = "packages/rust/libs/surface/elevation" }
+geoforge-ephemeris = { default-features = false, path = "packages/rust/libs/almanac/ephemeris" }
+geoforge-files = { default-features = false, path = "packages/rust/libs/store/files" }
+geoforge-galaxy = { default-features = false, path = "packages/rust/libs/cosmos/galaxy" }
+geoforge-geology = { default-features = false, path = "packages/rust/libs/surface/geology" }
+geoforge-heat = { default-features = false, path = "packages/rust/libs/surface/heat" }
+geoforge-history = { default-features = false, path = "packages/rust/libs/surface/history" }
+geoforge-http = { default-features = false, path = "packages/rust/libs/viewer/http" }
+geoforge-hydrology = { default-features = false, path = "packages/rust/libs/surface/hydrology" }
+geoforge-lid = { default-features = false, path = "packages/rust/libs/surface/lid" }
+geoforge-lithology = { default-features = false, path = "packages/rust/libs/surface/lithology" }
+geoforge-local-country = { default-features = false, path = "packages/rust/libs/local/country" }
+geoforge-local-map = { default-features = false, path = "packages/rust/libs/local/map" }
+geoforge-local-terrain = { default-features = false, path = "packages/rust/libs/local/terrain" }
+geoforge-names = { default-features = false, path = "packages/rust/libs/names/names" }
+geoforge-people = { default-features = false, path = "packages/rust/libs/analysis/people" }
+geoforge-physics = { default-features = false, path = "packages/rust/libs/core/physics" }
+geoforge-pipeline = { default-features = false, path = "packages/rust/libs/pipeline/pipeline" }
+geoforge-products = { default-features = false, path = "packages/rust/libs/core/products" }
+geoforge-rain = { default-features = false, path = "packages/rust/libs/surface/rain" }
+geoforge-render = { default-features = false, path = "packages/rust/libs/store/render" }
+geoforge-report = { default-features = false, path = "packages/rust/libs/pipeline/report" }
+geoforge-starfield = { default-features = false, path = "packages/rust/libs/cosmos/starfield" }
+geoforge-stars = { default-features = false, path = "packages/rust/libs/cosmos/stars" }
+geoforge-store = { default-features = false, path = "packages/rust/libs/store/store" }
+geoforge-strokes = { default-features = false, path = "packages/rust/libs/pipeline/strokes" }
+geoforge-surface-common = { default-features = false, path = "packages/rust/libs/surface/common" }
+geoforge-systems = { default-features = false, path = "packages/rust/libs/cosmos/systems" }
+geoforge-tectonics = { default-features = false, path = "packages/rust/libs/surface/tectonics" }
+geoforge-towns = { default-features = false, path = "packages/rust/libs/analysis/towns" }
+geoforge-universe = { default-features = false, path = "packages/rust/libs/cosmos/universe" }
+geoforge-weather = { default-features = false, path = "packages/rust/libs/almanac/weather" }
+image = { default-features = false, features = ["png"], version = "0.24" }
+libc = { default-features = false, features = ["std"], version = "0.2" }
+# Pinned: StdRng's stream is part of the reproducibility contract.
+rand = { default-features = false, features = [
+  "std",
+  "std_rng",
+], version = "=0.8.6" }
+rayon = { default-features = false, version = "1.10" }
+serde = { default-features = false, features = [
+  "derive",
+  "std",
+], version = "1.0" }
+serde_json = { default-features = false, features = [
+  "float_roundtrip",
+  "std",
+], version = "1" }
+thiserror = { default-features = false, features = ["std"], version = "2.0" }
+toml = { default-features = false, features = [
+  "display",
+  "parse",
+], version = "0.8" }
+
+[workspace.package]
+edition = "2024"
+license = "MIT"
+rust-version = "1.97.0"
+version = "0.2.0"

@@ -1,0 +1,67 @@
+group = "PLACES"
+
+[[requirements]]
+id = "LOCAL-COUNTRY-PLACES-001"
+title = "As many places as Domesday"
+manual = false
+design = "design/places.md#how-many-and-how-large"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-local-country"
+action = "put down as many places of each size as Domesday has where as many live, as far apart"
+
+[[requirements]]
+id = "LOCAL-COUNTRY-PLACES-002"
+title = "As many people as the world"
+manual = false
+design = "design/places.md#how-many-and-how-large"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-local-country"
+action = "house as many people on each square kilometre of country as the world has there"
+
+[[requirements]]
+id = "LOCAL-COUNTRY-PLACES-003"
+title = "The same village on every map"
+manual = false
+design = "design/places.md#where"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-local-country"
+action = "give a village the same name, people and spot on every map that shows it"
+
+[[requirements]]
+id = "LOCAL-COUNTRY-PLACES-004"
+title = "The wild is empty"
+manual = false
+design = "design/places.md#the-wild-and-those-who-move"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-local-country"
+action = "put nobody where the world has nobody"
+
+[[requirements]]
+id = "LOCAL-COUNTRY-PLACES-005"
+title = "Camps"
+manual = false
+design = "design/places.md#the-wild-and-those-who-move"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-local-country"
+action = "house herders and hunters in camps"
+
+[[requirements]]
+id = "LOCAL-COUNTRY-PLACES-006"
+title = "The world's towns"
+manual = false
+design = "design/places.md#towns-the-world-shows"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-local-country"
+action = "put the world's towns on the map with their names, people and trade"

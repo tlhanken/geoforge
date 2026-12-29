@@ -1,0 +1,69 @@
+group = "WORLDS"
+
+[[requirements]]
+id = "COSMOS-BODIES-WORLDS-001"
+title = "Rocky worlds by mass and light"
+manual = false
+design = "design/worlds.md#rocky-and-icy-worlds"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-bodies"
+action = "give rocky worlds their regime, air and water by mass and starlight, Earth plates and oceans and Venus a dry episodic lid"
+
+[[requirements]]
+id = "COSMOS-BODIES-WORLDS-002"
+title = "Icy worlds"
+manual = false
+design = "design/worlds.md#rocky-and-icy-worlds"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-bodies"
+action = "give icy worlds an ice shell over an ocean or an inactive frozen crust"
+
+[[requirements]]
+id = "COSMOS-BODIES-WORLDS-003"
+title = "The thermostat compensates starlight"
+manual = false
+design = "design/worlds.md#carbon-thermostat"
+
+[requirements.ears]
+type = "event"
+trigger = "a weathering world receives less starlight"
+system = "geoforge-bodies"
+action = "raise its CO₂ until weathering balances outgassing, warming it short of Earth"
+
+[[requirements]]
+id = "COSMOS-BODIES-WORLDS-004"
+title = "Fast spinners run cool poles"
+manual = false
+design = "design/worlds.md#carbon-thermostat"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-bodies"
+action = "cool a fast spinner's poles in the carbon balance at about Earth's CO₂"
+
+[[requirements]]
+id = "COSMOS-BODIES-WORLDS-005"
+title = "Locked worlds build CO₂"
+manual = false
+design = "design/worlds.md#carbon-thermostat"
+
+[requirements.ears]
+type = "state"
+state = "a weathering world is locked to its star"
+system = "geoforge-bodies"
+action = "build far more CO₂ than a spinning twin"
+
+[[requirements]]
+id = "COSMOS-BODIES-WORLDS-006"
+title = "Habitability before generating"
+manual = false
+design = "design/worlds.md#habitability"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-bodies"
+action = "grade a solid world temperate, habitable or not from its latitude energy balance before any surface is made"

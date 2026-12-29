@@ -1,0 +1,19 @@
+[dependencies]
+geoforge-atmosphere = { workspace = true }
+geoforge-body = { workspace = true }
+geoforge-core = { workspace = true }
+geoforge-heat = { workspace = true }
+geoforge-physics = { workspace = true }
+geoforge-products = { workspace = true }
+geoforge-rain = { workspace = true }
+geoforge-surface-common = { workspace = true }
+rayon = { workspace = true }
+serde = { workspace = true }
+
+[package]
+description = "Geoforge climate: circulation (winds and ocean currents) and the climate layer (temperature and rain)"
+edition.workspace = true
+license.workspace = true
+name = "geoforge-climate"
+rust-version.workspace = true
+version.workspace = true

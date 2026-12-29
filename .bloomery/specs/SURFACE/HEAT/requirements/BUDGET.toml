@@ -1,0 +1,107 @@
+schema_version = 1
+group = "BUDGET"
+
+[[requirements]]
+id = "SURFACE-HEAT-BUDGET-001"
+title = "Interiors swing most"
+manual = false
+design = "design/budget.md#stores"
+ears = { type = "ubiquitous", system = "geoforge-heat", action = "give continental interiors a wider range of temperature over the year than the sea and than shores the wind reaches from the sea" }
+
+[[requirements]]
+id = "SURFACE-HEAT-BUDGET-002"
+title = "Lee shores share the continent's winters"
+manual = false
+design = "design/budget.md#stores"
+ears = { type = "ubiquitous", system = "geoforge-heat", action = "give shores downwind of a continent a wider range than shores upwind of it" }
+
+[[requirements]]
+id = "SURFACE-HEAT-BUDGET-003"
+title = "No seasons, no swing"
+manual = false
+design = "design/budget.md#stores"
+ears = { type = "state", state = "a world has no seasons", system = "geoforge-heat", action = "keep temperatures the same all year" }
+
+[[requirements]]
+id = "SURFACE-HEAT-BUDGET-004"
+title = "Dry land has hotter summers"
+manual = false
+design = "design/budget.md#exchange"
+ears = { type = "ubiquitous", system = "geoforge-heat", action = "make dry land hotter in summer than wet land" }
+
+[[requirements]]
+id = "SURFACE-HEAT-BUDGET-005"
+title = "Warm currents keep polar seas open"
+manual = false
+design = "design/budget.md#snow-and-ice"
+ears = { type = "event", trigger = "a warm current runs into a polar sea", system = "geoforge-heat", action = "keep the sea from freezing" }
+
+[[requirements]]
+id = "SURFACE-HEAT-BUDGET-006"
+title = "Ice holds the polar summer"
+manual = false
+design = "design/budget.md#snow-and-ice"
+ears = { type = "state", state = "sea ice lasts", system = "geoforge-heat", action = "keep the summer over it from passing freezing" }
+
+[[requirements]]
+id = "SURFACE-HEAT-BUDGET-007"
+title = "Air sets the swing"
+manual = false
+design = "design/budget.md#exchange"
+ears = { type = "ubiquitous", system = "geoforge-heat", action = "let temperatures swing widely under thin air and hardly at all under thick air" }
+
+[[requirements]]
+id = "SURFACE-HEAT-BUDGET-008"
+title = "Any year settles"
+manual = false
+design = "design/budget.md#transport"
+ears = { type = "ubiquitous", system = "geoforge-heat", action = "settle near the annual balance for years of any length, swinging more over longer ones" }
+
+[[requirements]]
+id = "SURFACE-HEAT-BUDGET-009"
+title = "Transport keeps even warmth even"
+manual = false
+design = "design/budget.md#transport"
+ears = { type = "ubiquitous", system = "geoforge-heat", action = "carry heat round latitudes and between poles without making unevenness, whatever the step" }
+
+[[requirements]]
+id = "SURFACE-HEAT-BUDGET-010"
+title = "Threads do not change the temperatures"
+manual = false
+design = "design/budget.md#at-any-number-of-threads"
+ears = { type = "ubiquitous", system = "geoforge-heat", action = "give the same temperatures, to the last bit, on any number of threads" }
+
+[[requirements]]
+id = "SURFACE-HEAT-BUDGET-011"
+title = "Snow does not freeze high plains over"
+manual = false
+design = "design/budget.md#high-ground"
+ears = { type = "ubiquitous", system = "geoforge-heat", action = "keep a high plain in warm latitudes, reckoned at sea level, near the warmth of low ground there" }
+
+[[requirements]]
+id = "SURFACE-HEAT-BUDGET-012"
+title = "Ice sheets outlast the summer"
+manual = false
+design = "design/budget.md#snow-and-ice"
+ears = { type = "state", state = "summer melts less snow than the year brings", system = "geoforge-heat", action = "keep an ice sheet all year" }
+
+[[requirements]]
+id = "SURFACE-HEAT-BUDGET-013"
+title = "Snow piles up and melts"
+manual = false
+design = "design/budget.md#snow-and-ice"
+ears = { type = "ubiquitous", system = "geoforge-heat", action = "keep cold ground under the snow that has fallen on it until warm days have melted it" }
+
+[[requirements]]
+id = "SURFACE-HEAT-BUDGET-014"
+title = "A dry season is hot"
+manual = false
+design = "design/budget.md#exchange"
+ears = { type = "ubiquitous", system = "geoforge-heat", action = "warm land more in its dry season than in its wet one, for want of water to evaporate" }
+
+[[requirements]]
+id = "SURFACE-HEAT-BUDGET-015"
+title = "Mountains upwind hold warmth back"
+manual = false
+design = "design/budget.md#transport"
+ears = { type = "state", state = "high ground lies upwind", system = "geoforge-heat", action = "bring a place less of the warmth or cold that the wind carries across latitudes" }

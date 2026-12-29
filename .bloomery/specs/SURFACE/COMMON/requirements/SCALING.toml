@@ -1,0 +1,12 @@
+group = "SCALING"
+
+[[requirements]]
+id = "SURFACE-COMMON-SCALING-001"
+title = "Tectonic vigour follows heat flow"
+manual = false
+design = "design/scaling.md#tectonic-vigour"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-surface-common"
+action = "rate a body's tectonics by its surface heat flow against Earth's, from its gravity and age, Earth at 1"

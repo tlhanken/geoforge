@@ -1,9 +1,8 @@
 # Rust
 /target/
-Cargo.lock
 
-# Output files
-/outputs/**
+# Output files (review artifacts)
+/outputs/
 
 # IDE
 .vscode/
@@ -11,9 +10,22 @@ Cargo.lock
 *.swp
 *.swo
 
+# Direnv
+.direnv/
+
 # OS
 .DS_Store
 Thumbs.db
 
 # Logs
 *.log
+
+# Node modules (none are used; any left behind stay out of git)
+node_modules/
+
+# Real-Earth check data (scripts/real-earth/fetch.sh)
+real-earth-data/
+__pycache__/
+
+# Worlds made while trying things out
+/worlds/

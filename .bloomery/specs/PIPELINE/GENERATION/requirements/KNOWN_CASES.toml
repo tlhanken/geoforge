@@ -1,0 +1,56 @@
+group = "KNOWN_CASES"
+
+[[requirements]]
+id = "PIPELINE-GENERATION-KNOWN_CASES-001"
+title = "Checked against real bodies"
+manual = false
+design = "design/results.md#known-cases"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-pipeline"
+action = "feed layers real inputs and match the real Earth's, Mars's and the Moon's known cases"
+
+[[requirements]]
+id = "PIPELINE-GENERATION-KNOWN_CASES-002"
+title = "Inland ranges as Earth has them"
+manual = false
+design = "design/results.md#known-cases"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-pipeline"
+action = "on Earth's plates raise the Tian Shan inland of the collision while the Canadian and Siberian shields, central Australia and the Amazon stay within Earth's heights"
+
+[[requirements]]
+id = "PIPELINE-GENERATION-KNOWN_CASES-003"
+title = "Earth's shape is checked"
+manual = false
+design = "design/results.md#known-cases"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-pipeline"
+action = "check Earth's heights on its own cells for coasts, land by height, roughness, overlap of high ground, Tibet's outline and skill over a model of the inputs alone"
+
+[[requirements]]
+id = "PIPELINE-GENERATION-KNOWN_CASES-004"
+title = "Known gaps are recorded"
+manual = false
+design = "design/results.md#known-cases"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-pipeline"
+action = "record the cases a layer misses as gaps asserted by ignored tests"
+
+[[requirements]]
+id = "PIPELINE-GENERATION-KNOWN_CASES-005"
+title = "Earth stands on its crust"
+manual = false
+design = "design/results.md#known-cases"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-pipeline"
+action = "given Earth's crust thickness, stand its continents by isostasy within Earth's heights where the mantle does not lift or sink them"

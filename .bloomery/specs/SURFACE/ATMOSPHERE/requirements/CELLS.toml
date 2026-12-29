@@ -1,0 +1,98 @@
+group = "CELLS"
+
+[[requirements]]
+id = "SURFACE-ATMOSPHERE-CELLS-001"
+title = "Hadley cells scale with rotation"
+manual = false
+design = "design/circulation.md#cells-and-jets"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-atmosphere"
+action = "narrow the Hadley cell as rotation quickens, 30° for Earth, with easterly trades"
+
+[[requirements]]
+id = "SURFACE-ATMOSPHERE-CELLS-002"
+title = "More jets on faster and bigger worlds"
+manual = false
+design = "design/circulation.md#cells-and-jets"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-atmosphere"
+action = "space eddy-driven jets by the Rhines scale so faster and bigger worlds have more"
+
+[[requirements]]
+id = "SURFACE-ATMOSPHERE-CELLS-003"
+title = "The ITCZ follows land"
+manual = false
+design = "design/circulation.md#monsoons"
+ears = { type = "ubiquitous", system = "geoforge-atmosphere", action = "pull the summer ITCZ over large heated land with westerly cross-equatorial monsoon flow" }
+
+[[requirements]]
+id = "SURFACE-ATMOSPHERE-CELLS-004"
+title = "Locked worlds flow to the substellar point"
+manual = false
+design = "design/circulation.md#locked-worlds"
+
+[requirements.ears]
+type = "state"
+state = "a world is locked to its star"
+system = "geoforge-atmosphere"
+action = "converge surface air on the substellar point and calm it at the antistellar point"
+
+[[requirements]]
+id = "SURFACE-ATMOSPHERE-CELLS-005"
+title = "Hadley asymmetry and weak meridional drift"
+manual = false
+design = "design/circulation.md#cells-and-jets"
+ears = { type = "ubiquitous", system = "geoforge-atmosphere", action = "drive stronger meridional flow in the winter cross-equatorial Hadley cell than in the summer cell and keep Ferrel and polar meridional drifts much weaker than the zonal winds" }
+
+[[requirements]]
+id = "SURFACE-ATMOSPHERE-CELLS-006"
+title = "Stationary planetary waves from thermal pressure"
+manual = false
+design = "design/circulation.md#stationary-planetary-circulation"
+ears = { type = "ubiquitous", system = "geoforge-atmosphere", action = "generate rotational stationary eddies from seasonal land-sea thermal pressure anomalies via a streamfunction so eddy divergence RMS stays much smaller than eddy vorticity RMS" }
+
+[[requirements]]
+id = "SURFACE-ATMOSPHERE-CELLS-007"
+title = "Equatorial Walker circulation"
+manual = false
+design = "design/circulation.md#walker-circulation"
+ears = { type = "state", state = "a wet world is not tidally locked", system = "geoforge-atmosphere", action = "drive a zonal equatorial overturning wind that converges over warm pools and lowlands and diverges over cold tongues and high equatorial plateaus" }
+
+[[requirements]]
+id = "SURFACE-ATMOSPHERE-CELLS-008"
+title = "The ITCZ follows the strongest heating"
+manual = false
+design = "design/circulation.md#monsoons"
+ears = { type = "ubiquitous", system = "geoforge-atmosphere", action = "move each column's summer ITCZ toward the latitude of the strongest summer heating of the land near it, over the seas beside a large land but not over open ocean" }
+
+[[requirements]]
+id = "SURFACE-ATMOSPHERE-CELLS-009"
+title = "Rain follows deep heating"
+manual = false
+design = "design/circulation.md#monsoons"
+ears = { type = "ubiquitous", system = "geoforge-atmosphere", action = "place a column's rain belt near its ITCZ where high ground heats the air, and well on the equatorward side of a lowland heat low's ITCZ" }
+
+[[requirements]]
+id = "SURFACE-ATMOSPHERE-CELLS-010"
+title = "Monsoon flow strengthens with the pull"
+manual = false
+design = "design/circulation.md#monsoons"
+ears = { type = "ubiquitous", system = "geoforge-atmosphere", action = "blow a column's cross-equatorial flow and its monsoon westerlies faster over open water the further its rain belt is pulled from the zonal ITCZ, and at the zonal strength over land" }
+
+[[requirements]]
+id = "SURFACE-ATMOSPHERE-CELLS-011"
+title = "Air comes down west of a monsoon"
+manual = false
+design = "design/circulation.md#monsoons"
+ears = { type = "ubiquitous", system = "geoforge-atmosphere", action = "bring air down west of a rain belt pulled over land, poleward of the belt, and none at an equinox" }
+
+[[requirements]]
+id = "SURFACE-ATMOSPHERE-CELLS-012"
+title = "Monsoon westerlies fade over land"
+manual = false
+design = "design/circulation.md#monsoons"
+ears = { type = "ubiquitous", system = "geoforge-atmosphere", action = "weaken a monsoon's westerlies between the equator and the ITCZ with the land they have crossed since the sea to the west" }

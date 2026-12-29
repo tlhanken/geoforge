@@ -1,0 +1,10 @@
+[dependencies]
+geoforge-core = { workspace = true }
+
+[package]
+description = "Deterministic draws from a geoforge seed: each draw a fresh labelled child of the seed"
+edition.workspace = true
+license.workspace = true
+name = "geoforge-draw"
+rust-version.workspace = true
+version.workspace = true

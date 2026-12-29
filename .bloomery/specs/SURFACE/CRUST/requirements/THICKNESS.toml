@@ -1,0 +1,193 @@
+group = "THICKNESS"
+
+[[requirements]]
+id = "SURFACE-CRUST-THICKNESS-001"
+title = "Old crust is thicker"
+manual = false
+design = "design/thickness.md#base"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-crust"
+action = "make continental crust thicker the older its block, from young to Archean"
+
+[[requirements]]
+id = "SURFACE-CRUST-THICKNESS-002"
+title = "Thick crust flows level"
+manual = false
+design = "design/thickness.md#flow"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-crust"
+action = "let thick crust flow toward thinner within its plate, conserving its volume"
+
+[[requirements]]
+id = "SURFACE-CRUST-THICKNESS-003"
+title = "Arcs grow with their magma"
+manual = false
+design = "design/thickness.md#base"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-crust"
+action = "add crust under an arc by its magma over the edge's age, more where the slab comes down faster, within bounds"
+
+[[requirements]]
+id = "SURFACE-CRUST-THICKNESS-004"
+title = "Full crust passes shortening on"
+manual = false
+design = "design/thickness.md#squeezing"
+
+[requirements.ears]
+type = "state"
+state = "an edge's squeezed ground reaches 70 km"
+system = "geoforge-crust"
+action = "give the shortening it cannot hold to the edge's other squeezed ground, keeping its volume"
+
+[[requirements]]
+id = "SURFACE-CRUST-THICKNESS-005"
+title = "Thick crust flows around cratons"
+manual = false
+design = "design/thickness.md#flow"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-crust"
+action = "leave a craton's crust as it is when thick crust beside it flows"
+
+[[requirements]]
+id = "SURFACE-CRUST-THICKNESS-006"
+title = "Painted belts keep their roots"
+manual = false
+design = "design/thickness.md#base"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-crust"
+action = "add an old belt's root, fading with its age, to the crust of a painted belt whatever province its ground carries"
+
+[[requirements]]
+id = "SURFACE-CRUST-THICKNESS-007"
+title = "Past collisions root old crust"
+manual = false
+design = "design/thickness.md#base"
+
+[requirements.ears]
+type = "optional"
+feature = "past events are given"
+system = "geoforge-crust"
+action = "add each past collision's root, by its age and share, to the base its block's age gives the crust"
+
+[[requirements]]
+id = "SURFACE-CRUST-THICKNESS-008"
+title = "Stretched crust is thinner"
+manual = false
+design = "design/thickness.md#base"
+
+[requirements.ears]
+type = "optional"
+feature = "past events are given"
+system = "geoforge-crust"
+action = "divide the continental crust's base by the stretching its rifts left"
+
+[[requirements]]
+id = "SURFACE-CRUST-THICKNESS-009"
+title = "Plume heads add crust"
+manual = false
+design = "design/thickness.md#base"
+
+[requirements.ears]
+type = "optional"
+feature = "past events are given"
+system = "geoforge-crust"
+action = "add the crust plume heads added on top of the stretched base"
+
+[[requirements]]
+id = "SURFACE-CRUST-THICKNESS-010"
+title = "Collision fronts are thin toes"
+manual = false
+design = "design/thickness.md#squeezing"
+
+[requirements.ears]
+type = "state"
+state = "a collision squeezes ground"
+system = "geoforge-crust"
+action = "thicken its front less than the ground a few hundred km behind it"
+
+[[requirements]]
+id = "SURFACE-CRUST-THICKNESS-011"
+title = "Forearcs pass the push on"
+manual = false
+design = "design/thickness.md#squeezing"
+
+[requirements.ears]
+type = "state"
+state = "the plate over an ocean slab is squeezed"
+system = "geoforge-crust"
+action = "leave the crust within 50 km of the trench as it is and thicken the ground behind the arc"
+
+[[requirements]]
+id = "SURFACE-CRUST-THICKNESS-012"
+title = "Cold forearcs take no flow"
+manual = false
+design = "design/thickness.md#flow"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-crust"
+action = "keep thick crust from flowing into a forearc or accretionary wedge"
+
+[[requirements]]
+id = "SURFACE-CRUST-THICKNESS-013"
+title = "Crust thins toward the ocean"
+manual = false
+design = "design/thickness.md#base"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-crust"
+action = "thin continental crust toward its edge with the ocean, to about a third of its base at the edge and all of it some hundreds of km inland"
+
+[[requirements]]
+id = "SURFACE-CRUST-THICKNESS-014"
+title = "Back-arcs thin by their stretch"
+manual = false
+design = "design/thickness.md#base"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-crust"
+action = "divide a stretching back-arc's crust by one plus its edge's extension over the back-arc's width, in proportion to each place's share, never by more than two"
+
+[[requirements]]
+id = "SURFACE-CRUST-THICKNESS-015"
+title = "Crust piles thicker under weaker gravity"
+manual = false
+design = "design/thickness.md#squeezing"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-crust"
+action = "pile squeezed crust up to a limit that grows as gravity weakens, 70 km at Earth's"
+
+[[requirements]]
+id = "SURFACE-CRUST-THICKNESS-016"
+title = "Rifted margins are not double-thinned"
+manual = false
+design = "design/thickness.md#base"
+ears = { type = "optional", feature = "past events are given", system = "geoforge-crust", action = "thin continental crust at a rifted margin by at most the deeper of the margin taper and the rift stretching factor rather than multiplying both" }
+
+[[requirements]]
+id = "SURFACE-CRUST-THICKNESS-017"
+title = "Past collisions carry root thickness"
+manual = false
+design = "design/thickness.md#base"
+ears = { type = "optional", feature = "past events are given", system = "geoforge-crust", action = "use a past collision event root thickness when given, decaying with its age, and default to 10 km otherwise" }
+
+[[requirements]]
+id = "SURFACE-CRUST-THICKNESS-018"
+title = "Borders in the crust are ragged"
+manual = false
+design = "design/thickness.md#borders"
+ears = { type = "ubiquitous", system = "geoforge-crust", action = "give each continental place the crust of one near by on the continent, so a straight border between two pieces of crust comes out ragged, and leave ocean floor its own" }

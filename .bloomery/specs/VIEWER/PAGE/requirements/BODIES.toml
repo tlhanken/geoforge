@@ -1,0 +1,162 @@
+group = "BODIES"
+
+[[requirements]]
+id = "VIEWER-PAGE-BODIES-001"
+title = "A body in true colour"
+manual = false
+design = "design/page.md#bodies"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "the viewer page"
+action = "show a body as a globe in true colour and say whether it is made"
+
+[[requirements]]
+id = "VIEWER-PAGE-BODIES-002"
+title = "Layers on the globe"
+manual = false
+design = "design/page.md#bodies"
+
+[requirements.ears]
+type = "event"
+trigger = "a layer of a generated body is chosen"
+system = "the viewer page"
+action = "draw that layer on the globe"
+
+[[requirements]]
+id = "VIEWER-PAGE-BODIES-003"
+title = "Maps"
+manual = false
+design = "design/page.md#bodies"
+
+[requirements.ears]
+type = "event"
+trigger = "Map is chosen"
+system = "the viewer page"
+action = "lay the layer flat, and wrap it on the globe again when Globe is chosen"
+
+[[requirements]]
+id = "VIEWER-PAGE-BODIES-004"
+title = "Deposits pinned"
+manual = false
+design = "design/page.md#bodies"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "the viewer page"
+action = "pin a body's fictional deposits on its globe and its map"
+
+[[requirements]]
+id = "VIEWER-PAGE-BODIES-005"
+title = "Making a world"
+manual = false
+design = "design/page.md#bodies"
+
+[requirements.ears]
+type = "event"
+trigger = "Make this world is chosen"
+system = "the viewer page"
+action = "make the body's world and say it is not generated yet"
+
+[[requirements]]
+id = "VIEWER-PAGE-BODIES-006"
+title = "Generating a world"
+manual = false
+design = "design/page.md#bodies"
+
+[requirements.ears]
+type = "event"
+trigger = "generating is chosen"
+system = "the viewer page"
+action = "generate the world, saying so meanwhile, and then offer every layer"
+
+[[requirements]]
+id = "VIEWER-PAGE-BODIES-007"
+title = "Maps by what is looked for"
+manual = false
+design = "design/page.md#bodies"
+ears = { type = "ubiquitous", system = "geoforge-viewer", action = "offer a generated body's maps by short names, grouped by what is looked for" }
+
+[[requirements]]
+id = "VIEWER-PAGE-BODIES-008"
+title = "A map's key beside it"
+manual = false
+design = "design/page.md#bodies"
+ears = { type = "ubiquitous", system = "geoforge-viewer", action = "show the shown map's key beside it: a ramp with its values and units, or named swatches" }
+
+[[requirements]]
+id = "VIEWER-PAGE-BODIES-009"
+title = "A place picked tells every layer"
+manual = false
+design = "design/page.md#bodies"
+ears = { type = "event", trigger = "a place on a generated body is picked", system = "geoforge-viewer", action = "pin it and tell what every layer holds there, the map shown marked" }
+
+[[requirements]]
+id = "VIEWER-PAGE-BODIES-010"
+title = "A place stays as maps change"
+manual = false
+design = "design/page.md#bodies"
+ears = { type = "state", state = "a place is pinned", system = "geoforge-viewer", action = "keep it pinned and read as the map changes, until it is cleared" }
+
+[[requirements]]
+id = "VIEWER-PAGE-BODIES-011"
+title = "Overlays over any map"
+manual = false
+design = "design/page.md#bodies"
+ears = { type = "ubiquitous", system = "geoforge-viewer", action = "lay coastlines, rivers and lakes, plate boundaries and a grid of latitude and longitude over any map of a generated body, on globe or map, kept as maps change" }
+
+[[requirements]]
+id = "VIEWER-PAGE-BODIES-012"
+title = "First facing the land"
+manual = false
+design = "design/page.md#bodies"
+ears = { type = "event", trigger = "a generated body is opened", system = "geoforge-viewer", action = "turn its globe to face the longitude with the most land" }
+
+[[requirements]]
+id = "VIEWER-PAGE-BODIES-013"
+title = "Keys step through maps"
+manual = false
+design = "design/page.md#bodies"
+ears = { type = "event", trigger = "an arrow key is pressed on a generated body", system = "geoforge-viewer", action = "show its next or previous map" }
+
+[[requirements]]
+id = "VIEWER-PAGE-BODIES-014"
+title = "Keys lay the map flat"
+manual = false
+design = "design/page.md#bodies"
+ears = { type = "event", trigger = "G or M is pressed on a body", system = "geoforge-viewer", action = "show it as a globe or as a flat map" }
+
+[[requirements]]
+id = "VIEWER-PAGE-BODIES-015"
+title = "Turning again"
+manual = false
+design = "design/page.md#bodies"
+ears = { type = "event", trigger = "the turn button or the space bar is pressed on a body", system = "geoforge-viewer", action = "start or stop the globe turning" }
+
+[[requirements]]
+id = "VIEWER-PAGE-BODIES-016"
+title = "Cities pinned"
+manual = false
+design = "design/page.md#bodies"
+ears = { type = "event", trigger = "cities are asked for on a peopled body", system = "geoforge-viewer", action = "pin its greatest cities, sized by their people and named under the pointer" }
+
+[[requirements]]
+id = "VIEWER-PAGE-BODIES-017"
+title = "The country about a place"
+manual = false
+design = "design/page.md#bodies"
+ears = { type = "event", trigger = "the map of a pinned place's country is asked for", system = "geoforge-viewer", action = "open its local map beside the globe, each place telling who lives there" }
+
+[[requirements]]
+id = "VIEWER-PAGE-BODIES-018"
+title = "A place is named"
+manual = false
+design = "design/page.md#bodies"
+ears = { type = "event", trigger = "a latitude and longitude or a city is entered in the panel's place box", system = "geoforge-viewer", action = "pick that place and turn the globe to it" }
+
+[[requirements]]
+id = "VIEWER-PAGE-BODIES-019"
+title = "A place that cannot be read says why"
+manual = false
+design = "design/page.md#bodies"
+ears = { type = "unwanted_behavior", trigger = "a place is picked on a body whose layers are not generated", system = "geoforge-viewer", action = "pin the place and say in the panel what to do first" }

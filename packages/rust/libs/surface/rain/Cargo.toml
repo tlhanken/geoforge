@@ -1,0 +1,12 @@
+[dependencies]
+geoforge-atmosphere = { workspace = true }
+geoforge-surface-common = { workspace = true }
+rayon = { workspace = true }
+
+[package]
+description = "Geoforge rain: the air's water as a closed budget stepped through the year"
+edition.workspace = true
+license.workspace = true
+name = "geoforge-rain"
+rust-version.workspace = true
+version.workspace = true

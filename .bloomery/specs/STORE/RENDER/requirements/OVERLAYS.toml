@@ -1,0 +1,9 @@
+schema_version = 1
+group = "OVERLAYS"
+
+[[requirements]]
+id = "STORE-RENDER-OVERLAYS-001"
+title = "Overlays draw edges only"
+manual = false
+design = "design/renders.md#overlays"
+ears = { type = "ubiquitous", system = "geoforge-render", action = "draw a world's coastlines, rivers and lakes and plate boundaries as transparent pictures, clear everywhere else" }

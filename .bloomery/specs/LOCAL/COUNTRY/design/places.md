@@ -1,0 +1,30 @@
+# Places
+
+## How many, and how large
+
+People outside the towns gather as Domesday's did: ten places on 100 km² where ten people live on
+each, and twice the people make 1.4 times as many places, each 1.4 times as large; a tenth hold under
+3 households, half under 15 and a tenth over 48. Hills scatter them. A twentieth live in market towns
+too small for the world's map, none near a greater town.
+
+## Where
+
+A place stands on level, dry ground near water, more by rivers the drier the country, and more where
+the world has more people. Each block of a world cell, some 40 km across, draws its places from the
+world's seed alone, so a village has the same name, people and spot on every map; the map only
+shifts it to the best ground close by.
+
+## The wild, and those who move
+
+Where the world has nobody, nobody lives. Herders and hunters live in camps, few and far apart.
+
+## Towns the world shows
+
+The towns of the world's map stand on it, as large, on the bank of their river or by their shore, their
+houses spread over the easiest ground.
+
+## Ways
+
+The world's roads find their way over the ground: round hills, by fords and bridges, later ones
+joining greater. Every place has a way to its nearest market. What many tread becomes a lane, and
+others turn off to it, so ways branch as streams do.

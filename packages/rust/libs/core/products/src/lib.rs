@@ -1,0 +1,395 @@
+//! What a product holds ([`ProductData`]), a bag of them ([`Products`]), and the contract a
+//! generator fills ([`Generator`]).
+
+pub mod history;
+pub mod surface;
+
+use crate::surface::{BiomeClass, Block, CrustType, Culture, GiantDeposit, Lake, Plate, Province, RiverNode, RiverReach, Road, Rock, Settlement, Watershed};
+use geoforge_body::BodyContext;
+use geoforge_core::grid::Grid;
+use geoforge_core::product::{LayerId, Precondition, ProductId};
+use geoforge_core::seed::Seed;
+use geoforge_core::shapes::{Field, Network, Partition, Table, Timeline};
+use serde::{Serialize, de::DeserializeOwned};
+use std::collections::BTreeMap;
+
+/// A product's data, typed.
+#[derive(Debug, Clone, PartialEq)]
+pub enum ProductData {
+    Plates(Partition<Plate>),
+    CrustType(Field<CrustType>),
+    CrustAge(Field<f32>),
+    TectonicEvents(Timeline),
+    Provinces(Partition<Province>),
+    GeologyEvents(Timeline),
+    Lithology(Partition<Rock>),
+    RockAge(Field<f32>),
+    /// The crust's thickness, sediments and crystalline crust together, km.
+    CrustThickness(Field<f32>),
+    /// Where mantle plumes rise: each plume's strength at its cell, zero elsewhere.
+    Plumes(Field<f32>),
+    /// Where the mantle wells up beneath the plumes: each upwelling's strength at the cell over
+    /// its centre, zero elsewhere.
+    Upwellings(Field<f32>),
+    /// How long each convergent plate edge has run as it runs today, Ma, on its cells; zero
+    /// elsewhere.
+    BoundaryAge(Field<f32>),
+    Blocks(Partition<Block>),
+    /// The world's past: events on today's map (see [`history`]).
+    PastEvents(history::PastEvents),
+    /// The past a forward run of the plates made: its events on today's map.
+    DriftPast(history::PastEvents),
+    /// When each cell's lithosphere was last heated or reworked, Ma.
+    ThermotectonicAge(Field<f32>),
+    /// How far rifts stretched the continental crust (β, 1 where none did).
+    Stretching(Field<f32>),
+    RoughElevation(Field<f32>),
+    WindJan(Field<[f32; 2]>),
+    WindJul(Field<[f32; 2]>),
+    OceanCurrents(Field<[f32; 2]>),
+    SstAnomaly(Field<f32>),
+    Temperature(Field<f32>),
+    TemperatureRange(Field<f32>),
+    Precipitation(Field<f32>),
+    PrecipitationWarmShare(Field<f32>),
+    Elevation(Field<f32>),
+    Relief(Field<f32>),
+    Rivers(Network<RiverNode, RiverReach>),
+    Lakes(Partition<Lake>),
+    Watersheds(Partition<Watershed>),
+    Biome(Partition<BiomeClass>),
+    ZonalWind(Field<f32>),
+    CloudBands(Field<f32>),
+    Deposits(Table<GiantDeposit>),
+    Cultures(Partition<Culture>),
+    SettledYears(Field<f32>),
+    Technology(Field<f32>),
+    Population(Field<f32>),
+    Settlements(Table<Settlement>),
+    Roads(Table<Road>),
+}
+
+/// Do the same with a partition's owners and rows, whatever they are of; `else` for data that is
+/// no partition.
+#[macro_export]
+macro_rules! with_partition {
+    ($data:expr, $p:ident => $do:expr, else $other:expr) => {
+        match $data {
+            $crate::ProductData::Biome($p) => $do,
+            $crate::ProductData::Lithology($p) => $do,
+            $crate::ProductData::Plates($p) => $do,
+            $crate::ProductData::Blocks($p) => $do,
+            $crate::ProductData::Provinces($p) => $do,
+            $crate::ProductData::Lakes($p) => $do,
+            $crate::ProductData::Watersheds($p) => $do,
+            $crate::ProductData::Cultures($p) => $do,
+            _ => $other,
+        }
+    };
+}
+
+macro_rules! match_field {
+    ($self:expr, $kind:ident, $($variant:ident),+ $(,)?) => {
+        match $self {
+            $(ProductData::$variant(f) => Some(f),)+
+            _ => None,
+        }
+    };
+    (from $id:expr, $f:expr, $($variant:ident),+ $(,)?) => {
+        match $id {
+            $(ProductId::$variant => Some(ProductData::$variant($f)),)+
+            _ => None,
+        }
+    };
+    ($self:expr, scalar) => {
+        match_field!(
+            $self, scalar,
+            CrustAge, RockAge, ThermotectonicAge, Stretching, CrustThickness,
+            Plumes, Upwellings, BoundaryAge, RoughElevation, Elevation, Relief,
+            SstAnomaly, Temperature, TemperatureRange, Precipitation,
+            PrecipitationWarmShare, ZonalWind, CloudBands, SettledYears,
+            Technology, Population,
+        )
+    };
+    (from scalar $id:expr, $f:expr) => {
+        match_field!(
+            from $id, $f,
+            CrustAge, RockAge, ThermotectonicAge, Stretching, CrustThickness,
+            Plumes, Upwellings, BoundaryAge, RoughElevation, Elevation, Relief,
+            SstAnomaly, Temperature, TemperatureRange, Precipitation,
+            PrecipitationWarmShare, ZonalWind, CloudBands, SettledYears,
+            Technology, Population,
+        )
+    };
+    ($self:expr, vector) => {
+        match_field!($self, vector, WindJan, WindJul, OceanCurrents)
+    };
+    (from vector $id:expr, $f:expr) => {
+        match_field!(from $id, $f, WindJan, WindJul, OceanCurrents)
+    };
+}
+
+impl ProductData {
+    #[must_use]
+    pub fn id(&self) -> ProductId {
+        /// Each product's data is named as the product is.
+        macro_rules! named_alike {
+            ($($name:ident)*) => {
+                match self {
+                    $(ProductData::$name(_) => ProductId::$name,)*
+                }
+            };
+        }
+        named_alike! {
+            Plates CrustType CrustAge TectonicEvents DriftPast Provinces GeologyEvents
+            Lithology RockAge Blocks PastEvents ThermotectonicAge Stretching CrustThickness
+            Plumes Upwellings BoundaryAge RoughElevation WindJan WindJul OceanCurrents
+            SstAnomaly Temperature TemperatureRange Precipitation PrecipitationWarmShare Elevation Relief
+            Rivers Lakes Watersheds Biome ZonalWind CloudBands Deposits
+            Cultures SettledYears Technology Population Settlements Roads
+        }
+    }
+
+    /// Each cell's owner in a partition or catalog product.
+    #[must_use]
+    pub fn owners(&self) -> Option<&[u32]> {
+        Some(&with_partition!(self, p => &p.owner, else return None).values)
+    }
+
+    /// The values of a continuous (f32) field product.
+    #[must_use]
+    pub fn scalar(&self) -> Option<&Field<f32>> {
+        match_field!(self, scalar)
+    }
+
+    #[must_use]
+    pub fn scalar_mut(&mut self) -> Option<&mut Field<f32>> {
+        match_field!(self, scalar)
+    }
+
+    /// Build a continuous field product from its id.
+    #[must_use]
+    pub fn from_scalar(id: ProductId, f: Field<f32>) -> Option<Self> {
+        match_field!(from scalar id, f)
+    }
+
+    /// The values of a vector field product.
+    #[must_use]
+    pub fn vector(&self) -> Option<&Field<[f32; 2]>> {
+        match_field!(self, vector)
+    }
+
+    #[must_use]
+    pub fn vector_mut(&mut self) -> Option<&mut Field<[f32; 2]>> {
+        match_field!(self, vector)
+    }
+
+    /// Build a vector field product from its id.
+    #[must_use]
+    pub fn from_vector(id: ProductId, f: Field<[f32; 2]>) -> Option<Self> {
+        match_field!(from vector id, f)
+    }
+
+    /// Grid of a field or partition product.
+    #[must_use]
+    pub fn grid(&self) -> Option<geoforge_core::grid::GridSpec> {
+        if let Some(f) = self.scalar() {
+            return Some(f.grid);
+        }
+        if let Some(f) = self.vector() {
+            return Some(f.grid);
+        }
+        if let ProductData::CrustType(f) = self {
+            return Some(f.grid);
+        }
+        with_partition!(self, p => Some(p.owner.grid), else None)
+    }
+}
+
+/// A bag of products by id.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Products {
+    map: BTreeMap<ProductId, ProductData>,
+}
+
+impl Products {
+    /// The cities and towns, the greatest first.
+    #[must_use]
+    pub fn towns(&self) -> Vec<&surface::Settlement> {
+        let mut all: Vec<_> = self.settlements().map(|t| t.rows.values().collect()).unwrap_or_default();
+        all.sort_by(|a: &&surface::Settlement, b| b.people.total_cmp(&a.people));
+        all
+    }
+}
+
+macro_rules! getters {
+    ($($fn:ident => $var:ident : $ty:ty),+ $(,)?) => {
+        impl Products {
+            $(
+                #[must_use]
+                pub fn $fn(&self) -> Option<&$ty> {
+                    match self.map.get(&ProductId::$var) { Some(ProductData::$var(x)) => Some(x), _ => None }
+                }
+            )+
+        }
+    };
+}
+
+getters! {
+    plates => Plates: Partition<Plate>,
+    crust_type => CrustType: Field<CrustType>,
+    crust_age => CrustAge: Field<f32>,
+    tectonic_events => TectonicEvents: Timeline,
+    drift_past => DriftPast: history::PastEvents,
+    provinces => Provinces: Partition<Province>,
+    geology_events => GeologyEvents: Timeline,
+    lithology => Lithology: Partition<Rock>,
+    rock_age => RockAge: Field<f32>,
+    crust_thickness => CrustThickness: Field<f32>,
+    plumes => Plumes: Field<f32>,
+    upwellings => Upwellings: Field<f32>,
+    boundary_age => BoundaryAge: Field<f32>,
+    blocks => Blocks: Partition<Block>,
+    past_events => PastEvents: history::PastEvents,
+    thermotectonic_age => ThermotectonicAge: Field<f32>,
+    stretching => Stretching: Field<f32>,
+    rough_elevation => RoughElevation: Field<f32>,
+    elevation => Elevation: Field<f32>,
+    relief => Relief: Field<f32>,
+    wind_jan => WindJan: Field<[f32; 2]>,
+    wind_jul => WindJul: Field<[f32; 2]>,
+    ocean_currents => OceanCurrents: Field<[f32; 2]>,
+    sst_anomaly => SstAnomaly: Field<f32>,
+    temperature => Temperature: Field<f32>,
+    temperature_range => TemperatureRange: Field<f32>,
+    precipitation => Precipitation: Field<f32>,
+    precipitation_warm_share => PrecipitationWarmShare: Field<f32>,
+    rivers => Rivers: Network<RiverNode, RiverReach>,
+    lakes => Lakes: Partition<Lake>,
+    watersheds => Watersheds: Partition<Watershed>,
+    biome => Biome: Partition<BiomeClass>,
+    zonal_wind => ZonalWind: Field<f32>,
+    cloud_bands => CloudBands: Field<f32>,
+    deposits => Deposits: Table<GiantDeposit>,
+    cultures => Cultures: Partition<Culture>,
+    settled_years => SettledYears: Field<f32>,
+    technology => Technology: Field<f32>,
+    population => Population: Field<f32>,
+    settlements => Settlements: Table<Settlement>,
+    roads => Roads: Table<Road>,
+}
+
+impl Products {
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+    pub fn insert(&mut self, data: ProductData) {
+        self.map.insert(data.id(), data);
+    }
+    #[must_use]
+    pub fn get(&self, id: ProductId) -> Option<&ProductData> {
+        self.map.get(&id)
+    }
+    pub fn remove(&mut self, id: ProductId) -> Option<ProductData> {
+        self.map.remove(&id)
+    }
+    #[must_use]
+    pub fn contains(&self, id: ProductId) -> bool {
+        self.map.contains_key(&id)
+    }
+    pub fn extend(&mut self, other: Products) {
+        self.map.extend(other.map);
+    }
+    pub fn iter(&self) -> impl Iterator<Item = (&ProductId, &ProductData)> {
+        self.map.iter()
+    }
+    pub fn into_values(self) -> impl Iterator<Item = ProductData> {
+        self.map.into_values()
+    }
+}
+
+/// What a generator gets when it runs.
+pub struct RunContext<'a> {
+    pub root_seed: Seed,
+    pub body: &'a BodyContext,
+    pub grid: &'a dyn Grid,
+}
+
+impl RunContext<'_> {
+    /// The seed for one of this generator's products.
+    #[must_use]
+    pub fn seed(&self, product: ProductId) -> Seed {
+        self.root_seed.for_product(product, self.body.key)
+    }
+    /// Kilometres per radian on this body.
+    #[must_use]
+    pub fn radius_km(&self) -> f64 {
+        self.body.exterior.radius_km
+    }
+}
+
+/// One implementation of a layer: declares inputs and applicability, and fills the layer's
+/// products. A layer can have several implementations (plate tectonics, a rigid lid, …); the
+/// pipeline runs the first whose [`applies`](Self::applies) holds for the body.
+pub trait Generator {
+    type Params: Default + Serialize + DeserializeOwned;
+    /// Unique name; keys the implementation's parameters (`[params.<name>]`) and provenance.
+    const NAME: &'static str;
+    /// Bump when the algorithm changes output for the same inputs: stored products of this
+    /// implementation, and everything downstream, then go stale.
+    const VERSION: u32;
+    const LAYER: LayerId;
+
+    /// Required inputs.
+    fn needs() -> &'static [ProductId];
+    /// Optional inputs, used when present.
+    fn wants() -> &'static [ProductId] {
+        &[]
+    }
+    /// Products of this layer that others of it are made from, first to last: an edit to one
+    /// is made before those after it are drawn, so they follow it.
+    fn edit_order() -> &'static [ProductId] {
+        &[]
+    }
+    /// # Errors
+    /// Explains why the layer does not apply to this body.
+    fn applies(body: &BodyContext) -> Result<(), Precondition>;
+    /// Produce every product of [`Self::LAYER`] that is not already in `inputs`
+    /// (authored or patched products are passed in and must be respected).
+    ///
+    /// # Errors
+    /// Missing required inputs or invalid parameters.
+    fn run(ctx: &RunContext<'_>, inputs: &Products, params: &Self::Params) -> Result<Products, geoforge_core::Error>;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use geoforge_body::Archetype;
+    use geoforge_core::grid::EquirectGrid;
+    use geoforge_core::key::Key;
+
+    #[test]
+    #[cfg_attr(any(), bloomery("CORE-PRODUCTS-PRODUCTS-001"))]
+    fn a_bag_holds_one_product_per_kind() {
+        let g = EquirectGrid::new(8, 4).unwrap();
+        let mut bag = Products::new();
+        bag.insert(ProductData::CrustAge(Field::filled(g.spec(), 10.0)));
+        bag.insert(ProductData::CrustAge(Field::filled(g.spec(), 20.0)));
+        assert_eq!(bag.iter().count(), 1);
+        assert_eq!(bag.crust_age().map(|f| f.values[0]), Some(20.0));
+        assert!(bag.remove(ProductId::CrustAge).is_some() && !bag.contains(ProductId::CrustAge));
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("CORE-PRODUCTS-PRODUCTS-002"))]
+    fn each_product_has_its_own_seed() {
+        let g = EquirectGrid::new(8, 4).unwrap();
+        let body = Archetype::Earth.context(Key(3), "Earth");
+        let ctx = RunContext { root_seed: Seed(42), body: &body, grid: &g };
+        assert_eq!(ctx.seed(ProductId::Plates), Seed(42).for_product(ProductId::Plates, Key(3)));
+        assert_ne!(ctx.seed(ProductId::Plates), ctx.seed(ProductId::Provinces));
+        assert!((ctx.radius_km() - body.exterior.radius_km).abs() < 1e-12);
+    }
+}

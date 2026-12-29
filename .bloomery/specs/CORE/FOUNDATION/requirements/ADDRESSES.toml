@@ -1,0 +1,35 @@
+group = "ADDRESSES"
+
+[[requirements]]
+id = "CORE-FOUNDATION-ADDRESSES-001"
+title = "Addresses read back"
+manual = false
+design = "design/identity.md#addresses"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-core"
+action = "write every address as text and JSON that parse back to the same address"
+
+[[requirements]]
+id = "CORE-FOUNDATION-ADDRESSES-002"
+title = "Addresses know their level"
+manual = false
+design = "design/identity.md#addresses"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-core"
+action = "report an address's level and cut it to any level above it"
+
+[[requirements]]
+id = "CORE-FOUNDATION-ADDRESSES-003"
+title = "Malformed addresses are refused"
+manual = false
+design = "design/identity.md#addresses"
+
+[requirements.ears]
+type = "unwanted_behavior"
+trigger = "text that is not an address is parsed"
+system = "geoforge-core"
+action = "return an error"

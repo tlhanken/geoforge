@@ -1,0 +1,68 @@
+group = "DEEP_SKY"
+
+[[requirements]]
+id = "COSMOS-DEEP_SKY-DEEP_SKY-001"
+title = "Nebulae where their makers are"
+manual = false
+design = "design/deep-sky.md#nebulae"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-deep-sky"
+action = "find H II regions, reflection nebulae, dark clouds, planetary nebulae and supernova remnants round the stars and clouds that make them"
+
+[[requirements]]
+id = "COSMOS-DEEP_SKY-DEEP_SKY-002"
+title = "Nebula sizes"
+manual = false
+design = "design/deep-sky.md#nebulae"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-deep-sky"
+action = "size H II regions by ionising flux and age and supernova remnants by age"
+
+[[requirements]]
+id = "COSMOS-DEEP_SKY-DEEP_SKY-003"
+title = "Central black holes"
+manual = false
+design = "design/deep-sky.md#nuclei"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-deep-sky"
+action = "give galaxies black holes by classical bulge or stellar mass, and none to some dwarfs"
+
+[[requirements]]
+id = "COSMOS-DEEP_SKY-DEEP_SKY-004"
+title = "Nuclear activity"
+manual = false
+design = "design/deep-sky.md#nuclei"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-deep-sky"
+action = "make most nuclei quiet, a few per cent of spirals' Seyferts and many big ellipticals' LINERs"
+
+[[requirements]]
+id = "COSMOS-DEEP_SKY-DEEP_SKY-005"
+title = "Globular systems"
+manual = false
+design = "design/deep-sky.md#globular-clusters"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-deep-sky"
+action = "give a halo globular clusters by its mass, mostly metal-poor, the metal-rich nearer the centre"
+
+[[requirements]]
+id = "COSMOS-DEEP_SKY-DEEP_SKY-006"
+title = "Automatic constellations"
+manual = false
+design = "design/deep-sky.md#drawn-constellations"
+
+[requirements.ears]
+type = "state"
+state = "a world has drawn no constellations"
+system = "geoforge-deep-sky"
+action = "draw figures from its brightest stars, leaving no first-magnitude star out"

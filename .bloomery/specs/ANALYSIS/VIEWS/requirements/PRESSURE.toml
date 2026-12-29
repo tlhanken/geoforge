@@ -1,0 +1,12 @@
+group = "PRESSURE"
+
+[[requirements]]
+id = "ANALYSIS-VIEWS-PRESSURE-001"
+title = "A cyclone is a low"
+manual = false
+design = "design/views.md#pressure"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-analysis"
+action = "fit sea-level pressure to the winds so a cyclone is a low about as deep as the balance says, at the world's mean pressure"

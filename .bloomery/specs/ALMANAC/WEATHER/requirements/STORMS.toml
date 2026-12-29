@@ -1,0 +1,56 @@
+group = "STORMS"
+
+[[requirements]]
+id = "ALMANAC-WEATHER-STORMS-001"
+title = "Storms are born and move"
+manual = false
+design = "design/storms.md#lows"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-weather"
+action = "form about five lows a day that drift east and tens of tropical cyclones a year that start west"
+
+[[requirements]]
+id = "ALMANAC-WEATHER-STORMS-002"
+title = "Mountains steer storms"
+manual = false
+design = "design/storms.md#lows"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-weather"
+action = "turn lows aside at ranges and form more in their lee"
+
+[[requirements]]
+id = "ALMANAC-WEATHER-STORMS-003"
+title = "Storms are shared by neighbours"
+manual = false
+design = "design/storms.md#lows"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-weather"
+action = "make neighbours' rain alike and distant places' unrelated, with strong winds under deep lows"
+
+[[requirements]]
+id = "ALMANAC-WEATHER-STORMS-004"
+title = "Cyclone rates follow tracks"
+manual = false
+design = "design/storms.md#tropical-cyclones"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-weather"
+action = "count cyclone rates from ten years of tracks, none at high latitudes"
+
+[[requirements]]
+id = "ALMANAC-WEATHER-STORMS-005"
+title = "Coarse fields read between cells"
+manual = false
+design = "design/storms.md#coarse-fields"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-weather"
+action = "read coarse fields exactly at cell centres and linearly between them, across the date line too"

@@ -1,0 +1,78 @@
+group = "MOONS"
+
+[[requirements]]
+id = "COSMOS-SYSTEMS-MOONS-001"
+title = "Gas giants have moon systems"
+manual = false
+design = "design/moons.md#moons"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-systems"
+action = "give gas giants four to nine moons holding about 2×10⁻⁴ of their mass outside the Roche limit"
+
+[[requirements]]
+id = "COSMOS-SYSTEMS-MOONS-002"
+title = "Ice giants regular or captured"
+manual = false
+design = "design/moons.md#moons"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-systems"
+action = "give a third of ice giants a captured backward moon and the rest regular moons"
+
+[[requirements]]
+id = "COSMOS-SYSTEMS-MOONS-003"
+title = "Rocky planets catch specks"
+manual = false
+design = "design/moons.md#moons"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-systems"
+action = "let rocky planets near a belt catch small moons and others now and then hold a big one"
+
+[[requirements]]
+id = "COSMOS-SYSTEMS-MOONS-004"
+title = "Moons share their planet's year"
+manual = false
+design = "design/moons.md#moons"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-systems"
+action = "give moons their planet's flux, year and obliquity and the tides of their giant"
+
+[[requirements]]
+id = "COSMOS-SYSTEMS-MOONS-005"
+title = "Moons are held"
+manual = false
+design = "design/moons.md#moons"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-systems"
+action = "keep moons between their planet's Roche limit and 0.4 of its Hill radius"
+
+[[requirements]]
+id = "COSMOS-SYSTEMS-MOONS-006"
+title = "Giants have rings"
+manual = false
+design = "design/moons.md#rings"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-systems"
+action = "give every giant faint dust rings, or bright ice rings inside the Roche limit on a quarter of cold giants"
+
+[[requirements]]
+id = "COSMOS-SYSTEMS-MOONS-007"
+title = "Belt members on demand"
+manual = false
+design = "design/moons.md#belt-members"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-systems"
+action = "make belt members by rank on demand, the same every time and found by name"

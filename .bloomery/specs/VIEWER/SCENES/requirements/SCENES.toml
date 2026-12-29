@@ -1,0 +1,67 @@
+group = "SCENES"
+
+[[requirements]]
+id = "VIEWER-SCENES-SCENES-001"
+title = "Zoom through a universe"
+manual = false
+design = "design/scenes.md#levels"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-viewer"
+action = "show a universe directory at the universe, galaxy, stars, system and body levels, generating each from its address"
+
+[[requirements]]
+id = "VIEWER-SCENES-SCENES-002"
+title = "Habitable systems flagged"
+manual = false
+design = "design/scenes.md#levels"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-viewer"
+action = "flag the stars around a system whose most Earth-like world is temperate or habitable"
+
+[[requirements]]
+id = "VIEWER-SCENES-SCENES-003"
+title = "True colour for every body"
+manual = false
+design = "design/scenes.md#bodies"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-viewer"
+action = "give every body a true-colour face and refuse maps not yet generated"
+
+[[requirements]]
+id = "VIEWER-SCENES-SCENES-004"
+title = "Every kind of star shown"
+manual = false
+design = "design/scenes.md#kinds-of-star"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-viewer"
+action = "show brown dwarfs, white dwarfs, neutron stars and black holes around a star in about their numbers near the Sun"
+
+[[requirements]]
+id = "VIEWER-SCENES-SCENES-005"
+title = "Nebulae shown"
+manual = false
+design = "design/scenes.md#nebulae"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-viewer"
+action = "show nebulae round a galaxy's home star and a system, nearest first, each leading to its star"
+
+[[requirements]]
+id = "VIEWER-SCENES-SCENES-006"
+title = "Fictional materials shown where they are"
+manual = false
+design = "design/scenes.md#fictional-materials"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-viewer"
+action = "pin a body's fictional deposits, tell them in its facts, list a system's finds and flag the stars around"

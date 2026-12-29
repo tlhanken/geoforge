@@ -1,0 +1,49 @@
+group = "SEARCH"
+
+[[requirements]]
+id = "VIEWER-PAGE-SEARCH-001"
+title = "Matches are listed"
+manual = false
+design = "design/page.md#search"
+
+[requirements.ears]
+type = "event"
+trigger = "a name is typed into search"
+system = "the viewer page"
+action = "list the matching names with their kind and note"
+
+[[requirements]]
+id = "VIEWER-PAGE-SEARCH-002"
+title = "A chosen match opens"
+manual = false
+design = "design/page.md#search"
+
+[requirements.ears]
+type = "event"
+trigger = "a match is clicked or Enter is pressed"
+system = "the viewer page"
+action = "show the match's scene and close the list"
+
+[[requirements]]
+id = "VIEWER-PAGE-SEARCH-003"
+title = "Addresses are matches"
+manual = false
+design = "design/page.md#search"
+
+[requirements.ears]
+type = "event"
+trigger = "an address is typed into search"
+system = "the viewer page"
+action = "offer it as a match"
+
+[[requirements]]
+id = "VIEWER-PAGE-SEARCH-004"
+title = "No match says so"
+manual = false
+design = "design/page.md#search"
+
+[requirements.ears]
+type = "unwanted_behavior"
+trigger = "nothing matches the search"
+system = "the viewer page"
+action = "say so and suggest typing an address"

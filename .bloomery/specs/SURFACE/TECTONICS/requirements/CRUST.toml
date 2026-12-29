@@ -1,0 +1,41 @@
+group = "CRUST"
+
+[[requirements]]
+id = "SURFACE-TECTONICS-CRUST-001"
+title = "Continents fill part of their plates"
+manual = false
+design = "design/plates.md#crust"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-tectonics"
+action = "keep plates covering about 30% of the surface purely oceanic and set a continent over part of each other plate, continental crust covering about 40% of the surface"
+
+[[requirements]]
+id = "SURFACE-TECTONICS-CRUST-002"
+title = "Continental crust ages inward"
+manual = false
+design = "design/plates.md#crust"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-tectonics"
+action = "age each plate's continental crust inward from the plate's edges, a quarter of it by area Phanerozoic and a quarter older than 1700 Ma on a world Earth's age, and in proportion to its system's age on another"
+
+[[requirements]]
+id = "SURFACE-TECTONICS-CRUST-003"
+title = "Continents keep away from their ridges"
+manual = false
+design = "design/plates.md#crust"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-tectonics"
+action = "set a continent off its plate's middle on the side away from the plate's ridges, where it has them"
+
+[[requirements]]
+id = "SURFACE-TECTONICS-CRUST-004"
+title = "Continents' edges are as ragged as Earth's"
+manual = false
+design = "design/plates.md#crust"
+ears = { type = "ubiquitous", system = "geoforge-tectonics", action = "draw continents with as much of their crust near their edges as Earth has: about 34% within 300 km of the edge of its ground above -2 km" }

@@ -1,0 +1,11 @@
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+[package]
+description = "Geoforge HTTP: a small server for a page and its API on this computer"
+edition.workspace = true
+license.workspace = true
+name = "geoforge-http"
+rust-version.workspace = true
+version.workspace = true

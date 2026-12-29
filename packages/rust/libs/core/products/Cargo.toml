@@ -1,0 +1,12 @@
+[dependencies]
+geoforge-body = { workspace = true }
+geoforge-core = { workspace = true }
+serde = { workspace = true }
+
+[package]
+description = "What a geoforge product holds, a bag of products, the surface entity types, and the Generator contract every layer fills"
+edition.workspace = true
+license.workspace = true
+name = "geoforge-products"
+rust-version.workspace = true
+version.workspace = true

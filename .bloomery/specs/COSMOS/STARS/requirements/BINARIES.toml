@@ -1,0 +1,82 @@
+group = "BINARIES"
+
+[[requirements]]
+id = "COSMOS-STARS-BINARIES-001"
+title = "Roche lobes"
+manual = false
+design = "design/evolution.md#close-pairs"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-stars"
+action = "size a star's Roche lobe by the pair's mass ratio, growing with it"
+
+[[requirements]]
+id = "COSMOS-STARS-BINARIES-002"
+title = "Giant cores from luminosity"
+manual = false
+design = "design/evolution.md#close-pairs"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-stars"
+action = "give a giant's core mass from its luminosity, 0.47 M☉ at the Sun's tip"
+
+[[requirements]]
+id = "COSMOS-STARS-BINARIES-003"
+title = "Wide pairs stay detached"
+manual = false
+design = "design/evolution.md#close-pairs"
+
+[requirements.ears]
+type = "state"
+state = "a pair never fills a Roche lobe"
+system = "geoforge-stars"
+action = "evolve each star as if alone and widen the orbit as they lose mass"
+
+[[requirements]]
+id = "COSMOS-STARS-BINARIES-004"
+title = "Stable transfer"
+manual = false
+design = "design/evolution.md#close-pairs"
+
+[requirements.ears]
+type = "event"
+trigger = "a donor under the critical mass ratio fills its lobe"
+system = "geoforge-stars"
+action = "leave the donor a white dwarf and grow and rejuvenate its companion"
+
+[[requirements]]
+id = "COSMOS-STARS-BINARIES-005"
+title = "Common envelopes"
+manual = false
+design = "design/evolution.md#close-pairs"
+
+[requirements.ears]
+type = "event"
+trigger = "a giant over the critical mass ratio fills its lobe round a lighter companion"
+system = "geoforge-stars"
+action = "throw off its envelope and leave its core and the companion a tight pair"
+
+[[requirements]]
+id = "COSMOS-STARS-BINARIES-006"
+title = "Close unequal pairs merge"
+manual = false
+design = "design/evolution.md#close-pairs"
+
+[requirements.ears]
+type = "event"
+trigger = "a far heavier main-sequence star fills its lobe, or a common envelope would leave the companion overfilling its own"
+system = "geoforge-stars"
+action = "merge the pair into one star"
+
+[[requirements]]
+id = "COSMOS-STARS-BINARIES-007"
+title = "The heavier star gives"
+manual = false
+design = "design/evolution.md#close-pairs"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-stars"
+action = "take the heavier star as the donor whichever is named first"

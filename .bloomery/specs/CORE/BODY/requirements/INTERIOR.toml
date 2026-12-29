@@ -1,0 +1,23 @@
+group = "INTERIOR"
+
+[[requirements]]
+id = "CORE-BODY-INTERIOR-001"
+title = "Presence follows the shells"
+manual = false
+design = "design/bodies.md#interior"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-body"
+action = "derive a body's solid surface, lithosphere, atmosphere and surface water from its shell stack"
+
+[[requirements]]
+id = "CORE-BODY-INTERIOR-002"
+title = "Partial pressures"
+manual = false
+design = "design/bodies.md#interior"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-body"
+action = "give each gas's partial pressure from the air's mole fractions and surface pressure"

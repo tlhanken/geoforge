@@ -1,0 +1,79 @@
+schema_version = 1
+group = "STROKES"
+
+[[requirements]]
+id = "PIPELINE-PAINTING-STROKES-001"
+title = "A brush is as wide anywhere"
+manual = false
+design = "design/strokes.md#ground"
+ears = { type = "ubiquitous", system = "geoforge-strokes", action = "paint the same area at any latitude and on a grid of any size, ground ending in an edge that wanders within the brush" }
+
+[[requirements]]
+id = "PIPELINE-PAINTING-STROKES-002"
+title = "A stroke follows its way"
+manual = false
+design = "design/strokes.md#the-brush"
+ears = { type = "ubiquitous", system = "geoforge-strokes", action = "paint all along the great circles between a path's points, over the date line too, and at least the cell it falls in" }
+
+[[requirements]]
+id = "PIPELINE-PAINTING-STROKES-003"
+title = "Heights rise, level and smooth"
+manual = false
+design = "design/strokes.md#maps"
+ears = { type = "ubiquitous", system = "geoforge-strokes", action = "raise, lower, level and smooth the heights under a stroke, fading to its edge" }
+
+[[requirements]]
+id = "PIPELINE-PAINTING-STROKES-004"
+title = "Erasing gives back what was there"
+manual = false
+design = "design/strokes.md#erasing"
+ears = { type = "ubiquitous", system = "geoforge-strokes", action = "give the ground under an erasing stroke back exactly what the world made there" }
+
+[[requirements]]
+id = "PIPELINE-PAINTING-STROKES-005"
+title = "The same ground joins"
+manual = false
+design = "design/strokes.md#ground"
+ears = { type = "ubiquitous", system = "geoforge-strokes", action = "make one province of strokes of the same ground, its key past any the world gives its own" }
+
+[[requirements]]
+id = "PIPELINE-PAINTING-STROKES-006"
+title = "Unsound strokes are refused"
+manual = false
+design = "design/strokes.md#sound-strokes"
+ears = { type = "unwanted_behavior", trigger = "a stroke leaves the globe, its settings' ranges or the kinds offered, or too many come at once", system = "geoforge-strokes", action = "refuse them all, saying what is wrong" }
+
+[[requirements]]
+id = "PIPELINE-PAINTING-STROKES-007"
+title = "Ground goes to the plate first touched"
+manual = false
+design = "design/strokes.md#plates"
+ears = { type = "event", trigger = "a plate stroke names no plate", system = "geoforge-strokes", action = "give the ground under it to the plate it begins on" }
+
+[[requirements]]
+id = "PIPELINE-PAINTING-STROKES-008"
+title = "A new plate starts out as part of another"
+manual = false
+design = "design/strokes.md#plates"
+ears = { type = "event", trigger = "ground is given to a plate there is not yet", system = "geoforge-strokes", action = "make the plate, moving as the one the stroke begins on does" }
+
+[[requirements]]
+id = "PIPELINE-PAINTING-STROKES-009"
+title = "Plates go where their arrows point"
+manual = false
+design = "design/strokes.md#plates"
+ears = { type = "ubiquitous", system = "geoforge-strokes", action = "tell each plate's way and speed as an arrow from its middle, and drive a plate by one" }
+
+[[requirements]]
+id = "PIPELINE-PAINTING-STROKES-010"
+title = "An erased plate goes its own way"
+manual = false
+design = "design/strokes.md#erasing"
+ears = { type = "event", trigger = "the middle of a driven plate is erased", system = "geoforge-strokes", action = "give the plate back the way the world gave it" }
+
+[[requirements]]
+id = "PIPELINE-PAINTING-STROKES-011"
+title = "Any map of numbers"
+manual = false
+design = "design/strokes.md#maps"
+ears = { type = "ubiquitous", system = "geoforge-strokes", action = "raise, lower, set, level and smooth any map of one number a place there is to paint, within its ends" }

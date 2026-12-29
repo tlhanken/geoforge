@@ -1,0 +1,15 @@
+[dependencies]
+geoforge-analysis = { workspace = true }
+geoforge-body = { workspace = true }
+geoforge-core = { workspace = true }
+geoforge-products = { workspace = true }
+geoforge-surface-common = { workspace = true }
+serde = { workspace = true }
+
+[package]
+description = "Geoforge: ores, fuels, salts and stones: where each kind of deposit is likely, and the giant ones"
+edition.workspace = true
+license.workspace = true
+name = "geoforge-deposits"
+rust-version.workspace = true
+version.workspace = true

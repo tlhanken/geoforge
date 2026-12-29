@@ -1,0 +1,45 @@
+group = "WORK"
+
+[[requirements]]
+id = "LOCAL-COUNTRY-WORK-001"
+title = "Mills and churches"
+manual = false
+design = "design/work.md#work"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-local-country"
+action = "give places mills and churches as often as Domesday does at their size"
+
+[[requirements]]
+id = "LOCAL-COUNTRY-WORK-002"
+title = "Work for all"
+manual = false
+design = "design/work.md#work"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-local-country"
+action = "tell the work of every household of a place"
+
+[[requirements]]
+id = "LOCAL-COUNTRY-WORK-003"
+title = "Work by technology"
+manual = false
+design = "design/work.md#work"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-local-country"
+action = "have fewer farm and more make and serve as technology grows"
+
+[[requirements]]
+id = "LOCAL-COUNTRY-WORK-004"
+title = "Work by what lies about"
+manual = false
+design = "design/work.md#work"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-local-country"
+action = "give a place's people work by the sea, mines, pasture and woods about it"

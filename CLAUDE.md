@@ -1,41 +1,36 @@
 # Geoforge Project
 
-**Realistic geological and climate modeling for procedural world generation**
+**Procedural worlds you can edit at any layer**
 
 ## Project Overview
-Geoforge is a Rust library for generating scientifically-inspired geological features, climate patterns, and biomes for procedural world generation. It starts with tectonic plate simulation and builds up through geological domains, elevation, climate, and biomes.
-
-## Key Features
-- Electrostatic physics simulation for natural plate boundaries
-- Earth-like size variety with 6000x+ ratios from superplates to micro-plates
-- Global projection support with longitude wraparound and polar regions
-- Deterministic generation with seed-based random generation
-- Multiple export formats: Binary, PNG visualization, and GeoTIFF
-- Performance optimized with fast physics simulation
+Geoforge makes a solar system and generates its focus world layer by layer — tectonics,
+geology, elevation, circulation, climate, erosion, hydrology, biomes, resources, people, towns — with every
+layer exportable to images and GIS files, editable or hand-drawn, and re-importable;
+downstream layers regenerate from the edits. Derived views (Köppen climates, soils and
+deposits, hazards, oceans, pressure) and time (orbits, calendar, eclipses, night sky, storms,
+daily weather) are worked out from the stored world. Everything is deterministic by seed.
 
 ## Current Status
-- ✅ **Stage 1: Tectonic Foundation** - COMPLETE (production ready)
-  - Electrostatic physics simulation for natural plate boundaries
-  - Earth-like size variety with 6000x+ ratios
-  - Boundary refinement with domain warping
-  - Island removal for plate contiguity
-  - Plate motion assignment and boundary classification
-  - Boundary visualization export
-- 🔧 **Stage 2: Geologic Provinces** - IN PROGRESS (polishing phase)
-  - 18 province types implemented (2.1-2.6 complete)
-  - ~1,950 lines of code across 3 modules
-  - Tests passing
-  - Ready for polishing and validation
-- ✅ Comprehensive planetary parameters system
-- ✅ Stellar luminosity and insolation calculations
-- ✅ Physics-based orbital mechanics (inverse square law)
-- ✅ 82 tests passing (57 unit, 20 integration, 5 doc)
+- The v2 workspace below; v1 is only in git's history (up to `65be0a7`). Generated worlds'
+  plates run forward from a supercontinent (`drift`, proposal 0009); painted plates take the
+  partition's way.
+- Each layer is checked against real Earth (and Mars, the Moon) in the `known_cases` test
+  (`earth_tectonics`, `earth_climate`, `planets`); scorecards and open gaps are in `docs/V2_REALISM.md`.
+- What comes next: `docs/TODO.md` (the ordered queue); what was done and measured:
+  `docs/DONE.md`; the detail: `docs/V2_ROADMAP.md`.
+- The specification is Bloomery's, in `.bloomery/specs/`: areas, features, design documents
+  and EARS requirements, every test tied to the requirements it checks and every crate mapped
+  to the features it owns (agent-agnostic entry: `AGENTS.md`). Adding a product, a view or an
+  almanac feature: follow `docs/ADDING_A_LAYER.md`, so it reaches the renders, the report,
+  the Earth A/B page (`geoforge compare`) and the tests.
 
 ## Development Workflow
 
 **IMPORTANT:** When implementing new features, always follow this workflow:
 
 ### 1. API Design First
+- **Specify first** - Write the desired state into the feature's design document and add its
+  requirements (`bloomery spec add`) before the code; see *Specifications* below
 - **Start with interface design** - Define public APIs and function signatures first
 - **Review and proposal** - Present the API design for review before implementation
 - **Consider ergonomics** - Ensure APIs are intuitive and follow Rust best practices
@@ -48,6 +43,9 @@ Geoforge is a Rust library for generating scientifically-inspired geological fea
   - Unit tests: `#[cfg(test)] mod tests` in source files
   - Integration tests: `/tests/stageN_*_integration.rs` for pipeline stages
   - Examples: `/examples/` for user-facing demonstrations
+- **Tie every test to its requirements** - `#[cfg_attr(any(), bloomery("ID"))]` above the
+  `fn`, one ID per attribute; Playwright tests (`packages/playwright/<suite>/*.spec.ts`)
+  carry `tag: ['@bloomery:ID', …]`; no test stays untied
 - **Test before implementation** - Tests should fail initially (Red-Green-Refactor)
 
 ### 3. Implementation
@@ -62,8 +60,8 @@ Geoforge is a Rust library for generating scientifically-inspired geological fea
 
 ### 5. Workflow Summary
 ```
-1. Design API → Review → Approve
-2. Write Tests → Review
+1. Specify → Design API → Review → Approve
+2. Write Tests, tied to requirements → Review
 3. Implement → Tests Pass → Done
 4. Code Review
 ```
@@ -75,238 +73,115 @@ Geoforge is a Rust library for generating scientifically-inspired geological fea
 - **Error handling** - All error paths and failure modes
 - **Determinism** - Verify the same seed reproduces the same output every time.
 
+### 7. Specifications
+Bloomery's rules, as its own repository keeps them:
+- Reflect every change in the `.bloomery/specs` design and requirement files, in the same
+  commit as the code. Prefer the CLI: `bloomery spec add`, `spec set`, `spec remove`; look
+  with `spec list`, `spec show`, `spec trace ID…` and `spec candidates` (tests tied to
+  nothing); `bloomery review` lists the requirements that need a person.
+- Design documents capture the desired state only, in terse prose. Never describe the current
+  state, the path to the desired state, or missing implementation.
+- Red-green spec design: `MissingAutomatedTest` is expected at the end of a design phase, and
+  gone before the work is done.
+- Each requirement covers one story. Prefer several similar requirements over one that
+  validates several things. EARS types: `ubiquitous`, `event` (`trigger`), `state`
+  (`state`), `unwanted_behavior` (`trigger`), `optional` (`feature`) and `complex`.
+- Mark a requirement manual only when it cannot possibly be tested automatically.
+- A test carries at most 5 requirements and a requirement at most 5 tests; split tests rather
+  than adding `testExceptions`. Untied tests fail the check.
+- Every crate is mapped to the features it owns (`checks.specifications.crates` in
+  `.bloomery/config.toml`) and needs at least one automated requirement with a test.
+- Process rules that no test can check stay in `docs/ADDING_A_LAYER.md`: bump a generator's
+  `VERSION` when its output changes for the same inputs; seed every draw from the world and
+  the step, month or cell, never the query or the clock; keep stored results products,
+  on-demand readings derived views and date-dependent results almanac features; run a layer's
+  known cases before and after a change, and record a case it loses as a gap that states
+  what was measured.
+
+### 8. Ideas and Proposals Convention
+
+Unscheduled ideas and committed design proposals live in `docs/` under a two-stage lifecycle:
+
+```
+docs/ideas/              # Seeds, brainstorming, future possibilities
+                         # No template required — just capture the thought
+                         # Descriptive kebab-case names (e.g., geologic-cartography-as-narrative-memory.md)
+
+docs/proposals/          # Committed design proposals
+                         # Numbered: 0001-name.md, 0002-name.md, ...
+                         # Uses docs/proposals/0000-template.md
+                         # Status field: draft | accepted | implemented | rejected | deferred
+```
+
+Lifecycle:
+```
+Idea (docs/ideas/)           → write freely, no structure required
+  ↓ you decide to pursue it
+Proposal (docs/proposals/)   → move file, add structure, assign next number
+  ↓ design is approved
+Implementation               → reference proposal # in commits, CLAUDE.md, tests
+```
+
+- Most ideas will never become proposals — that's fine. They stay in `docs/ideas/` as a record of thinking.
+- Proposal numbers are referenced in commit messages (e.g., "Implements proposal 0003") and can be linked from the Pipeline Roadmap.
+- When an idea graduates to a proposal, move the file from `docs/ideas/` to `docs/proposals/`, rename with the next number, and expand using the template.
+
 ## Pipeline Roadmap
 
-### **Stage 0: Stellar System Generation** ⏳ FUTURE
-**Foundation:** Generate the stellar environment that planets orbit
-- **0.1** Multiple star systems (binary, trinary stars)
-- **0.2** Stellar evolution and lifecycle modeling
-- **0.3** Stellar classification and spectral types (O, B, A, F, G, K, M)
-- **0.4** Variable star luminosity and solar cycles
-- **0.5** Stellar habitable zone calculations
-- **0.6** Stellar metallicity and planet formation effects
-- **Note:** Currently defaults to Sun-like star (G-type, 1.0 solar luminosity)
-
-### **Stage 1: Tectonic Foundation** ✅ COMPLETE
-**1.1 Core Plate Generation** ✅ COMPLETE
-- Electrostatic physics simulation for plate generation
-- Natural plate boundaries with Earth-like size distribution
-- Export system (PNG, binary, GeoTIFF)
-- Deterministic generation with seeds
-
-**1.2 Boundary Refinement** ✅ COMPLETE
-**Foundation:** Post-process Voronoi boundaries to add realistic irregularity
-- **Boundary roughening** - Add natural jaggedness to plate edges
-- **Noise-based perturbation** - Perlin/simplex noise for organic shapes
-- **Smoothing options** - Configurable smoothing to avoid over-jaggedness
-- **Boundary-type variation** - Different roughness for convergent vs divergent vs transform boundaries
-- **Seed-based consistency** - Maintain determinism in roughening process
-- **Note:** Keeps Stage 1.1 generation isolated and unaffected
-
-**1.3 Island Removal / Plate Contiguity** ✅ COMPLETE
-**Foundation:** Ensure all plates are contiguous and remove isolated fragments
-- **Connected component analysis** - Identify non-contiguous plate regions using flood fill
-- **Fragment detection** - Find isolated plate "islands" separated from main body
-- **Size comparison** - Determine smaller vs larger portions of fragmented plates
-- **Smart reassignment** - Assign smaller fragments to most common neighboring plate
-- **Deterministic processing** - Consistent behavior for reproducible results
-- **Note:** Applied after boundary refinement to clean up artifacts
-
-**1.4 Plate Motion & Boundary Classification** ✅ COMPLETE
-**Foundation:** Assign motion vectors and classify boundary interactions for geology
-- **Motion vector assignment** - Each plate gets direction (azimuth) and velocity (cm/year)
-  - Random assignment with deterministic seeding (1-10 cm/year Earth-realistic)
-  - Physics-based angular velocity option available
-  - Automatically assigned during tectonic generation
-- **Relative motion calculation** - Compute motion at each boundary pixel pair
-- **Boundary type classification** - Convergent, divergent, or transform based on relative motion
-  - Convergent: Plates colliding (moving toward each other)
-  - Divergent: Plates spreading apart (moving away from each other)
-  - Transform: Plates sliding past (parallel motion)
-- **Plate character assignment** - Oceanic vs continental designation
-  - Size-based heuristic: larger plates = continental, smaller = oceanic
-  - Automatically assigned and stored in metadata
-- **Boundary segment storage** - Store type and characteristics per boundary segment
-- **Visualization export** - Color-coded boundary types (red=convergent, blue=divergent, green=transform)
-- **Note:** Foundation for Stage 2 (geologic provinces) and Stage 3 (elevation)
-
-### **Stage 2: Geologic Provinces** 🔧 IN PROGRESS (Polishing)
-**Foundation:** Use tectonic plates to determine geological characteristics and provinces
-
-**Implementation Status:**
-- ✅ **2.1 Collision Orogens** - Continent-continent mountain building (1 type: CollisionOrogen)
-- ✅ **2.2 Large Igneous Provinces** - Continental flood basalts, oceanic plateaus, hotspot tracks (3 types)
-- ✅ **2.3 Subduction Zone Systems** - Complete oceanic→continental transect (5 types: OceanTrench, AccretionaryWedge, ForearcBasin, VolcanicArc, BackarcBasin)
-- ✅ **2.4 Stable Continental Regions** - Cratons/shields, platforms, extended crust (3 types)
-- ⏳ **2.5 Continental Rifts** - DEFERRED (will implement when needed)
-- ✅ **2.6 Oceanic Domains** - Mid-ocean ridges, abyssal plains, fracture zones, hotspot tracks (4 types)
-- ✅ **Hotspot Tracks Refinement** - Geologically accurate visible portions only (2,400 km oceanic, 400 km continental)
-- ✅ **Module Refactoring** - Clean naming: `geology/{provinces, orogenic, generator}`
-- ✅ **Determinism Bug Fix** - Fixed HashMap iteration order causing non-deterministic generation
-
-**Code Quality:**
-- ~1,950 lines of code across 3 modules
-- **18 province types implemented** (SubductionOrogen removed - now modeled as VolcanicArc + AccretionaryWedge; IntracratonicBasin too small-scale)
-- Tests passing
-- Clean module structure with clear naming
-- Comprehensive documentation
-- Deterministic generation verified
-- **Spherical-aware expansion**: Mid-ocean ridges and trenches now account for latitude compression (more pixels at high latitudes to maintain consistent km width)
-
-**Polishing Phase: Remaining Actions**
-
-**Phase 1: Critical Fixes & Simplification** ⭐ HIGH PRIORITY
-- [x] **Simplify naming conventions** - Remove vague names like "comprehensive"
-  - Renamed `comprehensive.rs` → `generator.rs` (matches `tectonics/generator.rs` pattern)
-  - Renamed `ComprehensiveGeologyGenerator` → `GeologyGenerator`
-  - Renamed `ComprehensiveGeologyConfig` → `GeologyConfig`
-  - Module structure now clean: `geology/{provinces, orogenic, generator}`
-- [x] **Extract constants** - Replace magic numbers with named constants
-  - Replaced all `71.0` km/pixel hardcoded values → dynamic `km_per_pixel()` calculation
-  - Uses `MapProjection::km_per_pixel()` for accurate scale at any map size
-  - Added defensive min value check (0.01 km/pixel minimum)
-- [x] **Fix potential bugs**
-  - Added defensive checks in `km_per_pixel()` for zero/negative values
-  - All edge cases handled with early returns and empty checks
-
-**Phase 2: Code Quality & Refactoring** ⭐ HIGH PRIORITY
-- [ ] **Eliminate code duplication**
-  - Refactor `expand_boundary()` and `expand_boundary_toward_plate()` - extract common flood-fill pattern
-  - Consolidate repeated plate pixel collection loops (performance issue)
-- [ ] **Optimize performance**
-  - Build `PlatePixelIndex` once during generation instead of scanning per-plate
-  - Reduces O(plates × width × height) to O(width × height + plates)
-  - Profile and optimize HashSet→Vec conversions in expansion
-- [ ] **Simplify complex functions**
-  - Break down large functions (e.g., `generate_arc_systems` at 106 lines)
-  - Extract helper methods for clarity
-  - Remove unnecessary complexity
-
-**Phase 3: Testing & Validation** ⭐ HIGH PRIORITY
-- [ ] **Add full geology integration test**
-  - Test `GeologyGenerator` full pipeline (currently only `OrogenicBeltGenerator` tested)
-  - Verify all province categories generate correctly
-  - Test province layering (foundation → active features)
-- [ ] **Add edge case tests**
-  - Empty boundary lists
-  - Single-pixel plates
-  - Polar region provinces
-  - Longitude wraparound handling
-- [ ] **Visual validation of all 18 province types** ⭐ CRITICAL
-  - Generate test worlds with known configurations
-  - Export PNG visualizations for each province type
-  - Validate color assignments match geological meaning:
-    - Collision orogens: High elevation (browns/whites)
-    - Subduction orogens: Moderate-high elevation (browns)
-    - Oceanic features: Blues (depth-based gradients)
-    - Continental stable: Greens/tans (low elevation)
-    - Volcanic: Reds/oranges (active features)
-  - Verify behavior: width, roughness, intensity all sensible
-  - Check for overlaps, gaps, or rendering issues
-
-**Phase 4: Documentation** ⭐ MEDIUM PRIORITY
-- [ ] **Add module-level usage examples**
-  - Complete example in `provinces.rs`, `orogenic.rs`, `geology/mod.rs`
-  - Show common workflows and configurations
-- [ ] **Enhance province documentation**
-  - Add elevation ranges to each province type (+4000m to +8000m for collision orogens)
-  - Add typical width ranges (500-2000 km for collision zones)
-  - Add more real-world examples per province type
-- [ ] **Document constants and formulas**
-  - Explain km/pixel calculations
-  - Document width scaling formulas
-  - Add references to geological literature where appropriate
-
-**Phase 5: API Polish** ⭐ LOW PRIORITY
-- [ ] **Consider API improvements** (optional, evaluate need)
-  - `GeologyConfig` boolean flags → enum-based `enabled_stages`?
-  - Builder pattern for `ProvinceRegion`?
-  - Ergonomics review with fresh eyes
-
-### **Stage 3: Elevation Generation** ⏳ PLANNED
-**Foundation:** Use geologic provinces to generate realistic elevation
-- **3.1** Mountain range generation based on orogenic belts
-- **3.2** Ocean floor depth modeling (ridges, trenches, abyssal plains)
-  - **Mid-ocean ridges**: Morphology depends on spreading rate (stored in `convergence_rate` field, negative value)
-    - Fast-spreading (>10 cm/yr, width ~60 km): Smooth gentle rise, NO deep rift valley (East Pacific Rise)
-    - Slow-spreading (2-5 cm/yr, width ~120 km): Deep central rift valley 1-2 km deep (Mid-Atlantic Ridge)
-    - Ultra-slow (<1 cm/yr, width ~150 km): Highly irregular, deepest rift valleys (Gakkel Ridge)
-    - All ridges: Elevated 2-3 km above abyssal plain (~2500m depth vs ~5000m)
-  - **Ocean trenches**: Narrow (75 km), deepest ocean features (-7000m to -11000m)
-- **3.3** Continental shelf and slope definition
-- **3.4** Volcanic elevation features from LIPs and arcs
-- **3.5** Erosion and sedimentation effects over geological time
-
-### **Stage 4: Climate Modeling** ⏳ PLANNED
-**Foundation:** Use elevation + global patterns for climate
-- **4.1** Trade winds and prevailing wind patterns (Hadley cells, westerlies)
-- **4.2** Global temperature patterns (latitude, elevation, maritime effects)
-- **4.3** Precipitation modeling (rain shadows, orographic precipitation)
-- **4.4** Ocean current simulation (driven by wind patterns)
-- **4.5** Seasonal variation patterns
-- **4.6** Climate zone classification (Köppen system)
-
-### **Stage 5: Biome Generation** ⏳ PLANNED
-**Foundation:** Use climate + elevation for biome placement
-- **5.1** Whittaker biome classification system
-- **5.2** Transition zones between biomes
-- **5.3** Special biomes (coastal, alpine, desert oases)
-- **5.4** Biodiversity hotspot identification
-
-### **Stage 6: Hydrological Systems** ⏳ PLANNED
-**Foundation:** Use elevation + precipitation for water flow
-- **6.1** River network generation
-- **6.2** Lake and wetland placement
-- **6.3** Watershed analysis
-- **6.4** Groundwater simulation
-
-### **Stage 7: Advanced Features** ⏳ FUTURE
-- **7.1** Resource distribution (minerals, oil, etc.)
-- **7.2** Natural disaster modeling
-- **7.3** Human settlement suitability
-- **7.4** Temporal evolution simulation
+See `docs/V2_ROADMAP.md`. Layers and products: `docs/V2_PIPELINE.md`.
 
 ## Development Commands
 ```bash
-# Run tests
-cargo test
-
-# Run with all export features
-cargo run --features export-full
-
-# Run with specific features
-cargo run --features export-png
-cargo run --features export-tiff
-
-# Run with optimizations
-cargo run --release --features export-full
-
-# Check without building
-cargo check --features export-full
+just build        # target/release/geoforge and target/release/geoforge-viewer
+just view 42      # the viewer at http://127.0.0.1:8137/
+just world 42     # make worlds/world-42 from scratch and generate it with previews
+just clear        # remove the worlds in worlds/ that hold no edits (just clear 42: that one)
+                  # every task takes a world by its short name: 42, or middle_earth for worlds/middle_earth
+just check        # bloomery check: the gate (below)
+just test         # every crate's tests and the viewer page's Playwright tests
+bloomery check    # formats, then the static checks (code health, Clippy suppressions, unused
+                  # dependencies, spec structure and traceability) and every Nix check: each
+                  # crate's check, clippy, doc, doctest and tests, licences, bans, vulnerabilities
+bloomery check details F --run R   # a failure's detail, by the IDs a run prints
+bloomery sync     # after changing dependencies or crates: reconcile Cargo.lock and bloomery.lock
+nix fmt           # Bloomery's formatters (treefmt: rustfmt, taplo, toml-sort, alejandra, …)
+cargo test --release --workspace   # quick iteration in the dev shell (`nix develop`)
 ```
-
-## Current Branch
-- Working on: `stage2_geologic_provinces`
-- Main branch: `main`
-- Recent focus: Polishing Stage 2 geologic provinces implementation
-
-## Dependencies
-- `rand = "0.8"` - Random number generation
-- `image = "0.24"` - PNG export (optional)
-- `gdal = "0.15"` - GeoTIFF export (optional)
+The flake is a Bloomery workspace (`flake.nix`, `.bloomery/config.toml`, `bloomery.lock`;
+proposal 0002): every crate is its own Nix derivation built with nixpkgs' `rustc`, and each
+check its own derivation. `bloomery check` is the gate: when it is green the work is ready.
+Every dependency is declared once in `[workspace.dependencies]` with `default-features =
+false` and the features it needs; members take it with `workspace = true`. No Clippy lint is
+allowed inline or in the config; code health holds every crate at 80 or more and under 5000
+production lines, against the reviewed baseline in `.bloomery/code-health-summary.json`. A
+crate that needs files beyond `src/` and `tests/` says so in an `overrides.nix` beside its
+`Cargo.toml` (the viewer's `web/`).
+Getting started with the command: `docs/GETTING_STARTED.md`. Formatting is Bloomery's
+treefmt set (`nix fmt`); rustfmt keeps `rustfmt.toml`'s long lines.
 
 ## Architecture
-- Main library: `src/lib.rs`
-- Spherical geometry: `src/spherical/geometry.rs`
-- Tectonics module: `src/tectonics/`
-- Binary example: `src/main.rs`
+Crates live in `packages/rust/libs/<group>/<crate>` (programs in `packages/rust/bins/`), in
+dependency order:
 
-## Export Features
-- `export-png`: Enables PNG visualization export
-- `export-tiff`: Enables GeoTIFF export for GIS applications
-- `export-full`: Enables all export formats
+| Group | Crates (`geoforge-…`) |
+|---|---|
+| `core` | `core` (keys, seeds, addresses, geometry, grids, the five shapes, product identities and provenance), `body` (body and system types, derived quantities, exotic materials), `physics` (radiation and energy balance, magnetism, time and calendars), `products` (`ProductData`, `Products`, surface entity types, the `Generator` trait) — data and pure functions only |
+| `names` | `names`: the plain namer, and naming styles for peoples, themed, drawn or written by hand, with daughters (no dependencies) |
+| `cosmos` | `draw` (seeded draws), `stars` (evolution, binaries, remnants), `galaxy`, `starfield` (stars by sectors with edits, population, the sky), `deep-sky` (nebulae, nuclei, constellations), `bodies` (what a world is made of, spin, belts, the Solar System, the `BodyContext` handoff), `systems` (the orbital tree, planets, moons, `Recipe`), `universe` (galaxies, address resolution, exotic deposits) |
+| `surface` | one crate per layer, each a `Generator`: `surface-common` (noise, preconditions, relief, easing, blurs), `tectonics`, `drift` (plates run forward from a supercontinent: the tectonics layer's second method, proposal 0009), `history` (a world's old blocks and its past as events, compiled into fields), `crust` (the crust's thickness), `lithology` (the rock catalogue and surface rocks), `geology`, `elevation`, `atmosphere` (the shared model), `heat` (the year's temperatures as a budget of heat), `rain` (the air's water as a closed budget through the year), `climate` (with circulation), `hydrology` (with erosion and the methane cycle), `biomes`, `bands` (giants), `lid` (rigid-lid and ice-shell worlds) |
+| `analysis` | `analysis`: derived readings of the surface: Köppen, soils and timber, hazards, oceans, pressure; `deposits`: where 21 kinds of ore, fuel, salt and stone are likely, and the giant-deposit generator; `people`: homelands, spread and cultures, what people can do (the technology dial) and how many live where (proposal 0013); `towns`: cities and towns, what they make and trade, and the roads between them |
+| `local` | maps of a place, drawn from the world and never stored (proposal 0014): `terrain` (window, heights, streams, climate at some 200 m), `country` (villages by Domesday's law, fields and woods, work, mines, lanes), `map` (the page, pictures and GeoJSON) |
+| `store` | `files` (files written whole, one program changing a directory at a time), `clear` (a world cleared away, but for your own work), `store` (the universe and world directories: manifest, products, edit views and patches, derived cache), `render` (preview renders) |
+| `almanac` | `ephemeris` (orbits, calendars, eclipses, the night sky), `weather` (storms, daily weather, droughts, hazards near a place) |
+| `pipeline` | `pipeline` (registry, plan, provenance, generation, export/import, views, place reports), `report` (the report page, the Earth A/B page, realism stats, maps by name), `strokes` (brush strokes on a world's ground, maps, peoples and towns, kept as its edits; its homelands) |
+| `viewer` | `http`: the local server: who may ask, and how much |
+| bins | `geoforge-cli` (the `geoforge` command), `geoforge-viewer` (scenes by address, search, maps; a local web server and its page in `web/`, three.js, tested in a browser by `packages/playwright/viewer`, the `viewer:playwright` check) |
 
-## Notes
-- Working on polar region handling and longitude wraparound
-- Recent commits focused on spherical coordinate improvements
-- Manual re-write of tectonics module in progress
+Everything in a universe has an address (`7/h6:0,0,-1:17.0/f12:3,-4,0:5/4`: universe /
+galaxy / star's system / body) and is generated from the seed and that address alone
+(`geoforge_universe::resolve`); a universe directory keeps only what is made or edited.
+
+Rules: the `core` group has no algorithms that generate and no I/O; generators never branch
+on the kind of body (another kind gets another generator); surface layers see a
+`BodyContext` and earlier products, never cosmology; algorithms ask a `Grid` for positions
+and neighbours; only the `store` group reads or writes files.

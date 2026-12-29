@@ -1,0 +1,79 @@
+group = "TIME"
+
+[[requirements]]
+id = "CORE-PHYSICS-TIME-001"
+title = "Time in SI seconds"
+manual = false
+design = "design/time.md#instants-and-spans"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-physics"
+action = "hold instants and spans in SI seconds with exact Earth day and hour conversions"
+
+[[requirements]]
+id = "CORE-PHYSICS-TIME-002"
+title = "Clocks are the body's constants"
+manual = false
+design = "design/time.md#clocks"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-physics"
+action = "fix a world's local day and year by its spin and orbit"
+
+[[requirements]]
+id = "CORE-PHYSICS-TIME-003"
+title = "Locked worlds count Earth days"
+manual = false
+design = "design/time.md#clocks"
+
+[requirements.ears]
+type = "state"
+state = "a world is locked to its star"
+system = "geoforge-physics"
+action = "give it no local day and count Earth days"
+
+[[requirements]]
+id = "CORE-PHYSICS-TIME-004"
+title = "Twelfths"
+manual = false
+design = "design/time.md#calendars"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-physics"
+action = "divide a year into twelve equal months and refuse dates outside them"
+
+[[requirements]]
+id = "CORE-PHYSICS-TIME-005"
+title = "Lunar calendars"
+manual = false
+design = "design/time.md#calendars"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-physics"
+action = "divide a year into a moon's lunations from new moon to new moon"
+
+[[requirements]]
+id = "CORE-PHYSICS-TIME-006"
+title = "Custom calendars"
+manual = false
+design = "design/time.md#calendars"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-physics"
+action = "divide a year into named months of whole local days, the last taking the rest, and format dates in them"
+
+[[requirements]]
+id = "CORE-PHYSICS-TIME-007"
+title = "Days begin together"
+manual = false
+design = "design/time.md#dates"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-physics"
+action = "count whole days from the epoch so every calendar agrees on the year and the day of the year"

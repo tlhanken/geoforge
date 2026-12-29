@@ -1,0 +1,23 @@
+group = "DERIVED"
+
+[[requirements]]
+id = "CORE-BODY-DERIVED-001"
+title = "Earth's derived numbers"
+manual = false
+design = "design/bodies.md#derived-quantities"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-body"
+action = "derive Earth's orbital period, surface gravity, equilibrium temperature and flux from its primary data"
+
+[[requirements]]
+id = "CORE-BODY-DERIVED-002"
+title = "The habitable zone"
+manual = false
+design = "design/bodies.md#derived-quantities"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-body"
+action = "place the Sun's habitable zone inside 1 AU at its inner edge and beyond 1.5 AU at its outer edge"

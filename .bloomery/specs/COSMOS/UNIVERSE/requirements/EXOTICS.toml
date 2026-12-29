@@ -1,0 +1,23 @@
+group = "EXOTICS"
+
+[[requirements]]
+id = "COSMOS-UNIVERSE-EXOTICS-001"
+title = "Fictional materials on their own streams"
+manual = false
+design = "design/sky.md#fictional-materials"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-universe"
+action = "place each fictional material from its own stream so that other materials and everything else stay unmoved"
+
+[[requirements]]
+id = "COSMOS-UNIVERSE-EXOTICS-002"
+title = "Materials by kind"
+manual = false
+design = "design/sky.md#fictional-materials"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-universe"
+action = "match fictional materials to asteroid types, world kinds and nebula kinds as the generator names them"

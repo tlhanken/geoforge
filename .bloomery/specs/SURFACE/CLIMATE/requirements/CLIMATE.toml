@@ -1,0 +1,22 @@
+group = "CLIMATE"
+
+[[requirements]]
+id = "SURFACE-CLIMATE-CLIMATE-009"
+title = "Coupled Walker SST feedback"
+manual = false
+design = "design/climate.md#coupled-walker-feedback"
+ears = { type = "ubiquitous", system = "geoforge-climate", action = "feed the first-pass sea-surface temperature anomalies back into the seasonal winds so the Walker circulation and subtropical highs respond to SST contrast" }
+
+[[requirements]]
+id = "SURFACE-CLIMATE-CLIMATE-016"
+title = "Temperatures follow the rain"
+manual = false
+design = "design/climate.md#temperature"
+ears = { type = "ubiquitous", system = "geoforge-climate", action = "set how wet the land is in the heat budget from the rain it gets" }
+
+[[requirements]]
+id = "SURFACE-CLIMATE-CLIMATE-017"
+title = "Painted rain is kept"
+manual = false
+design = "design/climate.md#temperature"
+ears = { type = "event", trigger = "rain is painted", system = "geoforge-climate", action = "keep it and work out the temperatures it brings" }

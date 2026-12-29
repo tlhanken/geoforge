@@ -1,0 +1,89 @@
+group = "HALOS"
+
+[[requirements]]
+id = "COSMOS-UNIVERSE-HALOS-001"
+title = "The mass function matches the abundances"
+manual = false
+design = "design/universe.md#halos"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-universe"
+action = "give halo abundances that match the standard cosmology's mass function"
+
+[[requirements]]
+id = "COSMOS-UNIVERSE-HALOS-002"
+title = "Halos are as many as the mass function gives"
+manual = false
+design = "design/universe.md#halos"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-universe"
+action = "place as many halos as the mass function gives"
+
+[[requirements]]
+id = "COSMOS-UNIVERSE-HALOS-003"
+title = "Halos cluster"
+manual = false
+design = "design/universe.md#halos"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-universe"
+action = "cluster halos by a lognormal density field"
+
+[[requirements]]
+id = "COSMOS-UNIVERSE-HALOS-004"
+title = "A cube's halos regenerate"
+manual = false
+design = "design/universe.md#halos"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-universe"
+action = "make the same halos for the same seed and cube"
+
+[[requirements]]
+id = "COSMOS-UNIVERSE-HALOS-005"
+title = "Stellar masses follow Moster"
+manual = false
+design = "design/universe.md#galaxies-in-halos"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-universe"
+action = "give galaxies stellar masses from their halos by Moster's relation"
+
+[[requirements]]
+id = "COSMOS-UNIVERSE-HALOS-006"
+title = "A Milky Way has a dozen satellites"
+manual = false
+design = "design/universe.md#galaxies-in-halos"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-universe"
+action = "give a Milky Way's halo about a dozen satellites, mostly spheroidals near a hundred kiloparsecs"
+
+[[requirements]]
+id = "COSMOS-UNIVERSE-HALOS-007"
+title = "Heavy galaxies are early types"
+manual = false
+design = "design/universe.md#galaxies-in-halos"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-universe"
+action = "make heavy centrals mostly early types and size galaxies by mass"
+
+[[requirements]]
+id = "COSMOS-UNIVERSE-HALOS-008"
+title = "Models follow their galaxies"
+manual = false
+design = "design/universe.md#galaxies-in-halos"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-universe"
+action = "scale a galaxy's type preset to its stellar mass and size"

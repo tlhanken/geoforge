@@ -1,0 +1,36 @@
+group = "SPIN"
+
+[[requirements]]
+id = "COSMOS-BODIES-SPIN-001"
+title = "A big moon steadies a tilt"
+manual = false
+design = "design/spin.md#tilt"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-bodies"
+action = "hold a tilt only when a moon speeds its precession past the planets' tugs"
+
+[[requirements]]
+id = "COSMOS-BODIES-SPIN-002"
+title = "Moonless tilts wander"
+manual = false
+design = "design/spin.md#tilt"
+
+[requirements.ears]
+type = "state"
+state = "a rocky world has no big moon"
+system = "geoforge-bodies"
+action = "let its tilt wander over tens of degrees while staying prograde"
+
+[[requirements]]
+id = "COSMOS-BODIES-SPIN-003"
+title = "Thick air holds a world off locking"
+manual = false
+design = "design/spin.md#thermal-tides"
+
+[requirements.ears]
+type = "state"
+state = "tides would lock a rocky world with 0.5 bar or more of air beyond the thermal-tide edge"
+system = "geoforge-bodies"
+action = "turn it with the solar day its thermal tide settles to"

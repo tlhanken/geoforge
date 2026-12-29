@@ -1,0 +1,23 @@
+group = "DRAWS"
+
+[[requirements]]
+id = "COSMOS-DRAW-DRAWS-001"
+title = "Draws are reproducible"
+manual = false
+design = "design/draws.md#sequences"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-draw"
+action = "give the same sequence for the same seed and a different one for a different seed"
+
+[[requirements]]
+id = "COSMOS-DRAW-DRAWS-002"
+title = "Distributions keep range and mean"
+manual = false
+design = "design/draws.md#distributions"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-draw"
+action = "keep ranged and integer draws in their bounds, means where their distributions put them, and directions of unit length"

@@ -1,0 +1,45 @@
+group = "PRESETS"
+
+[[requirements]]
+id = "CORE-BODY-PRESETS-001"
+title = "Preset shells fill the radius"
+manual = false
+design = "design/bodies.md#presets"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-body"
+action = "give every archetype a shell stack whose thicknesses sum to its radius"
+
+[[requirements]]
+id = "CORE-BODY-PRESETS-002"
+title = "Presets carry real values"
+manual = false
+design = "design/bodies.md#presets"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-body"
+action = "give the real bodies' archetypes their observed surface gravity"
+
+[[requirements]]
+id = "CORE-BODY-PRESETS-003"
+title = "Archetype names parse"
+manual = false
+design = "design/bodies.md#presets"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-body"
+action = "parse every archetype back from its slug and refuse unknown names"
+
+[[requirements]]
+id = "CORE-BODY-PRESETS-004"
+title = "Contexts round-trip"
+manual = false
+design = "design/bodies.md#presets"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-body"
+action = "read back a body context from its JSON unchanged"

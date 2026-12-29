@@ -1,0 +1,30 @@
+schema_version = 1
+group = "DATES"
+
+[[requirements]]
+id = "VIEWER-PAGE-DATES-001"
+title = "A date is typed"
+manual = false
+design = "design/page.md#dates"
+ears = { type = "event", trigger = "a year or day is entered", system = "geoforge-viewer", action = "show the sky or the weather of that date" }
+
+[[requirements]]
+id = "VIEWER-PAGE-DATES-002"
+title = "Local or Earth days"
+manual = false
+design = "design/page.md#dates"
+ears = { type = "event", trigger = "the days counted in are changed", system = "geoforge-viewer", action = "tell the same moment in them, and step by them from then on" }
+
+[[requirements]]
+id = "VIEWER-PAGE-DATES-003"
+title = "The link carries the date"
+manual = false
+design = "design/page.md#dates"
+ears = { type = "event", trigger = "a link with a date is opened", system = "geoforge-viewer", action = "show that date" }
+
+[[requirements]]
+id = "VIEWER-PAGE-DATES-004"
+title = "A date that cannot be is refused"
+manual = false
+design = "design/page.md#dates"
+ears = { type = "unwanted_behavior", trigger = "what is entered is no date", system = "geoforge-viewer", action = "keep the date shown, saying why" }

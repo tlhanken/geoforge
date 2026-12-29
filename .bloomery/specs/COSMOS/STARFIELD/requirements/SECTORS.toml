@@ -1,0 +1,90 @@
+group = "SECTORS"
+
+[[requirements]]
+id = "COSMOS-STARFIELD-SECTORS-001"
+title = "Bins and reach"
+manual = false
+design = "design/sectors.md#bins-and-cubes"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-starfield"
+action = "assign stars to absolute-magnitude bins and size each bin's cubes by how far its stars are seen"
+
+[[requirements]]
+id = "COSMOS-STARFIELD-SECTORS-002"
+title = "Stars are where they are"
+manual = false
+design = "design/sectors.md#bins-and-cubes"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-starfield"
+action = "show the same stars from anywhere, add only fainter ones to a deeper look and regenerate each star from its identity"
+
+[[requirements]]
+id = "COSMOS-STARFIELD-SECTORS-003"
+title = "Counts follow the galaxy"
+manual = false
+design = "design/sectors.md#counts"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-starfield"
+action = "draw cube counts from the components' densities so the Sun's neighbourhood holds about 0.08 systems per pc³"
+
+[[requirements]]
+id = "COSMOS-STARFIELD-SECTORS-004"
+title = "No young stars in ellipticals"
+manual = false
+design = "design/sectors.md#counts"
+
+[requirements.ears]
+type = "state"
+state = "a galaxy has stopped forming stars"
+system = "geoforge-starfield"
+action = "generate only old stars in it"
+
+[[requirements]]
+id = "COSMOS-STARFIELD-SECTORS-005"
+title = "Young stars are born in groups"
+manual = false
+design = "design/sectors.md#young-groups"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-starfield"
+action = "place stars younger than about 300 Myr in birth events so that they clump"
+
+[[requirements]]
+id = "COSMOS-STARFIELD-SECTORS-006"
+title = "Birth events follow the cluster mass function"
+manual = false
+design = "design/sectors.md#young-groups"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-starfield"
+action = "draw birth-event masses from the cluster mass function"
+
+[[requirements]]
+id = "COSMOS-STARFIELD-SECTORS-007"
+title = "Dust dims along the line of sight"
+manual = false
+design = "design/sectors.md#dust"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-starfield"
+action = "integrate extinction through a smooth layer and discrete clouds along each line of sight"
+
+[[requirements]]
+id = "COSMOS-STARFIELD-SECTORS-008"
+title = "Edits apply to every query"
+manual = false
+design = "design/sectors.md#edits"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-starfield"
+action = "apply a world's removals, changes, added stars and added clusters to every star query"

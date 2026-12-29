@@ -1,0 +1,46 @@
+group = "SYSTEMS"
+
+[[requirements]]
+id = "VIEWER-PAGE-SYSTEMS-001"
+title = "Orbits and bodies"
+manual = false
+design = "design/page.md#systems"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "the viewer page"
+action = "draw each body of a system as a globe in true colour and each orbit as a loop"
+
+[[requirements]]
+id = "VIEWER-PAGE-SYSTEMS-002"
+title = "Rings"
+manual = false
+design = "design/page.md#systems"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "the viewer page"
+action = "draw each planet's rings in its equator, in its system and up close"
+
+[[requirements]]
+id = "VIEWER-PAGE-SYSTEMS-003"
+title = "The focus is marked"
+manual = false
+design = "design/page.md#systems"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "the viewer page"
+action = "mark a system's focus with ★"
+
+[[requirements]]
+id = "VIEWER-PAGE-SYSTEMS-004"
+title = "Fictional finds lead to their bodies"
+manual = false
+design = "design/page.md#systems"
+
+[requirements.ears]
+type = "event"
+trigger = "a system's fictional find is chosen"
+system = "the viewer page"
+action = "show the body it is on"

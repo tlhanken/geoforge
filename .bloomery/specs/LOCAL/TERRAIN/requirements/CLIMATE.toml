@@ -1,0 +1,23 @@
+group = "CLIMATE"
+
+[[requirements]]
+id = "LOCAL-TERRAIN-CLIMATE-001"
+title = "Heights are cold and wet"
+manual = false
+design = "design/terrain.md#climate"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-local-terrain"
+action = "make high ground colder and wetter than the low beside it"
+
+[[requirements]]
+id = "LOCAL-TERRAIN-CLIMATE-002"
+title = "Tree lines"
+manual = false
+design = "design/terrain.md#climate"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-local-terrain"
+action = "let grow on each cell what its own warmth and rain allow"

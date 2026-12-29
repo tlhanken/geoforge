@@ -1,0 +1,23 @@
+group = "SMALL_BODIES"
+
+[[requirements]]
+id = "COSMOS-BODIES-SMALL_BODIES-001"
+title = "Asteroid types by distance"
+manual = false
+design = "design/small-bodies.md#asteroid-types"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-bodies"
+action = "share spectral types by distance against the frost line, S-types inside and C-types beyond"
+
+[[requirements]]
+id = "COSMOS-BODIES-SMALL_BODIES-002"
+title = "Members made by type"
+manual = false
+design = "design/small-bodies.md#asteroid-types"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-bodies"
+action = "give belt members element makeups by type that sum to one, porous densities and families"

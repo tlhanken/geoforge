@@ -1,0 +1,12 @@
+[dependencies]
+geoforge-core = { workspace = true }
+geoforge-draw = { workspace = true }
+serde = { workspace = true }
+
+[package]
+description = "Geoforge galaxies: components, morphologies and presets, and the shape that places stars and gas"
+edition.workspace = true
+license.workspace = true
+name = "geoforge-galaxy"
+rust-version.workspace = true
+version.workspace = true

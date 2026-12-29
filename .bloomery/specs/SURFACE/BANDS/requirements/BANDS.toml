@@ -1,0 +1,56 @@
+group = "BANDS"
+
+[[requirements]]
+id = "SURFACE-BANDS-BANDS-001"
+title = "Jets of the Solar System's giants"
+manual = false
+design = "design/bands.md#jets"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-bands"
+action = "give Jupiter six jets per hemisphere, Saturn five and the ice giants one"
+
+[[requirements]]
+id = "SURFACE-BANDS-BANDS-002"
+title = "Profiles"
+manual = false
+design = "design/bands.md#zones-and-belts"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-bands"
+action = "superrotate gas giants' equators and alternate jets, zones and belts with a bright equatorial zone"
+
+[[requirements]]
+id = "SURFACE-BANDS-BANDS-003"
+title = "Great storms"
+manual = false
+design = "design/bands.md#storms-and-poles"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-bands"
+action = "give about half of giants a great storm"
+
+[[requirements]]
+id = "SURFACE-BANDS-BANDS-004"
+title = "Polar patterns"
+manual = false
+design = "design/bands.md#storms-and-poles"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-bands"
+action = "give giants' poles rings of cyclones, polygons or neither"
+
+[[requirements]]
+id = "SURFACE-BANDS-BANDS-005"
+title = "Giants only"
+manual = false
+design = "design/bands.md#applicability"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-bands"
+action = "apply to gas and ice giants and refuse other bodies"

@@ -1,0 +1,46 @@
+group = "REMNANTS"
+
+[[requirements]]
+id = "COSMOS-STARS-REMNANTS-001"
+title = "Pulsars spin down"
+manual = false
+design = "design/evolution.md#remnants"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-stars"
+action = "spin neutron stars down as magnetic dipoles, matching the Crab"
+
+[[requirements]]
+id = "COSMOS-STARS-REMNANTS-002"
+title = "Pulsars age into silence"
+manual = false
+design = "design/evolution.md#remnants"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-stars"
+action = "class neutron stars as radio pulsars, magnetars, millisecond pulsars or silent past the death line"
+
+[[requirements]]
+id = "COSMOS-STARS-REMNANTS-003"
+title = "Black hole horizons"
+manual = false
+design = "design/evolution.md#remnants"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-stars"
+action = "give a black hole a horizon of 2.95 km per solar mass"
+
+[[requirements]]
+id = "COSMOS-STARS-REMNANTS-004"
+title = "Remnants feed on companions"
+manual = false
+design = "design/evolution.md#remnants"
+
+[requirements.ears]
+type = "event"
+trigger = "a remnant's companion fills its Roche lobe or is a close supergiant"
+system = "geoforge-stars"
+action = "feed the remnant from its lobe or its wind"

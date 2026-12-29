@@ -1,0 +1,92 @@
+group = "DYNAMICS"
+
+[[requirements]]
+id = "COSMOS-SYSTEMS-DYNAMICS-001"
+title = "Crowded planets space out or scatter"
+manual = false
+design = "design/dynamics.md#spacing-and-scattering"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-systems"
+action = "move neighbours apart to eight mutual Hill radii and scatter closer pairs"
+
+[[requirements]]
+id = "COSMOS-SYSTEMS-DYNAMICS-002"
+title = "Eccentric neighbours need room"
+manual = false
+design = "design/dynamics.md#spacing-and-scattering"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-systems"
+action = "scatter pairs too eccentric for their spacing by Petrovich's criterion"
+
+[[requirements]]
+id = "COSMOS-SYSTEMS-DYNAMICS-003"
+title = "Close rocky planets merge"
+manual = false
+design = "design/dynamics.md#spacing-and-scattering"
+
+[requirements.ears]
+type = "event"
+trigger = "a scattering pair's heavier planet has a Safronov number under one"
+system = "geoforge-systems"
+action = "merge the pair"
+
+[[requirements]]
+id = "COSMOS-SYSTEMS-DYNAMICS-004"
+title = "Scattered giants go hot or eccentric"
+manual = false
+design = "design/dynamics.md#spacing-and-scattering"
+
+[requirements.ears]
+type = "event"
+trigger = "giants scatter"
+system = "geoforge-systems"
+action = "make one in fourteen a hot Jupiter that clears its path and leave the rest eccentric"
+
+[[requirements]]
+id = "COSMOS-SYSTEMS-DYNAMICS-005"
+title = "A fixed planet stays"
+manual = false
+design = "design/dynamics.md#spacing-and-scattering"
+
+[requirements.ears]
+type = "state"
+state = "a planet's orbit is fixed"
+system = "geoforge-systems"
+action = "move its neighbours and not it"
+
+[[requirements]]
+id = "COSMOS-SYSTEMS-DYNAMICS-006"
+title = "Belts bounded by resonances"
+manual = false
+design = "design/dynamics.md#belts-and-trojans"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-systems"
+action = "bound belts by giants' resonances, giving the Solar System's belts their edges"
+
+[[requirements]]
+id = "COSMOS-SYSTEMS-DYNAMICS-007"
+title = "Trojans"
+manual = false
+design = "design/dynamics.md#belts-and-trojans"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-systems"
+action = "keep Trojans of near-circular giants without a heavier giant near"
+
+[[requirements]]
+id = "COSMOS-SYSTEMS-DYNAMICS-008"
+title = "Red dwarf worlds are locked"
+manual = false
+design = "design/dynamics.md#locking"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-systems"
+action = "lock wet worlds close to red dwarfs to their year"

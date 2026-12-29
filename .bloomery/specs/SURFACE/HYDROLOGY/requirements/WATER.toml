@@ -1,0 +1,135 @@
+group = "WATER"
+
+[[requirements]]
+id = "SURFACE-HYDROLOGY-WATER-001"
+title = "Runoff by Budyko"
+manual = false
+design = "design/water.md#runoff"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-hydrology"
+action = "yield nearly all rain as runoff on wet land and almost none on arid land"
+
+[[requirements]]
+id = "SURFACE-HYDROLOGY-WATER-002"
+title = "Incision is bounded"
+manual = false
+design = "design/water.md#erosion"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-hydrology"
+action = "cut valleys without cutting below sea level, raising land or touching the sea"
+
+[[requirements]]
+id = "SURFACE-HYDROLOGY-WATER-003"
+title = "Plateau rims stand"
+manual = false
+design = "design/water.md#erosion"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-hydrology"
+action = "keep a plateau's rim standing higher than bare ground's while rivers cut it"
+
+[[requirements]]
+id = "SURFACE-HYDROLOGY-WATER-004"
+title = "Eroded rock rebounds"
+manual = false
+design = "design/water.md#erosion"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-hydrology"
+action = "lift the ground by all the rock its rivers remove, spread within the plate's flexural reach, so a region's mean stands and its peaks rise; an active belt by all of it and its neighbours by none of that"
+
+[[requirements]]
+id = "SURFACE-HYDROLOGY-WATER-005"
+title = "Peaks held by rock strength"
+manual = false
+design = "design/water.md#peak-limit"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-hydrology"
+action = "bend peaks over three-quarters of the gravity-scaled limit toward it, keeping their order"
+
+[[requirements]]
+id = "SURFACE-HYDROLOGY-WATER-006"
+title = "The cold trap wets the coldest ground"
+manual = false
+design = "design/water.md#methane"
+
+[requirements.ears]
+type = "state"
+state = "a world's rain is methane"
+system = "geoforge-hydrology"
+action = "rain more and demand less where the air at one height is colder than the mean"
+
+[[requirements]]
+id = "SURFACE-HYDROLOGY-WATER-007"
+title = "Rivers drop their load"
+manual = false
+design = "design/water.md#erosion"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-hydrology"
+action = "carry eroded rock downstream and leave it on gentle slopes and in closed hollows up to their rims, passing it down steep channels"
+
+[[requirements]]
+id = "SURFACE-HYDROLOGY-WATER-008"
+title = "The plain beside a range stays"
+manual = false
+design = "design/water.md#erosion"
+ears = { type = "ubiquitous", system = "geoforge-hydrology", action = "lift the land under the rock its rivers remove, not the plain beside the range they wore down" }
+
+[[requirements]]
+id = "SURFACE-HYDROLOGY-WATER-009"
+title = "Deposits sink as they load"
+manual = false
+design = "design/water.md#erosion"
+ears = { type = "ubiquitous", system = "geoforge-hydrology", action = "sink land by the share of the sediment laid on it that the mantle takes, ρ_sediment / ρ_mantle" }
+
+[[requirements]]
+id = "SURFACE-HYDROLOGY-WATER-010"
+title = "Water decides which hollows drain"
+manual = false
+design = "design/water.md#basins"
+ears = { type = "state", state = "ground lies in a hollow", system = "geoforge-hydrology", action = "drain it over its rim where its inflow keeps the hollow full and end its water in it where the air takes more" }
+
+[[requirements]]
+id = "SURFACE-HYDROLOGY-WATER-011"
+title = "Big rivers notch thin rims"
+manual = false
+design = "design/water.md#basins"
+ears = { type = "state", state = "a river big for the rim in its way ends in a hollow", system = "geoforge-hydrology", action = "cut the rim and carry the river on" }
+
+[[requirements]]
+id = "SURFACE-HYDROLOGY-WATER-012"
+title = "Shut seas are lakes"
+manual = false
+design = "design/water.md#basins"
+ears = { type = "state", state = "a small sea is parted from the ocean by more than a strait", system = "geoforge-hydrology", action = "close its basin where the air takes all that reaches it" }
+
+[[requirements]]
+id = "SURFACE-HYDROLOGY-WATER-013"
+title = "Erosion keeps closed basins"
+manual = false
+design = "design/water.md#erosion"
+ears = { type = "state", state = "a basin is closed", system = "geoforge-hydrology", action = "leave its rim uncut and its floor as low as it was while rivers wear the land" }
+
+[[requirements]]
+id = "SURFACE-HYDROLOGY-WATER-014"
+title = "A valley is narrower than its cell"
+manual = false
+design = "design/water.md#erosion"
+ears = { type = "state", state = "a river has cut less than fills its cell with valley", system = "geoforge-hydrology", action = "lower the cell by less than its river cut, and by more of it the deeper the cut" }
+
+[[requirements]]
+id = "SURFACE-HYDROLOGY-WATER-015"
+title = "Rivers can be followed down the heights"
+manual = false
+design = "design/water.md#erosion"
+ears = { type = "ubiquitous", system = "geoforge-hydrology", action = "bring ground standing in the way of a river down as far as its bed" }

@@ -1,0 +1,36 @@
+[[bin]]
+name = "geoforge-viewer"
+path = "src/main.rs"
+
+[dependencies]
+clap = { workspace = true }
+geoforge-analysis = { workspace = true }
+geoforge-bodies = { workspace = true }
+geoforge-body = { workspace = true }
+geoforge-core = { workspace = true }
+geoforge-deep-sky = { workspace = true }
+geoforge-ephemeris = { workspace = true }
+geoforge-galaxy = { workspace = true }
+geoforge-http = { workspace = true }
+geoforge-local-map = { workspace = true }
+geoforge-pipeline = { workspace = true }
+geoforge-products = { workspace = true }
+geoforge-render = { workspace = true }
+geoforge-report = { workspace = true }
+geoforge-starfield = { workspace = true }
+geoforge-stars = { workspace = true }
+geoforge-store = { workspace = true }
+geoforge-strokes = { workspace = true }
+geoforge-universe = { workspace = true }
+image = { workspace = true }
+rayon = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+[package]
+description = "The geoforge viewer: a universe directory's scenes by address, search and maps, served to a browser"
+edition.workspace = true
+license.workspace = true
+name = "geoforge-viewer"
+rust-version.workspace = true
+version.workspace = true

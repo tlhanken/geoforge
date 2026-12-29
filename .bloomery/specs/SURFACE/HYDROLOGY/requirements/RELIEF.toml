@@ -1,0 +1,43 @@
+group = "RELIEF"
+
+[[requirements]]
+id = "SURFACE-HYDROLOGY-RELIEF-001"
+title = "A plateau is not a range"
+manual = false
+design = "design/relief.md#how-rough-the-ground-is"
+ears = { type = "ubiquitous", system = "geoforge-hydrology", action = "give a range many times the relief of a plateau as high" }
+
+[[requirements]]
+id = "SURFACE-HYDROLOGY-RELIEF-002"
+title = "The map's size does not change it"
+manual = false
+design = "design/relief.md#how-rough-the-ground-is"
+ears = { type = "ubiquitous", system = "geoforge-hydrology", action = "give the same ground about the same relief on maps of any size" }
+
+[[requirements]]
+id = "SURFACE-HYDROLOGY-RELIEF-003"
+title = "Poles and coasts are like other places"
+manual = false
+design = "design/relief.md#how-rough-the-ground-is"
+ears = { type = "ubiquitous", system = "geoforge-hydrology", action = "read equal slopes as equal relief at any latitude, and leave a coast's fall to the sea floor out of both sides" }
+
+[[requirements]]
+id = "SURFACE-HYDROLOGY-RELIEF-004"
+title = "Ice cuts and buries"
+manual = false
+design = "design/relief.md#ice"
+ears = { type = "ubiquitous", system = "geoforge-hydrology", action = "raise the relief of cold land and lower that of land under an ice sheet" }
+
+[[requirements]]
+id = "SURFACE-HYDROLOGY-RELIEF-005"
+title = "Relief follows painted heights"
+manual = false
+design = "design/relief.md#the-map"
+ears = { type = "ubiquitous", system = "geoforge-hydrology", action = "make the relief again from heights that were painted, and keep relief that was painted" }
+
+[[requirements]]
+id = "SURFACE-HYDROLOGY-RELIEF-006"
+title = "Earth's relief"
+manual = false
+design = "design/relief.md#how-rough-the-ground-is"
+ears = { type = "ubiquitous", system = "geoforge-hydrology", action = "tell most of the variance of the relief inside Earth's cells from Earth's heights alone" }

@@ -1,0 +1,46 @@
+group = "PROVINCES"
+
+[[requirements]]
+id = "SURFACE-GEOLOGY-PROVINCES-001"
+title = "Collisions stop where ocean goes down"
+manual = false
+design = "design/provinces.md#collisions"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-geology"
+action = "build a collision's front range only where the lower plate brings continent to the boundary"
+
+[[requirements]]
+id = "SURFACE-GEOLOGY-PROVINCES-002"
+title = "Front ranges follow the local convergence"
+manual = false
+design = "design/provinces.md#collisions"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-geology"
+action = "build each stretch of a front range from the normal convergence where it meets the front"
+
+[[requirements]]
+id = "SURFACE-GEOLOGY-PROVINCES-003"
+title = "Faster collisions build bigger"
+manual = false
+design = "design/provinces.md#collisions"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-geology"
+action = "raise collision ranges and plateaus with convergence rate"
+
+[[requirements]]
+id = "SURFACE-GEOLOGY-PROVINCES-004"
+title = "Island arcs ride over ocean floor"
+manual = false
+design = "design/provinces.md#subduction"
+
+[requirements.ears]
+type = "state"
+state = "ocean floor meets ocean floor at a convergent edge"
+system = "geoforge-geology"
+action = "sink the side with clearly less ground above −2 km near the edge, and where both have about as much, the older floor"

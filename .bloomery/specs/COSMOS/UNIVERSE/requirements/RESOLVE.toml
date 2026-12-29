@@ -1,0 +1,45 @@
+group = "RESOLVE"
+
+[[requirements]]
+id = "COSMOS-UNIVERSE-RESOLVE-001"
+title = "A universe resolves down to a body"
+manual = false
+design = "design/universe.md#addresses-resolve"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-universe"
+action = "resolve every level from its address alone, the same every time"
+
+[[requirements]]
+id = "COSMOS-UNIVERSE-RESOLVE-002"
+title = "A world's galaxy finds its place"
+manual = false
+design = "design/universe.md#addresses-resolve"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-universe"
+action = "place a world's galaxy among galaxies like it, found again by its identity, with satellites"
+
+[[requirements]]
+id = "COSMOS-UNIVERSE-RESOLVE-003"
+title = "Default bodies are temperate"
+manual = false
+design = "design/universe.md#default-body"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-universe"
+action = "choose as default body a temperate world of a Sun-like star by a fixed rule"
+
+[[requirements]]
+id = "COSMOS-UNIVERSE-RESOLVE-004"
+title = "The real universe has the Sun"
+manual = false
+design = "design/universe.md#the-real-universe"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-universe"
+action = "resolve the real universe to the Milky Way, the Sun's system and Earth and refuse addresses too shallow for their level"
