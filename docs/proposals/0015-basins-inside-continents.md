@@ -2,7 +2,7 @@
 
 - Proposal #: 0015
 - Start Date: 2026-12-29
-- Status: draft
+- Status: accepted (Trevor, 29 December 2026)
 - Origin: stage 4 of proposal 0006 and stage 2 of proposal 0008
 
 ## Summary
