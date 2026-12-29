@@ -33,6 +33,17 @@ deny = []       # Package selectors rejected by the package ban check.
 enable = true   # Check package allowlists, denylists, and exceptions.
 exceptions = [] # Package selectors exempt from package ban rules.
 
+[checks.blastRadius]
+baseline = ".bloomery/blast-radius-summary.toml"
+crates = []
+enable = true
+includeDevDependencies = false
+maxRegression = 0
+
+[checks.buildScriptInputs]
+deny = []
+enable = true
+
 [checks.clippySuppressions]
 allow = []    # Exact Clippy lint names permitted in inline allow attributes.
 enable = true # Enable the inline Clippy suppression policy check.
@@ -69,6 +80,9 @@ allocatedBytes = 268435456
 enable = true
 regressionPercent = 10
 thunks = 2000000
+
+[checks.layers]
+enable = true
 
 [checks.licenses]
 allow = [
