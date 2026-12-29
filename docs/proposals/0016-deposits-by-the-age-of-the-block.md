@@ -18,7 +18,7 @@ and uranium a little better.
 
 A kind's score is the share of land rated below the ground within 300 km of its great deposits: 0.5 is
 chance. Five kinds stand between 0.53 and 0.59 on `earth_deposits.csv`, which holds five to nine
-deposits of each. A second list of 71 more was made for this proposal, and most kinds do worse on it.
+deposits of each. A second list of 71 more was made for this proposal; coal, tin and gold do worse on it.
 What the ground is at the ones that fail:
 
 - **Coal.** Karaganda, Ekibastuz and Kuznetsk stand in basins between uplifts, and Moatize, Tavan Tolgoi and
