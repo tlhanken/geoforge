@@ -104,20 +104,7 @@ pub fn runoff_mm(p: f64, pet: f64, w: f64) -> f64 {
     (p - aet).max(0.0)
 }
 
-#[derive(PartialEq)]
-struct Item(f64, u64, Cell);
-impl Eq for Item {}
-impl Ord for Item {
-    fn cmp(&self, o: &Self) -> Ordering {
-        // Min-heap on level, FIFO among equals.
-        o.0.partial_cmp(&self.0).unwrap_or(Ordering::Equal).then_with(|| o.1.cmp(&self.1))
-    }
-}
-impl PartialOrd for Item {
-    fn partial_cmp(&self, o: &Self) -> Option<Ordering> {
-        Some(self.cmp(o))
-    }
-}
+use geoforge_surface_common::heap::MinItem;
 
 /// Drainage of a surface: downstream neighbour per land cell, filled levels and the order
 /// cells were reached (downstream first).
@@ -158,7 +145,7 @@ pub fn drain_to(grid: &dyn Grid, elev: &[f32], jitter: Option<&[f32]>, sea: &dyn
     for c in grid.cells().filter(|&c| sea(c)) {
         seen[c as usize] = true;
         if grid.neighbors(c).iter().any(|nb| !sea(nb)) {
-            heap.push(Item(filled[c as usize], tick, c));
+            heap.push(MinItem(filled[c as usize], (tick, c)));
             tick += 1;
         }
     }
@@ -167,11 +154,11 @@ pub fn drain_to(grid: &dyn Grid, elev: &[f32], jitter: Option<&[f32]>, sea: &dyn
     let floors = if heap.is_empty() && floors.is_empty() { lowest().into_iter().collect() } else { floors.to_vec() };
     for c in floors {
         seen[c as usize] = true;
-        heap.push(Item(filled[c as usize], tick, c));
+        heap.push(MinItem(filled[c as usize], (tick, c)));
         tick += 1;
         order.push(c);
     }
-    while let Some(Item(level, _, c)) = heap.pop() {
+    while let Some(MinItem(level, (_, c))) = heap.pop() {
         for nb in grid.neighbors(c).iter() {
             let i = nb as usize;
             if seen[i] {
@@ -182,7 +169,7 @@ pub fn drain_to(grid: &dyn Grid, elev: &[f32], jitter: Option<&[f32]>, sea: &dyn
             let eps = 1e-3 * (1.0 + 20.0 * jitter.map_or(0.0, |j| f64::from(j[i])));
             filled[i] = f64::from(elev[i]).max(level + eps);
             order.push(nb);
-            heap.push(Item(filled[i], tick, nb));
+            heap.push(MinItem(filled[i], (tick, nb)));
             tick += 1;
         }
     }
@@ -400,9 +387,9 @@ fn closed_lakes(g: &Ground<'_>, flow: &[f64], open: &[LakeCells]) -> Vec<LakeCel
         let basin = root[floor as usize];
         let mut left = flow[floor as usize];
         let mut lake = LakeCells { cells: Vec::new(), endorheic: true, level: f64::from(g.elev[floor as usize]) };
-        let mut heap = BinaryHeap::from([Item(lake.level, 0, floor)]);
+        let mut heap = BinaryHeap::from([MinItem(lake.level, (0, floor))]);
         let mut met = std::collections::HashSet::from([floor]);
-        while let Some(Item(z, tick, c)) = heap.pop() {
+        while let Some(MinItem(z, (tick, c))) = heap.pop() {
             let i = c as usize;
             if basin == NONE || root[i] != basin || roots[basin as usize].1 {
                 continue;
@@ -415,7 +402,7 @@ fn closed_lakes(g: &Ground<'_>, flow: &[f64], open: &[LakeCells]) -> Vec<LakeCel
             lake.cells.push(c);
             lake.level = lake.level.max(z);
             for nb in g.grid.neighbors(c).iter().filter(|&nb| met.insert(nb) && root[nb as usize] == basin) {
-                heap.push(Item(f64::from(g.elev[nb as usize]), tick + 1, nb));
+                heap.push(MinItem(f64::from(g.elev[nb as usize]), (tick + 1, nb)));
             }
         }
         if !lake.cells.is_empty() {

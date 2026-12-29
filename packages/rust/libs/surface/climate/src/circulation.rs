@@ -654,8 +654,7 @@ fn equatorial_drive(annual: (f64, f64), lat: f64, west_km: f64, east_km: f64) ->
     easterly * (-(lat / EQUATORIAL_UPWELLING_DEG).powi(2)).exp() * smoothstep(0.2, 0.9, x_rel) * smoothstep(2000.0, 5000.0, width)
 }
 
-/// Freezing point of seawater, °C.
-const SEA_FREEZE_C: f64 = -1.8;
+use crate::SEA_FREEZE_C;
 /// Latitude span over which the sea-surface anomaly's zonal mean is taken off, degrees.
 const ZONAL_MEAN_SMOOTH_DEG: f64 = 10.0;
 

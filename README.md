@@ -4,10 +4,10 @@
 
 Geoforge draws a solar system from a galaxy and generates its world layer by layer —
 plate tectonics, geology, elevation, winds and climate, erosion, rivers and lakes, biomes,
-ore and soils — each checked against real Earth. Any layer can be exported to images and
-GIS files, edited or redrawn, and imported back; the layers below follow. Then you can ask
-about any place and day: its climate, deposits and hazards, the weather, the storms
-crossing the map, the night sky and its eclipses.
+ore and soils, people, towns and local maps — each checked against real Earth. Any layer can
+be exported to images and GIS files, edited or redrawn, and imported back; the layers below
+follow. Then you can ask about any place and day: its climate, deposits and hazards, the
+weather, the storms crossing the map, the night sky and its eclipses.
 
 ```bash
 cargo build --release -p geoforge-cli

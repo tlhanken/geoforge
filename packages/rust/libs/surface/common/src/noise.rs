@@ -51,9 +51,9 @@ impl ValueNoise {
         let fx = x - x0 as f64;
         let fy = y - y0 as f64;
         let fz = z - z0 as f64;
-        let sx = smoothstep(fx);
-        let sy = smoothstep(fy);
-        let sz = smoothstep(fz);
+        let sx = crate::easing::smoothstep01(fx);
+        let sy = crate::easing::smoothstep01(fy);
+        let sz = crate::easing::smoothstep01(fz);
         let n000 = self.hash(x0, y0, z0, channel);
         let n100 = self.hash(x1, y0, z0, channel);
         let n010 = self.hash(x0, y1, z0, channel);
@@ -78,10 +78,6 @@ impl ValueNoise {
         hash = hash.wrapping_add(z as u64).wrapping_mul(2_654_435_761);
         (hash as f64 / u64::MAX as f64) * 2.0 - 1.0
     }
-}
-
-fn smoothstep(t: f64) -> f64 {
-    t * t * (3.0 - 2.0 * t)
 }
 
 fn lerp(a: f64, b: f64, t: f64) -> f64 {

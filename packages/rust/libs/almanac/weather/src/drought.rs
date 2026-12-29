@@ -268,8 +268,7 @@ fn lattice(seed: Seed, lat: f64, lon: f64, deg: f64) -> f64 {
 }
 
 fn gauss(seed: Seed) -> f64 {
-    let (u1, u2) = (unit(seed.child(b"1")).max(1e-12), unit(seed.child(b"2")));
-    (-2.0 * u1.ln()).sqrt() * (TAU * u2).cos()
+    crate::box_muller(unit(seed.child(b"1")), unit(seed.child(b"2")))
 }
 
 /// One month of a place's simulated record.

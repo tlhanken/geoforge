@@ -341,28 +341,16 @@ pub fn plateau_tops(grid: &dyn Grid, provinces: &Partition<Province>, r: f64, re
 pub const PLATEAU_INTERIOR_KM: f64 = PLATEAU_EDGE_KM;
 
 fn sparse_dist(grid: &dyn Grid, sources: &[Cell], max_rad: f64) -> HashMap<Cell, f64> {
+    use geoforge_surface_common::heap::MinItem;
     use std::collections::BinaryHeap;
-    #[derive(PartialEq)]
-    struct It(f64, Cell);
-    impl Eq for It {}
-    impl Ord for It {
-        fn cmp(&self, o: &Self) -> std::cmp::Ordering {
-            o.0.partial_cmp(&self.0).unwrap_or(std::cmp::Ordering::Equal).then(o.1.cmp(&self.1))
-        }
-    }
-    impl PartialOrd for It {
-        fn partial_cmp(&self, o: &Self) -> Option<std::cmp::Ordering> {
-            Some(self.cmp(o))
-        }
-    }
     let mut best: HashMap<Cell, f64> = HashMap::new();
     let mut heap = BinaryHeap::new();
     for &s in sources {
         if best.insert(s, 0.0).is_none() {
-            heap.push(It(0.0, s));
+            heap.push(MinItem(0.0, s));
         }
     }
-    while let Some(It(d, c)) = heap.pop() {
+    while let Some(MinItem(d, c)) = heap.pop() {
         if best.get(&c).is_some_and(|&b| d > b) {
             continue;
         }
@@ -371,7 +359,7 @@ fn sparse_dist(grid: &dyn Grid, sources: &[Cell], max_rad: f64) -> HashMap<Cell,
             let nd = d + pc.angle_to(grid.center(nb));
             if nd <= max_rad && best.get(&nb).is_none_or(|&b| nd < b) {
                 best.insert(nb, nd);
-                heap.push(It(nd, nb));
+                heap.push(MinItem(nd, nb));
             }
         }
     }

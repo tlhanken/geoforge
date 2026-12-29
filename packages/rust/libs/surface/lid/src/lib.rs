@@ -21,3 +21,18 @@ pub mod tectonics;
 pub use elevation::{LidElevation, LidElevationParams};
 pub use geology::{LidGeology, LidGeologyParams};
 pub use tectonics::{LidTectonics, LidTectonicsParams};
+
+/// The value below which a share `q` of the total area lies.
+pub(crate) fn area_quantile(values: &[f64], area: &[f64], q: f64) -> f64 {
+    let mut idx: Vec<usize> = (0..values.len()).collect();
+    idx.sort_by(|a, b| values[*a].total_cmp(&values[*b]));
+    let target = q.clamp(0.0, 1.0) * area.iter().sum::<f64>();
+    let mut acc = 0.0;
+    for i in idx {
+        acc += area[i];
+        if acc >= target {
+            return values[i];
+        }
+    }
+    f64::INFINITY
+}

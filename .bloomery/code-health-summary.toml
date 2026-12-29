@@ -36,7 +36,7 @@ floor = 9648
 floor = 9986
 
 [crates."packages/rust/libs/core/products/"]
-floor = 9566
+floor = 10000
 
 [crates."packages/rust/libs/cosmos/bodies/"]
 floor = 9889

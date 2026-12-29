@@ -21,9 +21,9 @@ fn a_kept_world_tells_the_same_weather() {
         let told = kept.tell(&w, &layers, On::Day(day), Some(at)).unwrap();
         let alone = outlook::forecast(&w, at.0, at.1, day, 10).unwrap();
         assert_eq!(told.forecast.map(|f| (f.days, f.dates)), Some((alone.days, alone.dates)), "day {day}");
-        let png = dir.join("alone.png");
-        assert_eq!(told.storms, outlook::weather_map(&w, day, 96, &png).unwrap(), "day {day}");
-        assert!(kept.map(&w, &layers, day, 96).unwrap() == image::open(&png).unwrap().into_rgb8(), "the map of day {day}");
+        let (img, storms) = outlook::weather_map(&w, day, 96).unwrap();
+        assert_eq!(told.storms, storms, "day {day}");
+        assert!(kept.map(&w, &layers, day, 96).unwrap() == img, "the map of day {day}");
     }
     let _ = std::fs::remove_dir_all(&dir);
 }

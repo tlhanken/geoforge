@@ -50,13 +50,10 @@ impl Default for LidElevationParams {
 /// mantle ~12% denser than the crust, plus the highlands' thicker cover.
 const ISOSTATIC_STEP: f64 = 0.11;
 
+use geoforge_surface_common::easing::smoothstep01;
+
 /// No volcano taller than this, m, however weak the gravity.
 const MAX_SHIELD_M: f64 = 26_000.0;
-
-fn smoothstep(x: f64) -> f64 {
-    let t = x.clamp(0.0, 1.0);
-    t * t * (3.0 - 2.0 * t)
-}
 
 pub struct LidElevation;
 
@@ -98,7 +95,7 @@ impl Generator for LidElevation {
             .map(|c| {
                 let side = if high(c) { 1.0 } else { -1.0 };
                 let t = 0.5 + 0.5 * side * (d[c] / w_rad).min(1.0);
-                -0.6 * step + step * smoothstep(t)
+                -0.6 * step + step * smoothstep01(t)
             })
             .collect();
         let mut canvas = Canvas { grid, radius_km: r, height_m: base };
@@ -119,7 +116,7 @@ impl Generator for LidElevation {
                     let inside = distance_field(grid, outside, half, |c| provinces.owner.values[c as usize] == own);
                     for (c, di) in inside.iter().enumerate() {
                         if provinces.owner.values[c] == own && di.is_finite() {
-                            canvas.height_m[c] -= p.rift_depth_m * scale * prov.intensity * smoothstep(di / half);
+                            canvas.height_m[c] -= p.rift_depth_m * scale * prov.intensity * smoothstep01(di / half);
                         }
                     }
                 }

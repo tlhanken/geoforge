@@ -116,7 +116,9 @@ pub fn weather_map(dir: &Path, day: f64, to: Option<PathBuf>, width: u32) -> R<(
     if let Some(parent) = to.parent() {
         std::fs::create_dir_all(parent)?;
     }
-    let storms = geoforge_weather::outlook::weather_map(&w, day, width, &to)?;
+    let (img, storms) = geoforge_weather::outlook::weather_map(&w, day, width)?;
+    let bytes = geoforge_render::png(&image::DynamicImage::ImageRgb8(img))?;
+    geoforge_files::write_whole(&to, &bytes)?;
     println!("{} storms on day {day}:", storms.len());
     for s in &storms {
         let kind = if s.kind == geoforge_weather::storms::StormKind::Low { "low" } else { "tropical cyclone" };
@@ -219,11 +221,7 @@ fn print_weather(f: &geoforge_weather::weather::Forecast) {
     }
 }
 
-/// "NNE" for 22.5°.
-fn compass(deg: f64) -> &'static str {
-    const POINTS: [&str; 16] = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
-    POINTS[((deg.rem_euclid(360.0) / 22.5).round() as usize) % 16]
-}
+use geoforge_report::readings::compass;
 
 /// The sky on `day`, printed, and with `to` charted and catalogued.
 pub fn sky(w: &World, day: f64, to: Option<&Path>, width: u32) -> R<()> {

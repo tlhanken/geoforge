@@ -191,14 +191,14 @@ pub fn forecast(world: &World, lat: f64, lon: f64, from_day: f64, count: usize) 
     Outlook::of(world, &w)?.forecast(world, &w, (lat, lon), from_day, count)
 }
 
-/// Draw the weather map of day `day` ([`Outlook::map`], `width` wide) to `to`. Returns the
+/// Render the weather map of day `day` ([`Outlook::map`], `width` wide) and return it with the
 /// storms on it.
 ///
 /// # Errors
 /// If the climate is not generated, or on IO errors.
-pub fn weather_map(world: &World, day: f64, width: u32, to: &std::path::Path) -> Result<Vec<StormNow>> {
+pub fn weather_map(world: &World, day: f64, width: u32) -> Result<(image::RgbImage, Vec<StormNow>)> {
     let w = world.snapshot()?;
     let outlook = Outlook::of(world, &w)?;
-    outlook.map(world, &w, day, width)?.save(to).map_err(geoforge_store::StoreError::from)?;
-    Ok(outlook.storms(day))
+    let img = outlook.map(world, &w, day, width)?;
+    Ok((img, outlook.storms(day)))
 }

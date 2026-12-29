@@ -74,4 +74,4 @@ Wanted, not scheduled. Each is described in `DONE.md` or `V2_ROADMAP.md`.
   little, and stays so (Trevor, 23 December 2026); less water, or more, is how to move the
   coast. `surface_ocean_gel_km` already sets the sea's level.
 - **Structure**: only `geoforge-store` should read or write files (the pipeline, the ephemeris's
-  charts, the viewer and the CLI still do); the geology crate is the largest and wants splitting.
+  charts, the viewer and the CLI still do).

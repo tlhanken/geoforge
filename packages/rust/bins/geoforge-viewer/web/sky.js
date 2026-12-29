@@ -6,11 +6,10 @@
 // place's sky by one matrix (latitude and local sidereal angle), so moving the hour only
 // turns the sky. The server gives the sky on a day (/api/sky) and the glow (/api/skyglow).
 import { THREE, $, api, camera, canvas, controls, drawn, esc, fresh, go, panel, q, redraw, sprite, state, texture, views, DOT } from '/core.js';
-import { degrees } from '/body.js';
+import { RAD, degrees } from '/geo.js';
 import { dateBox, goTo, stepped, typing, when, wireDates } from '/dates.js';
 
 const R = 100;                       // the sky's radius
-const RAD = Math.PI / 180;
 const COMPASS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
 // Stars in bands of magnitude: the brightest drawn largest.
 const BANDS = [[-30, 0, 7], [0, 1, 5.5], [1, 2, 4.4], [2, 3, 3.4], [3, 4, 2.6], [4, 5, 2], [5, 9, 1.5]];

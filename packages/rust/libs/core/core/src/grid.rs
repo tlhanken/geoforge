@@ -294,7 +294,7 @@ struct Item(f64, Cell);
 impl Eq for Item {}
 impl Ord for Item {
     fn cmp(&self, o: &Self) -> Ordering {
-        o.0.partial_cmp(&self.0).unwrap_or(Ordering::Equal).then_with(|| o.1.cmp(&self.1))
+        o.0.total_cmp(&self.0).then_with(|| o.1.cmp(&self.1))
     }
 }
 impl PartialOrd for Item {

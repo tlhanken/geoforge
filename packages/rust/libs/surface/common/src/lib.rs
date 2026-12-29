@@ -4,6 +4,7 @@
 
 pub mod blur;
 pub mod easing;
+pub mod heap;
 pub mod noise;
 pub mod preconditions;
 pub mod relief;

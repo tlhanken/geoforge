@@ -520,8 +520,8 @@ impl<'a, N: Fn(f64) -> (f64, f64, f64)> Sim<'a, N> {
 
 /// A standard normal draw for step `n`, labelled.
 fn gauss(seed: Seed, n: i64, label: &[u8]) -> f64 {
-    let (u1, u2) = (unit(seed.child_u64(label, n as u64)).max(1e-12), unit(seed.child_u64(label, n as u64).child(b"2")));
-    (-2.0 * u1.ln()).sqrt() * (std::f64::consts::TAU * u2).cos()
+    let s = seed.child_u64(label, n as u64);
+    crate::box_muller(unit(s), unit(s.child(b"2")))
 }
 
 #[cfg(test)]

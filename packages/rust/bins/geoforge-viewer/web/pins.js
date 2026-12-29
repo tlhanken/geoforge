@@ -2,7 +2,7 @@
 // ones set down. What they come to under the strokes not applied yet is worked out here as the
 // server will: a stroke means the town nearest to where it begins.
 import { THREE, $, PIN, citySize, drawn, esc, panel, redraw, sprite, state, tip } from '/core.js';
-import { onGlobe, onMap } from '/body.js';
+import { onGlobe, onMap } from '/geo.js';
 import { apart, seen } from '/plates.js';
 
 const LIVINGS = [['farming', 'Farmers'], ['herding', 'Herders'], ['hunting', 'Hunters']];

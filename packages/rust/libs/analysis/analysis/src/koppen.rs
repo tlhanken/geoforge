@@ -15,7 +15,6 @@
 
 use geoforge_products::Products;
 use rayon::prelude::*;
-use std::f64::consts::PI;
 
 /// A Köppen–Geiger class.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -67,39 +66,41 @@ impl Koppen {
         Self::ALL.into_iter().find(|k| k.code() == code)
     }
 
+    const INFO: [(&'static str, &'static str, [u8; 3]); 30] = [
+        ("Af", "Tropical rainforest", [0, 0, 255]),
+        ("Am", "Tropical monsoon", [0, 120, 255]),
+        ("Aw", "Tropical savanna", [70, 170, 250]),
+        ("BWh", "Hot desert", [255, 0, 0]),
+        ("BWk", "Cold desert", [255, 150, 150]),
+        ("BSh", "Hot steppe", [245, 165, 0]),
+        ("BSk", "Cold steppe", [255, 220, 100]),
+        ("Csa", "Mediterranean, hot summer", [255, 255, 0]),
+        ("Csb", "Mediterranean, warm summer", [200, 200, 0]),
+        ("Csc", "Mediterranean, cool summer", [150, 150, 0]),
+        ("Cwa", "Monsoon subtropical, hot summer", [150, 255, 150]),
+        ("Cwb", "Subtropical highland", [100, 200, 100]),
+        ("Cwc", "Subtropical highland, cool summer", [50, 150, 50]),
+        ("Cfa", "Humid subtropical", [200, 255, 80]),
+        ("Cfb", "Oceanic", [100, 255, 80]),
+        ("Cfc", "Subpolar oceanic", [50, 200, 0]),
+        ("Dsa", "Continental, dry hot summer", [255, 0, 255]),
+        ("Dsb", "Continental, dry warm summer", [200, 0, 200]),
+        ("Dsc", "Subarctic, dry summer", [150, 50, 150]),
+        ("Dsd", "Subarctic, dry summer, severe winter", [150, 100, 150]),
+        ("Dwa", "Continental monsoon, hot summer", [170, 175, 255]),
+        ("Dwb", "Continental monsoon, warm summer", [90, 120, 220]),
+        ("Dwc", "Subarctic monsoon", [75, 80, 180]),
+        ("Dwd", "Subarctic monsoon, severe winter", [50, 0, 135]),
+        ("Dfa", "Humid continental, hot summer", [0, 255, 255]),
+        ("Dfb", "Humid continental, warm summer", [55, 200, 255]),
+        ("Dfc", "Subarctic", [0, 125, 125]),
+        ("Dfd", "Subarctic, severe winter", [0, 70, 95]),
+        ("ET", "Tundra", [178, 178, 178]),
+        ("EF", "Ice cap", [102, 102, 102]),
+    ];
+
     fn info(self) -> (&'static str, &'static str, [u8; 3]) {
-        match self {
-            Self::Af => ("Af", "Tropical rainforest", [0, 0, 255]),
-            Self::Am => ("Am", "Tropical monsoon", [0, 120, 255]),
-            Self::Aw => ("Aw", "Tropical savanna", [70, 170, 250]),
-            Self::BWh => ("BWh", "Hot desert", [255, 0, 0]),
-            Self::BWk => ("BWk", "Cold desert", [255, 150, 150]),
-            Self::BSh => ("BSh", "Hot steppe", [245, 165, 0]),
-            Self::BSk => ("BSk", "Cold steppe", [255, 220, 100]),
-            Self::Csa => ("Csa", "Mediterranean, hot summer", [255, 255, 0]),
-            Self::Csb => ("Csb", "Mediterranean, warm summer", [200, 200, 0]),
-            Self::Csc => ("Csc", "Mediterranean, cool summer", [150, 150, 0]),
-            Self::Cwa => ("Cwa", "Monsoon subtropical, hot summer", [150, 255, 150]),
-            Self::Cwb => ("Cwb", "Subtropical highland", [100, 200, 100]),
-            Self::Cwc => ("Cwc", "Subtropical highland, cool summer", [50, 150, 50]),
-            Self::Cfa => ("Cfa", "Humid subtropical", [200, 255, 80]),
-            Self::Cfb => ("Cfb", "Oceanic", [100, 255, 80]),
-            Self::Cfc => ("Cfc", "Subpolar oceanic", [50, 200, 0]),
-            Self::Dsa => ("Dsa", "Continental, dry hot summer", [255, 0, 255]),
-            Self::Dsb => ("Dsb", "Continental, dry warm summer", [200, 0, 200]),
-            Self::Dsc => ("Dsc", "Subarctic, dry summer", [150, 50, 150]),
-            Self::Dsd => ("Dsd", "Subarctic, dry summer, severe winter", [150, 100, 150]),
-            Self::Dwa => ("Dwa", "Continental monsoon, hot summer", [170, 175, 255]),
-            Self::Dwb => ("Dwb", "Continental monsoon, warm summer", [90, 120, 220]),
-            Self::Dwc => ("Dwc", "Subarctic monsoon", [75, 80, 180]),
-            Self::Dwd => ("Dwd", "Subarctic monsoon, severe winter", [50, 0, 135]),
-            Self::Dfa => ("Dfa", "Humid continental, hot summer", [0, 255, 255]),
-            Self::Dfb => ("Dfb", "Humid continental, warm summer", [55, 200, 255]),
-            Self::Dfc => ("Dfc", "Subarctic", [0, 125, 125]),
-            Self::Dfd => ("Dfd", "Subarctic, severe winter", [0, 70, 95]),
-            Self::ET => ("ET", "Tundra", [178, 178, 178]),
-            Self::EF => ("EF", "Ice cap", [102, 102, 102]),
-        }
+        Self::INFO[self as usize]
     }
 }
 
@@ -123,18 +124,15 @@ pub struct Month {
     pub rain: f64,
 }
 
-/// Month k's phase from the warmest month (0). As in a real calendar, the warm half-year runs
-/// from three months before the warmest to two after (April to September in the north).
-fn phase(k: usize) -> f64 {
-    2.0 * PI * k as f64 / 12.0
-}
+/// Precomputed `cos(2πk/12)` for each month offset from the warmest month (0).
+const COS: [f64; 12] = [1.0, 0.866_025_403_784_438_7, 0.5, 0.0, -0.5, -0.866_025_403_784_438_7, -1.0, -0.866_025_403_784_438_7, -0.5, 0.0, 0.5, 0.866_025_403_784_438_7];
 
 fn is_warm(k: usize) -> bool {
     !(3..9).contains(&k)
 }
 
 fn rain_weights(amplitude: f64) -> [f64; 12] {
-    std::array::from_fn(|k| (1.0 + amplitude * phase(k).cos()).max(0.0))
+    std::array::from_fn(|k| (1.0 + amplitude * COS[k]).max(0.0))
 }
 
 fn warm_share_of(w: &[f64; 12]) -> f64 {
@@ -160,7 +158,7 @@ pub fn months(t: f64, range: f64, precip: f64, warm_share: f64) -> [Month; 12] {
     }
     let w = rain_weights(0.5 * (lo + hi));
     let total: f64 = w.iter().sum();
-    std::array::from_fn(|k| Month { t: t + range / 2.0 * phase(k).cos(), rain: precip * w[k] / total })
+    std::array::from_fn(|k| Month { t: t + range / 2.0 * COS[k], rain: precip * w[k] / total })
 }
 
 /// The class of a climate: annual mean `t` (°C), warmest-to-coldest month `range` (°C), annual
@@ -210,17 +208,39 @@ pub fn classify(t: f64, range: f64, precip: f64, warm_share: f64, rules: &Koppen
     } else {
         'f'
     };
-    let first = if cold > rules.cold_boundary_c { 'C' } else { 'D' };
+    let temperate = cold > rules.cold_boundary_c;
     let third = if hot >= 22.0 {
         'a'
     } else if m.iter().filter(|x| x.t >= 10.0).count() >= 4 {
         'b'
-    } else if first == 'D' && cold < -38.0 {
+    } else if !temperate && cold < -38.0 {
         'd'
     } else {
         'c'
     };
-    Koppen::from_code(&format!("{first}{second}{third}")).expect("every C and D combination is a class")
+    match (temperate, second, third) {
+        (true, 's', 'a') => Csa,
+        (true, 's', 'b') => Csb,
+        (true, 's', _) => Csc,
+        (true, 'w', 'a') => Cwa,
+        (true, 'w', 'b') => Cwb,
+        (true, 'w', _) => Cwc,
+        (true, _, 'a') => Cfa,
+        (true, _, 'b') => Cfb,
+        (true, _, _) => Cfc,
+        (false, 's', 'a') => Dsa,
+        (false, 's', 'b') => Dsb,
+        (false, 's', 'd') => Dsd,
+        (false, 's', _) => Dsc,
+        (false, 'w', 'a') => Dwa,
+        (false, 'w', 'b') => Dwb,
+        (false, 'w', 'd') => Dwd,
+        (false, 'w', _) => Dwc,
+        (false, _, 'a') => Dfa,
+        (false, _, 'b') => Dfb,
+        (false, _, 'd') => Dfd,
+        (false, _, _) => Dfc,
+    }
 }
 
 /// The class of every cell, `None` at sea (below 0 m, on a world with `sea`); `None` overall

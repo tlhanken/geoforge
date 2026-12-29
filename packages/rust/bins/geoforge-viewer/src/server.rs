@@ -51,9 +51,10 @@ use std::sync::Arc;
 
 const PAGE: &str = include_str!("../web/index.html");
 /// The page's modules, by path.
-const MODULES: [(&str, &str); 11] = [
+const MODULES: [(&str, &str); 12] = [
     ("/app.js", include_str!("../web/app.js")),
     ("/core.js", include_str!("../web/core.js")),
+    ("/geo.js", include_str!("../web/geo.js")),
     ("/levels.js", include_str!("../web/levels.js")),
     ("/body.js", include_str!("../web/body.js")),
     ("/paint.js", include_str!("../web/paint.js")),

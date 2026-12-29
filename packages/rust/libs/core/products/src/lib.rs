@@ -88,6 +88,47 @@ macro_rules! with_partition {
     };
 }
 
+macro_rules! match_field {
+    ($self:expr, $kind:ident, $($variant:ident),+ $(,)?) => {
+        match $self {
+            $(ProductData::$variant(f) => Some(f),)+
+            _ => None,
+        }
+    };
+    (from $id:expr, $f:expr, $($variant:ident),+ $(,)?) => {
+        match $id {
+            $(ProductId::$variant => Some(ProductData::$variant($f)),)+
+            _ => None,
+        }
+    };
+    ($self:expr, scalar) => {
+        match_field!(
+            $self, scalar,
+            CrustAge, RockAge, ThermotectonicAge, Stretching, CrustThickness,
+            Plumes, Upwellings, BoundaryAge, RoughElevation, Elevation, Relief,
+            SstAnomaly, Temperature, TemperatureRange, Precipitation,
+            PrecipitationWarmShare, ZonalWind, CloudBands, SettledYears,
+            Technology, Population,
+        )
+    };
+    (from scalar $id:expr, $f:expr) => {
+        match_field!(
+            from $id, $f,
+            CrustAge, RockAge, ThermotectonicAge, Stretching, CrustThickness,
+            Plumes, Upwellings, BoundaryAge, RoughElevation, Elevation, Relief,
+            SstAnomaly, Temperature, TemperatureRange, Precipitation,
+            PrecipitationWarmShare, ZonalWind, CloudBands, SettledYears,
+            Technology, Population,
+        )
+    };
+    ($self:expr, vector) => {
+        match_field!($self, vector, WindJan, WindJul, OceanCurrents)
+    };
+    (from vector $id:expr, $f:expr) => {
+        match_field!(from $id, $f, WindJan, WindJul, OceanCurrents)
+    };
+}
+
 impl ProductData {
     #[must_use]
     pub fn id(&self) -> ProductId {
@@ -118,115 +159,35 @@ impl ProductData {
     /// The values of a continuous (f32) field product.
     #[must_use]
     pub fn scalar(&self) -> Option<&Field<f32>> {
-        match self {
-            ProductData::CrustAge(f)
-            | ProductData::RockAge(f)
-            | ProductData::ThermotectonicAge(f)
-            | ProductData::Stretching(f)
-            | ProductData::CrustThickness(f)
-            | ProductData::Plumes(f)
-            | ProductData::Upwellings(f)
-            | ProductData::BoundaryAge(f)
-            | ProductData::RoughElevation(f)
-            | ProductData::Elevation(f)
-            | ProductData::Relief(f)
-            | ProductData::SstAnomaly(f)
-            | ProductData::Temperature(f)
-            | ProductData::TemperatureRange(f)
-            | ProductData::Precipitation(f)
-            | ProductData::PrecipitationWarmShare(f)
-            | ProductData::ZonalWind(f)
-            | ProductData::CloudBands(f)
-            | ProductData::SettledYears(f)
-            | ProductData::Technology(f)
-            | ProductData::Population(f) => Some(f),
-            _ => None,
-        }
+        match_field!(self, scalar)
     }
 
     #[must_use]
     pub fn scalar_mut(&mut self) -> Option<&mut Field<f32>> {
-        match self {
-            ProductData::CrustAge(f)
-            | ProductData::RockAge(f)
-            | ProductData::ThermotectonicAge(f)
-            | ProductData::Stretching(f)
-            | ProductData::CrustThickness(f)
-            | ProductData::Plumes(f)
-            | ProductData::Upwellings(f)
-            | ProductData::BoundaryAge(f)
-            | ProductData::RoughElevation(f)
-            | ProductData::Elevation(f)
-            | ProductData::Relief(f)
-            | ProductData::SstAnomaly(f)
-            | ProductData::Temperature(f)
-            | ProductData::TemperatureRange(f)
-            | ProductData::Precipitation(f)
-            | ProductData::PrecipitationWarmShare(f)
-            | ProductData::ZonalWind(f)
-            | ProductData::CloudBands(f)
-            | ProductData::SettledYears(f)
-            | ProductData::Technology(f)
-            | ProductData::Population(f) => Some(f),
-            _ => None,
-        }
+        match_field!(self, scalar)
     }
 
     /// Build a continuous field product from its id.
     #[must_use]
     pub fn from_scalar(id: ProductId, f: Field<f32>) -> Option<Self> {
-        Some(match id {
-            ProductId::CrustAge => ProductData::CrustAge(f),
-            ProductId::RockAge => ProductData::RockAge(f),
-            ProductId::ThermotectonicAge => ProductData::ThermotectonicAge(f),
-            ProductId::Stretching => ProductData::Stretching(f),
-            ProductId::CrustThickness => ProductData::CrustThickness(f),
-            ProductId::Plumes => ProductData::Plumes(f),
-            ProductId::Upwellings => ProductData::Upwellings(f),
-            ProductId::BoundaryAge => ProductData::BoundaryAge(f),
-            ProductId::RoughElevation => ProductData::RoughElevation(f),
-            ProductId::Elevation => ProductData::Elevation(f),
-            ProductId::Relief => ProductData::Relief(f),
-            ProductId::SstAnomaly => ProductData::SstAnomaly(f),
-            ProductId::Temperature => ProductData::Temperature(f),
-            ProductId::TemperatureRange => ProductData::TemperatureRange(f),
-            ProductId::Precipitation => ProductData::Precipitation(f),
-            ProductId::PrecipitationWarmShare => ProductData::PrecipitationWarmShare(f),
-            ProductId::ZonalWind => ProductData::ZonalWind(f),
-            ProductId::CloudBands => ProductData::CloudBands(f),
-            ProductId::SettledYears => ProductData::SettledYears(f),
-            ProductId::Technology => ProductData::Technology(f),
-            ProductId::Population => ProductData::Population(f),
-            _ => return None,
-        })
+        match_field!(from scalar id, f)
     }
 
     /// The values of a vector field product.
     #[must_use]
     pub fn vector(&self) -> Option<&Field<[f32; 2]>> {
-        match self {
-            ProductData::WindJan(f) | ProductData::WindJul(f) | ProductData::OceanCurrents(f) => Some(f),
-            _ => None,
-        }
+        match_field!(self, vector)
     }
 
     #[must_use]
     pub fn vector_mut(&mut self) -> Option<&mut Field<[f32; 2]>> {
-        match self {
-            ProductData::WindJan(f) | ProductData::WindJul(f) | ProductData::OceanCurrents(f) => Some(f),
-            _ => None,
-        }
+        match_field!(self, vector)
     }
 
     /// Build a vector field product from its id.
     #[must_use]
     pub fn from_vector(id: ProductId, f: Field<[f32; 2]>) -> Option<Self> {
-        Some(match id {
-            ProductId::WindJan => ProductData::WindJan(f),
-            ProductId::WindJul => ProductData::WindJul(f),
-            ProductId::OceanCurrents => ProductData::OceanCurrents(f),
-            _ => return None,
-        })
+        match_field!(from vector id, f)
     }
 
     /// Grid of a field or partition product.

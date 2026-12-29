@@ -1,9 +1,8 @@
 // Plates and which way they go, as the server says for a world with the strokes not applied
 // yet: each plate's arrow, from its middle to where it goes, drawn on the globe or the map.
 import { THREE, api, camera, drawn, q, redraw, state, tip } from '/core.js';
-import { onGlobe, onMap } from '/body.js';
+import { RAD, onGlobe, onMap } from '/geo.js';
 
-const RAD = Math.PI / 180;
 export const vec = ([lat, lon]) => [Math.cos(lat * RAD) * Math.cos(lon * RAD), Math.cos(lat * RAD) * Math.sin(lon * RAD), Math.sin(lat * RAD)];
 export const place = (v) => { const n = Math.hypot(...v); return [Math.asin(v[2] / n) / RAD, Math.atan2(v[1], v[0]) / RAD]; };
 export const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];

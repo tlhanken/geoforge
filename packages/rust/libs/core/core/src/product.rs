@@ -93,275 +93,135 @@ pub enum ValueType {
     V2F32,
 }
 
-/// Every primary product. Derived values (boundaries, slope, sea level, flow) are not here.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum ProductId {
-    Plates,
-    CrustType,
-    CrustAge,
-    TectonicEvents,
-    DriftPast,
-    Provinces,
-    GeologyEvents,
-    Lithology,
-    RockAge,
-    Blocks,
-    PastEvents,
-    ThermotectonicAge,
-    Stretching,
-    CrustThickness,
-    Plumes,
-    Upwellings,
-    BoundaryAge,
-    RoughElevation,
-    WindJan,
-    WindJul,
-    OceanCurrents,
-    SstAnomaly,
-    Temperature,
-    TemperatureRange,
-    Precipitation,
-    PrecipitationWarmShare,
-    Elevation,
-    Relief,
-    Rivers,
-    Lakes,
-    Watersheds,
-    Biome,
-    ZonalWind,
-    CloudBands,
-    Deposits,
-    Cultures,
-    SettledYears,
-    Technology,
-    Population,
-    Settlements,
-    Roads,
+macro_rules! define_products {
+    (
+        $(
+            $variant:ident => {
+                name: $name:literal,
+                layer: $layer:ident,
+                shape: $shape:ident
+                $(, optional: $opt:tt)?
+                $(, catalog: $cat:tt)?
+                $(, value_type: $vt:ident)?
+                $(, unit: $unit:literal)?
+            },
+        )+
+    ) => {
+        /// Every primary product. Derived values (boundaries, slope, sea level, flow) are not here.
+        #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+        #[serde(rename_all = "snake_case")]
+        pub enum ProductId {
+            $($variant,)+
+        }
+
+        impl ProductId {
+            pub const ALL: [ProductId; <[()]>::len(&[$(define_products!(@unit $variant),)+])] = [$(ProductId::$variant,)+];
+            /// Their stable names, in the same order: used in file names and seed derivation. Frozen.
+            const NAMES: [&str; Self::ALL.len()] = [$($name,)+];
+
+            /// Stable name: used in file names and seed derivation. Frozen.
+            #[must_use]
+            pub fn name(self) -> &'static str {
+                Self::NAMES[self as usize]
+            }
+
+            #[must_use]
+            pub fn from_name(s: &str) -> Option<Self> {
+                Self::ALL.into_iter().find(|p| p.name() == s)
+            }
+
+            #[must_use]
+            pub fn layer(self) -> LayerId {
+                match self { $(ProductId::$variant => LayerId::$layer,)+ }
+            }
+
+            #[must_use]
+            pub fn shape(self) -> Shape {
+                match self { $(ProductId::$variant => Shape::$shape,)+ }
+            }
+
+            /// A product its layer may leave out: the crust's thickness, the mantle's plumes and
+            /// upwellings, how long the plate edges have run and the world's past, which only a
+            /// plate-tectonic geology makes, and the past a forward run of the plates made, which only
+            /// that method makes; given or edited, they stand in for the made ones.
+            #[must_use]
+            pub fn optional(self) -> bool {
+                match self { $(ProductId::$variant => define_products!(@bool $($opt)?),)+ }
+            }
+
+            /// A partition whose table is a catalog of kinds (rocks, biomes) rather than of regions:
+            /// every row is kept even when no cell uses it, and each row carries its own colour.
+            #[must_use]
+            pub fn is_catalog(self) -> bool {
+                match self { $(ProductId::$variant => define_products!(@bool $($cat)?),)+ }
+            }
+
+            /// Element type for fields and partition owners.
+            #[must_use]
+            pub fn value_type(self) -> Option<ValueType> {
+                match self { $(ProductId::$variant => define_products!(@vt $shape $(, $vt)?),)+ }
+            }
+
+            /// Unit of a continuous field.
+            #[must_use]
+            pub fn unit(self) -> &'static str {
+                match self { $(ProductId::$variant => define_products!(@unit_str $($unit)?),)+ }
+            }
+        }
+    };
+    (@unit $v:ident) => { () };
+    (@bool true) => { true };
+    (@bool) => { false };
+    (@vt Partition) => { Some(ValueType::U32) };
+    (@vt Field, $vt:ident) => { Some(ValueType::$vt) };
+    (@vt Field) => { Some(ValueType::F32) };
+    (@vt $other:ident) => { None };
+    (@unit_str $u:literal) => { $u };
+    (@unit_str) => { "" };
 }
 
-impl ProductId {
-    pub const ALL: [ProductId; 41] = [
-        ProductId::Plates,
-        ProductId::CrustType,
-        ProductId::CrustAge,
-        ProductId::TectonicEvents,
-        ProductId::DriftPast,
-        ProductId::Provinces,
-        ProductId::GeologyEvents,
-        ProductId::Lithology,
-        ProductId::RockAge,
-        ProductId::Blocks,
-        ProductId::PastEvents,
-        ProductId::ThermotectonicAge,
-        ProductId::Stretching,
-        ProductId::CrustThickness,
-        ProductId::Plumes,
-        ProductId::Upwellings,
-        ProductId::BoundaryAge,
-        ProductId::RoughElevation,
-        ProductId::WindJan,
-        ProductId::WindJul,
-        ProductId::OceanCurrents,
-        ProductId::SstAnomaly,
-        ProductId::Temperature,
-        ProductId::TemperatureRange,
-        ProductId::Precipitation,
-        ProductId::PrecipitationWarmShare,
-        ProductId::Elevation,
-        ProductId::Relief,
-        ProductId::Rivers,
-        ProductId::Lakes,
-        ProductId::Watersheds,
-        ProductId::Biome,
-        ProductId::ZonalWind,
-        ProductId::CloudBands,
-        ProductId::Deposits,
-        ProductId::Cultures,
-        ProductId::SettledYears,
-        ProductId::Technology,
-        ProductId::Population,
-        ProductId::Settlements,
-        ProductId::Roads,
-    ];
-
-    /// Their stable names, in the same order: used in file names and seed derivation. Frozen.
-    const NAMES: [&str; Self::ALL.len()] = [
-        "plates",
-        "crust_type",
-        "crust_age",
-        "tectonic_events",
-        "drift_past",
-        "provinces",
-        "geology_events",
-        "lithology",
-        "rock_age",
-        "blocks",
-        "past_events",
-        "thermotectonic_age",
-        "stretching",
-        "crust_thickness",
-        "plumes",
-        "upwellings",
-        "boundary_age",
-        "rough_elevation",
-        "wind_jan",
-        "wind_jul",
-        "ocean_currents",
-        "sst_anomaly",
-        "temperature",
-        "temperature_range",
-        "precipitation",
-        "precipitation_warm_share",
-        "elevation",
-        "relief",
-        "rivers",
-        "lakes",
-        "watersheds",
-        "biome",
-        "zonal_wind",
-        "cloud_bands",
-        "deposits",
-        "cultures",
-        "settled_years",
-        "technology",
-        "population",
-        "settlements",
-        "roads",
-    ];
-
-    /// Stable name: used in file names and seed derivation. Frozen.
-    #[must_use]
-    pub fn name(self) -> &'static str {
-        Self::NAMES[self as usize]
-    }
-
-    #[must_use]
-    pub fn from_name(s: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|p| p.name() == s)
-    }
-
-    #[must_use]
-    pub fn layer(self) -> LayerId {
-        match self {
-            ProductId::Plates | ProductId::CrustType | ProductId::CrustAge | ProductId::TectonicEvents | ProductId::DriftPast => LayerId::Tectonics,
-            ProductId::Provinces
-            | ProductId::GeologyEvents
-            | ProductId::Lithology
-            | ProductId::RockAge
-            | ProductId::Blocks
-            | ProductId::PastEvents
-            | ProductId::ThermotectonicAge
-            | ProductId::Stretching
-            | ProductId::CrustThickness
-            | ProductId::Plumes
-            | ProductId::Upwellings
-            | ProductId::BoundaryAge => LayerId::Geology,
-            ProductId::RoughElevation => LayerId::Elevation,
-            ProductId::Elevation | ProductId::Relief => LayerId::Erosion,
-            ProductId::WindJan | ProductId::WindJul | ProductId::OceanCurrents | ProductId::SstAnomaly => LayerId::Circulation,
-            ProductId::Temperature | ProductId::TemperatureRange | ProductId::Precipitation | ProductId::PrecipitationWarmShare => LayerId::Climate,
-            ProductId::Rivers | ProductId::Lakes | ProductId::Watersheds => LayerId::Hydrology,
-            ProductId::Biome => LayerId::Biomes,
-            ProductId::ZonalWind | ProductId::CloudBands => LayerId::Bands,
-            ProductId::Deposits => LayerId::Resources,
-            ProductId::Cultures | ProductId::SettledYears | ProductId::Technology | ProductId::Population => LayerId::People,
-            ProductId::Settlements | ProductId::Roads => LayerId::Towns,
-        }
-    }
-
-    #[must_use]
-    pub fn shape(self) -> Shape {
-        match self {
-            ProductId::Plates | ProductId::Provinces | ProductId::Lithology | ProductId::Blocks | ProductId::Lakes | ProductId::Watersheds | ProductId::Biome | ProductId::Cultures => Shape::Partition,
-            ProductId::CrustType
-            | ProductId::CrustAge
-            | ProductId::RockAge
-            | ProductId::ThermotectonicAge
-            | ProductId::Stretching
-            | ProductId::CrustThickness
-            | ProductId::Plumes
-            | ProductId::Upwellings
-            | ProductId::BoundaryAge
-            | ProductId::RoughElevation
-            | ProductId::Elevation
-            | ProductId::Relief
-            | ProductId::WindJan
-            | ProductId::WindJul
-            | ProductId::OceanCurrents
-            | ProductId::SstAnomaly
-            | ProductId::Temperature
-            | ProductId::TemperatureRange
-            | ProductId::Precipitation
-            | ProductId::PrecipitationWarmShare
-            | ProductId::ZonalWind
-            | ProductId::CloudBands
-            | ProductId::SettledYears
-            | ProductId::Technology
-            | ProductId::Population => Shape::Field,
-            ProductId::TectonicEvents | ProductId::GeologyEvents => Shape::Timeline,
-            ProductId::Rivers => Shape::Network,
-            ProductId::Deposits | ProductId::PastEvents | ProductId::DriftPast | ProductId::Settlements | ProductId::Roads => Shape::Table,
-        }
-    }
-
-    /// A product its layer may leave out: the crust's thickness, the mantle's plumes and
-    /// upwellings, how long the plate edges have run and the world's past, which only a
-    /// plate-tectonic geology makes, and the past a forward run of the plates made, which only
-    /// that method makes; given or edited, they stand in for the made ones.
-    #[must_use]
-    pub fn optional(self) -> bool {
-        matches!(
-            self,
-            ProductId::CrustThickness
-                | ProductId::Plumes
-                | ProductId::Upwellings
-                | ProductId::BoundaryAge
-                | ProductId::PastEvents
-                | ProductId::ThermotectonicAge
-                | ProductId::Stretching
-                | ProductId::DriftPast
-        )
-    }
-
-    /// A partition whose table is a catalog of kinds (rocks, biomes) rather than of regions:
-    /// every row is kept even when no cell uses it, and each row carries its own colour.
-    #[must_use]
-    pub fn is_catalog(self) -> bool {
-        matches!(self, ProductId::Lithology | ProductId::Biome)
-    }
-
-    /// Element type for fields and partition owners.
-    #[must_use]
-    pub fn value_type(self) -> Option<ValueType> {
-        match self.shape() {
-            Shape::Partition => Some(ValueType::U32),
-            Shape::Field => Some(match self {
-                ProductId::CrustType => ValueType::U8,
-                ProductId::WindJan | ProductId::WindJul | ProductId::OceanCurrents => ValueType::V2F32,
-                _ => ValueType::F32,
-            }),
-            _ => None,
-        }
-    }
-
-    /// Unit of a continuous field.
-    #[must_use]
-    pub fn unit(self) -> &'static str {
-        match self {
-            ProductId::CrustAge | ProductId::RockAge | ProductId::BoundaryAge | ProductId::ThermotectonicAge => "Ma",
-            ProductId::RoughElevation | ProductId::Elevation | ProductId::Relief => "m",
-            ProductId::CrustThickness => "km",
-            ProductId::WindJan | ProductId::WindJul | ProductId::OceanCurrents => "m/s",
-            ProductId::Temperature | ProductId::TemperatureRange | ProductId::SstAnomaly => "degC",
-            ProductId::Precipitation => "mm/yr",
-            ProductId::PrecipitationWarmShare => "fraction",
-            ProductId::ZonalWind => "m/s",
-            ProductId::Population => "people/km²",
-            ProductId::SettledYears => "years",
-            _ => "",
-        }
-    }
+define_products! {
+    Plates => { name: "plates", layer: Tectonics, shape: Partition },
+    CrustType => { name: "crust_type", layer: Tectonics, shape: Field, value_type: U8 },
+    CrustAge => { name: "crust_age", layer: Tectonics, shape: Field, unit: "Ma" },
+    TectonicEvents => { name: "tectonic_events", layer: Tectonics, shape: Timeline },
+    DriftPast => { name: "drift_past", layer: Tectonics, shape: Table, optional: true },
+    Provinces => { name: "provinces", layer: Geology, shape: Partition },
+    GeologyEvents => { name: "geology_events", layer: Geology, shape: Timeline },
+    Lithology => { name: "lithology", layer: Geology, shape: Partition, catalog: true },
+    RockAge => { name: "rock_age", layer: Geology, shape: Field, unit: "Ma" },
+    Blocks => { name: "blocks", layer: Geology, shape: Partition },
+    PastEvents => { name: "past_events", layer: Geology, shape: Table, optional: true },
+    ThermotectonicAge => { name: "thermotectonic_age", layer: Geology, shape: Field, optional: true, unit: "Ma" },
+    Stretching => { name: "stretching", layer: Geology, shape: Field, optional: true },
+    CrustThickness => { name: "crust_thickness", layer: Geology, shape: Field, optional: true, unit: "km" },
+    Plumes => { name: "plumes", layer: Geology, shape: Field, optional: true },
+    Upwellings => { name: "upwellings", layer: Geology, shape: Field, optional: true },
+    BoundaryAge => { name: "boundary_age", layer: Geology, shape: Field, optional: true, unit: "Ma" },
+    RoughElevation => { name: "rough_elevation", layer: Elevation, shape: Field, unit: "m" },
+    WindJan => { name: "wind_jan", layer: Circulation, shape: Field, value_type: V2F32, unit: "m/s" },
+    WindJul => { name: "wind_jul", layer: Circulation, shape: Field, value_type: V2F32, unit: "m/s" },
+    OceanCurrents => { name: "ocean_currents", layer: Circulation, shape: Field, value_type: V2F32, unit: "m/s" },
+    SstAnomaly => { name: "sst_anomaly", layer: Circulation, shape: Field, unit: "degC" },
+    Temperature => { name: "temperature", layer: Climate, shape: Field, unit: "degC" },
+    TemperatureRange => { name: "temperature_range", layer: Climate, shape: Field, unit: "degC" },
+    Precipitation => { name: "precipitation", layer: Climate, shape: Field, unit: "mm/yr" },
+    PrecipitationWarmShare => { name: "precipitation_warm_share", layer: Climate, shape: Field, unit: "fraction" },
+    Elevation => { name: "elevation", layer: Erosion, shape: Field, unit: "m" },
+    Relief => { name: "relief", layer: Erosion, shape: Field, unit: "m" },
+    Rivers => { name: "rivers", layer: Hydrology, shape: Network },
+    Lakes => { name: "lakes", layer: Hydrology, shape: Partition },
+    Watersheds => { name: "watersheds", layer: Hydrology, shape: Partition },
+    Biome => { name: "biome", layer: Biomes, shape: Partition, catalog: true },
+    ZonalWind => { name: "zonal_wind", layer: Bands, shape: Field, unit: "m/s" },
+    CloudBands => { name: "cloud_bands", layer: Bands, shape: Field },
+    Deposits => { name: "deposits", layer: Resources, shape: Table },
+    Cultures => { name: "cultures", layer: People, shape: Partition },
+    SettledYears => { name: "settled_years", layer: People, shape: Field, unit: "years" },
+    Technology => { name: "technology", layer: People, shape: Field },
+    Population => { name: "population", layer: People, shape: Field, unit: "people/km²" },
+    Settlements => { name: "settlements", layer: Towns, shape: Table },
+    Roads => { name: "roads", layer: Towns, shape: Table },
 }
 
 impl fmt::Display for ProductId {

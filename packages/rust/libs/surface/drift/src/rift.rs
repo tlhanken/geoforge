@@ -118,7 +118,7 @@ struct Step(f64, usize);
 impl Eq for Step {}
 impl Ord for Step {
     fn cmp(&self, o: &Self) -> Ordering {
-        o.0.partial_cmp(&self.0).unwrap_or(Ordering::Equal).then(self.1.cmp(&o.1))
+        o.0.total_cmp(&self.0).then(self.1.cmp(&o.1))
     }
 }
 impl PartialOrd for Step {

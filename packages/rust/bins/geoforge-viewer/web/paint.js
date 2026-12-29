@@ -4,7 +4,7 @@
 // Strokes show at once as a tint and can be undone; Apply
 // sends them to the server, which keeps them as edits and generates the world again.
 import { THREE, $, api, canvas, controls, drawn, esc, ndc, panel, q, redraw, state, tip, views } from '/core.js';
-import { mapUrl, onGlobe, onMap } from '/body.js';
+import { mapUrl, onGlobe, onMap, RAD } from '/geo.js';
 import { drawPins, homelands, isPinned, letGo, livings, namers, pinButtons, pinPanel, press, release, number, select, text } from '/pins.js';
 import { apart, arrowAt, ask, cross, drawArrows, place, plates, vec } from '/plates.js';
 
@@ -48,8 +48,6 @@ const brushes = (s) => offers.get(s.address);
 export const underWay = (s) => !!s.job && s.job !== 'done' && !s.job.startsWith('failed');
 
 // ---------------------------------------------------------------- geometry on the globe
-
-const RAD = Math.PI / 180;
 
 // The way from `u` to `v`, `share` of it.
 function slerp(u, v, share) {

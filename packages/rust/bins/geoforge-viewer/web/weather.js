@@ -1,7 +1,8 @@
 // The weather of a generated body on a date: the day's map (isobars, rain, fronts and storms)
 // round the globe or laid flat, its storms named, and a picked place's next ten days.
 import { $, RING, api, drawn, esc, fresh, go, panel, q, relink, renderer, sprite, state, texture, views } from '/core.js';
-import { degrees, findPlace, layGround, onGlobe, onMap, pin, placeBox, wirePlaceBox } from '/body.js';
+import { findPlace, layGround, pin, placeBox, wirePlaceBox } from '/body.js';
+import { degrees, onGlobe, onMap } from '/geo.js';
 import { dateBox, goTo, stepped, typing, when, wireDates } from '/dates.js';
 
 const weather = { told: null, address: null, asked: null };

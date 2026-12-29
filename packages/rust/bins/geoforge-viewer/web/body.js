@@ -2,25 +2,11 @@
 // fictional deposits pinned, what every layer holds at a place picked on it, and making and
 // generating it.
 import { THREE, $, api, aim, camera, controls, drawn, esc, fresh, go, panel, q, relink, renderer, side, sprite, state, texture, tip, views, citySize, DIAMOND, DOT, PIN } from '/core.js';
+import { degrees, fromGlobe, fromMap, mapUrl, onGlobe, onMap } from '/geo.js';
 import { addRing, facts, head } from '/levels.js';
 import { begin, close, drawsTowns, isPainting, paintButtons, paintOver, paintPanel } from '/paint.js';
 
-// Where latitude and longitude lie on the globe (radius `r`) and on the map (4 by 2), and back.
-export const onGlobe = (lat, lon, r = 1) => {
-  const a = lat * Math.PI / 180, b = lon * Math.PI / 180;
-  return new THREE.Vector3(r * Math.cos(a) * Math.cos(b), r * Math.sin(a), -r * Math.cos(a) * Math.sin(b));
-};
-export const onMap = (lat, lon, z = 0.01) => new THREE.Vector3(lon / 90, lat / 90, z);
-const fromGlobe = (p) => ({ lat: Math.asin(Math.max(-1, Math.min(1, p.y / p.length()))) * 180 / Math.PI, lon: Math.atan2(-p.z, p.x) * 180 / Math.PI });
-const fromMap = (p) => ({ lat: Math.max(-90, Math.min(90, p.y * 90)), lon: Math.max(-180, Math.min(180, p.x * 90)) });
-export const degrees = (lat, lon) => `${Math.abs(lat).toFixed(1)}°${lat >= 0 ? 'N' : 'S'} ${Math.abs(lon).toFixed(1)}°${lon >= 0 ? 'E' : 'W'}`;
-
-// A map's link: no wider than the screen needs, named by the body's stamp so the browser may
-// keep it.
-export function mapUrl(s, layer, kind = 'texture') {
-  const width = Math.min(4096, Math.max(512, Math.round(window.innerWidth * renderer.getPixelRatio())));
-  return `/api/${kind}?at=${q(s.address)}&layer=${q(layer)}&width=${s.made ? width : 1024}${s.stamp ? `&v=${s.stamp}` : ''}`;
-}
+export { degrees, mapUrl, onGlobe, onMap };
 
 // Lay picture `map` round the globe or out flat in the scene begun, and frame it: the surface,
 // and the place found at a point picked on it.
