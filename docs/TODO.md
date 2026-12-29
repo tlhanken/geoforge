@@ -1,7 +1,7 @@
 # What comes next, in order
 
 The working queue. What was done, and the measurements behind it, is in `DONE.md`; detail in
-`V2_ROADMAP.md`; scorecards in `V2_REALISM.md`. Reviewed as a whole on 22 December 2026: the
+`V2_ROADMAP.md`; scorecards in `V2_REALISM.md`. Reviewed as a whole on 22 December 2026, put in order again on the 29th: the
 aim is worlds that are believable, generated or painted, so painting and what is weakest come
 before more tuning on Earth. Take one item at a time; Earth's A/B page and error map go with
 every change to a layer.
@@ -12,23 +12,25 @@ Done since the review, with their measurements in `DONE.md`: painted provinces, 
 relief, a faster climate, painting ground, heights and plates in the viewer, resources, the
 technology dial and density, cultures, towns, naming styles, painting any map, peoples, homelands
 and towns, plateaus that froze over, the climate as far as its form goes, local maps and trade, heights
-and their noise, dates, weather and places in the viewer.
+and their noise, dates, weather and places in the viewer, the gate on GitHub.
 
-1. **Wire `bloomery check` and browser tests into CI**: `bloomery check` (`just check`) now passes in full
-   locally (`444/444` checks, Nix `2.35.6` pinned in `[devShell]`, rustdoc/unused-dep/Playwright/duration
-   issues fixed, and code-health & duration baselines refreshed). What remains is adding the Nix half and
-   Playwright browser tests (plus `.bloomery/eval-cost-summary.toml` via `--init-eval-costs`) to the push
-   checks in `.github/workflows/check.yml`.
+1. **Basins inside continents** (West Siberia, Permian, Michigan) are seldom made, on Earth's plates or
+   generated ones, so oil lies almost only along margins and in front of ranges (proposal
+   0006, stage 4; then 0008, stages 2 and 4). Before deposits: much potash, sulfur and coal lies in them.
 2. **Deposits**: coal, gold, potash, sulfur, tin and uranium rate Earth's great deposits no better than
    chance or little better (0.47 to 0.57 over five draws of the rocks; the one draw scored before had
    flattered them).
-3. **Basins inside continents** (West Siberia, Permian, Michigan) are seldom made, on Earth's plates or
-   generated ones, so oil lies almost only along margins and in front of ranges (proposal
-   0006, stage 4; then 0008, stages 2 and 4).
-4. **Soils**: all flat ground within 100 km of a great river counts as its silt, so the Amazon is 80% silt
+3. **Soils**: all flat ground within 100 km of a great river counts as its silt, so the Amazon is 80% silt
    (Earth about a sixth); the Ukrainian steppe is given forest and forest soil.
-5. **Speed**: erosion and geology on more cores; later a fast way of generating, tested against the full
+4. **States and borders**, capitals, holy places and forts, and nomads sharing land with towns.
+5. **Names** for rivers, seas, ranges and continents, given by the peoples beside them.
+6. **Local maps** (proposal 0014): editing one and keeping the edits; lanes that turn more freely than by
+   eighths; overlapping maps that agree.
+7. **Speed**: erosion and geology on more cores; later a fast way of generating, tested against the full
    one (Trevor, 23 December 2026). A whole world at 2048×1024 takes 3 min 17 s on two cores.
+
+Geoforge places towns and the roads between them; how a town or a village is laid out is left to what
+reads the world (Trevor, 29 December 2026).
 
 Each is specified in `.bloomery/specs` when it is taken up, with a proposal first where it changes how a
 layer works.
@@ -46,7 +48,8 @@ Wanted, not scheduled. Each is described in `DONE.md` or `V2_ROADMAP.md`.
   tell of its volcanoes, faults and floods.
 - **Native life** (`ideas/native-life.md`): a biosphere of a world's own, and how much of it people
   can eat.
-- **Heights and plates**: islands and land in active settings are short on generated worlds
+- **Heights and plates**: trenches 900 m too shallow, and not just where Earth's lie;
+  islands and land in active settings are short on generated worlds
   (17.8% of land, Earth 32.3%); ground under 200 m half as rough as Earth's; on Earth's plates the Sunda shelf at the
   sea's level, not under it; the Altiplano,
   Mongolia, the Tarim, plateaus over hot mantle and the width of plate edges (the Rockies).
@@ -63,12 +66,12 @@ Wanted, not scheduled. Each is described in `DONE.md` or `V2_ROADMAP.md`.
   `Instant`; eclipses and meteor showers in the almanac.
 - **Universe and viewer**: a "next habitable system" jump; a body told as icy, ocean or rocky;
   nebulae on the star view's backdrop; clouds over true colour; proper motions.
-- **Names**: rivers, seas, ranges and continents named by the peoples beside them; constellations by the
+- **Names**: constellations named by the
   people who look at them; cultures' names on their map.
 - **Peoples**: each step of technology fitted to its own date (proposal 0013); farmers take steppe and outback that herders and hunters held (Australia, the Great Plains,
-  Kazakhstan); states and their borders; nomads and townspeople sharing one land; technology that lags with loneliness and not only youth.
-- **Towns**: the greatest stand by great rivers too often; capitals, holy places and forts; passes.
-- **Local maps** (proposal 0014): editing one and keeping the edits; seas and lakes named;
+  Kazakhstan); technology that lags with loneliness and not only youth.
+- **Towns**: the greatest stand by great rivers too often; passes.
+- **Local maps** (proposal 0014): seas and lakes named;
   what industry and later steps do to the land; rivers' courses cross where world cells crowd them, and long straight ones have ruled gullies; standing (free, bound) by culture; prices, and years of dearth.
 - **How much water a world has**, set for a made world: land painted at sea raises the sea a
   little, and stays so (Trevor, 23 December 2026); less water, or more, is how to move the

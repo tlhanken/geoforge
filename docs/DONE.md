@@ -5,6 +5,24 @@ change measured and what it left open. Kept for its numbers and reasons; nothing
 scheduled. What comes next is in `TODO.md`, which carries over the open items still wanted.
 "Item N" in the realism notes and proposals means the numbers below.
 
+## 29 December 2026: what the merge left behind
+
+- **Versions.** The review before the merge gave ocean trenches their depth and lakes their own basins, but
+  the generators kept their versions, so `just generate` told older worlds they were up to date. Heights,
+  lakes and Titan's methane lakes have new ones. The `versions` test now records what every generator makes
+  of small worlds of each kind; run on the build before the review, it named the heights and the methane lakes.
+- **Earth again.** On Earth's plates the land is as it was (341 m mean error a cell, 226 m over some 200 km).
+  Where Earth is deeper than 6 km the model was 1,468 m too shallow and is 904; but its trenches do not lie
+  just where Earth's do, so the sea floor's error a cell went from 560 to 580 m (over 200 km, 371 to 367).
+- **Roads through villages.** Of the villages and market towns within a kilometre of a road, on eight maps of
+  100 km (seed 42), 11% stood on it; now 69%. The roads are 4% longer.
+- **Crossings.** A step aslant slipped between two cells of a stream without paying: 202 of 257 crossings.
+  Every crossing is now priced by its flow, and the flow crossed (by its root) is down by 37%.
+- **The gate on GitHub.** Every pull request now gets `bloomery check`'s static and Nix checks and the viewer's
+  60 browser tests; the crates' tests stay with Cargo there, for Bloomery's budgets of time are one machine's
+  own. The browser tests share one universe, which some change, and failed by turns when run four at once:
+  they run one at a time, 6 min 20 s.
+
 ## 26 December 2026: the repository made ready for main
 
 - Licence: MIT (Trevor), with what others made and its terms in `THIRD_PARTY.md`.
