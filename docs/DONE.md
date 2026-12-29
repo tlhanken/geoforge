@@ -33,7 +33,7 @@ know them, and worlds whose plates ran forward had none older than their run.
 - **What changed.** A filled sag on still ground is an interior basin, as old as its rift; drifted worlds keep
   the drawn failed rifts, which are older than the run and now bend; a basin's salt lies towards its middle;
   Earth's past gained nine basins. `Geology::VERSION` 45, `Elevation::VERSION` 35.
-- **Share of continental crust.** Eight worlds (seeds 1–5, 7, 42, 1066 at 512×256): under 0.1% before, now 0.7
+- **Share of continental crust.** Eight worlds (seeds 1–5, 7, 42, 1066 at 512×256): 0.13% at most before, now 0.7
   to 16.3%, mean 7.3%. Earth's named basins cover about 7% (their areas from the literature, added up by hand)
   and the model's Earth has 8.2%. Seeds 1 and 5 (0.7 and 1.7%) drew only two old rifts each.
 - **Heights.** On Earth's plates the land's error does not move (363.6 → 363.3 m a cell, 327.6 → 327.1 m over
