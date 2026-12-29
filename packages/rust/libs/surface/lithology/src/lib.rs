@@ -17,7 +17,7 @@
 //! basins).
 
 use geoforge_core::Error;
-use geoforge_core::grid::{Cell, Grid};
+use geoforge_core::grid::{Cell, Grid, components, distance_field};
 use geoforge_core::key::Key;
 use geoforge_core::shapes::{Field, Partition, Table};
 use geoforge_products::surface::{CrustType, GeologicProvince as G, Province, Rock};
@@ -181,7 +181,8 @@ impl Earth {
         match kind {
             Some(G::Craton) => &[(L::CratonicBasement, 0.62), (L::Greenstone, 0.16), (L::Granitoid, 0.12), (L::ClasticSedimentary, 0.10)],
             Some(G::Platform) | None => &[(L::ClasticSedimentary, 0.48), (L::Carbonate, 0.32), (L::Evaporite, 0.04), (L::CratonicBasement, 0.10), (L::Granitoid, 0.06)],
-            Some(G::IntracratonicBasin) => &[(L::ClasticSedimentary, 0.55), (L::Carbonate, 0.25), (L::Evaporite, 0.15), (L::FloodBasalt, 0.05)],
+            // From the middle, where the sea stood last, to the edge (see `basin_ranks`).
+            Some(G::IntracratonicBasin) => &[(L::Evaporite, 0.15), (L::Carbonate, 0.25), (L::ClasticSedimentary, 0.55), (L::FloodBasalt, 0.05)],
             Some(G::ExtendedCrust) => &[(L::ClasticSedimentary, 0.35), (L::Metamorphic, 0.30), (L::RiftFill, 0.25), (L::Granitoid, 0.10)],
             Some(G::CollisionOrogen) => &[(L::Metamorphic, 0.38), (L::Granitoid, 0.20), (L::ClasticSedimentary, 0.24), (L::Carbonate, 0.12), (L::Ophiolite, 0.06)],
             Some(G::OrogenicPlateau) => &[(L::ClasticSedimentary, 0.30), (L::Metamorphic, 0.24), (L::Granitoid, 0.20), (L::Carbonate, 0.14), (L::ArcVolcanic, 0.12)],
@@ -307,8 +308,34 @@ fn age_ma(rule: AgeRule, s: &Setting, jitter: f64) -> f64 {
             Some(G::CollisionOrogen | G::PaleoOrogen) => p + 50.0 + 250.0 * jitter,
             Some(G::ForearcBasin | G::BackarcBasin | G::ContinentalRift | G::ForelandBasin) => p * jitter,
             // Young deposits are the most widespread.
+            // A basin has filled since its rift failed.
+            Some(G::IntracratonicBasin) => (2.0 + 538.0 * jitter.powf(1.8)).min(p),
             _ => (2.0 + 538.0 * jitter.powf(1.8)).min(s.basement),
         },
+    }
+}
+
+/// How far a basin's rings stray in and out, against its depth from edge to middle.
+const RINGS_STRAY: f64 = 0.35;
+
+/// Each interior basin cell's place in its basin's mix, from 0 in the middle to 1 at the
+/// edge: by how far it lies from the edge against the farthest in its basin, strayed by
+/// `noise` (uniform, 0–1) and ranked over all basins, so the mix keeps its shares. Cells
+/// outside basins keep their `noise`.
+fn basin_ranks(grid: &dyn Grid, provinces: &Partition<Province>, noise: &mut [f64]) {
+    let basin: Vec<bool> = grid.cells().map(|c| provinces.row_at(c).is_some_and(|p| p.kind == G::IntracratonicBasin)).collect();
+    let edge = grid.cells().filter(|&c| basin[c as usize] && grid.neighbors(c).iter().any(|n| !basin[n as usize]));
+    let inland = distance_field(grid, edge, std::f64::consts::PI, |c| basin[c as usize]);
+    let mut cells: Vec<Cell> = Vec::new();
+    let mut place: Vec<f64> = Vec::new();
+    let all: Vec<Cell> = grid.cells().filter(|&c| basin[c as usize]).collect();
+    for one in components(grid, &all, |c| basin[c as usize]) {
+        let depth = one.iter().map(|&c| inland[c as usize]).fold(f64::MIN_POSITIVE, f64::max);
+        place.extend(one.iter().map(|&c| RINGS_STRAY * noise[c as usize] - inland[c as usize] / depth));
+        cells.extend(one);
+    }
+    for (c, rank) in cells.into_iter().zip(uniform_ranks(&place)) {
+        noise[c as usize] = rank;
     }
 }
 
@@ -325,7 +352,8 @@ pub fn build(grid: &dyn Grid, provinces: &Partition<Province>, crust: &[CrustTyp
             (pick_noise.fbm(p, 7.0, 4) + 0.35 * pick_noise.fbm(p, 23.0, 3), age_noise.fbm(p, 5.0, 3))
         })
         .collect();
-    let u = uniform_ranks(&raw.iter().map(|r| r.0).collect::<Vec<_>>());
+    let mut u = uniform_ranks(&raw.iter().map(|r| r.0).collect::<Vec<_>>());
+    basin_ranks(grid, provinces, &mut u);
     let v = uniform_ranks(&raw.iter().map(|r| r.1).collect::<Vec<_>>());
     let mut mixes: BTreeMap<(Option<G>, bool), Vec<Part>> = BTreeMap::new();
     let young_floor = Part { key: Earth::OceanicBasalt.key(), age: AgeRule::Crust, weight: 1.0 };
@@ -374,6 +402,30 @@ mod tests {
         // Built-in keys are stable.
         assert_eq!(cat.table().rows[&Key(1)].slug, "oceanic_basalt");
         assert_eq!(cat.table().rows[&Key(14)].slug, "rift_fill");
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-LITHOLOGY-ROCKS-004"))]
+    fn a_basin_lies_in_rings() {
+        // A basin 30° in radius, 300 Ma, on a platform of 1000 Ma: salt lies nearer its middle than limestone, and
+        // limestone than sand; each has its share, and nothing is older than the basin.
+        let grid = geoforge_core::grid::GridSpec::Equirect { width: 180, height: 90 }.build().unwrap();
+        let middle = geoforge_core::geom::UnitVec3::from_lat_lon(0.0, 20.0);
+        let off = |c: Cell| grid.center(c).angle_to(middle).to_degrees();
+        let row = |kind, age_ma| Province { kind, elevation_intensity: 0.0, roughness: 0.0, width_km: 0.0, intensity: 0.0, convergence_rate_cm_yr: 0.0, boundary: None, age_ma, anchor: None };
+        let table = Table { rows: [(Key(1), row(G::Platform, 1000.0)), (Key(2), row(G::IntracratonicBasin, 300.0))].into() };
+        let owner = grid.cells().map(|c| 1 + u32::from(off(c) < 30.0)).collect();
+        let provinces = Partition { owner: Field::from_values(grid.spec(), owner), table };
+        let (rocks, age) = build(&grid, &provinces, &vec![CrustType::Continental; grid.len()], None, 7, &Catalog::new(&[]).unwrap());
+        let basin: Vec<Cell> = grid.cells().filter(|&c| off(c) < 30.0).collect();
+        let of = |slug: &str| -> Vec<f64> { basin.iter().filter(|&&c| rocks.row_at(c).unwrap().slug == slug).map(|&c| off(c)).collect() };
+        let mean = |v: &[f64]| v.iter().sum::<f64>() / v.len() as f64;
+        let (salt, lime, sand) = (of("evaporite"), of("carbonate"), of("clastic_sedimentary"));
+        assert!(mean(&salt) + 3.0 < mean(&lime) && mean(&lime) + 3.0 < mean(&sand), "{:.0}°, {:.0}°, {:.0}° from the middle", mean(&salt), mean(&lime), mean(&sand));
+        for (rock, share) in [(&salt, 0.15), (&lime, 0.25), (&sand, 0.55)] {
+            assert!((rock.len() as f64 / basin.len() as f64 - share).abs() < 0.01, "{} cells for a share of {share}", rock.len());
+        }
+        assert!(basin.iter().all(|&c| age[c as usize] <= 300.0), "filled since its rift");
     }
 
     #[test]

@@ -26,6 +26,28 @@ scheduled. What comes next is in `TODO.md`, which carries over the open items st
   rebuilt when one changes (`.bloomery/blast-radius-summary.toml`), what build scripts may use, and rules
   between layers of crates (none written yet).
 
+## 29 December 2026: basins inside continents (proposal 0015)
+
+The heights already filled the sags of the past's failed rifts, but the provinces, rocks and deposits did not
+know them, and worlds whose plates ran forward had none older than their run.
+- **What changed.** A filled sag on still ground is an interior basin, as old as its rift; drifted worlds keep
+  the drawn failed rifts, which are older than the run and now bend; a basin's salt lies towards its middle;
+  Earth's past gained nine basins. `Geology::VERSION` 45, `Elevation::VERSION` 35.
+- **Share of continental crust.** Eight worlds (seeds 1–5, 7, 42, 1066 at 512×256): 0.13% at most before, now 0.7
+  to 16.3%, mean 7.3%. Earth's named basins cover about 7% (their areas from the literature, added up by hand)
+  and the model's Earth has 8.2%. Seeds 1 and 5 (0.7 and 1.7%) drew only two old rifts each.
+- **Heights.** On Earth's plates the land's error does not move (363.6 → 363.3 m a cell, 327.6 → 327.1 m over
+  some 200 km, on one-degree cells); ground under 200 m goes from 22.4 to 23.8% of land (Earth 27.5), and the
+  land's bias from −88 to −94 m. Over the eight worlds the land's bands stand as far from Earth's as before (L1
+  71.3 → 70.4; two are worse, seed 2 by 4 and seed 7 by 2).
+- **Deposits.** Oil and gas 0.67 → 0.74, potash 0.47 → 0.65 (no longer a gap), coal 0.55 → 0.59, lead and zinc
+  0.49 → 0.47. Samotlor (0.31 → 0.92) and Soligorsk (0.29 → 0.77) come from the change alone; the Permian basin
+  (0.31 → 0.88), Saskatchewan (0.40 → 0.92) and Carlsbad (0.61 → 0.96) from the basins given to Earth, so they
+  show that a known basin rates well, not that the model would find it.
+- **Versions.** The test that a generator's output changes only with its version compared every bit, and Rust
+  1.97, 1.99 and 1.100 round a current and a rain share otherwise in their last one (two values of a 256×128
+  world), so no record passed both on GitHub and in Bloomery. It now compares numbers to about four digits.
+
 ## 26 December 2026: the repository made ready for main
 
 - Licence: MIT (Trevor), with what others made and its terms in `THIRD_PARTY.md`.

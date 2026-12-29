@@ -34,3 +34,14 @@ type = "optional"
 feature = "a world lists extra rocks"
 system = "geoforge-lithology"
 action = "parse each rock and where it occurs from TOML"
+
+[[requirements]]
+id = "SURFACE-LITHOLOGY-ROCKS-004"
+title = "A basin's rocks lie in rings"
+manual = false
+design = "design/lithology.md#mixes"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-lithology"
+action = "lay an interior basin's salt towards its middle, its limestone round that and its sand and mud towards its edge, each keeping its share of the mix, none older than the basin"

@@ -4,6 +4,9 @@
 //! `fixtures/generator_outputs.txt` holds what each generator made of what when it was last
 //! recorded. `GEOFORGE_RECORD=1 cargo test --release -p geoforge-pipeline --test versions`
 //! records it again.
+//!
+//! Compilers and platforms round sines and powers otherwise in their last digits, so numbers are
+//! compared to about four.
 
 use geoforge_body::Archetype;
 use geoforge_core::grid::GridSpec;
@@ -11,7 +14,7 @@ use geoforge_core::key::Key;
 use geoforge_core::product::{Hash, LayerId, ProductId};
 use geoforge_core::seed::Seed;
 use geoforge_pipeline::{self as pipe, GenerateOptions, NewWorld};
-use geoforge_store::{World, codec, hash_parts};
+use geoforge_store::{World, hash_parts};
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
@@ -78,13 +81,48 @@ fn worlds() -> Vec<(String, World, Option<LayerId>)> {
     [make("habitable", None, 256, None), partition].into_iter().chain(kinds.map(|a| make(a.slug(), Some(a), 128, None))).collect()
 }
 
+/// A number without its last digits, for those that computed it another way to agree on: steps of
+/// some 1/8000 of it, and nothing under a millionth.
+fn coarse(v: f32) -> u32 {
+    if v.abs() < 1e-6 { 0 } else { (v.to_bits() + (1 << 9)) >> 10 }
+}
+
+/// A document's values, its fractions coarse.
+fn coarse_text(v: &serde_json::Value, out: &mut String) {
+    match v {
+        serde_json::Value::Array(all) => all.iter().for_each(|v| coarse_text(v, out)),
+        serde_json::Value::Object(all) => all.iter().for_each(|(k, v)| {
+            write!(out, "{k}:").unwrap();
+            coarse_text(v, out);
+        }),
+        serde_json::Value::Number(n) if n.is_f64() => write!(out, "{:x},", coarse(n.as_f64().unwrap() as f32)).unwrap(),
+        plain => write!(out, "{plain},").unwrap(),
+    }
+}
+
+/// What a stored product says, coarsely; empty when it is not there.
+fn content(w: &World, p: ProductId) -> Vec<u8> {
+    let file = |ending: &str| std::fs::read(w.products_dir().join(format!("{}.{ending}", p.name())));
+    let Ok(doc) = file("json") else { return Vec::new() };
+    let body = serde_json::from_slice::<serde_json::Value>(&doc).unwrap()["body"].take();
+    let mut text = String::new();
+    coarse_text(&body["data"], &mut text);
+    let mut said = text.into_bytes();
+    let cells = file("bin").unwrap_or_default();
+    if body["value_type"].as_str().is_some_and(|t| t.ends_with("f32")) {
+        said.extend(cells.as_chunks().0.iter().flat_map(|&b| coarse(f32::from_le_bytes(b)).to_le_bytes()));
+    } else {
+        said.extend(cells);
+    }
+    said
+}
+
 /// What each generator reads and makes of a world.
 fn made(name: &str, mut w: World, until: Option<LayerId>) -> Record {
     pipe::generate(&mut w, &GenerateOptions { until, ..Default::default() }, |_| {}).unwrap();
-    let content = |p: ProductId| codec::read_content_hash(&w.products_dir(), p).map_or_else(Vec::new, |h| h.0.to_vec());
     let short = |h: Hash| h.0[..8].iter().fold(String::new(), |s, b| s + &format!("{b:02x}"));
     let all = |start: Vec<Vec<u8>>, ps: &[ProductId]| {
-        let parts: Vec<Vec<u8>> = start.into_iter().chain(ps.iter().flat_map(|&p| [p.name().into(), content(p)])).collect();
+        let parts: Vec<Vec<u8>> = start.into_iter().chain(ps.iter().flat_map(|&p| [p.name().into(), content(&w, p)])).collect();
         short(hash_parts(&parts.iter().map(Vec::as_slice).collect::<Vec<_>>()))
     };
     let body = serde_json::to_vec(&w.load_body().unwrap()).unwrap();
@@ -102,8 +140,7 @@ fn made(name: &str, mut w: World, until: Option<LayerId>) -> Record {
     record
 }
 
-/// Another platform's sines and powers differ in their last digits, so the record is one
-/// platform's: the one GitHub checks on.
+/// The record is one platform's, the one GitHub checks on.
 #[test]
 #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
 #[cfg_attr(any(), bloomery("PIPELINE-GENERATION-RUNS-010"))]
@@ -133,4 +170,23 @@ fn a_change_under_the_same_version_is_told_from_a_new_one() {
     assert_eq!(verdict(None, &was), Verdict::Outdated);
     let record: Record = [(("earth".into(), "erosion".into()), was)].into();
     assert_eq!(read(&write(&record)), record);
+}
+
+#[test]
+#[cfg_attr(any(), bloomery("PIPELINE-GENERATION-RUNS-010"))]
+fn last_digits_are_no_change() {
+    let text = |v: serde_json::Value| {
+        let mut out = String::new();
+        coarse_text(&v, &mut out);
+        out
+    };
+    let (was, next) = (12.345_f32, 12.345_f32.next_up());
+    assert_eq!(coarse(was), coarse(next));
+    assert_eq!(coarse(0.0), coarse(-1e-9));
+    assert_ne!(coarse(was), coarse(was * 1.001));
+    assert_ne!(coarse(was), coarse(-was));
+    let doc = |age: f64, id: u32| text(serde_json::json!({ "age": age, "ids": [id] }));
+    assert_eq!(doc(51.316_417_864_534_856, 7), doc(51.316_417_864_534_86, 7));
+    assert_ne!(doc(51.3, 7), doc(51.4, 7));
+    assert_ne!(doc(51.3, 7), doc(51.3, 8));
 }

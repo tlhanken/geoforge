@@ -155,7 +155,7 @@ id = "SURFACE-HISTORY-EVENTS-015"
 title = "A drifted world keeps its run's past"
 manual = false
 design = "design/events.md#drifted-pasts"
-ears = { type = "ubiquitous", system = "geoforge-history", action = "take a forward run past with the drawn past events other than its sutures and failed rifts for a world whose plates ran forward and that is given no past" }
+ears = { type = "ubiquitous", system = "geoforge-history", action = "take a forward run past with the drawn past events other than its sutures, its failed rifts being older than the run, for a world whose plates ran forward and that is given no past" }
 
 [[requirements]]
 id = "SURFACE-HISTORY-EVENTS-016"

@@ -26,6 +26,14 @@ Java), and where the two have about as much, the older, denser floor sinks (the 
 under the Marianas, the Atlantic under the Lesser Antilles), judged by the ocean floor
 alone.
 
+## Interior basins
+
+Where a rift failed long ago on ground that has stood still since (a craton, a platform, a
+belt older than the rift), the sag that sediment has filled (the history layer's) is an
+interior basin, as old as its rift, one province for each connected stretch: West Siberia,
+the Paraná, the Congo, Williston. A rifted margin, a foreland, an arc or a younger belt over
+the sag keeps its own province. A world's basins come from its past alone.
+
 ## Crust thickness
 
 The geology hands the crust model (the Crust Thickness feature) its blocks, provinces and

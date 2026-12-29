@@ -15,7 +15,7 @@ pub mod provinces;
 use geoforge_body::BodyContext;
 use geoforge_core::Error;
 use geoforge_core::geom::UnitVec3;
-use geoforge_core::grid::{Cell, Grid, distance_field};
+use geoforge_core::grid::{Cell, Grid, components, distance_field};
 use geoforge_core::key::Key;
 use geoforge_core::product::{LayerId, Precondition, ProductId};
 use geoforge_core::shapes::{Event, EventKind, Field, Partition, Place, Table, Timeline};
@@ -60,7 +60,7 @@ pub struct Geology;
 impl Generator for Geology {
     type Params = GeologyParams;
     const NAME: &'static str = "geology";
-    const VERSION: u32 = 44;
+    const VERSION: u32 = 45;
     const LAYER: LayerId = LayerId::Geology;
 
     fn needs() -> &'static [ProductId] {
@@ -93,9 +93,10 @@ impl Generator for Geology {
         let provinces = if given {
             None
         } else {
+            let given_past = &past;
             let past = geoforge_crust::Past { roots: &roots, beta: &beta, added_km: &geoforge_history::plume_crust(&ground, &past) };
             let built;
-            (built, paint) = built_over(ctx, inputs, (plates, &crust.values, &segments), (&plumes, &upwellings, past), p);
+            (built, paint) = built_over(ctx, inputs, (plates, &crust.values, &segments), (&plumes, &upwellings, past, &geoforge_history::filled_sags(&ground, given_past)), p);
             if inputs.geology_events().is_none() {
                 out.insert(ProductData::GeologyEvents(built.timeline));
             }
@@ -221,7 +222,7 @@ fn built_over<'a>(
     ctx: &RunContext<'_>,
     inputs: &'a Products,
     (plates, crust, segments): (&Partition<Plate>, &[CrustType], &[BoundarySegment]),
-    (plumes, upwellings, past): (&[f32], &[f32], geoforge_crust::Past<'_>),
+    (plumes, upwellings, past, sags): (&[f32], &[f32], geoforge_crust::Past<'_>, &[Option<f64>]),
     p: &GeologyParams,
 ) -> (Built, Option<painted::Paint<'a>>) {
     let relief = geoforge_surface_common::relief::relief_scale(ctx.body);
@@ -235,6 +236,7 @@ fn built_over<'a>(
         upwellings: Some(upwellings),
         boundary_age: inputs.boundary_age().map(|f| f.values.as_slice()),
         past: Some(past),
+        sags: Some(sags),
         radius_km: ctx.radius_km(),
         relief,
     };
@@ -534,6 +536,8 @@ pub struct Plates<'a> {
     pub boundary_age: Option<&'a [f32]>,
     /// What the world's past did to its crust.
     pub past: Option<geoforge_crust::Past<'a>>,
+    /// When each cell's rift failed, Ma, where sediment has filled its sag.
+    pub sags: Option<&'a [Option<f64>]>,
     pub radius_km: f64,
     /// The world's height scale against Earth's (its gravity's, see
     /// [`geoforge_surface_common::relief::relief_scale`]): crust piles thicker before it
@@ -568,7 +572,7 @@ pub struct Built {
 #[must_use]
 pub fn build(on: &Plates<'_>, seeds: &Seeds, blocks: Option<&Partition<Block>>, p: &GeologyParams) -> Built {
     let seed = seeds.provinces;
-    let Plates { grid, plates, crust, age, segments, plumes, upwellings, boundary_age, past, radius_km, relief } = *on;
+    let Plates { grid, plates, crust, age, segments, plumes, upwellings, boundary_age, past, sags, radius_km, relief } = *on;
     let edge_age_myr = edge_ages(segments, boundary_age, seed ^ 0xED6E_A6E5);
     let (plumes, upwellings) = mantle_fields(grid, (plumes, upwellings), (seed ^ MANTLE_SEED, largest_continent(grid, crust)), radius_km);
     let owner = &plates.owner.values;
@@ -622,6 +626,7 @@ pub fn build(on: &Plates<'_>, seeds: &Seeds, blocks: Option<&Partition<Block>>, 
         b.paleo_orogens(&blocks, seeds.blocks);
         b.painted_belts(&blocks);
         b.inland_ranges(segments, &blocks);
+        b.interior_basins(sags.unwrap_or_default());
     }
     b.collision_orogens(segments);
     if p.arc_systems {
@@ -710,30 +715,11 @@ fn mantle_fields(grid: &dyn Grid, (plumes, upwellings): (Option<&[f32]>, Option<
 
 /// The middle of the largest continent (connected continental crust), by area.
 fn largest_continent(grid: &dyn Grid, crust: &[CrustType]) -> Option<UnitVec3> {
-    let mut seen = vec![false; grid.len()];
-    let mut best: Option<(f64, geoforge_core::geom::Vec3)> = None;
-    for c0 in grid.cells() {
-        if seen[c0 as usize] || crust[c0 as usize] != CrustType::Continental {
-            continue;
-        }
-        seen[c0 as usize] = true;
-        let (mut stack, mut area, mut sum) = (vec![c0], 0.0, geoforge_core::geom::Vec3::default());
-        while let Some(c) = stack.pop() {
-            let a = grid.area_sr(c);
-            area += a;
-            sum = sum + grid.center(c).v() * a;
-            for n in grid.neighbors(c).iter() {
-                if !seen[n as usize] && crust[n as usize] == CrustType::Continental {
-                    seen[n as usize] = true;
-                    stack.push(n);
-                }
-            }
-        }
-        if best.is_none_or(|(b, _)| area > b) {
-            best = Some((area, sum));
-        }
-    }
-    best.and_then(|(_, sum)| sum.normalized())
+    let on = |c: Cell| crust[c as usize] == CrustType::Continental;
+    let area = |cells: &[Cell]| cells.iter().map(|&c| grid.area_sr(c)).sum::<f64>();
+    let continents = components(grid, &grid.cells().filter(|&c| on(c)).collect::<Vec<_>>(), on);
+    let largest = continents.iter().rev().max_by(|a, b| area(a).total_cmp(&area(b)))?;
+    largest.iter().fold(geoforge_core::geom::Vec3::default(), |sum, &c| sum + grid.center(c).v() * grid.area_sr(c)).normalized()
 }
 
 /// Each plate's area, its continental and oceanic cells, and its kind (continental when

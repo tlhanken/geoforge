@@ -88,11 +88,6 @@ pub const THREE_CRATON_MIN_AREA_KM2: f64 = 40_000_000.0;
 pub const SUTURE_WIDTH_KM: (f64, f64) = (150.0, 300.0);
 pub const SUTURE_WANDER_KM: f64 = 250.0;
 pub const SUTURE_AGE_MA: (f64, f64) = (300.0, 1900.0);
-pub const INTRACRATONIC_BASIN_MIN_AREA_KM2: f64 = 3_000_000.0;
-pub const INTRACRATONIC_BASIN_PROBABILITY: f64 = 0.15;
-/// v1 used 8 px (~180 km at 1800 px); Earth's intracratonic basins (Michigan, Williston,
-/// Congo) are 300–1200 km across, so 300 km radius.
-pub const INTRACRATONIC_BASIN_RADIUS_KM: f64 = 300.0;
 
 pub const PALEO_OROGEN_MIN_AREA_KM2: f64 = 3_000_000.0;
 pub const PALEO_OROGEN_COUNT_LARGE: usize = 2;

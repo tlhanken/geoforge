@@ -2,7 +2,7 @@
 
 - Proposal #: 0008
 - Start Date: 2026-12-17
-- Status: deferred (stage 1 implemented; stage 3 tried and not kept; stages 2 and 4 wait for basins inside continents)
+- Status: deferred (stage 1 implemented; stage 3 tried and not kept; stage 2 not needed: the past's sags already stand at Earth's height, proposal 0015; stage 4 open)
 - Origin: emerged in discussion, from the experiments of 15–17 December (`docs/TODO.md` h)
 
 ## Summary

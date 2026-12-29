@@ -44,3 +44,14 @@ type = "state"
 state = "ocean floor meets ocean floor at a convergent edge"
 system = "geoforge-geology"
 action = "sink the side with clearly less ground above −2 km near the edge, and where both have about as much, the older floor"
+
+[[requirements]]
+id = "SURFACE-GEOLOGY-PROVINCES-005"
+title = "Filled sags are interior basins"
+manual = false
+design = "design/provinces.md#interior-basins"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-geology"
+action = "make an interior basin, as old as its rift, of a failed rift's filled sag on a craton, a platform or a belt older than the rift, and leave margins, younger belts and other ground their own provinces"

@@ -66,12 +66,42 @@ impl B<'_> {
             let middle = UnitVec3::centroid(centres.iter().copied()).unwrap_or(centres[0]);
             self.cratons.insert(k, (middle, all));
             self.shields.insert(k, (shields, max_age));
-            // Intracratonic basin.
-            if cont_area > pc::INTRACRATONIC_BASIN_MIN_AREA_KM2 && self.rng.r#gen::<f64>() < pc::INTRACRATONIC_BASIN_PROBABILITY {
-                let c0 = cont[self.rng.gen_range(0..cont.len())];
-                let basin = Self::cells_of(&self.reach(&[c0], pc::INTRACRATONIC_BASIN_RADIUS_KM, |c| self.owner[c as usize] == k && self.crust[c as usize] == CrustType::Continental), |_, _| true);
-                let ba = self.area(&basin);
-                self.push(basin, pc::intracratonic_basin(ba), None, 400.0);
+            self.disc_basin_draws(cont_area, cont.len());
+        }
+    }
+
+    /// The discs that the past's sags replaced as interior basins drew from the province
+    /// stream; they are drawn still, so every feature drawn after them keeps its place.
+    fn disc_basin_draws(&mut self, cont_area_km2: f64, cells: usize) {
+        if cont_area_km2 > 3_000_000.0 && self.rng.r#gen::<f64>() < 0.15 {
+            let _ = self.rng.gen_range(0..cells);
+        }
+    }
+
+    /// Where the past's old rifts failed on ground that has stood still since (a craton, a
+    /// platform, a worn-down belt older than the rift), the sag sediment has filled is an
+    /// interior basin, one per connected stretch as old as its rift. `sags` is when each
+    /// cell's rift failed, Ma.
+    pub(crate) fn interior_basins(&mut self, sags: &[Option<f64>]) {
+        let mut stands: Vec<Option<(GeologicProvince, f64)>> = vec![None; self.grid.len()];
+        for (cells, prov) in &self.regions {
+            cells.iter().for_each(|&c| stands[c as usize] = Some((prov.kind, prov.age_ma)));
+        }
+        let still = |c: Cell, failed: f64| match stands[c as usize] {
+            None | Some((GeologicProvince::Craton | GeologicProvince::Platform, _)) => true,
+            Some((GeologicProvince::PaleoOrogen, belt)) => belt > failed,
+            Some(_) => false,
+        };
+        // The cells of each age, by its bits: ages are positive, so these sort as they do.
+        let mut by_age: BTreeMap<u64, Vec<Cell>> = BTreeMap::new();
+        for (c, failed) in (0..).zip(sags).filter_map(|(c, failed)| failed.filter(|&f| still(c, f)).map(|f| (c, f))) {
+            by_age.entry(failed.to_bits()).or_default().push(c);
+        }
+        for (failed, cells) in by_age {
+            let within: HashSet<Cell> = cells.iter().copied().collect();
+            for basin in components(self.grid, &cells, |c| within.contains(&c)) {
+                let area = self.area(&basin);
+                self.push(basin, pc::intracratonic_basin(area), None, f64::from_bits(failed));
             }
         }
     }
