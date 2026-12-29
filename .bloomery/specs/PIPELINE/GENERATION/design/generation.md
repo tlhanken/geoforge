@@ -26,7 +26,8 @@ second run rebuilds nothing; reopening the world gives the same products.
 
 A generator that makes something else of the same inputs carries a new version, so that worlds
 already made are made again. What every generator makes of small worlds of each kind is recorded
-with its version, and a record that differs under the same version fails the check.
+with its version, and a record that differs under the same version by more than the last digits,
+which compilers round otherwise, fails the check.
 
 ## Settings
 

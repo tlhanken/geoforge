@@ -44,6 +44,9 @@ know them, and worlds whose plates ran forward had none older than their run.
   0.49 → 0.47. Samotlor (0.31 → 0.92) and Soligorsk (0.29 → 0.77) come from the change alone; the Permian basin
   (0.31 → 0.88), Saskatchewan (0.40 → 0.92) and Carlsbad (0.61 → 0.96) from the basins given to Earth, so they
   show that a known basin rates well, not that the model would find it.
+- **Versions.** The test that a generator's output changes only with its version compared every bit, and Rust
+  1.97, 1.99 and 1.100 round a current and a rain share otherwise in their last one (two values of a 256×128
+  world), so no record passed both on GitHub and in Bloomery. It now compares numbers to about four digits.
 
 ## 26 December 2026: the repository made ready for main
 
