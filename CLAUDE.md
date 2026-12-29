@@ -153,7 +153,9 @@ check its own derivation. `bloomery check` is the gate: when it is green the wor
 Every dependency is declared once in `[workspace.dependencies]` with `default-features =
 false` and the features it needs; members take it with `workspace = true`. No Clippy lint is
 allowed inline or in the config; code health holds every crate at 80 or more and under 5000
-production lines, against the reviewed baseline in `.bloomery/code-health-summary.json`. A
+production lines, against the reviewed baseline in `.bloomery/code-health-summary.toml`. When a
+crate gains dependents, `static:blast-radius` fails and names the new count for
+`.bloomery/blast-radius-summary.toml`: put it there if the dependency is wanted. A
 crate that needs files beyond `src/` and `tests/` says so in an `overrides.nix` beside its
 `Cargo.toml` (the viewer's `web/`).
 Getting started with the command: `docs/GETTING_STARTED.md`. Formatting is Bloomery's

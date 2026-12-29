@@ -1,0 +1,145 @@
+schema_version = 1
+
+[crates."geoforge-analysis"]
+rdeps = 11
+
+[crates."geoforge-atmosphere"]
+rdeps = 13
+
+[crates."geoforge-bands"]
+rdeps = 5
+
+[crates."geoforge-biomes"]
+rdeps = 8
+
+[crates."geoforge-bodies"]
+rdeps = 9
+
+[crates."geoforge-body"]
+rdeps = 41
+
+[crates."geoforge-clear"]
+rdeps = 1
+
+[crates."geoforge-cli"]
+rdeps = 0
+
+[crates."geoforge-climate"]
+rdeps = 10
+
+[crates."geoforge-core"]
+rdeps = 44
+
+[crates."geoforge-crust"]
+rdeps = 13
+
+[crates."geoforge-deep-sky"]
+rdeps = 8
+
+[crates."geoforge-deposits"]
+rdeps = 8
+
+[crates."geoforge-draw"]
+rdeps = 14
+
+[crates."geoforge-drift"]
+rdeps = 19
+
+[crates."geoforge-elevation"]
+rdeps = 11
+
+[crates."geoforge-ephemeris"]
+rdeps = 6
+
+[crates."geoforge-files"]
+rdeps = 11
+
+[crates."geoforge-galaxy"]
+rdeps = 11
+
+[crates."geoforge-geology"]
+rdeps = 12
+
+[crates."geoforge-heat"]
+rdeps = 11
+
+[crates."geoforge-history"]
+rdeps = 14
+
+[crates."geoforge-http"]
+rdeps = 1
+
+[crates."geoforge-hydrology"]
+rdeps = 8
+
+[crates."geoforge-lid"]
+rdeps = 5
+
+[crates."geoforge-lithology"]
+rdeps = 13
+
+[crates."geoforge-local-country"]
+rdeps = 3
+
+[crates."geoforge-local-map"]
+rdeps = 2
+
+[crates."geoforge-local-terrain"]
+rdeps = 4
+
+[crates."geoforge-names"]
+rdeps = 16
+
+[crates."geoforge-people"]
+rdeps = 8
+
+[crates."geoforge-physics"]
+rdeps = 26
+
+[crates."geoforge-pipeline"]
+rdeps = 4
+
+[crates."geoforge-products"]
+rdeps = 29
+
+[crates."geoforge-rain"]
+rdeps = 11
+
+[crates."geoforge-render"]
+rdeps = 7
+
+[crates."geoforge-report"]
+rdeps = 2
+
+[crates."geoforge-starfield"]
+rdeps = 10
+
+[crates."geoforge-stars"]
+rdeps = 11
+
+[crates."geoforge-store"]
+rdeps = 10
+
+[crates."geoforge-strokes"]
+rdeps = 1
+
+[crates."geoforge-surface-common"]
+rdeps = 28
+
+[crates."geoforge-systems"]
+rdeps = 8
+
+[crates."geoforge-tectonics"]
+rdeps = 18
+
+[crates."geoforge-towns"]
+rdeps = 7
+
+[crates."geoforge-universe"]
+rdeps = 7
+
+[crates."geoforge-viewer"]
+rdeps = 0
+
+[crates."geoforge-weather"]
+rdeps = 5
