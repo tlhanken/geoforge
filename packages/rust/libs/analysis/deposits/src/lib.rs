@@ -44,7 +44,7 @@ pub fn prospectivity(g: &Ground, kind: Deposit) -> Vec<f64> {
     let mut lambda: Vec<f64> = (0..g.len()).map(|c| kind.settings().iter().map(|s| s.rate * (s.applies)(g, c)).sum()).collect();
     // What washes out of its hills lies in the rivers below: placers.
     if kind.washes_out() {
-        let sources: Vec<Cell> = (0..g.len()).filter(|&c| lambda[c] > 0.0).map(|c| c as Cell).collect();
+        let sources: Vec<Cell> = (0..g.len()).filter(|&c| laid_bare(g, kind, c)).map(|c| c as Cell).collect();
         let near = g.distance_over_land_km(sources, PLACER_KM);
         for c in 0..g.len() {
             if g.river_order[c] >= 3 && near[c].is_finite() {
@@ -67,7 +67,7 @@ pub fn prospectivity_at(g: &Ground, kind: Deposit, cells: &[Cell]) -> Vec<f64> {
             let near = g.distance_over_land_km(river_cells, PLACER_KM);
             let mut best: Vec<(Cell, f64)> = Vec::new();
             for (c, &d) in near.iter().enumerate() {
-                if d.is_finite() && rate_at(c) > 0.0 {
+                if d.is_finite() && laid_bare(g, kind, c) {
                     best.push((c as Cell, d));
                 }
             }
@@ -85,6 +85,14 @@ pub fn prospectivity_at(g: &Ground, kind: Deposit, cells: &[Cell]) -> Vec<f64> {
         }
     }
     lambda
+}
+
+/// The settings whose ore is all still buried, so that none of it has washed out.
+const BURIED: [&str; 2] = ["granite at depth", "ancient crust under thin cover"];
+
+/// Whether `kind` can lie bare at a cell, for rivers to take.
+fn laid_bare(g: &Ground, kind: Deposit, c: usize) -> bool {
+    kind.settings().iter().any(|s| !BURIED.contains(&s.name) && s.rate * (s.applies)(g, c) > 0.0)
 }
 
 /// Placers right below their source, fading to nothing [`PLACER_KM`] downstream.
@@ -160,7 +168,7 @@ pub struct GiantDeposits;
 impl Generator for GiantDeposits {
     type Params = DepositsParams;
     const NAME: &'static str = "giant_deposits";
-    const VERSION: u32 = 3;
+    const VERSION: u32 = 4;
     const LAYER: LayerId = LayerId::Resources;
 
     fn needs() -> &'static [ProductId] {
@@ -226,6 +234,8 @@ fn giants(g: &Ground, kind: Deposit, seed: Seed, p: &DepositsParams) -> Vec<Gian
 #[cfg(test)]
 mod tests {
     use super::*;
+    use geoforge_core::grid::{AnyGrid, Grid, GridSpec};
+    use geoforge_products::surface::GeologicProvince;
 
     #[test]
     #[cfg_attr(any(), bloomery("ANALYSIS-DEPOSITS-KINDS-001"))]
@@ -244,6 +254,66 @@ mod tests {
             assert!(!d.settings().is_empty() && d.giant_ore_mt() > 0.0);
         }
         let named = |s: &&str| *s == "placer" || Deposit::ALL.iter().any(|d| d.settings().iter().any(|x| x.name == *s));
-        assert!(AT_THE_SURFACE.iter().all(named), "a setting that is none");
+        assert!(AT_THE_SURFACE.iter().chain(&BURIED).all(named), "a setting that is none");
+    }
+    /// Land all of one sandstone 300 Ma old on a plain, a great river everywhere, on blocks of
+    /// `block_ma`, but for `granite`.
+    fn plain(grid: &AnyGrid, block_ma: f32, granite: Option<usize>, look: impl Fn(&Ground)) {
+        let n = grid.len();
+        let ages = vec![block_ma; n];
+        let ground = Ground {
+            grid,
+            radius_km: 6371.0,
+            sea: vec![false; n],
+            elevation: vec![200.0; n],
+            lat: vec![0.0; n],
+            province: vec![Some(GeologicProvince::Platform); n],
+            rock: (0..n).map(|c| if granite == Some(c) { "granitoid" } else { "clastic_sedimentary" }).collect(),
+            rock_age: &vec![300.0; n],
+            basement_age: &ages,
+            climate: true,
+            wet: true,
+            temperature: vec![10.0; n].into(),
+            temperature_range: vec![10.0; n].into(),
+            precipitation: vec![800.0; n].into(),
+            koppen: vec![None; n],
+            river_order: vec![5; n],
+            salt_lake: vec![false; n],
+            closed_basin: vec![false; n],
+            biome: vec![""; n],
+            slope: vec![0.0; n],
+            silt_river_m3_s: vec![0.0; n],
+        };
+        look(&ground);
+    }
+
+    /// What the middle of a plain is rated for `kind`, on blocks of `block_ma`.
+    fn rated(kind: Deposit, block_ma: f32) -> f64 {
+        let grid = GridSpec::Equirect { width: 64, height: 32 }.build().unwrap();
+        let rate = std::cell::Cell::new(0.0);
+        plain(&grid, block_ma, None, |g| rate.set(settings_at(g, kind, 16 * 64 + 32).iter().map(|s| s.1).sum()));
+        rate.get()
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("ANALYSIS-DEPOSITS-KINDS-004"))]
+    fn a_blocks_age_tells_what_its_cover_hides() {
+        assert!(rated(Deposit::Tin, 350.0) > 0.0 && rated(Deposit::Tin, 1000.0) == 0.0);
+        assert!(rated(Deposit::Coal, 350.0) > rated(Deposit::Coal, 1000.0));
+        assert!(rated(Deposit::Gold, 2700.0) > 0.0 && rated(Deposit::Gold, 1000.0) == 0.0);
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("ANALYSIS-DEPOSITS-KINDS-005"))]
+    fn buried_ore_feeds_no_placer() {
+        let grid = GridSpec::Equirect { width: 64, height: 32 }.build().unwrap();
+        let c = 16 * 64 + 32;
+        let in_place = |g: &Ground| settings_at(g, Deposit::Tin, c).iter().map(|s| s.1).sum::<f64>();
+        let river = |g: &Ground| (prospectivity(g, Deposit::Tin)[c], prospectivity_at(g, Deposit::Tin, &[c as Cell])[0]);
+        plain(&grid, 350.0, None, |g| assert_eq!(river(g), (in_place(g), in_place(g))));
+        plain(&grid, 350.0, Some(c), |g| {
+            let (all, one) = river(g);
+            assert!(all > in_place(g) && one > in_place(g), "bare granite feeds its river");
+        });
     }
 }

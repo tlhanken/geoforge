@@ -20,3 +20,17 @@ title = "Deposits lie where they do on Earth"
 manual = false
 design = "design/kinds.md#kinds"
 ears = { type = "ubiquitous", system = "geoforge-deposits", action = "rate the ground of Earth's great deposits above most land" }
+
+[[requirements]]
+id = "ANALYSIS-DEPOSITS-KINDS-004"
+title = "A block's age tells what lies under its cover"
+manual = false
+design = "design/kinds.md#kinds"
+ears = { type = "ubiquitous", system = "geoforge-deposits", action = "rate covered ground for tin and coal by a belt worn down since, and for gold by the oldest crust, from how long its block has stood" }
+
+[[requirements]]
+id = "ANALYSIS-DEPOSITS-KINDS-005"
+title = "Buried ore feeds no placer"
+manual = false
+design = "design/kinds.md#kinds"
+ears = { type = "unwanted_behavior", trigger = "all of a kind's ore near a river is still buried", system = "geoforge-deposits", action = "lay no placer of it in the river" }

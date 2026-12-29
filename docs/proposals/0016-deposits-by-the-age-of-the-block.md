@@ -2,7 +2,7 @@
 
 - Proposal #: 0016
 - Start Date: 2026-12-29
-- Status: draft
+- Status: implemented (accepted by Trevor, 29 December 2026); what it measured is in `docs/DONE.md`
 - Origin: item 1 of `docs/TODO.md`
 
 ![Coal and tin on Earth's plates, now and proposed, with Earth's great deposits](../images/0016-coal-and-tin.png)
@@ -49,8 +49,10 @@ New settings in `geoforge-deposits` (`kinds.rs`), each on land:
   hold as many deposits as now and worlds do not grow richer.
 - **Sulfur stays as it is.** None of four rules tried helped.
 - **The second list joins the known cases**, scored beside the first, once its places are checked against a
-  published source: they were put down from memory, to half a degree or so.
-- `GiantDeposits::VERSION` 4. The land, rivers and climate do not change. Giant deposits do, and so may the
+  published source: they were put down from memory, to half a degree or so. (GeoNames, by the town each is
+  known by; all but Pitinga, Beverley and Yeelirrie, too far from any.)
+- **Buried ore feeds no placer**: granite at depth, and gold under cover, put nothing into rivers.
+- `GiantDeposits::VERSION` 4, `Towns::VERSION` 5. The land, rivers and climate do not change. Giant deposits do, and so may the
   towns that stand by ore.
 
 ### Measured in a trial
