@@ -199,6 +199,9 @@ impl Crust<'_> {
         for (seg, cells) in by_edge {
             let area = |c: Cell| self.grid.area_sr(c) * r2;
             let weight: f64 = cells.iter().map(|&(c, w)| w * area(c)).sum();
+            if weight <= 0.0 {
+                continue;
+            }
             let top = cells.iter().map(|&(_, w)| w).fold(0.0, f64::max);
             // A belt is at least [`BELT_MIN_KM`] wide: shortening beyond what that holds escapes.
             let volume = self.shortening.get(&seg).copied().unwrap_or(0.0) * YOUNG_KM * self.segments[seg].length_km;
@@ -325,18 +328,30 @@ pub fn toe(d_km: f64, collision: bool) -> f64 {
 /// room there is.
 fn fill(cells: &[(f64, f64, f64)], volume: f64) -> f64 {
     let mut order: Vec<&(f64, f64, f64)> = cells.iter().filter(|c| c.0 > 0.0).collect();
+    if order.is_empty() || volume <= 0.0 {
+        return 0.0;
+    }
     order.sort_by(|a, b| (a.1 / a.0).total_cmp(&(b.1 / b.0)));
-    // Walk the cells in the order they fill: those full hold their room, the rest share what is left.
-    let (mut full, mut open) = (0.0, order.iter().map(|c| c.0 * c.2).sum::<f64>());
-    for &&(w, room, area) in &order {
+    // Exact suffix sums prevent 1-ULP subtraction from driving `open` negative.
+    let mut suffix = vec![0.0_f64; order.len()];
+    let mut acc = 0.0;
+    for (i, &&(w, _, area)) in order.iter().enumerate().rev() {
+        acc += w * area;
+        suffix[i] = acc;
+    }
+    let mut full = 0.0;
+    for (i, &&(w, room, area)) in order.iter().enumerate() {
+        let open = suffix[i];
+        if open <= 0.0 {
+            break;
+        }
         let k = (volume - full) / open;
         if k <= room / w {
-            return k;
+            return k.max(0.0);
         }
         full += room * area;
-        open -= w * area;
     }
-    order.last().map_or(0.0, |c| c.1 / c.0)
+    order.last().map_or(0.0, |c| (c.1 / c.0).max(0.0))
 }
 
 /// How far the border between two pieces of crust strays, km, and over what distance.

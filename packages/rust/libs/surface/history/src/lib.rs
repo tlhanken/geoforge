@@ -219,12 +219,28 @@ fn interior(ground: &Ground<'_>, upwellings: &[UnitVec3], vigour: f64, seed: u64
         n.floor() as usize + usize::from(stream(seed, kind, COUNT).gen_range(0.0..1.0) < n.fract())
     };
     // A point drawn evenly over the sphere, kept on continental crust with chance `weight`.
-    let place_by = |rng: &mut StdRng, weight: &dyn Fn(UnitVec3) -> f64| loop {
-        let z: f64 = rng.gen_range(-1.0..1.0);
-        let p = UnitVec3::from_lat_lon(z.asin().to_degrees(), rng.gen_range(-180.0..180.0));
-        if continental(grid.locate(p)) && rng.gen_range(0.0..1.0) < weight(p) {
-            break p;
+    // Bounded so small continents far from upwellings fall back to weighted continental selection.
+    let cont_cells: Vec<Cell> = grid.cells().filter(|&c| continental(c)).collect();
+    let place_by = |rng: &mut StdRng, weight: &dyn Fn(UnitVec3) -> f64| {
+        for _ in 0..10_000 {
+            let z: f64 = rng.gen_range(-1.0..1.0);
+            let p = UnitVec3::from_lat_lon(z.asin().to_degrees(), rng.gen_range(-180.0..180.0));
+            if continental(grid.locate(p)) && rng.gen_range(0.0..1.0) < weight(p) {
+                return p;
+            }
         }
+        let weights: Vec<f64> = cont_cells.iter().map(|&c| (grid.area_sr(c) * weight(grid.center(c))).max(0.0)).collect();
+        let total: f64 = weights.iter().sum();
+        if total > 0.0 {
+            let mut pick = rng.gen_range(0.0..total);
+            for (&c, &w) in cont_cells.iter().zip(&weights) {
+                pick -= w;
+                if pick <= 0.0 {
+                    return grid.center(c);
+                }
+            }
+        }
+        grid.center(cont_cells[rng.gen_range(0..cont_cells.len())])
     };
     let place = |rng: &mut StdRng| place_by(rng, &|_| 1.0);
     let lon_lat = |p: UnitVec3| {

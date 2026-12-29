@@ -310,8 +310,8 @@ struct Ground<'a> {
 impl<'a> Ground<'a> {
     fn new(ctx: &RunContext<'a>, w: &Water<'a>, p: &HydrologyParams) -> Self {
         let grid = ctx.grid;
-        // Without a sea, heights from just under the lowest point, which takes what reaches it.
-        let datum = if w.sea { 0.0 } else { w.elev.iter().copied().fold(f32::INFINITY, f32::min) + 1e-3 };
+        // Without a sea, keep all cells as land above the datum so the deepest basin can hold a lake.
+        let datum = if w.sea { 0.0 } else { w.elev.iter().copied().fold(f32::INFINITY, f32::min) - 1.0 };
         let elev: Vec<f32> = if w.sea { w.elev.to_vec() } else { w.elev.iter().map(|&e| e - datum).collect() };
         let water = Budget::new(grid, ctx.radius_km(), (w.precip, w.pet), p);
         let jitter = flat_jitter(grid, ctx.seed(ProductId::Rivers).value());
@@ -389,19 +389,24 @@ fn accumulate(g: &Ground<'_>, lakes: &[LakeCells]) -> Vec<f64> {
     flow
 }
 
-/// The lakes rivers end in: each grown over the lowest ground round its basin's floor for as
+/// The lakes rivers end in: each grown over the lowest ground inside its own basin for as
 /// long as what reaches it covers what the air takes.
 fn closed_lakes(g: &Ground<'_>, flow: &[f64], open: &[LakeCells]) -> Vec<LakeCells> {
     let mut taken = vec![false; g.len()];
     open.iter().flat_map(|l| &l.cells).for_each(|&c| taken[c as usize] = true);
+    let (root, roots) = outlets(g);
     let mut out = Vec::new();
     for &floor in &g.floors {
+        let basin = root[floor as usize];
         let mut left = flow[floor as usize];
         let mut lake = LakeCells { cells: Vec::new(), endorheic: true, level: f64::from(g.elev[floor as usize]) };
         let mut heap = BinaryHeap::from([Item(lake.level, 0, floor)]);
         let mut met = std::collections::HashSet::from([floor]);
         while let Some(Item(z, tick, c)) = heap.pop() {
             let i = c as usize;
+            if basin == NONE || root[i] != basin || roots[basin as usize].1 {
+                continue;
+            }
             left += (g.water.lake[i] - g.water.runoff[i]) * g.water.area_km2[i];
             if left < 0.0 || taken[i] || !g.land(i) {
                 break;
@@ -409,7 +414,7 @@ fn closed_lakes(g: &Ground<'_>, flow: &[f64], open: &[LakeCells]) -> Vec<LakeCel
             taken[i] = true;
             lake.cells.push(c);
             lake.level = lake.level.max(z);
-            for nb in g.grid.neighbors(c).iter().filter(|&nb| met.insert(nb)) {
+            for nb in g.grid.neighbors(c).iter().filter(|&nb| met.insert(nb) && root[nb as usize] == basin) {
                 heap.push(Item(f64::from(g.elev[nb as usize]), tick + 1, nb));
             }
         }

@@ -55,6 +55,38 @@ pub fn prospectivity(g: &Ground, kind: Deposit) -> Vec<f64> {
     lambda
 }
 
+/// λ for `kind` at each cell in `cells` only: expected deposits per 10,000 km².
+#[must_use]
+pub fn prospectivity_at(g: &Ground, kind: Deposit, cells: &[Cell]) -> Vec<f64> {
+    let rate_at = |c: usize| kind.settings().iter().map(|s| s.rate * (s.applies)(g, c)).sum();
+    let mut lambda: Vec<f64> = cells.iter().map(|&c| rate_at(c as usize)).collect();
+    if kind.washes_out() {
+        let river_cells: Vec<Cell> = cells.iter().copied().filter(|&c| g.river_order[c as usize] >= 3).collect();
+        if !river_cells.is_empty() {
+            // Distance is symmetric: search only within PLACER_KM of the requested river cells.
+            let near = g.distance_over_land_km(river_cells, PLACER_KM);
+            let mut best: Vec<(Cell, f64)> = Vec::new();
+            for (c, &d) in near.iter().enumerate() {
+                if d.is_finite() && rate_at(c) > 0.0 {
+                    best.push((c as Cell, d));
+                }
+            }
+            if !best.is_empty() {
+                for (slot, &c) in lambda.iter_mut().zip(cells) {
+                    if g.river_order[c as usize] < 3 {
+                        continue;
+                    }
+                    let d = best.iter().map(|&(s, _)| g.distance_over_land_km(vec![c], PLACER_KM)[s as usize]).fold(f64::INFINITY, f64::min);
+                    if d.is_finite() {
+                        *slot += PLACER_RATE * (1.0 - d / PLACER_KM);
+                    }
+                }
+            }
+        }
+    }
+    lambda
+}
+
 /// Placers right below their source, fading to nothing [`PLACER_KM`] downstream.
 pub const PLACER_RATE: f64 = 0.4;
 

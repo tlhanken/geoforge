@@ -39,18 +39,26 @@ pub struct StoredMeta {
     pub data: Option<serde_json::Value>,
 }
 
+fn le_bytes<T, const N: usize>(v: &[T], to_le: impl Fn(&T) -> [u8; N]) -> Vec<u8> {
+    v.iter().fold(Vec::with_capacity(v.len() * N), |mut b, x| {
+        b.extend_from_slice(&to_le(x));
+        b
+    })
+}
 fn f32_bytes(v: &[f32]) -> Vec<u8> {
-    v.iter().flat_map(|x| x.to_le_bytes()).collect()
+    le_bytes(v, |x| x.to_le_bytes())
 }
 fn u32_bytes(v: &[u32]) -> Vec<u8> {
-    v.iter().flat_map(|x| x.to_le_bytes()).collect()
+    le_bytes(v, |x| x.to_le_bytes())
 }
 fn cat_bytes<C: Category>(v: &[C]) -> Vec<u8> {
     v.iter().map(|c| c.to_u8()).collect()
 }
-
 fn v2_bytes(v: &[[f32; 2]]) -> Vec<u8> {
-    v.iter().flat_map(|x| x[0].to_le_bytes().into_iter().chain(x[1].to_le_bytes())).collect()
+    le_bytes(v, |x| {
+        let [a, b] = [x[0].to_le_bytes(), x[1].to_le_bytes()];
+        [a[0], a[1], a[2], a[3], b[0], b[1], b[2], b[3]]
+    })
 }
 
 /// Cell bytes and document body of a product (shared by storage and hashing).
@@ -87,7 +95,7 @@ pub fn content_hash(data: &ProductData) -> Result<Hash> {
 }
 
 /// Hash of product `p`'s cell bytes and document body.
-fn hash_of(p: ProductId, bin: Option<&[u8]>, doc: Option<&serde_json::Value>) -> Result<Hash> {
+pub(crate) fn hash_of(p: ProductId, bin: Option<&[u8]>, doc: Option<&serde_json::Value>) -> Result<Hash> {
     let doc_bytes = doc.map(serde_json::to_vec).transpose()?.unwrap_or_default();
     Ok(hash_parts(&[p.name().as_bytes(), bin.unwrap_or(&[]), &doc_bytes]))
 }
@@ -111,7 +119,7 @@ pub fn write_canonical(dir: &Path, data: &ProductData, provenance: Hash) -> Resu
     std::fs::create_dir_all(dir)?;
     let id = data.id();
     let (bin, doc) = encode(data)?;
-    let content = content_hash(data)?;
+    let content = hash_of(id, bin.as_deref(), doc.as_ref())?;
     let grid = data.grid();
     let stats = data.scalar().map(|f| stats_f32(&f.values));
     let meta = StoredMeta { content, grid, value_type: id.value_type(), unit: id.unit().into(), stats, data: doc };
@@ -200,7 +208,7 @@ pub fn decode(p: ProductId, grid: GridSpec, bin: Option<&[u8]>, doc: Option<serd
         ProductId::Watersheds => ProductData::Watersheds(Partition { owner: part(need_bin(4)?), table: table(doc)? }),
         _ if let Some(data) = documented(p, doc)? => data,
         _ if p.value_type() == Some(ValueType::V2F32) => {
-            let v = decode_f32(need_bin(8)?).as_chunks::<2>().0.to_vec();
+            let v = need_bin(8)?.as_chunks::<8>().0.iter().map(|c| [f32::from_le_bytes([c[0], c[1], c[2], c[3]]), f32::from_le_bytes([c[4], c[5], c[6], c[7]])]).collect();
             ProductData::from_vector(p, Field::from_values(grid, v)).expect("vector product")
         }
         _ => ProductData::from_scalar(p, Field::from_values(grid, decode_f32(need_bin(4)?))).expect("scalar product"),

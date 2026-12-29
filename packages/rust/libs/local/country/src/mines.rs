@@ -5,7 +5,7 @@ use crate::here::{Block, Here, normal};
 use crate::places::{Kind, Spot};
 use geoforge_core::geom::UnitVec3;
 use geoforge_core::seed::{Seed, unit};
-use geoforge_deposits::{Deposit, at_the_surface, draw_count, prospectivity, settings_at};
+use geoforge_deposits::{Deposit, at_the_surface, draw_count, prospectivity_at, settings_at};
 use geoforge_local_terrain::Terrain;
 
 /// Common deposits that crop out, and the mean depth of the others, m.
@@ -95,10 +95,10 @@ pub fn dig(here: &Here<'_>, t: &Terrain, places: &[Spot], near: &dyn Fn(usize) -
     let ground = |p: UnitVec3| w.cell(p).filter(|&i| t.land(i) && !w.edge(i));
     let mut found: Vec<(Mine, Seed)> = Vec::new();
     for kind in Deposit::ALL {
-        let likely = prospectivity(&here.ground, kind);
+        let likely = prospectivity_at(&here.ground, kind, &cells);
         let of_kind = here.deposits.child(kind.slug().as_bytes());
-        for &c in &cells {
-            let (expected, of_cell) = (likely[c as usize] * here.area_km2(c) / 1e4, of_kind.child_u64(b"cell", u64::from(c)));
+        for (&c, &lam) in cells.iter().zip(&likely) {
+            let (expected, of_cell) = (lam * here.area_km2(c) / 1e4, of_kind.child_u64(b"cell", u64::from(c)));
             let common = draw_count(expected, of_cell);
             let small = draw_count(SMALL_ONES * expected, of_cell.child(b"small"));
             for n in 0..common + small {

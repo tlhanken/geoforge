@@ -320,7 +320,7 @@ fn local(g: &Ground, s: &Setting, hazard: Hazard, c: usize) -> f64 {
             _ => 0.0,
         },
         Hazard::Fog => {
-            let cold_water = s.products.sst_anomaly().is_some_and(|a| a.values[c] < -1.5);
+            let cold_water = s.products.sst_anomaly().is_some_and(|a| g.grid.neighbors(c as Cell).iter().any(|n| g.sea[n as usize] && a.values[n as usize] < -1.5));
             if g.coast(c) && cold_water {
                 60.0
             } else if g.coast(c) && g.group(c) == 'C' && code.ends_with('b') {

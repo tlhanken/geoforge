@@ -25,7 +25,9 @@ use geoforge_tectonics::boundaries::{self, BoundaryParams};
 use provinces as pc;
 use rand::rngs::StdRng;
 use rand::{Rng, SeedableRng};
+use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
+use std::cell::RefCell;
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, BTreeSet, BinaryHeap, HashMap, HashSet};
 
@@ -372,6 +374,50 @@ fn ahead(from: UnitVec3, to: UnitVec3, drive: geoforge_core::geom::Vec3) -> f64 
     }
 }
 
+fn nearest_from(grid: &dyn Grid, r: f64, sources: &[(Cell, f64)], max_km: f64, cost: impl Fn(Cell) -> Option<f64>) -> HashMap<Cell, (f64, Cell)> {
+    let mut best: HashMap<Cell, (f64, Cell)> = HashMap::new();
+    let mut heap = BinaryHeap::new();
+    for &(s, d) in sources {
+        if best.get(&s).is_none_or(|&(b, _)| d < b) {
+            best.insert(s, (d, s));
+            heap.push(Item(d, s));
+        }
+    }
+    while let Some(Item(d, c)) = heap.pop() {
+        let Some(&(b, src)) = best.get(&c) else { continue };
+        if d > b {
+            continue;
+        }
+        for n in grid.neighbors(c).iter() {
+            let Some(k) = cost(n) else { continue };
+            let nd = d + grid.center(c).angle_to(grid.center(n)) * r * k;
+            if nd <= max_km && best.get(&n).is_none_or(|&(b, _)| nd < b) {
+                best.insert(n, (nd, src));
+                heap.push(Item(nd, n));
+            }
+        }
+    }
+    best
+}
+
+/// Each plate's side of a boundary, judged over the first 200 km into the plate: at an
+/// active margin the trench lies offshore of a steep continental slope, so the cells on
+/// the boundary itself can be deep water on a continental plate (Peru, Chile).
+fn segment_sides(grid: &dyn Grid, owner: &[u32], crust: &[CrustType], age: Option<&[f32]>, r: f64, s: &BoundarySegment) -> (Side, Side) {
+    let mk = |plate: u32| {
+        let edge: Vec<(Cell, f64)> = s.cells.iter().copied().filter(|&c| owner[c as usize] == plate).map(|c| (c, 0.0)).collect();
+        let near = nearest_from(grid, r, &edge, SIDE_KM, |c| (owner[c as usize] == plate).then_some(1.0));
+        let mut cells: Vec<Cell> = near.into_keys().collect();
+        cells.sort_unstable();
+        let n = cells.len().max(1) as f64;
+        let cont = cells.iter().filter(|&&c| crust[c as usize] == CrustType::Continental).count() as f64;
+        let floor: Vec<f64> = age.map_or(vec![], |a| cells.iter().filter(|&&c| crust[c as usize] == CrustType::Oceanic).map(|&c| f64::from(a[c as usize])).collect());
+        let ocean_age = floor.iter().sum::<f64>() / floor.len().max(1) as f64;
+        Side { plate, continental: cont / n >= 0.5, share: cont / n, ocean_age }
+    };
+    (mk(s.a.0 as u32), mk(s.b.0 as u32))
+}
+
 struct B<'a> {
     grid: &'a dyn Grid,
     owner: &'a [u32],
@@ -401,6 +447,10 @@ struct B<'a> {
     edge_age_myr: Vec<f64>,
     /// Arc cells over a flat slab: no magma rises there.
     arc_gaps: BTreeSet<Cell>,
+    /// Precomputed plate-side statistics for each boundary segment.
+    sides: Vec<(Side, Side)>,
+    /// Cached colliding cell sets keyed by `(segment_index, lower_plate, upper_plate)`.
+    colliding_cache: RefCell<HashMap<(usize, u32, u32), HashSet<Cell>>>,
 }
 
 impl B<'_> {
@@ -421,29 +471,7 @@ impl B<'_> {
     /// Like [`Self::nearest`], each source starting this far back, km, and each km into a
     /// cell counting `cost` km (`None`: not allowed).
     fn nearest_from(&self, sources: &[(Cell, f64)], max_km: f64, cost: impl Fn(Cell) -> Option<f64>) -> HashMap<Cell, (f64, Cell)> {
-        let mut best: HashMap<Cell, (f64, Cell)> = HashMap::new();
-        let mut heap = BinaryHeap::new();
-        for &(s, d) in sources {
-            if best.get(&s).is_none_or(|&(b, _)| d < b) {
-                best.insert(s, (d, s));
-                heap.push(Item(d, s));
-            }
-        }
-        while let Some(Item(d, c)) = heap.pop() {
-            let Some(&(b, src)) = best.get(&c) else { continue };
-            if d > b {
-                continue;
-            }
-            for n in self.grid.neighbors(c).iter() {
-                let Some(k) = cost(n) else { continue };
-                let nd = d + self.km(c, n) * k;
-                if nd <= max_km && best.get(&n).is_none_or(|&(b, _)| nd < b) {
-                    best.insert(n, (nd, src));
-                    heap.push(Item(nd, n));
-                }
-            }
-        }
-        best
+        nearest_from(self.grid, self.r, sources, max_km, cost)
     }
 
     fn cells_of(m: &HashMap<Cell, f64>, keep: impl Fn(Cell, f64) -> bool) -> Vec<Cell> {
@@ -465,26 +493,19 @@ impl B<'_> {
         cells.iter().map(|&c| self.grid.area_sr(c)).sum::<f64>() * self.r * self.r
     }
 
-    /// Each plate's side of a boundary, judged over the first 200 km into the plate: at an
-    /// active margin the trench lies offshore of a steep continental slope, so the cells on
-    /// the boundary itself can be deep water on a continental plate (Peru, Chile).
-    fn sides(&self, s: &BoundarySegment) -> (Side, Side) {
-        let mk = |plate: u32| {
-            let edge: Vec<Cell> = s.cells.iter().copied().filter(|&c| self.owner[c as usize] == plate).collect();
-            let cells = Self::cells_of(&self.reach(&edge, SIDE_KM, |c| self.owner[c as usize] == plate), |_, _| true);
-            let n = cells.len().max(1) as f64;
-            let cont = cells.iter().filter(|&&c| self.crust[c as usize] == CrustType::Continental).count() as f64;
-            let floor: Vec<f64> = self.age.map_or(vec![], |a| cells.iter().filter(|&&c| self.crust[c as usize] == CrustType::Oceanic).map(|&c| f64::from(a[c as usize])).collect());
-            let ocean_age = floor.iter().sum::<f64>() / floor.len().max(1) as f64;
-            Side { plate, continental: cont / n >= 0.5, share: cont / n, ocean_age }
-        };
-        (mk(s.a.0 as u32), mk(s.b.0 as u32))
+    /// Each plate's side of a boundary, precomputed in parallel by [`build`].
+    fn sides(&self, i: usize) -> (Side, Side) {
+        self.sides[i]
     }
 
     /// A convergent boundary's cells where continent meets continent: on `lower`'s side those
     /// with mostly continental ground within [`SIDE_KM`], and on `upper`'s those facing them
     /// (Arabia collides in the Zagros, then takes ocean floor down in the Makran).
-    fn colliding(&self, s: &BoundarySegment, lower: u32, upper: u32) -> HashSet<Cell> {
+    fn colliding(&self, i: usize, s: &BoundarySegment, lower: u32, upper: u32) -> HashSet<Cell> {
+        let key = (i, lower, upper);
+        if let Some(cached) = self.colliding_cache.borrow().get(&key) {
+            return cached.clone();
+        }
         let on = |plate: u32| -> Vec<Cell> { s.cells.iter().copied().filter(|&c| self.owner[c as usize] == plate).collect() };
         let low: Vec<(Cell, bool)> = on(lower)
             .into_iter()
@@ -495,7 +516,9 @@ impl B<'_> {
             })
             .collect();
         let facing = |c: Cell| low.iter().min_by(|a, b| self.grid.center(a.0).angle_to(self.grid.center(c)).total_cmp(&self.grid.center(b.0).angle_to(self.grid.center(c)))).is_some_and(|l| l.1);
-        low.iter().filter(|l| l.1).map(|l| l.0).chain(on(upper).into_iter().filter(|&c| facing(c))).collect()
+        let out: HashSet<Cell> = low.iter().filter(|l| l.1).map(|l| l.0).chain(on(upper).into_iter().filter(|&c| facing(c))).collect();
+        self.colliding_cache.borrow_mut().insert(key, out.clone());
+        out
     }
 
     fn plate_area(&self, plate: u32) -> f64 {
@@ -577,7 +600,7 @@ impl B<'_> {
 
     fn passive_margins(&mut self, segments: &[BoundarySegment]) {
         for (i, s) in segments.iter().enumerate() {
-            let (a, b) = self.sides(s);
+            let (a, b) = self.sides(i);
             if !a.continental && !b.continental {
                 continue;
             }
@@ -826,11 +849,11 @@ impl B<'_> {
             .enumerate()
             .filter(|(_, s)| s.kind == BoundaryKind::Convergent && s.rate_cm_yr > 0.0)
             .map(|(i, s)| {
-                let (a, b) = self.sides(s);
-                match self.subduction(s) {
+                let (a, b) = self.sides(i);
+                match self.subduction(i) {
                     None => {
                         let (lower, upper) = self.lower_and_upper(s, a, b, &arc_fronts);
-                        Front { i, s, plate: upper.plate, driver: lower.plate, colliding: self.colliding(s, lower.plate, upper.plate), pushes: true }
+                        Front { i, s, plate: upper.plate, driver: lower.plate, colliding: self.colliding(i, s, lower.plate, upper.plate), pushes: true }
                     }
                     // Only a plate with continent at its edge pushes; any plate over a slab
                     // stretches its back-arc.
@@ -954,8 +977,8 @@ impl B<'_> {
     /// The overriding plate and its boundary cells at every subduction under it.
     fn arc_fronts(&self, segments: &[BoundarySegment]) -> BTreeMap<u32, Vec<Cell>> {
         let mut fronts: BTreeMap<u32, Vec<Cell>> = BTreeMap::new();
-        for s in segments.iter().filter(|s| s.kind == BoundaryKind::Convergent) {
-            if let Some((_, over)) = self.subduction(s) {
+        for (i, s) in segments.iter().enumerate().filter(|(_, s)| s.kind == BoundaryKind::Convergent) {
+            if let Some((_, over)) = self.subduction(i) {
                 fronts.entry(over.plate).or_default().extend(s.cells.iter().copied().filter(|&c| self.owner[c as usize] == over.plate));
             }
         }
@@ -964,8 +987,8 @@ impl B<'_> {
 
     /// The subducting and overriding sides of a convergent boundary with ocean floor on at
     /// least one side (`None` for two continents).
-    fn subduction(&self, s: &BoundarySegment) -> Option<(Side, Side)> {
-        let (a, b) = self.sides(s);
+    fn subduction(&self, i: usize) -> Option<(Side, Side)> {
+        let (a, b) = self.sides(i);
         match (a.continental, b.continental) {
             (true, true) => None,
             (false, true) => Some((a, b)),
@@ -984,14 +1007,14 @@ impl B<'_> {
             if s.kind != BoundaryKind::Convergent || s.rate_cm_yr < pc::COLLISION_MIN_RATE_CM_PER_YEAR {
                 continue;
             }
-            let (a, b) = self.sides(s);
+            let (a, b) = self.sides(i);
             if !(a.continental && b.continental) {
                 continue;
             }
             let (lower, upper) = self.lower_and_upper(s, a, b, &arc_fronts);
             // Where continent meets continent, a front range on the upper plate built from the
             // normal convergence where each place meets the front, and a foreland basin.
-            let colliding = self.colliding(s, lower.plate, upper.plate);
+            let colliding = self.colliding(i, s, lower.plate, upper.plate);
             let rate = self.front_rates(&edge_rates(s, |c| owner[c as usize] == upper.plate && colliding.contains(&c)));
             let depth = rate.values().map(|&r| pc::Collision::at_rate(r).range_km).fold(0.0, f64::max);
             // Belts swell and pinch along their length, so their edges are not parallel to a
@@ -1100,7 +1123,7 @@ impl B<'_> {
             if s.kind != BoundaryKind::Convergent {
                 continue;
             }
-            let Some((sub, over)) = self.subduction(s) else { continue };
+            let Some((sub, over)) = self.subduction(i) else { continue };
             let rate = s.rate_cm_yr;
             let age = (1500.0 / (rate * 10.0).max(5.0)).clamp(5.0, 120.0);
             // Trench: on the subducting plate, at the boundary.
@@ -1183,7 +1206,7 @@ impl B<'_> {
             if s.kind != BoundaryKind::Convergent {
                 continue;
             }
-            let Some((sub, over)) = self.subduction(s) else { continue };
+            let Some((sub, over)) = self.subduction(i) else { continue };
             if !over.continental {
                 continue;
             }
@@ -1237,7 +1260,7 @@ impl B<'_> {
 
     fn oceanic_overlays(&mut self, segments: &[BoundarySegment]) {
         for (i, s) in segments.iter().enumerate() {
-            let (a, b) = self.sides(s);
+            let (a, b) = self.sides(i);
             if s.kind == BoundaryKind::Divergent && !a.continental && !b.continental {
                 let r = s.rate_cm_yr;
                 let half = if r > pc::SPREADING_RATE_FAST {
@@ -1254,7 +1277,7 @@ impl B<'_> {
             }
         }
         for (i, s) in segments.iter().enumerate() {
-            let (a, b) = self.sides(s);
+            let (a, b) = self.sides(i);
             if s.kind == BoundaryKind::Transform && (!a.continental || !b.continental) {
                 let cells = Self::cells_of(&self.reach(&s.cells, pc::FRACTURE_ZONE_HALF_WIDTH_KM, |_| true), |_, _| true);
                 let age = (s.length_km * 0.3 / (s.rate_cm_yr * 10.0).max(5.0)).clamp(2.0, 60.0);
@@ -1278,7 +1301,7 @@ impl B<'_> {
             if s.kind != BoundaryKind::Divergent {
                 continue;
             }
-            let (a, b) = self.sides(s);
+            let (a, b) = self.sides(i);
             if a.continental && b.continental {
                 let half = pc::RIFT_MIN_HALF_WIDTH_KM + self.rng.r#gen::<f64>() * pc::RIFT_HALF_WIDTH_RANGE_KM;
                 let cells = Self::cells_of(&self.reach(&s.cells, half, |_| true), |c, _| !active.contains(&c));
@@ -1444,6 +1467,7 @@ pub fn build(on: &Plates<'_>, seeds: &Seeds, blocks: Option<&Partition<Block>>, 
     let info = plate_info(grid, owner, crust, radius_km);
     let edges: Vec<Cell> = grid.cells().filter(|&c| grid.neighbors(c).iter().any(|n| owner[n as usize] != owner[c as usize])).collect();
     let edge_dist_km: Vec<f64> = distance_field(grid, edges, std::f64::consts::PI, |_| true).into_iter().map(|d| d * radius_km).collect();
+    let sides: Vec<(Side, Side)> = segments.par_iter().map(|s| segment_sides(grid, owner, crust, age, radius_km, s)).collect();
 
     let mut b = B {
         grid,
@@ -1466,6 +1490,8 @@ pub fn build(on: &Plates<'_>, seeds: &Seeds, blocks: Option<&Partition<Block>>, 
         extension: BTreeMap::new(),
         edge_age_myr: edge_age_myr.clone(),
         arc_gaps: BTreeSet::new(),
+        sides,
+        colliding_cache: RefCell::new(HashMap::new()),
     };
 
     if p.oceanic {

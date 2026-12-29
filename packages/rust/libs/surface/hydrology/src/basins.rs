@@ -84,7 +84,15 @@ pub fn settle(grid: &dyn Grid, elev: &[f32], jitter: Option<&[f32]>, balance: &B
     let open = open_sea(grid, elev, balance);
     let mut floors: Vec<Cell> = Vec::new();
     let mut shut = vec![false; elev.len()];
-    let mut drainage = drain_to(grid, elev, jitter, &|c| open[c as usize], &[]);
+    let has_sea = grid.cells().any(sea);
+    let mut drainage = if has_sea {
+        drain_to(grid, elev, jitter, &|c| open[c as usize], &[])
+    } else if let Some(lowest) = grid.cells().min_by(|&a, &b| elev[a as usize].total_cmp(&elev[b as usize]).then(a.cmp(&b))) {
+        floors.push(lowest);
+        drain_to(grid, elev, jitter, &|_| false, &floors)
+    } else {
+        return Settled { drainage: Drainage { parent: Vec::new(), order: Vec::new(), filled: Vec::new() }, floors, shut };
+    };
     let enclosed = grid.cells().any(|c| sea(c) && !open[c as usize]);
     for round in 0..ROUNDS {
         let new = closed(grid, elev, &drainage, balance);
@@ -94,7 +102,7 @@ pub fn settle(grid: &dyn Grid, elev: &[f32], jitter: Option<&[f32]>, balance: &B
                 hollow.iter().filter(|&&c| sea(c)).for_each(|&c| shut[c as usize] = true);
             }
         }
-        let dry = new.iter().map(|h| h[0]).filter(|&c| !sea(c));
+        let dry: Vec<Cell> = new.iter().map(|h| h[0]).filter(|&c| !sea(c) && !floors.contains(&c)).collect();
         let before = floors.len();
         floors.extend(dry);
         if floors.len() == before && (round > 0 || !enclosed) {

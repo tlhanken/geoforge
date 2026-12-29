@@ -66,9 +66,9 @@ pub struct LocalMap {
 pub fn make(world: &World, lat: f64, lon: f64, options: Options) -> Result<LocalMap> {
     let w = world.snapshot()?;
     let root = world.manifest.root_seed;
-    let guide = Guide::read(&w.products, &w.grid, &w.body, root)?;
     let radius_km = w.body.exterior.radius_km;
     let window = Window::new((lat, lon), options.km, options.cell_km, radius_km)?;
+    let guide = Guide::read_near(&w.products, &w.grid, &w.body, root, geoforge_core::geom::UnitVec3::from_lat_lon(lat, lon), options.km * 0.8)?;
     let here = Here::read(&w.products, &w.grid, &w.body, root)?;
     let terrain = Terrain::make(&guide, window);
     let country = Country::settle(&here, &guide, &terrain);
@@ -115,7 +115,10 @@ impl LocalMap {
     /// # Errors
     /// If a picture cannot be encoded.
     pub fn files(&self) -> Result<Vec<(&'static str, Vec<u8>)>> {
-        let mut out = vec![("map.html", self.page()?.into_bytes()), ("map.png", geoforge_render::png(&draw::picture(self, true).into())?)];
+        let base = draw::base(self);
+        let html = page::page_with(self, base.clone().image())?;
+        let png = geoforge_render::png(&base.with_ways(self).into())?;
+        let mut out = vec![("map.html", html.into_bytes()), ("map.png", png)];
         out.extend(geo::files(self)?);
         Ok(out)
     }

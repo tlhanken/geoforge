@@ -200,10 +200,23 @@ impl Viewer {
     /// # Errors
     /// If the body cannot be made or a layer fails.
     pub fn generate(&self, address: &Address, width: u32) -> Result<()> {
+        struct PanicGuard<'a> {
+            jobs: &'a Mutex<HashMap<Address, String>>,
+            address: Address,
+            done: bool,
+        }
+        impl Drop for PanicGuard<'_> {
+            fn drop(&mut self) {
+                if !self.done {
+                    held(self.jobs).insert(self.address, "failed: internal panic".into());
+                }
+            }
+        }
         let note = |s: String| {
             held(&self.jobs).insert(*address, s);
         };
         let _turn = held(&self.at_work);
+        let mut guard = PanicGuard { jobs: &self.jobs, address: *address, done: false };
         note("starting".into());
         let made = self.world(address).and_then(|w| w.map_or_else(|| self.make(address, width), Ok));
         // The heights first, stored so they can be looked at while the rest is made.
@@ -219,6 +232,7 @@ impl Viewer {
             Ok(_) => "done".into(),
             Err(e) => format!("failed: {e}"),
         });
+        guard.done = true;
         r
     }
 
@@ -445,15 +459,35 @@ pub(crate) mod testing {
     use super::*;
     use geoforge_core::seed::Seed;
 
-    /// Universe 7's default body made and generated on a 64-cell grid, and its viewer.
+    /// Universe 7's default body made and generated once on a 64-cell grid, copied per test.
     pub fn generated(name: &str) -> (std::path::PathBuf, Viewer, Address) {
+        use std::sync::OnceLock;
+        static BASE: OnceLock<(std::path::PathBuf, Address)> = OnceLock::new();
+        let (base_dir, body) = BASE.get_or_init(|| {
+            let dir = std::env::temp_dir().join(format!("geoforge-viewer-base-{}", std::process::id()));
+            let _ = std::fs::remove_dir_all(&dir);
+            let mut u = UniverseDir::create(&dir, Address::universe(Seed(7))).unwrap();
+            let mut w = geoforge_pipeline::create_at(&mut u, &Address::universe(Seed(7)), None, geoforge_core::grid::GridSpec::Equirect { width: 64, height: 32 }).unwrap();
+            geoforge_pipeline::generate(&mut w, &geoforge_pipeline::GenerateOptions::default(), |_| {}).unwrap();
+            (dir, w.manifest.address.unwrap())
+        });
         let dir = std::env::temp_dir().join(format!("geoforge-viewer-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
-        let mut u = UniverseDir::create(&dir, Address::universe(Seed(7))).unwrap();
-        let mut w = geoforge_pipeline::create_at(&mut u, &Address::universe(Seed(7)), None, geoforge_core::grid::GridSpec::Equirect { width: 64, height: 32 }).unwrap();
-        geoforge_pipeline::generate(&mut w, &geoforge_pipeline::GenerateOptions::default(), |_| {}).unwrap();
-        let body = w.manifest.address.unwrap();
-        (dir.clone(), Viewer::open(&dir).unwrap(), body)
+        copy_dir(base_dir, &dir);
+        (dir.clone(), Viewer::open(&dir).unwrap(), *body)
+    }
+
+    fn copy_dir(from: &std::path::Path, to: &std::path::Path) {
+        std::fs::create_dir_all(to).unwrap();
+        for entry in std::fs::read_dir(from).unwrap() {
+            let entry = entry.unwrap();
+            let dst = to.join(entry.file_name());
+            if entry.file_type().unwrap().is_dir() {
+                copy_dir(&entry.path(), &dst);
+            } else {
+                std::fs::copy(entry.path(), dst).unwrap();
+            }
+        }
     }
 }
 

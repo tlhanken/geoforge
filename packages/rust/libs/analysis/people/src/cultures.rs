@@ -168,7 +168,7 @@ pub fn cultures(land: &Land<'_>, settled: &Settled, peoples: &Peoples, seed: See
 /// The culture whose land people of `c` last left, back along their way.
 fn mother_of(settled: &Settled, owner: &[Option<usize>], c: usize) -> Option<usize> {
     let mut at = c;
-    loop {
+    for _ in 0..settled.from.len() {
         let from = settled.from[at] as usize;
         if from == at {
             return None;
@@ -178,6 +178,7 @@ fn mother_of(settled: &Settled, owner: &[Option<usize>], c: usize) -> Option<usi
         }
         at = from;
     }
+    None
 }
 
 /// Give what cultures too small to be one hold to their mothers, or to those's.

@@ -8,6 +8,7 @@ geoforge-products = { workspace = true }
 geoforge-surface-common = { workspace = true }
 geoforge-tectonics = { workspace = true }
 rand = { workspace = true }
+rayon = { workspace = true }
 serde = { workspace = true }
 
 [package]

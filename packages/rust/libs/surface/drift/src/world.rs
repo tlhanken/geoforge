@@ -130,7 +130,24 @@ impl Ctx {
     }
 
     pub fn neighbors(&self, i: usize) -> impl Iterator<Item = usize> + '_ {
-        self.g.neighbors(i as Cell).iter().map(|c| c as usize).collect::<Vec<_>>().into_iter()
+        struct Iter {
+            n: geoforge_core::grid::Neighbors,
+            at: usize,
+        }
+        impl Iterator for Iter {
+            type Item = usize;
+            fn next(&mut self) -> Option<usize> {
+                let s = self.n.as_slice();
+                if self.at < s.len() {
+                    let v = s[self.at] as usize;
+                    self.at += 1;
+                    Some(v)
+                } else {
+                    None
+                }
+            }
+        }
+        Iter { n: self.g.neighbors(i as Cell), at: 0 }
     }
 
     pub fn locate(&self, p: UnitVec3) -> usize {

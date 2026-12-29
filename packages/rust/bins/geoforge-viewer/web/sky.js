@@ -75,7 +75,7 @@ function drawSky(s, reframe) {
     if (!sky.playing) return false;
     sky.hour = (sky.hour + dt * 1.5) % 24;
     place(s);
-    panel(s);
+    updateSkyPanel(s);
     return true;
   };
   canvas.onwheel = (e) => {
@@ -201,24 +201,42 @@ function place(s) {
 
 const fmtHour = (h) => `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.floor((h % 1) * 60)).padStart(2, '0')}`;
 
+function skyDynamic(s, c) {
+  const where = (b) => altaz(radec(b.ra_deg, b.dec_deg).applyMatrix4(sky.group.matrix));
+  const above = c.bodies.filter((b) => b.kind !== 'sun').map((b) => ({ b, at: where(b) })).filter((x) => x.at.alt > 0);
+  const light = sky.sunAlt > 0 ? 'day' : sky.sunAlt > -6 ? 'civil twilight' : sky.sunAlt > -12 ? 'nautical twilight' : sky.sunAlt > -18 ? 'astronomical twilight' : 'night';
+  const compass = (az) => COMPASS[Math.round(az / 22.5) % 16];
+  const timeText = c.solar_day_h ? `${fmtHour(sky.hour)} of a ${c.solar_day_h.toFixed(1)} h day` : 'none: it keeps one face to its star';
+  const sunText = `${Math.abs(sky.sunAlt).toFixed(0)}° ${sky.sunAlt >= 0 ? 'up' : 'down'}: ${light}`;
+  const aboveHtml = above.length ? `<h3>Up now</h3><dl>${above.map(({ b, at }) => `<dt>${esc(b.name)}</dt><dd>${esc(b.kind)}, ${at.alt.toFixed(0)}° up in the ${compass(at.az)}${b.lit === null ? '' : `, ${Math.round(100 * b.lit)}% lit`}</dd>`).join('')}</dl>` : '';
+  return { timeText, sunText, aboveHtml };
+}
+
+function updateSkyPanel(s) {
+  const c = sky.chart && sky.chart.address === s.address ? sky.chart : null;
+  if (!c || !$('sky-time')) return;
+  const { timeText, sunText, aboveHtml } = skyDynamic(s, c);
+  $('sky-time').textContent = timeText;
+  $('sky-sun').textContent = sunText;
+  if ($('hour')) $('hour').value = String(sky.hour);
+  if ($('sky-above')) $('sky-above').innerHTML = aboveHtml;
+}
+
 function skyPanel(s) {
   const c = sky.chart && sky.chart.address === s.address ? sky.chart : null;
   const p = $('panel');
   const head = `<h2>The sky of ${esc(s.name)}</h2><div class="sub">from ${esc(degrees(s.place.lat, s.place.lon))}</div>`;
   if (!c) { p.innerHTML = head + `<div class="note">${when.why ? esc(when.why) : 'working out the sky…'}</div>`; return; }
-  const where = (b) => altaz(radec(b.ra_deg, b.dec_deg).applyMatrix4(sky.group.matrix));
-  const above = c.bodies.filter((b) => b.kind !== 'sun').map((b) => ({ b, at: where(b) })).filter((x) => x.at.alt > 0);
-  const light = sky.sunAlt > 0 ? 'day' : sky.sunAlt > -6 ? 'civil twilight' : sky.sunAlt > -12 ? 'nautical twilight' : sky.sunAlt > -18 ? 'astronomical twilight' : 'night';
-  const compass = (az) => COMPASS[Math.round(az / 22.5) % 16];
+  const { timeText, sunText, aboveHtml } = skyDynamic(s, c);
   p.innerHTML = head + dateBox(c.when) +
-    `<dl><dt>Local time</dt><dd>${c.solar_day_h ? `${fmtHour(sky.hour)} of a ${c.solar_day_h.toFixed(1)} h day` : 'none: it keeps one face to its star'}</dd>` +
-    `<dt>Sun</dt><dd>${Math.abs(sky.sunAlt).toFixed(0)}° ${sky.sunAlt >= 0 ? 'up' : 'down'}: ${light}</dd>` +
+    `<dl><dt>Local time</dt><dd id="sky-time">${esc(timeText)}</dd>` +
+    `<dt>Sun</dt><dd id="sky-sun">${esc(sunText)}</dd>` +
     `<dt>Stars</dt><dd>${(c.stars.length / 4).toLocaleString()} to the naked eye</dd></dl>` +
     (c.solar_day_h ? `<div class="row"><input id="hour" type="range" min="0" max="24" step="0.05" value="${sky.hour}" aria-label="Local time"><button id="play" class="${sky.playing ? 'on' : ''}">${sky.playing ? 'Pause' : 'Play'}</button></div>` : '') +
     `<div class="row"><button data-show="lines" class="${sky.lines ? 'on' : ''}">Constellations</button><button data-show="names" class="${sky.names ? 'on' : ''}">Names</button><button data-show="deep" class="${sky.deep ? 'on' : ''}">Deep sky</button></div>` +
-    (above.length ? `<h3>Up now</h3><dl>${above.map(({ b, at }) => `<dt>${esc(b.name)}</dt><dd>${esc(b.kind)}, ${at.alt.toFixed(0)}° up in the ${compass(at.az)}${b.lit === null ? '' : `, ${Math.round(100 * b.lit)}% lit`}</dd>`).join('')}</dl>` : '') +
+    `<div id="sky-above">${aboveHtml}</div>` +
     `<div class="row"><button id="globe">Back to the globe</button>${s.layers.includes('precipitation') ? '<button id="weatherhere">Weather here</button>' : ''}</div><div class="note">Drag to look around, scroll to zoom. The stars are its galaxy's around its system, at their places in its own sky.</div><div class="hint">Keys: space plays the hours, ← → half an hour, [ ] a day, Esc back.</div>`;
-  if ($('hour')) $('hour').oninput = (e) => { sky.hour = Number(e.target.value); place(s); panel(s); };
+  if ($('hour')) $('hour').oninput = (e) => { sky.hour = Number(e.target.value); place(s); updateSkyPanel(s); };
   if ($('play')) $('play').onclick = () => { sky.playing = !sky.playing; panel(s); redraw(); };
   wireDates(c.when, (on) => load(s, on), () => panel(s));
   if ($('weatherhere')) $('weatherhere').onclick = () => go(s.address, { weather: { lat: s.place.lat, lon: s.place.lon } });
@@ -249,7 +267,7 @@ views.sky = {
   draw: drawSky,
   panel: (s) => { if (!typing()) skyPanel(s); },
   key,
-  leave: () => { sky.playing = false; canvas.onwheel = null; camera.fov = 55; camera.updateProjectionMatrix(); },
+  leave: () => { sky.playing = false; controls.enableZoom = true; canvas.onwheel = null; camera.fov = 55; camera.updateProjectionMatrix(); },
 };
 // For the page's tests and the browser's console.
 window.geoforge.sky = sky;

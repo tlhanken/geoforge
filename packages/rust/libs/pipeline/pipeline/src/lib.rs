@@ -232,7 +232,8 @@ fn edit_hash(world: &World, p: ProductId, src: &Source) -> Result<Option<Hash>> 
             Some(codec::read_content_hash(&world.edits_dir(), p).ok_or_else(|| PipelineError::Invalid(format!("{p} is marked authored but its edit file is missing or unreadable")))?)
         }
         Source::Patched { patch, .. } => {
-            let bytes = std::fs::read(world.body_dir().join(patch)).map_err(|e| PipelineError::Invalid(format!("{p} is marked patched but {patch} is unreadable: {e}")))?;
+            let path = patch_path(world, patch)?;
+            let bytes = std::fs::read(path).map_err(|e| PipelineError::Invalid(format!("{p} is marked patched but {patch} is unreadable: {e}")))?;
             Some(hash_parts(&[b"patch-file", &bytes]))
         }
     })
@@ -377,12 +378,28 @@ pub fn edit_status(world: &World) -> BTreeMap<String, EditStatus> {
     std::fs::read_to_string(status_path(world)).ok().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default()
 }
 
+/// Validated path of a patch file relative to a world's body directory.
+fn patch_path(world: &World, rel: &str) -> Result<std::path::PathBuf> {
+    let p = std::path::Path::new(rel);
+    let mut normal = 0usize;
+    for c in p.components() {
+        if !matches!(c, std::path::Component::Normal(_)) {
+            return Err(PipelineError::Invalid(format!("patch path must stay inside the body directory: {rel}")));
+        }
+        normal += 1;
+    }
+    if normal == 0 {
+        return Err(PipelineError::Invalid(format!("patch path must not be empty: {rel}")));
+    }
+    Ok(world.body_dir().join(p))
+}
+
 /// The patch a world keeps at `rel`, under its body's directory.
 ///
 /// # Errors
-/// If it is unreadable.
+/// If it escapes the body directory or is unreadable.
 pub fn load_patch(world: &World, rel: &str) -> Result<Patch> {
-    Ok(serde_json::from_str(&std::fs::read_to_string(world.body_dir().join(rel))?)?)
+    Ok(serde_json::from_str(&std::fs::read_to_string(patch_path(world, rel)?)?)?)
 }
 
 /// Fill rows for partition keys that an edit introduced without attributes.

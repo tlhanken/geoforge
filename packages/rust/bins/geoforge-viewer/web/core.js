@@ -133,6 +133,7 @@ export function fresh(far, background = 0x05070d) {
   camera.fov = 55;
   camera.updateProjectionMatrix();
   controls.enabled = true;
+  controls.enableZoom = true;
   controls.enableRotate = true;
   controls.enablePan = true;
   controls.rotateSpeed = 1;

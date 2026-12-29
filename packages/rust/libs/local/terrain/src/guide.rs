@@ -125,6 +125,18 @@ impl<'a> Guide<'a> {
     /// # Errors
     /// If its ground is not made, or its grid is not one of latitude and longitude.
     pub fn read(products: &'a Products, grid: &'a AnyGrid, body: &BodyContext, seed: Seed) -> Result<Self, Error> {
+        Self::read_within(products, grid, body, seed, None)
+    }
+
+    /// Read a generated world, tracing only river courses near `center` within `radius_km`.
+    ///
+    /// # Errors
+    /// If its ground is not made, or its grid is not one of latitude and longitude.
+    pub fn read_near(products: &'a Products, grid: &'a AnyGrid, body: &BodyContext, seed: Seed, center: UnitVec3, radius_km: f64) -> Result<Self, Error> {
+        Self::read_within(products, grid, body, seed, Some((center, radius_km)))
+    }
+
+    fn read_within(products: &'a Products, grid: &'a AnyGrid, body: &BodyContext, seed: Seed, near: Option<(UnitVec3, f64)>) -> Result<Self, Error> {
         let need = |id: ProductId| products.get(id).and_then(|p| p.scalar()).ok_or(Error::MissingInput(id));
         let (elevation, _) = (need(ProductId::Elevation)?, need(ProductId::Relief)?);
         let grid = grid.as_equirect().ok_or_else(|| Error::Invalid("local maps need a grid of latitude and longitude".into()))?;
@@ -147,7 +159,7 @@ impl<'a> Guide<'a> {
         if guide.wet {
             guide.heights.iter_mut().for_each(|h| *h = shelved(*h));
         }
-        guide.run_rivers();
+        guide.run_rivers(near);
         Ok(guide)
     }
 
@@ -340,8 +352,8 @@ impl<'a> Guide<'a> {
 
     // ------------------------------------------------------------ rivers
 
-    /// Give every river its course and its bed, and note which cells each passes.
-    fn run_rivers(&mut self) {
+    /// Give every river (or those near `near`) its course and its bed, and note which cells each passes.
+    fn run_rivers(&mut self, near: Option<(UnitVec3, f64)>) {
         let Some(rivers) = self.products.rivers() else { return };
         let count = rivers.nodes.rows.keys().next_back().map_or(0, |k| k.0 as usize + 1);
         let mut nodes = vec![None; count];
@@ -389,15 +401,20 @@ impl<'a> Guide<'a> {
             spots = (0..count).map(eased).collect();
         }
         let cut = |k: usize| spots[k];
+        let reach_rad = near.map(|(_, km)| km / self.radius_km + 3.0 * self.grid.spacing_rad());
+        let in_range = |c: Cell| near.zip(reach_rad).is_none_or(|((center, _), rad)| self.grid.center(c).angle_to(center) <= rad);
         for k in 0..count {
             let Some((from, flow)) = nodes[k] else { continue };
             let Some(next) = down[k] else {
-                if !self.sea(from) {
+                if !self.sea(from) && in_range(from) {
                     self.ends.push(self.grid.center(from));
                 }
                 continue;
             };
             let Some((to, after)) = nodes[next] else { continue };
+            if !(in_range(from) || in_range(to)) {
+                continue;
+            }
             let (Some(here), Some(there)) = (cut(k), cut(next)) else { continue };
             let ends = [main[k].and_then(cut).unwrap_or(here), here, there, down[next].and_then(cut).unwrap_or(there)];
             // Where the land dips under the sea on its way the river ends, and goes on beyond

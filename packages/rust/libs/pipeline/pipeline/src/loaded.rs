@@ -43,7 +43,7 @@ impl<T> Once<T> {
         if let Some(made) = self.made.get() {
             return Ok(made);
         }
-        let _making = self.making.lock().expect("making");
+        let _making = self.making.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         if let Some(made) = self.made.get() {
             return Ok(made);
         }
@@ -87,11 +87,11 @@ impl Loaded {
     /// The derived map `view`, worked out once while this is kept; `None` if the world lacks
     /// what it is read from.
     pub fn view(&self, view: View) -> Option<Arc<Map>> {
-        if let Some(m) = self.views.lock().expect("views").iter().find(|(v, _)| *v == view).map(|(_, m)| Arc::clone(m)) {
+        if let Some(m) = self.views.lock().unwrap_or_else(std::sync::PoisonError::into_inner).iter().find(|(v, _)| *v == view).map(|(_, m)| Arc::clone(m)) {
             return Some(m);
         }
         let map = Arc::new(views::compute(view, &views::Source::new(&self.products, &self.grid, &self.body))?);
-        let mut kept = self.views.lock().expect("views");
+        let mut kept = self.views.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         kept.push_back((view, Arc::clone(&map)));
         while kept.len() > VIEWS_KEPT {
             kept.pop_front();

@@ -47,16 +47,21 @@ pub(crate) fn wild(e: Earth) -> [f64; 3] {
     }
 }
 
-/// The country, north up, and its ways too if `ways` are wanted.
-#[must_use]
-pub fn picture(m: &LocalMap, ways: bool) -> RgbImage {
-    let (cells_x, cells_y) = m.shown();
-    let (wide, high) = (cells_x * FINE, cells_y * FINE);
-    let ground = Ground::new(m);
-    let rows: Vec<Vec<[f64; 3]>> = (0..high).into_par_iter().map(|y| (0..wide).map(|x| ground.at((x as f64 + 0.5) / FINE as f64, (y as f64 + 0.5) / FINE as f64)).collect()).collect();
-    let mut on = Paper { wide, high, dots: rows.into_iter().flatten().collect() };
-    waters(m, &mut on);
-    if ways {
+/// The ground and waters rendered once at 3× supersampling, before optional ways are drawn.
+pub(crate) struct Base {
+    wide: usize,
+    high: usize,
+    dots: Vec<[f64; 3]>,
+}
+
+impl Base {
+    pub(crate) fn image(self) -> RgbImage {
+        let (wide, high, dots) = (self.wide, self.high, self.dots);
+        RgbImage::from_fn(wide as u32, high as u32, |x, y| Rgb(dots[y as usize * wide + x as usize].map(|v| v.round().clamp(0.0, 255.0) as u8)))
+    }
+
+    pub(crate) fn with_ways(self, m: &LocalMap) -> RgbImage {
+        let mut on = Paper { wide: self.wide, high: self.high, dots: self.dots };
         for way in m.country.ways.iter().rev() {
             let (colour, width) = match way.rank {
                 Rank::Road => (ROAD, 1.9),
@@ -65,8 +70,24 @@ pub fn picture(m: &LocalMap, ways: bool) -> RgbImage {
             };
             on.line(&points(m, &eased(&m.terrain.window, &way.cells)), colour, |_| width);
         }
+        Base { wide: on.wide, high: on.high, dots: on.dots }.image()
     }
-    RgbImage::from_fn(wide as u32, high as u32, |x, y| Rgb(on.dots[y as usize * wide + x as usize].map(|v| v.round().clamp(0.0, 255.0) as u8)))
+}
+
+pub(crate) fn base(m: &LocalMap) -> Base {
+    let (cells_x, cells_y) = m.shown();
+    let (wide, high) = (cells_x * FINE, cells_y * FINE);
+    let ground = Ground::new(m);
+    let rows: Vec<Vec<[f64; 3]>> = (0..high).into_par_iter().map(|y| (0..wide).map(|x| ground.at((x as f64 + 0.5) / FINE as f64, (y as f64 + 0.5) / FINE as f64)).collect()).collect();
+    let mut on = Paper { wide, high, dots: rows.into_iter().flatten().collect() };
+    waters(m, &mut on);
+    Base { wide: on.wide, high: on.high, dots: on.dots }
+}
+
+impl Clone for Base {
+    fn clone(&self) -> Self {
+        Self { wide: self.wide, high: self.high, dots: self.dots.clone() }
+    }
 }
 
 /// Points in cells of the window as points of the picture.

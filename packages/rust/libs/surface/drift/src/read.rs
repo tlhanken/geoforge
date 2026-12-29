@@ -135,11 +135,18 @@ pub(crate) fn read(ctx: &Ctx, w: &World, warp: (u64, u64, u64), grid: &dyn Grid)
             let near = around(ctx, q);
             let l: f64 = near.iter().map(|&(i, k)| land[i] * k).sum();
             let continental = l > 0.5 + EDGE_NOISE * edge.fbm(p, EDGE_CYCLES_PER_RAD, EDGE_OCTAVES);
-            let mut weight: BTreeMap<u32, f64> = BTreeMap::new();
+            let mut weight = [(0u32, 0.0_f64); 16];
+            let mut n_plates = 0usize;
             for (i, k) in around_wide(ctx, q) {
-                *weight.entry(w.now.owner[i]).or_default() += k;
+                let p = w.now.owner[i];
+                if let Some(entry) = weight[..n_plates].iter_mut().find(|e| e.0 == p) {
+                    entry.1 += k;
+                } else {
+                    weight[n_plates] = (p, k);
+                    n_plates += 1;
+                }
             }
-            let owner = weight.into_iter().max_by(|a, b| a.1.total_cmp(&b.1).then(b.0.cmp(&a.0))).map_or(0, |(k, _)| k);
+            let owner = weight[..n_plates].iter().copied().max_by(|a, b| a.1.total_cmp(&b.1).then(b.0.cmp(&a.0))).map_or(0, |(k, _)| k);
             let a: f64 = near.iter().map(|&(i, k)| age[i] * k).sum();
             if continental { (owner, CrustType::Continental, 0.0) } else { (owner, CrustType::Oceanic, a as f32) }
         })

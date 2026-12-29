@@ -219,14 +219,14 @@ pub type Season = Box<dyn Fn(f64) -> f64 + Send + Sync>;
 /// The northern season (−1 to 1) on Earth day `t`: the star's declination as a share of its
 /// swing; a plain sinusoid from the equinox for a world without a system; 0 without tilt.
 pub fn season_of(system: Option<geoforge_body::SolarSystem>, focus: geoforge_core::key::Key, body: &geoforge_body::BodyContext, year: f64) -> Season {
-    let obliquity = body.exterior.obliquity_deg.to_radians().sin().abs();
+    let obliquity = body.irradiance.obliquity_deg.to_radians().sin().abs();
     let frame = system.and_then(|s| {
         let (f, star) = (Equatorial::of(&s, focus)?, ephemeris::light_source(&s, focus)?);
         Some((s, f, star))
     });
     Box::new(move |t: f64| match &frame {
         _ if obliquity < 0.02 => 0.0,
-        Some((s, f, star)) => f.star_declination(s, focus, *star, t).to_radians().sin() / obliquity,
+        Some((s, f, star)) => (f.star_declination(s, focus, *star, t).to_radians().sin() / obliquity).clamp(-1.0, 1.0),
         None => (std::f64::consts::TAU * t / year).sin(),
     })
 }

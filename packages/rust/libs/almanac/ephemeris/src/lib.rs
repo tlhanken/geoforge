@@ -124,8 +124,9 @@ const TT_MINUS_UTC_DAYS: f64 = 69.184 / 86_400.0;
 /// *Astronomical Algorithms*, ch. 7).
 #[must_use]
 pub fn utc_date(jd_tt: f64) -> String {
-    let jd = jd_tt - TT_MINUS_UTC_DAYS + 0.5;
-    let (z, f) = (jd.floor(), jd.fract());
+    let total_min = ((jd_tt - TT_MINUS_UTC_DAYS + 0.5) * 1440.0).round();
+    let z = (total_min / 1440.0).floor();
+    let minutes = (total_min - z * 1440.0) as i64;
     let alpha = ((z - 1_867_216.25) / 36_524.25).floor();
     let a = if z < 2_299_161.0 { z } else { z + 1.0 + alpha - (alpha / 4.0).floor() };
     let b = a + 1524.0;
@@ -135,9 +136,6 @@ pub fn utc_date(jd_tt: f64) -> String {
     let day = b - d - (30.6001 * e).floor();
     let month = if e < 14.0 { e - 1.0 } else { e - 13.0 };
     let year = if month > 2.0 { c - 4716.0 } else { c - 4715.0 };
-    let minutes = (f * 1440.0).round() as i64;
-    // Rounding to the minute can carry into the next day; days are whole here, so carry it.
-    let (day, minutes) = if minutes == 1440 { (day + 1.0, 0) } else { (day, minutes) };
     format!("{year:.0}-{month:02.0}-{day:02.0} {:02}:{:02} UTC", minutes / 60, minutes % 60)
 }
 

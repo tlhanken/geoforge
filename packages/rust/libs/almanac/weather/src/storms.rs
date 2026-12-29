@@ -39,7 +39,7 @@ use geoforge_products::Products;
 use serde::Serialize;
 
 /// The longest a storm lives, days.
-pub const MAX_LIFE_DAYS: f64 = 10.0;
+pub const MAX_LIFE_DAYS: f64 = 13.0;
 /// Track step, days.
 const STEP_DAYS: f64 = 0.25;
 /// The storm climate's grid, degrees.

@@ -262,8 +262,11 @@ impl Generator for Elevation {
             let margin = shaper.margins();
             let (mut field, sea) = shaper.sea_level(e, &margin);
             // Hollows in ground that stands above the sea are filled above it, and in a shallow
-            // sea's floor to near it.
-            for ((z, level), _) in field.iter_mut().zip(&level).zip(&margin).filter(|(_, m)| m.is_none()) {
+            // sea's floor to near it; ocean trenches keep their depth.
+            for (c, ((z, level), m)) in field.iter_mut().zip(&level).zip(&margin).enumerate() {
+                if m.is_some() || provinces.row_at(c as Cell).is_some_and(|p| p.kind == GeologicProvince::OceanTrench) {
+                    continue;
+                }
                 let over = level - sea;
                 *z = z.max((if over > 0.0 { HOLLOW_FLOOR * over } else { HOLLOW_AT_SEA * over }).min(f64::from(SAG_FLOOR_M)) as f32);
             }

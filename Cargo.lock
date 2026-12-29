@@ -509,6 +509,7 @@ dependencies = [
  "geoforge-surface-common",
  "geoforge-tectonics",
  "rand",
+ "rayon",
  "serde",
 ]
 

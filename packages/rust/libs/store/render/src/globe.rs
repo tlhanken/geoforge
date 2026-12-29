@@ -26,7 +26,7 @@ pub fn render_globe(map: &RgbImage, size: u32, lat_deg: f64, lon_deg: f64, backg
                 let z = (1.0 - rr).sqrt();
                 // Rotate the view's (x, y, z) back to the world: tilt by the latitude, then turn.
                 let (wy, wz) = (y * cl + z * sl, -y * sl + z * cl);
-                let lat = wy.asin();
+                let lat = wy.clamp(-1.0, 1.0).asin();
                 let lon = lon_deg.to_radians() + x.atan2(wz);
                 let u = ((lon.to_degrees() + 180.0).rem_euclid(360.0) / 360.0 * mw).min(mw - 1.0);
                 let v = ((90.0 - lat.to_degrees()) / 180.0 * mh).clamp(0.0, mh - 1.0);

@@ -10,7 +10,11 @@ use serde_json::{Value, json};
 const PAGE: &str = include_str!("page.html");
 
 pub(crate) fn page(m: &LocalMap) -> Result<String> {
-    let picture = geoforge_render::png(&draw::picture(m, false).into())?;
+    page_with(m, draw::base(m).image())
+}
+
+pub(crate) fn page_with(m: &LocalMap, img: image::RgbImage) -> Result<String> {
+    let picture = geoforge_render::png(&img.into())?;
     // Nothing in the names can end the script they stand in.
     let known = serde_json::to_string(&known(m))?.replace('<', "\\u003c");
     let title = title(m).replace('&', "&amp;").replace('<', "&lt;");

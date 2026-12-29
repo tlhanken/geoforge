@@ -66,13 +66,17 @@ fn look(dir: &Path, found: &mut Vec<PathBuf>) -> Result<()> {
 
 /// Whether a list of fictional materials says more than the comments it began with.
 fn lists_something(path: &Path) -> bool {
-    std::fs::read_to_string(path).is_ok_and(|text| text.lines().map(str::trim).any(|l| !l.is_empty() && !l.starts_with('#')))
+    match std::fs::read_to_string(path) {
+        Ok(text) => text.lines().map(str::trim).any(|l| !l.is_empty() && !l.starts_with('#')),
+        Err(_) => true,
+    }
 }
 
 /// Whether a manifest's settings are known not to be the ones its world was made with.
 fn settings_changed(path: &Path) -> bool {
-    let manifest = std::fs::read_to_string(path).ok().and_then(|text| toml::from_str::<Manifest>(&text).ok());
-    manifest.is_some_and(|m| m.made_with.is_some_and(|made| made != m.settings_hash()))
+    let Ok(text) = std::fs::read_to_string(path) else { return true };
+    let Ok(m) = toml::from_str::<Manifest>(&text) else { return false };
+    m.made_with.is_some_and(|made| made != m.settings_hash())
 }
 
 /// Remove the universe or world at `root`, and the directory if nothing else is in it. What
@@ -94,16 +98,17 @@ pub fn clear(root: &Path, edits_too: bool) -> Result<Vec<PathBuf>> {
     let mut worlds = Vec::new();
     worlds_in(root, &mut worlds)?;
     let locks = worlds.iter().map(|w| geoforge_files::lock(w)).collect::<std::io::Result<Vec<_>>>()?;
-    drop(locks);
     // What makes it a world goes last: stopped halfway, it can be cleared again.
     for name in KEPT.iter().rev() {
         let path = root.join(name);
         match std::fs::symlink_metadata(&path) {
             Ok(m) if m.is_dir() => std::fs::remove_dir_all(&path)?,
             Ok(_) => std::fs::remove_file(&path)?,
-            Err(_) => {}
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(e) => return Err(e.into()),
         }
     }
+    drop(locks);
     let left: Vec<PathBuf> = std::fs::read_dir(root)?.map(|e| e.map(|e| e.path())).collect::<std::io::Result<_>>()?;
     if left.is_empty() {
         std::fs::remove_dir(root)?;

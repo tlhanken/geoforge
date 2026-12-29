@@ -117,9 +117,9 @@ fn handle(viewer: &Arc<Viewer>, request: &Request) -> Answer {
     let width = || request.number("width").unwrap_or(1024);
     let degrees = |k: &str| request.number(k).filter(|v: &f64| v.is_finite()).ok_or_else(|| ViewError(format!("give {k}=degrees")));
     let on = || arg("on").map_or(Ok(On::Day(0.0)), |d| d.parse());
-    // What is named by a stamp stays the same.
-    let lasting = arg("v").is_some_and(|v| !v.is_empty());
-    let picture = |d: std::sync::Arc<crate::cache::Drawn>| Answer { status: 200, kind: "image/png", body: d.png.clone(), lasting };
+    // What is named by the body's current stamp stays the same.
+    let lasting_for = |a: &Address| arg("v").filter(|v| !v.is_empty()).is_some_and(|v| viewer.world(a).ok().flatten().is_some_and(|w| w.stamp() == v));
+    let picture = |d: std::sync::Arc<crate::cache::Drawn>, lasting: bool| Answer { status: 200, kind: "image/png", body: d.png.clone(), lasting };
     let answer = match (request.method.as_str(), path) {
         ("GET", "/") => Ok(text(PAGE, "text/html; charset=utf-8")),
         ("GET", m) if MODULES.iter().any(|(p, _)| *p == m) => Ok(text(MODULES.iter().find(|(p, _)| *p == m).map_or("", |(_, js)| js), "text/javascript; charset=utf-8")),
@@ -136,17 +136,20 @@ fn handle(viewer: &Arc<Viewer>, request: &Request) -> Answer {
         ("GET", "/api/exotics") => at(viewer, arg("at")).and_then(|a| exotics(viewer, &a)),
         ("GET", "/api/nebulae") => at(viewer, arg("at")).and_then(|a| viewer.nebulae(&a)).map(|n| json(&n)),
         ("GET", "/api/search") => viewer.search(&arg("q").unwrap_or_default()).map(|h| json(&h)),
-        ("GET", "/api/texture") => at(viewer, arg("at")).and_then(|a| viewer.drawn(&a, &arg("layer").unwrap_or_else(|| "appearance".into()), width()).map(picture)),
-        ("GET", "/api/legend") => at(viewer, arg("at")).and_then(|a| viewer.key(&a, &arg("layer").unwrap_or_else(|| "appearance".into()), width()).map(|k| Answer { lasting, ..json(&k) })),
-        ("GET", "/api/overlay") => at(viewer, arg("at")).and_then(|a| viewer.overlay(&a, &arg("name").unwrap_or_default())).map(picture),
+        ("GET", "/api/texture") => at(viewer, arg("at")).and_then(|a| viewer.drawn(&a, &arg("layer").unwrap_or_else(|| "appearance".into()), width()).map(|d| picture(d, lasting_for(&a)))),
+        ("GET", "/api/legend") => at(viewer, arg("at")).and_then(|a| {
+            let lasting = lasting_for(&a);
+            viewer.key(&a, &arg("layer").unwrap_or_else(|| "appearance".into()), width()).map(|k| Answer { lasting, ..json(&k) })
+        }),
+        ("GET", "/api/overlay") => at(viewer, arg("at")).and_then(|a| viewer.overlay(&a, &arg("name").unwrap_or_default()).map(|d| picture(d, lasting_for(&a)))),
         ("GET", "/api/sky") => at(viewer, arg("at")).and_then(|a| Ok(json(&viewer.layers(&a)?.sky()?.chart_on(on()?)?))),
         ("GET", "/api/weather") => at(viewer, arg("at")).and_then(|a| {
             let place = arg("lat").map(|_| Ok::<_, ViewError>((degrees("lat")?.clamp(-90.0, 90.0), degrees("lon")?))).transpose()?;
             let l = viewer.layers(&a)?;
             Ok(json(&l.outlook()?.tell(&l.world, &l, on()?, place)?))
         }),
-        ("GET", "/api/weathermap") => at(viewer, arg("at")).and_then(|a| viewer.weather_map(&a, on()?, width())).map(picture),
-        ("GET", "/api/skyglow") => at(viewer, arg("at")).and_then(|a| viewer.sky_glow(&a)).map(picture),
+        ("GET", "/api/weathermap") => at(viewer, arg("at")).and_then(|a| viewer.weather_map(&a, on()?, width()).map(|d| picture(d, false))),
+        ("GET", "/api/skyglow") => at(viewer, arg("at")).and_then(|a| viewer.sky_glow(&a).map(|d| picture(d, lasting_for(&a)))),
         ("GET", "/api/here") => at(viewer, arg("at")).and_then(|a| viewer.here(&a, degrees("lat")?, degrees("lon")?, arg("layer").as_deref())).map(|h| json(&h)),
         ("GET", "/api/local") => at(viewer, arg("at")).and_then(|a| viewer.local(&a, degrees("lat")?, degrees("lon")?)).map(|page| text(&page, "text/html; charset=utf-8")),
         ("POST", "/api/make") => at(viewer, arg("at")).and_then(|a| viewer.make(&a, MAKE_WIDTH)).map(|w| json(&serde_json::json!({ "address": w.manifest.address.map(|a| a.to_string()) }))),
@@ -286,8 +289,10 @@ mod tests {
         let viewer = std::sync::Arc::new(Viewer::open(&dir).unwrap());
         let ask =
             |extra: &str| super::handle(&viewer, &geoforge_http::Request { method: "GET".into(), target: format!("/api/texture?at={at}&layer=appearance&width=64{extra}"), ..Default::default() });
-        let (kept, fresh) = (ask("&v=0123abcd"), ask(""));
+        let stamp = w.stamp();
+        let (kept, stale, fresh) = (ask(&format!("&v={stamp}")), ask("&v=0123abcd"), ask(""));
         assert!(kept.status == 200 && kept.lasting && kept.kind == "image/png");
+        assert!(stale.status == 200 && !stale.lasting);
         assert!(fresh.status == 200 && !fresh.lasting);
         let _ = std::fs::remove_dir_all(&dir);
     }

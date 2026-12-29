@@ -399,7 +399,7 @@ impl<'de> Deserialize<'de> for Hash {
 impl Hash {
     #[must_use]
     pub fn from_hex(s: &str) -> Option<Self> {
-        if s.len() != 64 {
+        if s.len() != 64 || !s.is_ascii() {
             return None;
         }
         let mut out = [0u8; 32];

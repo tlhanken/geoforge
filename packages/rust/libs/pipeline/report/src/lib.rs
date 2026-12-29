@@ -251,6 +251,7 @@ pub fn build(world: &World, opts: &Options) -> Result<Report> {
 <div class="scroll"><table class="stack"><thead><tr><th>Layer</th><th>Measure</th><th>{name}</th><th>Earth</th></tr></thead><tbody>{rows}</tbody></table></div></details></div></section>
 <script>{SCRIPT}</script></body></html>"#,
         t = esc(&title),
+        lede = esc(&lede),
         name = esc(&body.name),
     );
     Ok(Report { title, html, images })

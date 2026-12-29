@@ -101,6 +101,7 @@ test('keys set the hour and the day', {
   test.setTimeout(120000);
   await openSky(page);
   await page.locator('#hour').fill('20');
+  await page.locator('#hour').blur();
   await page.keyboard.press('ArrowRight');
   await expect.poll(() => page.evaluate(() => (window as any).geoforge.sky.hour)).toBe(20.5);
   await page.keyboard.press('ArrowLeft');

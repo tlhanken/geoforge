@@ -99,7 +99,7 @@ impl UnitVec3 {
 
     #[must_use]
     pub fn to_lat_lon(self) -> LatLon {
-        LatLon { lat_deg: self.z.asin().to_degrees(), lon_deg: self.y.atan2(self.x).to_degrees() }
+        LatLon { lat_deg: self.z.clamp(-1.0, 1.0).asin().to_degrees(), lon_deg: self.y.atan2(self.x).to_degrees() }
     }
 
     #[must_use]

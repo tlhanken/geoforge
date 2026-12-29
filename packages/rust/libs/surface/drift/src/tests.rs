@@ -16,8 +16,9 @@ fn params() -> DriftParams {
 
 /// Runs on a few seeds, shared by the tests.
 fn runs() -> &'static [Drift] {
+    use rayon::prelude::*;
     static RUNS: OnceLock<Vec<Drift>> = OnceLock::new();
-    RUNS.get_or_init(|| SEEDS.iter().map(|&s| run(Seed(s), 6371.0, 1.0, &params())).collect())
+    RUNS.get_or_init(|| SEEDS.par_iter().map(|&s| run(Seed(s), 6371.0, 1.0, &params())).collect())
 }
 
 /// Continental masses at a run's end (their unstretched crust, as Earth's are counted by crust

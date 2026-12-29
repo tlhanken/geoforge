@@ -65,7 +65,8 @@ pub fn diff(baseline: &ProductData, view: &View) -> Result<Patch> {
     if view.product != p {
         return Err(StoreError::Invalid("view and baseline are different products".into()));
     }
-    let base = codec::content_hash(baseline)?;
+    let (base_bin, base_doc) = codec::encode(baseline)?;
+    let base = codec::hash_of(p, base_bin.as_deref(), base_doc.as_ref())?;
     let mut cells = Vec::new();
     let values = match (baseline, &view.values) {
         (d, ViewValues::V2(v)) if d.vector().is_some() => {
@@ -105,8 +106,7 @@ pub fn diff(baseline: &ProductData, view: &View) -> Result<Patch> {
     // Rows the edit added or changed.
     let mut rows = BTreeMap::new();
     if matches!(p.shape(), Shape::Partition | Shape::Table) {
-        let (_, doc) = codec::encode(baseline)?;
-        let base_rows: BTreeMap<String, serde_json::Value> = serde_json::from_value(doc.unwrap_or_default())?;
+        let base_rows: BTreeMap<String, serde_json::Value> = serde_json::from_value(base_doc.unwrap_or_default())?;
         for (k, r) in &view.table {
             let before = base_rows.get(&k.0.to_string());
             if r.as_ref() != before {
