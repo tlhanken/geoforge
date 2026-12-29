@@ -141,7 +141,7 @@ just check        # bloomery check: the gate (below)
 just test         # every crate's tests and the viewer page's Playwright tests
 bloomery check    # formats, then the static checks (code health, Clippy suppressions, unused
                   # dependencies, spec structure and traceability) and every Nix check: each
-                  # crate's check, clippy, doc, doctest and tests, licences, bans, vulnerabilities
+                  # crate's clippy (which type checks it), doc, doctest and tests, licences, bans, vulnerabilities
 bloomery check details F --run R   # a failure's detail, by the IDs a run prints
 bloomery sync     # after changing dependencies or crates: reconcile Cargo.lock and bloomery.lock
 nix fmt           # Bloomery's formatters (treefmt: rustfmt, taplo, toml-sort, alejandra, …)

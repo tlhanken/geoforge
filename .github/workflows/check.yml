@@ -53,7 +53,7 @@ jobs:
           github_access_token: ${{ github.token }}
       - run: |
           nix develop --command bloomery check --no-write --eval-costs=off \
-            --check 'static:*' --check '*:treefmt-check' --check '*:check' --check '*:clippy' \
+            --check 'static:*' --check '*:treefmt-check' --check '*:clippy' \
             --check '*:doc' --check '*:doctest' --check '*:unused-dependencies' \
             --check '*:licenses' --check '*:bans' --check '*:workspace:*'
   # The viewer's page in a browser.
