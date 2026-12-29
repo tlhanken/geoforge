@@ -68,7 +68,7 @@ Wanted, not scheduled. Each is described in `DONE.md` or `V2_ROADMAP.md`.
 - **Peoples**: each step of technology fitted to its own date (proposal 0013); farmers take steppe and outback that herders and hunters held (Australia, the Great Plains,
   Kazakhstan); states and their borders; nomads and townspeople sharing one land; technology that lags with loneliness and not only youth.
 - **Towns**: the greatest stand by great rivers too often; capitals, holy places and forts; passes.
-- **Local maps** (proposal 0014): editing one and keeping the edits; a town's streets; seas and lakes named;
+- **Local maps** (proposal 0014): editing one and keeping the edits; seas and lakes named;
   what industry and later steps do to the land; rivers' courses cross where world cells crowd them, and long straight ones have ruled gullies; standing (free, bound) by culture; prices, and years of dearth.
 - **How much water a world has**, set for a made world: land painted at sea raises the sea a
   little, and stays so (Trevor, 23 December 2026); less water, or more, is how to move the
