@@ -22,7 +22,8 @@ and their noise, dates, weather and places in the viewer, the gate on GitHub.
 3. **States and borders**, capitals, holy places and forts, and nomads sharing land with towns.
 4. **Names** for rivers, seas, ranges and continents, given by the peoples beside them.
 5. **Local maps** (proposal 0014): editing one and keeping the edits; lanes that turn more freely than by
-   eighths; overlapping maps that agree.
+   eighths; overlapping maps that agree. Their warmth is the climate's own, for the rough heights, where biomes and
+   rivers take it on the final ones (`climate::on_ground`), and their lapse is Earth's on every world.
 6. **Speed**: erosion and geology on more cores; later a fast way of generating, tested against the full
    one (Trevor, 23 December 2026). A whole world at 2048×1024 takes 3 min 17 s on two cores.
 

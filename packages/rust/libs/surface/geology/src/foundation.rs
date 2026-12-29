@@ -87,30 +87,22 @@ impl B<'_> {
         for (cells, prov) in &self.regions {
             cells.iter().for_each(|&c| stands[c as usize] = Some((prov.kind, prov.age_ma)));
         }
-        let mut age: Vec<Option<f64>> = sags.to_vec();
-        for (a, s) in age.iter_mut().zip(&stands) {
-            let still = |failed: f64| match s {
-                None | Some((GeologicProvince::Craton | GeologicProvince::Platform, _)) => true,
-                Some((GeologicProvince::PaleoOrogen, belt)) => *belt > failed,
-                Some(_) => false,
-            };
-            *a = a.filter(|&failed| still(failed));
+        let still = |c: Cell, failed: f64| match stands[c as usize] {
+            None | Some((GeologicProvince::Craton | GeologicProvince::Platform, _)) => true,
+            Some((GeologicProvince::PaleoOrogen, belt)) => belt > failed,
+            Some(_) => false,
+        };
+        // The cells of each age, by its bits: ages are positive, so these sort as they do.
+        let mut by_age: BTreeMap<u64, Vec<Cell>> = BTreeMap::new();
+        for (c, failed) in (0..).zip(sags).filter_map(|(c, failed)| failed.filter(|&f| still(c, f)).map(|f| (c, f))) {
+            by_age.entry(failed.to_bits()).or_default().push(c);
         }
-        for start in 0..age.len() {
-            let Some(failed) = age[start].take() else { continue };
-            let (mut basin, mut open) = (Vec::new(), vec![start as Cell]);
-            while let Some(c) = open.pop() {
-                basin.push(c);
-                for n in self.grid.neighbors(c).iter() {
-                    if age[n as usize] == Some(failed) {
-                        age[n as usize] = None;
-                        open.push(n);
-                    }
-                }
+        for (failed, cells) in by_age {
+            let within: HashSet<Cell> = cells.iter().copied().collect();
+            for basin in components(self.grid, &cells, |c| within.contains(&c)) {
+                let area = self.area(&basin);
+                self.push(basin, pc::intracratonic_basin(area), None, f64::from_bits(failed));
             }
-            basin.sort_unstable();
-            let area = self.area(&basin);
-            self.push(basin, pc::intracratonic_basin(area), None, failed);
         }
     }
 

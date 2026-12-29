@@ -17,7 +17,7 @@
 //! basins).
 
 use geoforge_core::Error;
-use geoforge_core::grid::{Cell, Grid, distance_field};
+use geoforge_core::grid::{Cell, Grid, components, distance_field};
 use geoforge_core::key::Key;
 use geoforge_core::shapes::{Field, Partition, Table};
 use geoforge_products::surface::{CrustType, GeologicProvince as G, Province, Rock};
@@ -328,18 +328,11 @@ fn basin_ranks(grid: &dyn Grid, provinces: &Partition<Province>, noise: &mut [f6
     let inland = distance_field(grid, edge, std::f64::consts::PI, |c| basin[c as usize]);
     let mut cells: Vec<Cell> = Vec::new();
     let mut place: Vec<f64> = Vec::new();
-    let mut seen = vec![false; grid.len()];
-    for start in grid.cells().filter(|&c| basin[c as usize]) {
-        let first = cells.len();
-        let mut open = vec![start];
-        while let Some(c) = open.pop() {
-            if !std::mem::replace(&mut seen[c as usize], true) {
-                cells.push(c);
-                open.extend(grid.neighbors(c).iter().filter(|&n| basin[n as usize]));
-            }
-        }
-        let depth = cells[first..].iter().map(|&c| inland[c as usize]).fold(f64::MIN_POSITIVE, f64::max);
-        place.extend(cells[first..].iter().map(|&c| RINGS_STRAY * noise[c as usize] - inland[c as usize] / depth));
+    let all: Vec<Cell> = grid.cells().filter(|&c| basin[c as usize]).collect();
+    for one in components(grid, &all, |c| basin[c as usize]) {
+        let depth = one.iter().map(|&c| inland[c as usize]).fold(f64::MIN_POSITIVE, f64::max);
+        place.extend(one.iter().map(|&c| RINGS_STRAY * noise[c as usize] - inland[c as usize] / depth));
+        cells.extend(one);
     }
     for (c, rank) in cells.into_iter().zip(uniform_ranks(&place)) {
         noise[c as usize] = rank;

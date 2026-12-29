@@ -35,7 +35,7 @@ know them, and worlds whose plates ran forward had none older than their run.
   Earth's past gained nine basins. `Geology::VERSION` 45, `Elevation::VERSION` 35.
 - **Share of continental crust.** Eight worlds (seeds 1–5, 7, 42, 1066 at 512×256): under 0.1% before, now 0.7
   to 16.3%, mean 7.3%. Earth's named basins cover about 7% (their areas from the literature, added up by hand)
-  and the model's Earth has 8.2%. Seeds 1 and 5 (0.7 and 1.7%) have little still ground for a sag to lie on.
+  and the model's Earth has 8.2%. Seeds 1 and 5 (0.7 and 1.7%) drew only two old rifts each.
 - **Heights.** On Earth's plates the land's error does not move (363.6 → 363.3 m a cell, 327.6 → 327.1 m over
   some 200 km, on one-degree cells); ground under 200 m goes from 22.4 to 23.8% of land (Earth 27.5), and the
   land's bias from −88 to −94 m. Over the eight worlds the land's bands stand as far from Earth's as before (L1

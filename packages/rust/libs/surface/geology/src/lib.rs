@@ -15,7 +15,7 @@ pub mod provinces;
 use geoforge_body::BodyContext;
 use geoforge_core::Error;
 use geoforge_core::geom::UnitVec3;
-use geoforge_core::grid::{Cell, Grid, distance_field};
+use geoforge_core::grid::{Cell, Grid, components, distance_field};
 use geoforge_core::key::Key;
 use geoforge_core::product::{LayerId, Precondition, ProductId};
 use geoforge_core::shapes::{Event, EventKind, Field, Partition, Place, Table, Timeline};
@@ -715,30 +715,11 @@ fn mantle_fields(grid: &dyn Grid, (plumes, upwellings): (Option<&[f32]>, Option<
 
 /// The middle of the largest continent (connected continental crust), by area.
 fn largest_continent(grid: &dyn Grid, crust: &[CrustType]) -> Option<UnitVec3> {
-    let mut seen = vec![false; grid.len()];
-    let mut best: Option<(f64, geoforge_core::geom::Vec3)> = None;
-    for c0 in grid.cells() {
-        if seen[c0 as usize] || crust[c0 as usize] != CrustType::Continental {
-            continue;
-        }
-        seen[c0 as usize] = true;
-        let (mut stack, mut area, mut sum) = (vec![c0], 0.0, geoforge_core::geom::Vec3::default());
-        while let Some(c) = stack.pop() {
-            let a = grid.area_sr(c);
-            area += a;
-            sum = sum + grid.center(c).v() * a;
-            for n in grid.neighbors(c).iter() {
-                if !seen[n as usize] && crust[n as usize] == CrustType::Continental {
-                    seen[n as usize] = true;
-                    stack.push(n);
-                }
-            }
-        }
-        if best.is_none_or(|(b, _)| area > b) {
-            best = Some((area, sum));
-        }
-    }
-    best.and_then(|(_, sum)| sum.normalized())
+    let on = |c: Cell| crust[c as usize] == CrustType::Continental;
+    let area = |cells: &[Cell]| cells.iter().map(|&c| grid.area_sr(c)).sum::<f64>();
+    let continents = components(grid, &grid.cells().filter(|&c| on(c)).collect::<Vec<_>>(), on);
+    let largest = continents.iter().rev().max_by(|a, b| area(a).total_cmp(&area(b)))?;
+    largest.iter().fold(geoforge_core::geom::Vec3::default(), |sum, &c| sum + grid.center(c).v() * grid.area_sr(c)).normalized()
 }
 
 /// Each plate's area, its continental and oceanic cells, and its kind (continental when
