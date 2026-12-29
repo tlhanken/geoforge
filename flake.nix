@@ -36,6 +36,8 @@
             serverCommand = "d=$TMPDIR/universe && ${geoforge} new $d --width 256 && cp source/exotics.toml $d/ && ${geoforge} generate $d && exec ${viewer} $d --port $PORT";
             serverTimeout = 180000;
             testTimeout = 60000;
+            # They share one universe, which some of them change.
+            workers = 1;
           };
         });
       };
