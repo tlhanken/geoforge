@@ -5,6 +5,8 @@
 - Status: implemented (accepted by Trevor, 29 December 2026); what it measured is in `docs/DONE.md`
 - Origin: stage 4 of proposal 0006 and stage 2 of proposal 0008
 
+![Interior basins on Earth and seeds 42, 7 and 1066, before and after](../images/0015-basins-before-after.png)
+
 ## Summary
 
 The interiors of large continents hold broad, old, filled basins: West Siberia, the Paraná,
