@@ -147,6 +147,15 @@ ms = 345276
 [ms.'nix:x86_64-linux:geoforge-pipeline:test integration "places" test dry_worlds_report_without_droughts']
 ms = 318838
 
+[ms.'nix:x86_64-linux:geoforge-pipeline:test integration "versions" binary']
+ms = 46000
+
+[ms.'nix:x86_64-linux:geoforge-pipeline:test integration "versions" binary cpu']
+ms = 115000
+
+[ms.'nix:x86_64-linux:geoforge-pipeline:test integration "versions" test output_changes_only_with_its_version']
+ms = 46000
+
 [ms.'nix:x86_64-linux:geoforge-pipeline:test integration "world_types" binary']
 ms = 234525
 

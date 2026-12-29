@@ -12,9 +12,14 @@ use std::collections::BTreeMap;
 
 /// Going over ground a road already runs on costs this share of open ground.
 const TRODDEN: f32 = 0.45;
-/// What crossing water costs, km of level ground: a stream, and a river by the root of its flow.
-const FORDS: f64 = 0.15;
+/// What crossing water costs, km of level ground, by the root of its flow, m³/s: wading a
+/// stream, and a bridge or ferry where that is less.
+const FORDS: f64 = 0.67;
 const BRIDGES: (f64, f64) = (0.8, 0.15);
+/// A road is drawn to a village from this far, km, and going at its middle costs this share of
+/// going round it.
+const DRAWS_KM: f64 = 1.0;
+const DRAWN: f32 = 0.05;
 /// How soon a lane is worn by those who use it, how often it is trodden anew, and the places
 /// that make a path one.
 const WEARS: f32 = 0.35;
@@ -62,19 +67,11 @@ pub fn lay(here: &Here<'_>, t: &Terrain, places: &[Spot], land: &Land) -> Ways {
     let w = &t.window;
     let radius_km = w.cell_km / w.lat_step.to_radians();
     let going = going(here, radius_km, t);
-    let ground = |a: usize, b: usize, km: f64| -> Option<f32> {
+    let ground = |a: usize, b: usize, km: f64, eased: f32| -> Option<f32> {
         let climb = CLIMBS * f64::from((t.height[a] - t.height[b]).abs()) / 1000.0;
         // Zigzags make a steep slope longer still.
         let over = (km + climb + 0.02 * climb * climb / km) * f64::from(going[b]);
-        let water = match t.water[b] {
-            Water::Sea | Water::Lake => return None,
-            Water::River if t.water[a] != Water::River => BRIDGES.0 + BRIDGES.1 * f64::from(t.flow_m3_s[b]).sqrt(),
-            // Nor does a road run along a river's bed.
-            Water::River => 4.0 * km,
-            Water::Dry if t.flow_m3_s[b] >= STREAM_M3_S => FORDS,
-            Water::Dry => 0.0,
-        };
-        Some((over + water) as f32)
+        Some((over * f64::from(eased) + water(t, a, b, km)?) as f32)
     };
     let mut out = Ways { ways: Vec::new(), market: vec![None; places.len()], road: vec![false; w.len()], lane: vec![false; w.len()] };
     roads(here, t, places, &ground, &mut out);
@@ -82,10 +79,41 @@ pub fn lay(here: &Here<'_>, t: &Terrain, places: &[Spot], land: &Land) -> Ways {
     out
 }
 
+/// What water adds to a step from `a` to `b`, km of level ground; none can be made into the sea
+/// or a lake.
+fn water(t: &Terrain, a: usize, b: usize, km: f64) -> Option<f64> {
+    let runs = |i: usize| t.water[i] == Water::River || t.water[i] == Water::Dry && t.flow_m3_s[i] >= STREAM_M3_S;
+    let cross = |i: usize| {
+        let root = f64::from(t.flow_m3_s[i]).sqrt();
+        (FORDS * root).min(BRIDGES.0 + BRIDGES.1 * root)
+    };
+    let wide = t.window.width;
+    // A step aslant between two cells of a stream that itself runs aslant crosses it too.
+    let sides = [a / wide * wide + b % wide, b / wide * wide + a % wide];
+    Some(match (runs(a), runs(b)) {
+        _ if matches!(t.water[b], Water::Sea | Water::Lake) => return None,
+        // No way runs along a bed.
+        (true, true) => 4.0 * km,
+        (false, true) => cross(b),
+        (false, false) if sides.iter().all(|&i| runs(i)) => cross(sides[0]).max(cross(sides[1])),
+        _ => 0.0,
+    })
+}
+
+/// How much going is eased near each village and market town, for the roads they draw.
+fn drawn(t: &Terrain, places: &[Spot]) -> Vec<f32> {
+    let mut eased = vec![1.0_f32; t.window.len()];
+    for p in places.iter().filter(|p| p.kind <= Kind::Village) {
+        crate::places::round(t, p.cell, DRAWS_KM, |i, km| eased[i] = eased[i].min(DRAWN + (1.0 - DRAWN) * (km / DRAWS_KM) as f32));
+    }
+    eased
+}
+
 /// The world's roads: the greatest first, later ones joining them where it is shorter.
-fn roads(here: &Here<'_>, t: &Terrain, places: &[Spot], ground: &dyn Fn(usize, usize, f64) -> Option<f32>, out: &mut Ways) {
+fn roads(here: &Here<'_>, t: &Terrain, places: &[Spot], ground: &dyn Fn(usize, usize, f64, f32) -> Option<f32>, out: &mut Ways) {
     let w = &t.window;
     let at: BTreeMap<Key, usize> = places.iter().filter_map(|p| Some((p.town?, p.cell))).collect();
+    let eased = drawn(t, places);
     let mut all: Vec<_> = here.products.roads().map(|r| r.rows.iter()).into_iter().flatten().collect();
     all.sort_by(|a, b| b.1.trade.total_cmp(&a.1.trade).then(a.0.cmp(b.0)));
     for (_, r) in all {
@@ -109,7 +137,7 @@ fn roads(here: &Here<'_>, t: &Terrain, places: &[Spot], ground: &dyn Fn(usize, u
             }
             let Some((a, b)) = ashore(t, a).zip(ashore(t, b)) else { continue };
             let trodden = &out.road;
-            let reach = Reach::until(w, &[a], f32::INFINITY, |i, j, km| ground(i, j, km).map(|c| if trodden[j] { c * TRODDEN } else { c }), |i| i == b);
+            let reach = Reach::until(w, &[a], f32::INFINITY, |i, j, km| ground(i, j, km, eased[j]).map(|c| if trodden[j] { c * TRODDEN } else { c }), |i| i == b);
             let cells = reach.way(b);
             // Only what no road runs on yet is another road's.
             for run in cells.chunk_by(|&i, &j| !(out.road[i] && out.road[j])) {
@@ -153,7 +181,7 @@ fn ashore(t: &Terrain, i: usize) -> Option<usize> {
 
 /// A lane from each place to the market town least far off. Where many go the same way they
 /// tread one lane, and others turn off to it, so the ways branch as streams do.
-fn lanes(t: &Terrain, places: &[Spot], land: &Land, ground: &dyn Fn(usize, usize, f64) -> Option<f32>, out: &mut Ways) {
+fn lanes(t: &Terrain, places: &[Spot], land: &Land, ground: &dyn Fn(usize, usize, f64, f32) -> Option<f32>, out: &mut Ways) {
     let markets: Vec<usize> = (0..places.len()).filter(|&k| places[k].kind.market()).collect();
     let from: Vec<usize> = markets.iter().map(|&k| places[k].cell).collect();
     let going: Vec<usize> = (0..places.len()).filter(|&k| !places[k].kind.market() && places[k].kind != Kind::Camp).collect();
@@ -162,7 +190,7 @@ fn lanes(t: &Terrain, places: &[Spot], land: &Land, ground: &dyn Fn(usize, usize
         Reach::from(&t.window, &from, TO_MARKET_KM, |a, b, km| {
             let worn = if out.road[b] { TRODDEN } else { TRODDEN + (1.0 - TRODDEN) / (1.0 + WEARS * used[b] as f32) };
             // They keep to the edges of fields.
-            ground(a, b, km).map(|c| c * worn * if land.uses[b] == Use::Field { 1.15 } else { 1.0 })
+            ground(a, b, km, 1.0).map(|c| c * worn * if land.uses[b] == Use::Field { 1.15 } else { 1.0 })
         })
     };
     let mut reach = spread(&used);
@@ -201,4 +229,59 @@ fn lanes(t: &Terrain, places: &[Spot], land: &Land, ground: &dyn Fn(usize, usize
         }
     }
     out.lane = done;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use geoforge_biomes::Earth;
+    use geoforge_local_terrain::window::Window;
+
+    /// Dry level ground with `flow` in the cells `runs` holds of, by their column and row.
+    fn ground(flow: f32, runs: impl Fn(usize, usize) -> bool) -> Terrain {
+        let window = Window::new((0.0, 0.0), 6.0, 0.2, 6371.0).unwrap();
+        let (n, wide) = (window.len(), window.width);
+        let flow_m3_s = (0..n).map(|i| if runs(i % wide, i / wide) { flow } else { 0.0 }).collect();
+        let level = || vec![0.0; n];
+        Terrain {
+            window,
+            height: level(),
+            water: vec![Water::Dry; n],
+            flow_m3_s,
+            down: (0..n as u32).collect(),
+            slope: level(),
+            to_water_km: level(),
+            warmth: level(),
+            rain: level(),
+            grows: vec![Earth::TemperateForest; n],
+            wet: vec![false; n],
+            of: vec![0; n],
+        }
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("LOCAL-COUNTRY-WAYS-005"))]
+    fn a_greater_stream_costs_more_to_cross() {
+        let price = |flow: f32| {
+            let t = ground(flow, |x, _| x == 10);
+            let w = t.window.width;
+            water(&t, 5 * w + 9, 5 * w + 10, 0.2).unwrap()
+        };
+        let prices: Vec<f64> = [0.05, 0.5, 5.0, 50.0, 5000.0].into_iter().map(price).collect();
+        assert!(prices.is_sorted_by(|a, b| a < b), "{prices:?}");
+        assert!((0.1..0.2).contains(&prices[0]) && prices[3] < 2.0, "a brook is waded, a river bridged: {prices:?}");
+        assert!(price(0.01) == 0.0, "too little to matter");
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("LOCAL-COUNTRY-WAYS-005"))]
+    fn no_way_slips_between_the_cells_of_a_stream_or_runs_along_it() {
+        // A stream aslant: the step across its line touches none of its cells.
+        let t = ground(5.0, |x, y| x == y);
+        let w = t.window.width;
+        let (a, b) = (5 * w + 6, 6 * w + 5);
+        assert_eq!(water(&t, a, b, 0.28), water(&t, 5 * w + 4, 5 * w + 5, 0.2));
+        assert!(water(&t, 5 * w + 5, 6 * w + 6, 0.28).unwrap() > 1.0, "along the bed");
+        assert_eq!(water(&t, 5 * w + 6, 5 * w + 7, 0.2), Some(0.0), "beside it");
+    }
 }

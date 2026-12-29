@@ -69,7 +69,7 @@ pub struct MethaneCycle;
 impl Generator for MethaneCycle {
     type Params = MethaneCycleParams;
     const NAME: &'static str = "methane_cycle";
-    const VERSION: u32 = 2;
+    const VERSION: u32 = 3;
     const LAYER: LayerId = LayerId::Hydrology;
 
     fn needs() -> &'static [ProductId] {

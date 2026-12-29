@@ -24,6 +24,10 @@ stored product whose recorded provenance matches and whose contents are whole is
 anything else is rebuilt. A
 second run rebuilds nothing; reopening the world gives the same products.
 
+A generator that makes something else of the same inputs carries a new version, so that worlds
+already made are made again. What every generator makes of small worlds of each kind is recorded
+with its version, and a record that differs under the same version fails the check.
+
 ## Settings
 
 A world keeps the settings it was made with, to be changed by hand. A build with other settings

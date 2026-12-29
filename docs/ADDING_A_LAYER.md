@@ -26,7 +26,10 @@ Paths below are under `packages/rust/libs/`.
    products; read only what `needs()`/`wants()` declare; respect products already in the
    inputs (authored or patched); put every tunable number in `Params` with an Earth default.
 3. **Version it**: bump the generator's `VERSION` whenever its output changes for the same
-   inputs (this is how stored worlds know they are stale).
+   inputs (this is how stored worlds know they are stale). The pipeline's `versions` test
+   fails until you do; then record the new output with
+   `GEOFORGE_RECORD=1 cargo test --release -p geoforge-pipeline --test versions` (on x86-64
+   Linux; elsewhere take the record that GitHub's failed check prints).
 4. **Register a new generator** in `pipeline/pipeline/src/registry.rs` (`Implementation`
    and `dispatch!`). A different kind of body gets a different generator, never a branch.
 5. **Render it** in `store/render/src/lib.rs`: a ramp or palette and a `legend`,

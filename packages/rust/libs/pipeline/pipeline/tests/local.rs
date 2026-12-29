@@ -16,11 +16,12 @@ use geoforge_local_country::here::Here;
 use geoforge_local_country::land::Use;
 use geoforge_local_country::mines::{Size, State};
 use geoforge_local_country::places::Kind;
+use geoforge_local_country::ways::Rank;
 use geoforge_local_country::{Country, Place};
 use geoforge_local_terrain::guide::Guide;
 use geoforge_local_terrain::window::Window;
 use geoforge_local_terrain::{Terrain, Water};
-use geoforge_products::surface::{Culture, GiantDeposit, Living, RiverNode, RiverReach, Settlement};
+use geoforge_products::surface::{Culture, GiantDeposit, Living, RiverNode, RiverReach, Road, Settlement};
 use geoforge_products::{ProductData, Products};
 use std::collections::BTreeMap;
 
@@ -331,4 +332,34 @@ fn every_village_can_get_to_market() {
     let laid = met.iter().map(|&m| f64::from(m)).sum::<f64>() * t.window.cell_km;
     let alone: f64 = c.places.iter().filter_map(|p| p.market.map(|m| m.1)).sum();
     assert!(laid < 0.6 * alone, "{laid} km of ways serve {alone} km of going");
+}
+
+/// A road between two towns goes through most of the villages it passes, not beside them.
+#[test]
+#[cfg_attr(any(), bloomery("LOCAL-COUNTRY-WAYS-004"))]
+fn a_road_runs_through_the_villages_it_passes() {
+    let g = grid();
+    let mut p = peopled(&g, |_, _| 11.0, Living::Farming);
+    let town = |lon_deg: f64| Settlement {
+        name: "Town".into(),
+        people: 5000.0,
+        lat_deg: 45.0,
+        lon_deg,
+        culture: Some(Key(1)),
+        stands: Vec::new(),
+        makes: Vec::new(),
+        sells: Vec::new(),
+        buys: Vec::new(),
+        serves: 0.0,
+    };
+    p.insert(ProductData::Settlements(Table { rows: [(Key(1), town(4.6)), (Key(2), town(5.4))].into() }));
+    let road = Road { from: Key(1), to: Key(2), by: "road".into(), trade: 1.0, carries: Vec::new(), path: vec![[45.0, 4.6], [45.0, 5.4]] };
+    p.insert(ProductData::Roads(Table { rows: [(Key(1), road)].into() }));
+    let (t, c) = mapped(&g, &p, (45.0, 5.0), 80.0);
+    let mut on = vec![false; t.window.len()];
+    c.ways.iter().filter(|w| w.rank == Rank::Road).for_each(|w| w.cells.iter().for_each(|&i| on[i] = true));
+    let far = t.window.distance(|i| on[i]);
+    let passed: Vec<f32> = c.places.iter().filter(|p| p.spot.kind == Kind::Village).map(|p| far[p.spot.cell]).filter(|&km| km < 0.8).collect();
+    let through = passed.iter().filter(|&&km| km == 0.0).count();
+    assert!(passed.len() > 5 && 2 * through > passed.len(), "through {through} of {}", passed.len());
 }
