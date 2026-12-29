@@ -66,13 +66,51 @@ impl B<'_> {
             let middle = UnitVec3::centroid(centres.iter().copied()).unwrap_or(centres[0]);
             self.cratons.insert(k, (middle, all));
             self.shields.insert(k, (shields, max_age));
-            // Intracratonic basin.
-            if cont_area > pc::INTRACRATONIC_BASIN_MIN_AREA_KM2 && self.rng.r#gen::<f64>() < pc::INTRACRATONIC_BASIN_PROBABILITY {
-                let c0 = cont[self.rng.gen_range(0..cont.len())];
-                let basin = Self::cells_of(&self.reach(&[c0], pc::INTRACRATONIC_BASIN_RADIUS_KM, |c| self.owner[c as usize] == k && self.crust[c as usize] == CrustType::Continental), |_, _| true);
-                let ba = self.area(&basin);
-                self.push(basin, pc::intracratonic_basin(ba), None, 400.0);
+            self.disc_basin_draws(cont_area, cont.len());
+        }
+    }
+
+    /// The discs that the past's sags replaced as interior basins drew from the province
+    /// stream; they are drawn still, so every feature drawn after them keeps its place.
+    fn disc_basin_draws(&mut self, cont_area_km2: f64, cells: usize) {
+        if cont_area_km2 > 3_000_000.0 && self.rng.r#gen::<f64>() < 0.15 {
+            let _ = self.rng.gen_range(0..cells);
+        }
+    }
+
+    /// Where the past's old rifts failed on ground that has stood still since (a craton, a
+    /// platform, a worn-down belt older than the rift), the sag sediment has filled is an
+    /// interior basin, one per connected stretch as old as its rift. `sags` is when each
+    /// cell's rift failed, Ma.
+    pub(crate) fn interior_basins(&mut self, sags: &[Option<f64>]) {
+        let mut stands: Vec<Option<(GeologicProvince, f64)>> = vec![None; self.grid.len()];
+        for (cells, prov) in &self.regions {
+            cells.iter().for_each(|&c| stands[c as usize] = Some((prov.kind, prov.age_ma)));
+        }
+        let mut age: Vec<Option<f64>> = sags.to_vec();
+        for (a, s) in age.iter_mut().zip(&stands) {
+            let still = |failed: f64| match s {
+                None | Some((GeologicProvince::Craton | GeologicProvince::Platform, _)) => true,
+                Some((GeologicProvince::PaleoOrogen, belt)) => *belt > failed,
+                Some(_) => false,
+            };
+            *a = a.filter(|&failed| still(failed));
+        }
+        for start in 0..age.len() {
+            let Some(failed) = age[start].take() else { continue };
+            let (mut basin, mut open) = (Vec::new(), vec![start as Cell]);
+            while let Some(c) = open.pop() {
+                basin.push(c);
+                for n in self.grid.neighbors(c).iter() {
+                    if age[n as usize] == Some(failed) {
+                        age[n as usize] = None;
+                        open.push(n);
+                    }
+                }
             }
+            basin.sort_unstable();
+            let area = self.area(&basin);
+            self.push(basin, pc::intracratonic_basin(area), None, failed);
         }
     }
 

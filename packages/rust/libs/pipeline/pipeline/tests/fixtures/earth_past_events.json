@@ -657,6 +657,222 @@
         "type": "LineString",
         "coordinates": [
           [
+            -104.5,
+            46.5
+          ],
+          [
+            -103.0,
+            49.5
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Williston basin",
+        "kind": "rift",
+        "age_ma": 500,
+        "beta": 1.2,
+        "failed": true,
+        "width_km": 450
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -85.5,
+            43.0
+          ],
+          [
+            -84.5,
+            45.0
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Michigan basin",
+        "kind": "rift",
+        "age_ma": 500,
+        "beta": 1.2,
+        "failed": true,
+        "width_km": 350
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -104.0,
+            31.0
+          ],
+          [
+            -102.0,
+            32.5
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Permian basin (the Tobosa sag)",
+        "kind": "rift",
+        "age_ma": 480,
+        "beta": 1.25,
+        "failed": true,
+        "width_km": 300
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -88.0,
+            58.0
+          ],
+          [
+            -84.0,
+            61.0
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Hudson Bay basin",
+        "kind": "rift",
+        "age_ma": 450,
+        "beta": 1.1,
+        "failed": true,
+        "width_km": 800
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            48.0,
+            48.5
+          ],
+          [
+            54.0,
+            48.0
+          ]
+        ]
+      },
+      "properties": {
+        "name": "North Caspian basin",
+        "kind": "rift",
+        "age_ma": 390,
+        "beta": 1.5,
+        "failed": true,
+        "width_km": 500
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -9.0,
+            22.0
+          ],
+          [
+            -5.0,
+            18.0
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Taoudeni basin",
+        "kind": "rift",
+        "age_ma": 600,
+        "beta": 1.15,
+        "failed": true,
+        "width_km": 900
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            11.0,
+            17.0
+          ],
+          [
+            14.0,
+            13.0
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Chad basin (the Termit rift)",
+        "kind": "rift",
+        "age_ma": 120,
+        "beta": 1.2,
+        "failed": true,
+        "width_km": 400
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            138.5,
+            -28.0
+          ],
+          [
+            142.0,
+            -25.0
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Eromanga and Cooper basins",
+        "kind": "rift",
+        "age_ma": 300,
+        "beta": 1.15,
+        "failed": true,
+        "width_km": 900
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -62.0,
+            -29.0
+          ],
+          [
+            -61.0,
+            -33.0
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Chaco-Paraná basin (the Pampas)",
+        "kind": "rift",
+        "age_ma": 450,
+        "beta": 1.2,
+        "failed": true,
+        "width_km": 500
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
             100,
             48
           ],

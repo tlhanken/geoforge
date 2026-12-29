@@ -112,11 +112,12 @@ pub fn drawn(ground: &Ground<'_>, owner: &[u32], margins: &[Margin], (upwellings
 
 /// A drifted world's past: the forward run's own events (`run`: its rifts, aulacogens,
 /// collisions and the sutures its supercontinent was gathered along), with the `drawn` past's
-/// events the run does not give (accreted margins, plume heads, young domes); both sutures and
-/// failed rifts come from the run.
+/// events the run does not give (accreted margins, plume heads, young domes, and the failed
+/// rifts older than the run: every drawn one is, see [`SAG_AGE_MA`]); the sutures come from
+/// the run.
 #[must_use]
 pub fn drifted(drawn: PastEvents, run: &PastEvents) -> PastEvents {
-    let mut features: Vec<PastEvent> = drawn.features.into_iter().filter(|e| !matches!(e.properties.kind, EventKind::Collision { .. } | EventKind::Rift { .. })).collect();
+    let mut features: Vec<PastEvent> = drawn.features.into_iter().filter(|e| !matches!(e.properties.kind, EventKind::Collision { .. })).collect();
     features.extend(run.features.iter().cloned());
     PastEvents { features }
 }
@@ -180,13 +181,15 @@ pub const DOME_RADIUS_KM: (f64, f64) = (500.0, 700.0);
 /// Michigan, Illinois, Amazonas, Paraná, Congo, Taoudeni, Canning, Tarim).
 pub const SAG_EVERY_KM2: f64 = 13e6;
 /// When drawn interior rifts failed, Ma (drawn between): old enough that their heat has
-/// gone and only the thinned crust's sag is left.
+/// gone and only the thinned crust's sag is left, and before a drifted world's run starts.
 pub const SAG_AGE_MA: (f64, f64) = (250.0, 550.0);
 /// How far a drawn interior rift stretched its crust (β, drawn between).
 pub const SAG_BETA: (f64, f64) = (1.2, 1.6);
 /// A drawn interior rift's width and length, km (each drawn between).
 pub const SAG_WIDTH_KM: (f64, f64) = (250.0, 500.0);
 pub const SAG_LENGTH_KM: (f64, f64) = (600.0, 1800.0);
+/// The most either half of a drawn interior rift turns off a straight line along its length, °.
+pub const SAG_TURN_DEG: f64 = 60.0;
 
 /// How much continental crust carries one belt of an ocean closed within [`COLLISION_AGE_MA`],
 /// km²: Earth's continents (~205 million km² of crust) hold eleven from 60 to 250 Ma (the
@@ -261,14 +264,18 @@ fn interior(ground: &Ground<'_>, upwellings: &[UnitVec3], vigour: f64, seed: u64
         let kind = EventKind::PlumeHead { age_ma, radius_km: rng.gen_range(DOME_RADIUS_KM.0..DOME_RADIUS_KM.1), added_km: 0.0 };
         out.push(PastEvent { geometry: Geometry::Point { coordinates: lon_lat(at) }, properties: EventProperties { name: format!("young dome {}", i + 1), kind } });
     }
-    // A straight line through a point drawn on the continent, `length` km long.
-    let line = |rng: &mut StdRng, (shortest, longest): (f64, f64)| {
+    // A line through a point drawn on the continent, `length` km long, each half turning
+    // evenly by up to `turn`° off straight.
+    let line = |rng: &mut StdRng, (shortest, longest): (f64, f64), turn: f64| {
         let mid = place(rng);
         let bearing = rng.gen_range(0.0..360.0);
         let half = rng.gen_range(shortest..longest) / 2.0 / ground.radius_km;
         let steps = (half.to_degrees().ceil() as usize).max(1);
+        let turns = if turn > 0.0 { [rng.gen_range(-turn..turn), rng.gen_range(-turn..turn)] } else { [0.0; 2] };
+        // How far along its half a point lies sets how far it has swung off the line's bearing.
+        let at = |t: f64| mid.travel(bearing + turns[usize::from(t > 0.0)] * t.abs() / 2.0, half * t);
         // Longitudes run on past ±180° rather than jump, so the line stays short.
-        let mut coordinates: Vec<[f64; 2]> = (0..=2 * steps).map(|k| lon_lat(mid.travel(bearing, half * (k as f64 / steps as f64 - 1.0)))).collect();
+        let mut coordinates: Vec<[f64; 2]> = (0..=2 * steps).map(|k| lon_lat(at(k as f64 / steps as f64 - 1.0))).collect();
         for k in 1..coordinates.len() {
             let prev = coordinates[k - 1][0];
             coordinates[k][0] += 360.0 * ((prev - coordinates[k][0]) / 360.0).round();
@@ -277,14 +284,14 @@ fn interior(ground: &Ground<'_>, upwellings: &[UnitVec3], vigour: f64, seed: u64
     };
     for i in 0..count(SAG_EVERY_KM2, STREAM_SAG) {
         let rng = &mut stream(seed, STREAM_SAG, i as u64);
-        let geometry = line(rng, SAG_LENGTH_KM);
+        let geometry = line(rng, SAG_LENGTH_KM, SAG_TURN_DEG);
         let kind =
             EventKind::Rift { age_ma: rng.gen_range(SAG_AGE_MA.0..SAG_AGE_MA.1), beta: rng.gen_range(SAG_BETA.0..SAG_BETA.1), failed: true, width_km: rng.gen_range(SAG_WIDTH_KM.0..SAG_WIDTH_KM.1) };
         out.push(PastEvent { geometry, properties: EventProperties { name: format!("failed rift {}", i + 1), kind } });
     }
     for i in 0..count(COLLISION_EVERY_KM2, STREAM_COLLISION) {
         let rng = &mut stream(seed, STREAM_COLLISION, i as u64);
-        let geometry = line(rng, COLLISION_LENGTH_KM);
+        let geometry = line(rng, COLLISION_LENGTH_KM, 0.0);
         let kind = EventKind::Collision { age_ma: rng.gen_range(COLLISION_AGE_MA.0..COLLISION_AGE_MA.1), width_km: rng.gen_range(COLLISION_WIDTH_KM.0..COLLISION_WIDTH_KM.1), root_km: None };
         out.push(PastEvent { geometry, properties: EventProperties { name: format!("suture {}", i + 1), kind } });
     }
@@ -395,14 +402,17 @@ pub fn plume_heat(ground: &Ground<'_>, past: &PastEvents) -> Vec<f32> {
 /// space below its base level, the sea, as fast as the sag cools and sinks.
 pub const SAG_FILL_MYR: f64 = 20.0;
 
-/// Which continental cells lie in a failed rift's sag older than [`SAG_FILL_MYR`], or in the
-/// thinned ground within [`CRUST_EDGE_KM`] past it, whose floor sediment has filled to sea level: Earth's intracratonic basins stand on land (the Congo,
-/// the Paraná, West Siberia), however deep their crust sank.
+/// How long ago each continental cell's rift failed, Ma, where it lies in a failed rift's sag
+/// older than [`SAG_FILL_MYR`], or in the thinned ground within [`CRUST_EDGE_KM`] past it (the
+/// oldest where sags overlap: its basin took the first of the fill), whose floor sediment has
+/// filled: Earth's intracratonic basins stand on land (the Congo, the Paraná, West Siberia),
+/// however deep their crust sank.
 #[must_use]
-pub fn filled_sags(ground: &Ground<'_>, past: &PastEvents) -> Vec<bool> {
+pub fn filled_sags(ground: &Ground<'_>, past: &PastEvents) -> Vec<Option<f64>> {
     let sags = footprints(past, ground.radius_km, |k| matches!(k, EventKind::Rift { failed: true, age_ma, .. } if *age_ma >= SAG_FILL_MYR));
     let edge = CRUST_EDGE_KM / ground.radius_km;
-    (0..ground.grid.len() as Cell).map(|c| ground.crust[c as usize] == CrustType::Continental && sags.iter().any(|f| f.outside(ground.grid.center(c)).is_some_and(|d| d < edge))).collect()
+    let sag = |c: Cell| sags.iter().filter(|f| f.outside(ground.grid.center(c)).is_some_and(|d| d < edge)).map(|f| f.age).reduce(f64::max);
+    (0..ground.grid.len() as Cell).map(|c| if ground.crust[c as usize] == CrustType::Continental { sag(c) } else { None }).collect()
 }
 
 /// The crust plume heads added, km: each head's `added_km` (flood basalts and the magma
@@ -951,12 +961,17 @@ mod tests {
             let EventKind::PlumeHead { added_km, .. } = &e.properties.kind else { panic!() };
             assert!((PLUME_HEAD_ADDED_KM.0..PLUME_HEAD_ADDED_KM.1).contains(added_km));
         }
+        let mut bent = 0;
         for e in &sags {
             let (Geometry::LineString { coordinates }, EventKind::Rift { age_ma, beta, width_km, .. }) = (&e.geometry, &e.properties.kind) else { panic!() };
             assert!(coordinates[coordinates.len() / 2][1] > -30.0, "centred on the continent");
             assert!(coordinates.windows(2).all(|p| (p[1][0] - p[0][0]).abs() < 180.0), "no jump across the date line");
+            let bearing = |a: [f64; 2], b: [f64; 2]| UnitVec3::from_lat_lon(a[1], a[0]).bearing_to(UnitVec3::from_lat_lon(b[1], b[0]));
+            let (first, last) = (bearing(coordinates[0], coordinates[1]), bearing(coordinates[coordinates.len() - 2], coordinates[coordinates.len() - 1]));
+            bent += usize::from(((last - first + 540.0).rem_euclid(360.0) - 180.0).abs() > 15.0);
             assert!((SAG_AGE_MA.0..SAG_AGE_MA.1).contains(age_ma) && (SAG_BETA.0..SAG_BETA.1).contains(beta) && (SAG_WIDTH_KM.0..SAG_WIDTH_KM.1).contains(width_km));
         }
+        assert!(bent > sags.len() / 2, "{bent} of {} sags bend", sags.len());
         // A plume head warms the ground under it for a while; a sag's middle is stretched and,
         // being old, filled.
         let (heat, beta, filled) = (plume_heat(&ground, &past), stretching(&ground, &past), filled_sags(&ground, &past));
@@ -966,7 +981,7 @@ mod tests {
             _ => false,
         }));
         assert!(sags.iter().all(|e| match &e.geometry {
-            Geometry::LineString { coordinates } => beta[cell(coordinates[coordinates.len() / 2])] > 1.1 && filled[cell(coordinates[coordinates.len() / 2])],
+            Geometry::LineString { coordinates } => beta[cell(coordinates[coordinates.len() / 2])] > 1.1 && filled[cell(coordinates[coordinates.len() / 2])].is_some(),
             _ => false,
         }));
     }
@@ -974,13 +989,13 @@ mod tests {
     #[test]
     #[cfg_attr(any(), bloomery("SURFACE-HISTORY-EVENTS-015"))]
     fn a_drifted_world_keeps_its_run_s_past() {
-        // The drawn past's sutures and straight-line failed rifts give way to the run's events;
-        // plume heads, domes and accreted margins stay.
+        // The drawn past's sutures give way to the run's; the failed rifts, all older than the
+        // run, plume heads, domes and accreted margins stay.
         let w = world();
         let owner = vec![0; w.grid.len()];
         let ground = Ground { grid: &w.grid, radius_km: R, crust: &w.crust, crust_age: None, blocks: Some(&w.blocks) };
         let drawn_past = drawn(&ground, &owner, &[], (&[], 1.0), 11);
-        let retired = |e: &PastEvent| matches!(e.properties.kind, EventKind::Collision { .. } | EventKind::Rift { .. });
+        let retired = |e: &PastEvent| matches!(e.properties.kind, EventKind::Collision { .. });
         assert!(drawn_past.features.iter().any(|e| matches!(e.properties.kind, EventKind::Collision { .. })), "the drawn past has sutures");
         assert!(drawn_past.features.iter().any(|e| matches!(e.properties.kind, EventKind::Rift { .. })), "the drawn past has failed rifts");
         let rift = PastEvent {
@@ -994,10 +1009,10 @@ mod tests {
         let run = PastEvents { features: vec![rift.clone(), belt.clone()] };
         let past = drifted(drawn_past.clone(), &run);
         let kept: Vec<&PastEvent> = drawn_past.features.iter().filter(|e| !retired(e)).collect();
-        assert_eq!(past.features.len(), kept.len() + 2, "the drawn past less its sutures and failed rifts, plus the run's");
+        assert_eq!(past.features.len(), kept.len() + 2, "the drawn past less its sutures, plus the run's");
         assert!(kept.iter().all(|e| past.features.contains(e)), "the rest of the drawn past stays");
         assert!(past.features.contains(&rift) && past.features.contains(&belt), "the run's events");
-        assert_eq!(past.features.iter().filter(|e| retired(e)).count(), 2, "the only collision and rift are the run's");
+        assert_eq!(past.features.iter().filter(|e| retired(e)).count(), 1, "the only collision is the run's");
     }
 
     #[test]
@@ -1044,7 +1059,7 @@ mod tests {
         assert_eq!((ages[at(10.0)], ages[at(25.0)], ages[at(35.0)]), (1000.0, 1000.0, 1000.0), "a head and failed rifts leave the age");
         assert!((ages[at(45.0)] - 50.0).abs() < 1.0 && (ages[at(-20.0)] - 80.0).abs() < 1.0, "an active rift and a collision rework");
         assert!((f64::from(heat[at(10.0)]) - (-1.0f64).exp()).abs() < 1e-3 && heat[at(-50.0)] == 0.0, "heat fades with McKenzie's time");
-        assert!(filled[at(25.0)] && !filled[at(35.0)] && !filled[at(45.0)] && !filled[at(10.0)], "old failed sags filled");
+        assert!(filled[at(25.0)] == Some(300.0) && [35.0, 45.0, 10.0].iter().all(|&lat| filled[at(lat)].is_none()), "old failed sags filled");
     }
 
     #[test]

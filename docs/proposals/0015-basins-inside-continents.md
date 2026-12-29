@@ -2,7 +2,7 @@
 
 - Proposal #: 0015
 - Start Date: 2026-12-29
-- Status: accepted (Trevor, 29 December 2026)
+- Status: implemented (accepted by Trevor, 29 December 2026); what it measured is in `docs/DONE.md`
 - Origin: stage 4 of proposal 0006 and stage 2 of proposal 0008
 
 ## Summary
@@ -60,7 +60,7 @@ stood last, and sand and mud round the edge. Today's shares for the province sta
 places change.
 
 **4. Earth's past gets the basins it lacks**, with dates and stretching from the literature:
-Williston, Michigan, the Permian, the Caspian's north, Chad, Taoudeni, Eyre and the Pampas. Those with no
+Williston, Michigan, the Permian, the Caspian's north, Chad, Taoudeni, Eyre, the Pampas and Hudson Bay. Those with no
 clear rift under them are given as failed rifts of small stretching, and named so in the fixture's
 notes.
 
@@ -72,7 +72,7 @@ by cooling as well would sink them twice.
 
 - Generated worlds and Earth have a like share of continental crust in interior basins. Earth's
   share is measured first, from the area of the named basins, before any constant is touched.
-- Earth's regional land error is no worse than today's (226 m on real plates), and the known
+- Earth's regional land error is no worse than today's, and the known
   cases lose nothing.
 - Oil and gas score no worse against Earth's fields, and fields in the interior basins
   (West Siberia, Williston, Illinois) rate above the ground round them.

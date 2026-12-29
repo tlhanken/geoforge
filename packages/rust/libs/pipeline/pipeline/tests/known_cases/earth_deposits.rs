@@ -31,12 +31,11 @@ const GAPS: &[(&str, &str)] = &[
     ("lead_zinc_silver", "Missouri, northern Alaska and Mexico, where Earth has shelf limestone and old rifts, are given bare shield"),
     ("toolstone", "the chalk of England and Belgium is given bare shield; Yellowstone has no young lava"),
     ("nickel_chromium_platinum", "New Caledonia and Sulawesi have no slab of ocean floor thrust over them"),
-    ("coal", "0.55: Witbank, the Bowen Basin and Kuznetsk rate 0.3–0.4"),
-    ("gold", "0.50, no better than chance: Carlin and Muruntau rate a third, Obuasi and Timmins half"),
-    ("potash", "0.47: Saskatchewan, Solikamsk and Soligorsk, salts of old seas on plains wet today, rate 0.3–0.4"),
-    ("sulfur", "0.55: volcanoes' rates 0.7–0.9; Sicily's, Poland's and the Gulf Coast's, made from gypsum, a third"),
+    ("coal", "0.59: Witbank and Kuznetsk rate 0.3–0.4, Shanxi half"),
+    ("gold", "0.53, little better than chance: Carlin and Muruntau rate a third, Obuasi and Timmins half"),
+    ("sulfur", "0.53: volcanoes' rates 0.7–0.9; Sicily's, Poland's and the Gulf Coast's, made from gypsum, a third"),
     ("tin", "0.57: the Kinta Valley rates 0.25, Cornwall and the Ore Mountains half"),
-    ("uranium", "0.56: Grants rates a third, Rossing, Jabiluka and Olympic Dam half"),
+    ("uranium", "0.57: Grants rates a third, Rossing and Jabiluka under half"),
     ("lithium", "Greenbushes lies under rift fill and Nevada's basins drain to the sea"),
 ];
 

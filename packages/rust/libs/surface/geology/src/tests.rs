@@ -60,6 +60,11 @@ fn geology_aged(w: &World, blocks: Option<&Partition<Block>>, age: Option<f32>) 
 
 /// As [`geology_aged`], all ocean floor `floor_ma` old (unknown when `None`).
 fn geology_floored(w: &World, blocks: Option<&Partition<Block>>, age: Option<f32>, floor_ma: Option<f32>) -> Built {
+    geology_sagged(w, blocks, (age, floor_ma), None)
+}
+
+/// As [`geology_floored`], with filled sags where rifts failed (Ma).
+fn geology_sagged(w: &World, blocks: Option<&Partition<Block>>, (age, floor_ma): (Option<f32>, Option<f32>), sags: Option<&[Option<f64>]>) -> Built {
     let segments = boundaries::analyze(&w.grid, &w.plates, R, &BoundaryParams::default());
     let given = age.map(|a| vec![a; w.grid.len()]);
     let floor = floor_ma.map(|a| vec![a; w.grid.len()]);
@@ -74,6 +79,7 @@ fn geology_floored(w: &World, blocks: Option<&Partition<Block>>, age: Option<f32
             upwellings: None,
             boundary_age: given.as_deref(),
             past: None,
+            sags,
             radius_km: R,
             relief: 1.0,
         },
@@ -320,6 +326,7 @@ fn island_arcs_ride_over_ocean_floor() {
                 upwellings: None,
                 boundary_age: None,
                 past: None,
+                sags: None,
                 radius_km: R,
                 relief: 1.0,
             },
@@ -487,6 +494,7 @@ fn plumes_leave_tracks() {
             upwellings: None,
             boundary_age: None,
             past: None,
+            sags: None,
             radius_km: R,
             relief: 1.0,
         },
@@ -586,6 +594,7 @@ fn no_magma_over_a_flat_slab() {
                 upwellings: None,
                 boundary_age: Some(&ages),
                 past: None,
+                sags: None,
                 radius_km: R,
                 relief: 1.0,
             },
@@ -639,4 +648,42 @@ fn geology_compiles_the_past() {
     let mut given = edited;
     given.insert(ProductData::ThermotectonicAge(Field::from_values(grid.spec(), vec![5.0; grid.len()])));
     assert!(Geology::run(&ctx, &given, &GeologyParams::default()).unwrap().thermotectonic_age().is_none(), "a given age stands");
+}
+
+#[test]
+#[cfg_attr(any(), bloomery("SURFACE-GEOLOGY-PROVINCES-005"))]
+fn filled_sags_are_interior_basins() {
+    // The plates part, so the eastern continent's edges are rifted margins and its inside is
+    // still; two sags of 300 Ma, one there and one from the margin in, and one of 150 Ma
+    // across the belt (200 Ma) painted between 15°N and 25°N.
+    let w = world(-3.0);
+    let ll = |c: Cell| w.grid.center(c).to_lat_lon();
+    let rows = [Block { kind: BlockKind::Terrane, age_ma: 1000.0, strength: 0.5 }, Block { kind: BlockKind::Belt, age_ma: 200.0, strength: 0.5 }];
+    let blocks = blocks_by(&w, |lat, _| 1 + u32::from((15.0..25.0).contains(&lat)), &rows);
+    let sag = |lat: f64, lon: f64| match lat {
+        lat if (-30.0..-10.0).contains(&lat) && (0.0..60.0).contains(&lon) => Some(300.0),
+        lat if (10.0..30.0).contains(&lat) && (50.0..60.0).contains(&lon) => Some(150.0),
+        lat if (10.0..30.0).contains(&lat) && (30.0..40.0).contains(&lon) => Some(300.0),
+        _ => None,
+    };
+    let sags: Vec<Option<f64>> = w.grid.cells().map(|c| sag(ll(c).lat_deg, ll(c).lon_deg)).collect();
+    let (plain, b) = (geology(&w, Some(&blocks)), geology_sagged(&w, Some(&blocks), (Some(40.0), None), Some(&sags)));
+    let mut kept = 0;
+    for c in w.grid.cells() {
+        let (was, is) = (plain.provinces.row_at(c).unwrap(), b.provinces.row_at(c).unwrap());
+        let still = match was.kind {
+            GeologicProvince::Craton | GeologicProvince::Platform => true,
+            GeologicProvince::PaleoOrogen => sags[c as usize].is_some_and(|failed| was.age_ma > failed),
+            _ => false,
+        };
+        match sags[c as usize] {
+            Some(failed) if still => assert_eq!((is.kind, is.age_ma), (GeologicProvince::IntracratonicBasin, failed), "a basin as old as its rift at {:?}", ll(c)),
+            sag => {
+                assert_eq!(is.kind, was.kind, "other ground keeps its province at {:?}", ll(c));
+                kept += usize::from(sag.is_some());
+            }
+        }
+    }
+    let basins = b.provinces.table.rows.values().filter(|p| p.kind == GeologicProvince::IntracratonicBasin).count();
+    assert!(basins >= 3 && kept > 20, "{basins} basins, {kept} cells of sag left to margins and the younger belt");
 }

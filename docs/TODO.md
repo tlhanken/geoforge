@@ -14,19 +14,16 @@ technology dial and density, cultures, towns, naming styles, painting any map, p
 and towns, plateaus that froze over, the climate as far as its form goes, local maps and trade, heights
 and their noise, dates, weather and places in the viewer, the gate on GitHub.
 
-1. **Basins inside continents** (West Siberia, Permian, Michigan) are seldom made, on Earth's plates or
-   generated ones, so oil lies almost only along margins and in front of ranges (proposal
-   0006, stage 4; then 0008, stages 2 and 4). Before deposits: much potash, sulfur and coal lies in them.
-2. **Deposits**: coal, gold, potash, sulfur, tin and uranium rate Earth's great deposits no better than
-   chance or little better (0.47 to 0.57 over five draws of the rocks; the one draw scored before had
-   flattered them).
-3. **Soils**: all flat ground within 100 km of a great river counts as its silt, so the Amazon is 80% silt
+1. **Deposits**: coal, gold, sulfur, tin and uranium rate Earth's great deposits no better than
+   chance or little better (0.53 to 0.59 over five draws of the rocks; potash is up from 0.47 to 0.65 since
+   basins inside continents are made, proposal 0015).
+2. **Soils**: all flat ground within 100 km of a great river counts as its silt, so the Amazon is 80% silt
    (Earth about a sixth); the Ukrainian steppe is given forest and forest soil.
-4. **States and borders**, capitals, holy places and forts, and nomads sharing land with towns.
-5. **Names** for rivers, seas, ranges and continents, given by the peoples beside them.
-6. **Local maps** (proposal 0014): editing one and keeping the edits; lanes that turn more freely than by
+3. **States and borders**, capitals, holy places and forts, and nomads sharing land with towns.
+4. **Names** for rivers, seas, ranges and continents, given by the peoples beside them.
+5. **Local maps** (proposal 0014): editing one and keeping the edits; lanes that turn more freely than by
    eighths; overlapping maps that agree.
-7. **Speed**: erosion and geology on more cores; later a fast way of generating, tested against the full
+6. **Speed**: erosion and geology on more cores; later a fast way of generating, tested against the full
    one (Trevor, 23 December 2026). A whole world at 2048×1024 takes 3 min 17 s on two cores.
 
 Geoforge places towns and the roads between them; how a town or a village is laid out is left to what

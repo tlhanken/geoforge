@@ -72,7 +72,8 @@ erupted little: Mongolia's Hangay, Arabia's harrats, the Kenya dome, the Morocca
 and failed rifts, one per ~13 million km² (Earth's large
 intracratonic basins, most over failed rifts: West Siberia, Dniepr–Donets, Illinois,
 Amazonas, Congo), 250 to 550 Ma so their heat is gone and their thinned crust has sagged,
-stretched by 1.2 to 1.6 along a line 600 to 1800 km long and 250 to 500 km wide; and the
+stretched by 1.2 to 1.6 along a line 600 to 1800 km long, each half turning up to 60° off
+straight, and 250 to 500 km wide; and the
 sutures of oceans closed since the Cambrian, one per ~7.5 million km² (Earth's continents
 hold eleven from 60 to 250 Ma: the Sevier and Laramide, Mongol–Okhotsk, Verkhoyansk–Kolyma,
 Qinling–Dabie, the Cimmerian, the Cape Fold Belt...; and about as many again per Myr from 250
@@ -90,5 +91,6 @@ event). The drawn past is stored like a given one, to export, edit and import.
 A world whose plates ran forward (the tectonics layer's `drift` method) takes the run's own
 past and draws only what the run does not give: the run's rifts (rifted margins and
 triple-junction failed rifts), its collisions and the sutures its supercontinent was gathered
-along stand in for the drawn sutures and drawn failed rifts; accreted margins, plume heads
-and young domes are drawn as for any world given no past.
+along stand in for the drawn sutures; accreted margins, plume heads, young domes and the
+failed rifts older than the run (every drawn one, 250 Ma or more) are drawn as for any world
+given no past.

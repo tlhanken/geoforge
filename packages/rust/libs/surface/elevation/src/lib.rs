@@ -212,7 +212,7 @@ pub struct Elevation;
 impl Generator for Elevation {
     type Params = ElevationParams;
     const NAME: &'static str = "elevation";
-    const VERSION: u32 = 34;
+    const VERSION: u32 = 35;
     const LAYER: LayerId = LayerId::Elevation;
 
     fn needs() -> &'static [ProductId] {
@@ -251,7 +251,9 @@ impl Generator for Elevation {
             // What the past still holds: plume heads' fading heat, and failed rifts' sags
             // sediment has filled.
             let ground = geoforge_history::Ground { grid: ctx.grid, radius_km: ctx.radius_km(), crust: &standing, crust_age: inputs.crust_age().map(|f| f.values.as_slice()), blocks: inputs.blocks() };
-            let (plume_heat, filled) = inputs.past_events().map_or_else(Default::default, |past| (geoforge_history::plume_heat(&ground, past), geoforge_history::filled_sags(&ground, past)));
+            let (plume_heat, filled) = inputs
+                .past_events()
+                .map_or_else(Default::default, |past| (geoforge_history::plume_heat(&ground, past), geoforge_history::filled_sags(&ground, past).iter().map(Option::is_some).collect::<Vec<bool>>()));
             let past = Past {
                 heated: inputs.thermotectonic_age().map(|f| f.values.as_slice()),
                 beta: inputs.stretching().map(|f| f.values.as_slice()),

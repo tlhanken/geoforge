@@ -60,7 +60,7 @@ pub struct Geology;
 impl Generator for Geology {
     type Params = GeologyParams;
     const NAME: &'static str = "geology";
-    const VERSION: u32 = 44;
+    const VERSION: u32 = 45;
     const LAYER: LayerId = LayerId::Geology;
 
     fn needs() -> &'static [ProductId] {
@@ -93,9 +93,10 @@ impl Generator for Geology {
         let provinces = if given {
             None
         } else {
+            let given_past = &past;
             let past = geoforge_crust::Past { roots: &roots, beta: &beta, added_km: &geoforge_history::plume_crust(&ground, &past) };
             let built;
-            (built, paint) = built_over(ctx, inputs, (plates, &crust.values, &segments), (&plumes, &upwellings, past), p);
+            (built, paint) = built_over(ctx, inputs, (plates, &crust.values, &segments), (&plumes, &upwellings, past, &geoforge_history::filled_sags(&ground, given_past)), p);
             if inputs.geology_events().is_none() {
                 out.insert(ProductData::GeologyEvents(built.timeline));
             }
@@ -221,7 +222,7 @@ fn built_over<'a>(
     ctx: &RunContext<'_>,
     inputs: &'a Products,
     (plates, crust, segments): (&Partition<Plate>, &[CrustType], &[BoundarySegment]),
-    (plumes, upwellings, past): (&[f32], &[f32], geoforge_crust::Past<'_>),
+    (plumes, upwellings, past, sags): (&[f32], &[f32], geoforge_crust::Past<'_>, &[Option<f64>]),
     p: &GeologyParams,
 ) -> (Built, Option<painted::Paint<'a>>) {
     let relief = geoforge_surface_common::relief::relief_scale(ctx.body);
@@ -235,6 +236,7 @@ fn built_over<'a>(
         upwellings: Some(upwellings),
         boundary_age: inputs.boundary_age().map(|f| f.values.as_slice()),
         past: Some(past),
+        sags: Some(sags),
         radius_km: ctx.radius_km(),
         relief,
     };
@@ -534,6 +536,8 @@ pub struct Plates<'a> {
     pub boundary_age: Option<&'a [f32]>,
     /// What the world's past did to its crust.
     pub past: Option<geoforge_crust::Past<'a>>,
+    /// When each cell's rift failed, Ma, where sediment has filled its sag.
+    pub sags: Option<&'a [Option<f64>]>,
     pub radius_km: f64,
     /// The world's height scale against Earth's (its gravity's, see
     /// [`geoforge_surface_common::relief::relief_scale`]): crust piles thicker before it
@@ -568,7 +572,7 @@ pub struct Built {
 #[must_use]
 pub fn build(on: &Plates<'_>, seeds: &Seeds, blocks: Option<&Partition<Block>>, p: &GeologyParams) -> Built {
     let seed = seeds.provinces;
-    let Plates { grid, plates, crust, age, segments, plumes, upwellings, boundary_age, past, radius_km, relief } = *on;
+    let Plates { grid, plates, crust, age, segments, plumes, upwellings, boundary_age, past, sags, radius_km, relief } = *on;
     let edge_age_myr = edge_ages(segments, boundary_age, seed ^ 0xED6E_A6E5);
     let (plumes, upwellings) = mantle_fields(grid, (plumes, upwellings), (seed ^ MANTLE_SEED, largest_continent(grid, crust)), radius_km);
     let owner = &plates.owner.values;
@@ -622,6 +626,7 @@ pub fn build(on: &Plates<'_>, seeds: &Seeds, blocks: Option<&Partition<Block>>, 
         b.paleo_orogens(&blocks, seeds.blocks);
         b.painted_belts(&blocks);
         b.inland_ranges(segments, &blocks);
+        b.interior_basins(sags.unwrap_or_default());
     }
     b.collision_orogens(segments);
     if p.arc_systems {
