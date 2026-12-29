@@ -22,6 +22,9 @@ scheduled. What comes next is in `TODO.md`, which carries over the open items st
   60 browser tests; the crates' tests stay with Cargo there, for Bloomery's budgets of time are one machine's
   own. The browser tests share one universe, which some change, and failed by turns when run four at once:
   they run one at a time, 6 min 20 s.
+- **Bloomery of 28 December** (`a2dd7bf`, was `474800f`). Its three new checks are on: how many crates are
+  rebuilt when one changes (`.bloomery/blast-radius-summary.toml`), what build scripts may use, and rules
+  between layers of crates (none written yet).
 
 ## 26 December 2026: the repository made ready for main
 
