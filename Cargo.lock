@@ -263,6 +263,7 @@ dependencies = [
  "geoforge-core",
  "geoforge-physics",
  "geoforge-products",
+ "geoforge-silt",
  "geoforge-tectonics",
  "rayon",
 ]
@@ -761,6 +762,14 @@ dependencies = [
  "image",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "geoforge-silt"
+version = "0.2.0"
+dependencies = [
+ "geoforge-core",
+ "geoforge-products",
 ]
 
 [[package]]

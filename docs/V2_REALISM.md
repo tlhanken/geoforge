@@ -986,10 +986,10 @@ as well. Against it those countries stood at half full (median), spread by a fac
 steps' fields follow the Old World's totals in HYDE (1 CE 0.53 of 1300's, 1900 3.7, 2000 13);
 tribal and beyond are guesses.
 
-`earth_people` takes every land as full, on the modelled climate: 14 of 22 cases pass.
-England feeds 17 a km² (it held 13 in 1086 and 36 in 1290), France 25, the Po plain 33, the Ganges 32,
-Java 34, the Sahara 0.3, Tibet none; the whole Earth 1.0 billion at the ancient step, 2.0 medieval, 7.3
-industrial, 26 modern. Off: the Nile delta 37 (about 100 lived there), the Amazon 8, and seven more
+`earth_people` takes every land as full, on the modelled climate: 15 of 22 cases pass.
+England feeds 12 a km² (it held 13 in 1086 and 36 in 1290), France 23, the Po plain 30, the Nile delta 41 (about 100
+lived there), the Ganges 10, Java 34, the Sahara 0.3, Tibet none; the whole Earth 0.9 billion at the ancient step, 1.7
+medieval, 6.6 industrial, 24 modern. Off: the Amazon 7, and six more
 where the modelled climate is wrong or a dry land's bad years are not counted.
 
 `earth_cultures` starts Earth's farming peoples from eleven homelands at their dates, with hunters
@@ -1025,9 +1025,10 @@ sort of place, and luck and history pick among them. Three cases are gaps: Engla
 market's reach (33 at a third of a degree); nearly every cell of Europe has water beside it at that size; and the
 greatest cities stand on great rivers 1.2 times as often as people do (0.7 were).
 
-`earth_soils` checks eight lands' soils and the Amazon's: silt in the Nile delta (60%) and Bengal
-(75%), desert soil in the Sahara, no bare rock on the Philippines; five gaps, three of them the
-modelled climate's.
+`earth_soils` checks ten lands' soils and the Amazon's: silt in the Nile delta (70%), Bengal (89%) and the Amazon
+(23%), desert soil in the Sahara, thin soil in the Alps (59%), no bare rock on the Philippines; four gaps, all the
+modelled climate's. River silt covers 2.2% of land as a cell's main soil and 3.1% by the shares of cells (2.6% by the
+FAO), thin mountain soil 10.5%, 12.1% with bare rock (12.3%). The silt's width was fitted to that share.
 
 ### Magnetic fields
 

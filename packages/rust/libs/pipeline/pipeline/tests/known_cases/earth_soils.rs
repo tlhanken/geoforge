@@ -23,6 +23,8 @@ const LANDS: &[Land] = &[
     ("The Ukrainian steppe: black soils", [47.0, 49.0, 32.0, 38.0], Soil::Chernozem, 0.5..=1.0),
     ("The Sahara: desert soils", [20.0, 26.0, 0.0, 20.0], Soil::Aridisol, 0.7..=1.0),
     ("The Amazon: river silt", [-7.0, -2.0, -70.0, -58.0], Soil::Fluvisol, 0.05..=0.3),
+    ("The Alps: thin mountain soil", [45.5, 47.5, 6.5, 12.0], Soil::Leptosol, 0.4..=0.9),
+    ("The Ganges plain: thin mountain soil", [25.0, 27.0, 80.0, 86.0], Soil::Leptosol, 0.0..=0.1),
     ("The Philippines: bare rock", [6.0, 18.5, 120.0, 126.5], Soil::BareRockAndIce, 0.0..=0.1),
 ];
 
@@ -31,7 +33,6 @@ const GAPS: &[(&str, &str)] = &[
     ("The Deccan: soils of a dry season", "the modelled Deccan is cooler than 18 °C in its coldest month (0.89 on the observed climate)"),
     ("The Congo basin: leached soils", "the modelled Congo has a dry season (0.49 on the observed climate)"),
     ("The Ukrainian steppe: black soils", "the steppe is given forest, on the observed climate too (720 mm of rain there, stations have 500)"),
-    ("The Amazon: river silt", "all flat ground within 100 km of a great river counts as its silt, and most of the Amazon's is older, higher and leached"),
 ];
 
 fn scorecard() -> &'static Scorecard {
@@ -54,6 +55,7 @@ fn scorecard() -> &'static Scorecard {
 /// bare rock for the depth of the sea beside them.
 #[test]
 #[cfg_attr(any(), bloomery("ANALYSIS-VIEWS-RESOURCES-004"))]
+#[cfg_attr(any(), bloomery("ANALYSIS-VIEWS-RESOURCES-005"))]
 fn soils_known_cases() {
     let s = scorecard();
     println!("{}", s.report());

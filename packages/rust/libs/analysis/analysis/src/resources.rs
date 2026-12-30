@@ -28,11 +28,13 @@ pub enum Soil {
     ForestSoil,
     Regolith,
     Lixisol,
+    Leptosol,
 }
 
 impl Soil {
-    pub const ALL: [Self; 12] = [
+    pub const ALL: [Self; 13] = [
         Self::BareRockAndIce,
+        Self::Leptosol,
         Self::Cryosol,
         Self::Histosol,
         Self::Andosol,
@@ -70,6 +72,7 @@ impl Soil {
     fn info(self) -> (&'static str, &'static str, [u8; 3], f64) {
         match self {
             Self::BareRockAndIce => ("rock_ice", "Bare rock and ice", [225, 225, 230], 0.0),
+            Self::Leptosol => ("leptosol", "Leptosol (thin mountain soil)", [185, 165, 145], 0.2),
             Self::Cryosol => ("cryosol", "Cryosol (permafrost)", [170, 185, 200], 0.05),
             Self::Histosol => ("histosol", "Histosol (peat)", [90, 70, 60], 0.3),
             Self::Andosol => ("andosol", "Andosol (young volcanic)", [140, 40, 40], 0.9),
@@ -85,10 +88,35 @@ impl Soil {
     }
 }
 
-/// The soil at a cell, `None` at sea: from climate, rock, relief and rivers on a world with
-/// liquid water, regolith on one without (no water or life has worked its ground).
+/// Relief within 20 km over which slopes shed their soil as fast as it forms, m: with bare rock
+/// and ice, 12% of Earth's land outside Antarctica (the FAO's Leptosols).
+const THIN_M: f32 = 700.0;
+
+/// The soil of most of a cell, `None` at sea: a great river's silt, thin soil on mountains, or
+/// [`country_soil`].
 #[must_use]
 pub fn soil(g: &Ground, c: usize) -> Option<Soil> {
+    use Soil::{Andosol, BareRockAndIce, Cryosol, Fluvisol, Histosol, Leptosol, Regolith};
+    Some(match country_soil(g, c)? {
+        same @ (BareRockAndIce | Cryosol | Histosol | Andosol | Regolith) => same,
+        _ if g.silt.share[c] >= 0.5 => Fluvisol,
+        _ if g.relief[c] > THIN_M => Leptosol,
+        same => same,
+    })
+}
+
+/// Whether a cell is young volcanic ground: an arc's, or lava only just laid.
+fn young_ash(g: &Ground, c: usize) -> bool {
+    (g.rock[c] == "arc_volcanic" && g.province_is(c, &[P::VolcanicArc]))
+        || (matches!(g.rock[c], "arc_volcanic" | "flood_basalt") && f64::from(g.rock_age[c]) < 10.0)
+        || (g.province_is(c, &[P::VolcanicArc, P::HotspotTrack, P::ContinentalHotspotTrack]) && f64::from(g.rock_age[c]) < 5.0)
+}
+
+/// The soil a cell's climate and rock make, whatever its rivers lay down and its slopes shed;
+/// `None` at sea. Regolith on a world without liquid water: no water or life has worked its
+/// ground.
+#[must_use]
+pub fn country_soil(g: &Ground, c: usize) -> Option<Soil> {
     if g.sea[c] {
         return None;
     }
@@ -99,17 +127,13 @@ pub fn soil(g: &Ground, c: usize) -> Option<Soil> {
         return None;
     }
     let code = g.code(c);
-    let volcanic = (g.rock[c] == "arc_volcanic" && g.province_is(c, &[P::VolcanicArc]))
-        || (matches!(g.rock[c], "arc_volcanic" | "flood_basalt") && f64::from(g.rock_age[c]) < 10.0)
-        || (g.province_is(c, &[P::VolcanicArc, P::HotspotTrack, P::ContinentalHotspotTrack]) && f64::from(g.rock_age[c]) < 5.0);
     Some(match code {
         "EF" => Soil::BareRockAndIce,
         _ if g.biome[c] == "ice_sheet" || g.slope[c] > 60.0 => Soil::BareRockAndIce,
         "ET" => Soil::Cryosol,
         _ if g.temperature[c] < -2.0 => Soil::Cryosol,
         _ if peaty(g, c) && g.biome[c] == "wetland" => Soil::Histosol,
-        _ if volcanic => Soil::Andosol,
-        _ if g.silt_river_m3_s[c] > 0.0 => Soil::Fluvisol,
+        _ if young_ash(g, c) => Soil::Andosol,
         _ if g.group(c) == 'B' => Soil::Aridisol,
         _ if g.biome[c] == "temperate_grassland" => Soil::Chernozem,
         // Rain that outruns the sun's drying washes the ground poor; a dry season spares it.

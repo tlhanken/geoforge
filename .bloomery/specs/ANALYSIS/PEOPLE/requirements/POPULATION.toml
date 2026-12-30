@@ -67,3 +67,10 @@ design = "design/population.md#how-full-it-is"
 type = "ubiquitous"
 system = "geoforge-people"
 action = "hold more people on land the longer it has been settled"
+
+[[requirements]]
+id = "ANALYSIS-PEOPLE-POPULATION-007"
+title = "Valleys feed by their share"
+manual = false
+design = "design/population.md#what-the-land-feeds"
+ears = { type = "state", state = "a great river's silt covers part of a cell", system = "geoforge-people", action = "feed that share by the watered silt and the rest by the country's own soil" }
