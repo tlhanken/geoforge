@@ -14,17 +14,14 @@ technology dial and density, cultures, towns, naming styles, painting any map, p
 and towns, plateaus that froze over, the climate as far as its form goes, local maps and trade, heights
 and their noise, dates, weather and places in the viewer, the gate on GitHub.
 
-1. **Deposits**: coal, gold, sulfur, tin and uranium rate Earth's great deposits no better than
-   chance or little better (0.53 to 0.59 over five draws of the rocks; potash is up from 0.47 to 0.65 since
-   basins inside continents are made, proposal 0015).
-2. **Soils**: all flat ground within 100 km of a great river counts as its silt, so the Amazon is 80% silt
+1. **Soils**: all flat ground within 100 km of a great river counts as its silt, so the Amazon is 80% silt
    (Earth about a sixth); the Ukrainian steppe is given forest and forest soil.
-3. **States and borders**, capitals, holy places and forts, and nomads sharing land with towns.
-4. **Names** for rivers, seas, ranges and continents, given by the peoples beside them.
-5. **Local maps** (proposal 0014): editing one and keeping the edits; lanes that turn more freely than by
+2. **States and borders**, capitals, holy places and forts, and nomads sharing land with towns.
+3. **Names** for rivers, seas, ranges and continents, given by the peoples beside them.
+4. **Local maps** (proposal 0014): editing one and keeping the edits; lanes that turn more freely than by
    eighths; overlapping maps that agree. Their warmth is the climate's own, for the rough heights, where biomes and
    rivers take it on the final ones (`climate::on_ground`), and their lapse is Earth's on every world.
-6. **Speed**: erosion and geology on more cores; later a fast way of generating, tested against the full
+5. **Speed**: erosion and geology on more cores; later a fast way of generating, tested against the full
    one (Trevor, 23 December 2026). A whole world at 2048×1024 takes 3 min 17 s on two cores.
 
 Geoforge places towns and the roads between them; how a town or a village is laid out is left to what
@@ -37,6 +34,8 @@ layer works.
 
 Wanted, not scheduled. Each is described in `DONE.md` or `V2_ROADMAP.md`.
 
+- **Deposits**: sulfur made from gypsum; tin and gold no better than chance on the second list
+  (`earth_deposits_aside.csv`): granites that rose in no belt (Jos, Rondonia), arcs on small islands.
 - **Earth's own blocks**: southern England, Belgium, Missouri and northern Alaska are drawn as
   bare 3.5 billion year old shield (generated worlds are not: their shields are all older than
   2.4 billion years), which hides their chalk, lead and flint.

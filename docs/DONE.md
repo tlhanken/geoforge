@@ -26,6 +26,21 @@ scheduled. What comes next is in `TODO.md`, which carries over the open items st
   rebuilt when one changes (`.bloomery/blast-radius-summary.toml`), what build scripts may use, and rules
   between layers of crates (none written yet).
 
+## 29 December 2026: deposits by the age of the block (proposal 0016)
+
+Coal, tin, gold and uranium went by the kind of province, and many great deposits lie under thin cover on a
+young block, or between uplifts, where the province says little.
+- **What changed.** Nine settings: coal between uplifts, in rifts and by worn-down belts; tin in and over the
+  granite of blocks last worked 60–650 Ma ago; gold under cover on the oldest crust and in uplifts' sediments;
+  uranium in sandstone beside granite and under cover on old blocks. The four kinds' rates are scaled so that
+  Earth holds about as many as before. `GiantDeposits::VERSION` 4, `Towns::VERSION` 5 (towns read the rates).
+- **Earth.** The share of land rated below the great deposits, on the first list: coal 0.58 → 0.69, tin
+  0.57 → 0.76, gold 0.52 → 0.61, uranium 0.57 → 0.61: none is a gap there now. On a second list of 71, seen while the
+  settings were chosen but not fitted to: coal 0.47 → 0.60, tin 0.41 → 0.50, gold 0.42 → 0.47, uranium
+  0.60 → 0.64. Tin and gold stay at chance on it. Sulfur is as it was (0.53, 0.58): none of four rules helped.
+- **Generated worlds.** Of seeds 7, 42 and 1066 (512×256), giants went from 150, 148 and 121 to 144, 151 and
+  123, and 2 to 7 of their 2,300 to 6,600 towns changed place.
+
 ## 29 December 2026: basins inside continents (proposal 0015)
 
 The heights already filled the sags of the past's failed rifts, but the provinces, rocks and deposits did not

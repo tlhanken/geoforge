@@ -105,7 +105,7 @@ const READS: [ProductId; 17] = {
 impl Generator for Towns {
     type Params = TownsParams;
     const NAME: &'static str = "towns";
-    const VERSION: u32 = 4;
+    const VERSION: u32 = 5;
     const LAYER: LayerId = LayerId::Towns;
 
     fn needs() -> &'static [ProductId] {

@@ -973,8 +973,8 @@ of Bengal, none off Peru or on the equator. Gap: 0.25 in the South Atlantic, whe
 modelled summer sea is too warm and wet and wind shear (which stops real storms there) is
 not modelled. Resources are checked by where Earth's great deposits lie (`earth_deposits`), over five
 draws of the rocks, as one draw flatters some kinds and wrongs others by up to 0.15: the share of land rated
-below them averages 0.60 or more for 11 of 21 kinds (chance is 0.5; peat 0.93, bauxite 0.85, diamonds 0.82, iron
-and salt 0.76); gold, coal, potash, sulfur, tin, uranium, lead–zinc, toolstone, nickel and lithium do not stand
+below them averages 0.60 or more for 16 of 21 kinds (chance is 0.5; peat 0.93, bauxite 0.84, diamonds 0.82, iron
+0.76, salt 0.75); sulfur, lead–zinc, toolstone, nickel and lithium do not stand
 out. The rates themselves are orders of magnitude.
 
 ### People
