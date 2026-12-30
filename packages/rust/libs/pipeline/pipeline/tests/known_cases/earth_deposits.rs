@@ -7,6 +7,9 @@
 //! What a draw of the rocks happens to put beside a deposit is luck: the score is the mean of
 //! [`DRAWS`] worlds' geology on the same plates.
 //!
+//! Coal, tin, gold, uranium and sulfur have a second list, `earth_deposits_aside.csv`, that no rate
+//! was fitted to, though it was seen when their settings were chosen (proposal 0016).
+//!
 //! `cargo test --test known_cases earth_deposits:: -- --nocapture` prints the scorecard.
 
 use crate::known::Scorecard;
@@ -31,11 +34,10 @@ const GAPS: &[(&str, &str)] = &[
     ("lead_zinc_silver", "Missouri, northern Alaska and Mexico, where Earth has shelf limestone and old rifts, are given bare shield"),
     ("toolstone", "the chalk of England and Belgium is given bare shield; Yellowstone has no young lava"),
     ("nickel_chromium_platinum", "New Caledonia and Sulawesi have no slab of ocean floor thrust over them"),
-    ("coal", "0.59: Witbank and Kuznetsk rate 0.3–0.4, Shanxi half"),
-    ("gold", "0.53, little better than chance: Carlin and Muruntau rate a third, Obuasi and Timmins half"),
     ("sulfur", "0.53: volcanoes' rates 0.7–0.9; Sicily's, Poland's and the Gulf Coast's, made from gypsum, a third"),
-    ("tin", "0.57: the Kinta Valley rates 0.25, Cornwall and the Ore Mountains half"),
-    ("uranium", "0.57: Grants rates a third, Rossing and Jabiluka under half"),
+    ("gold aside", "0.47: Pueblo Viejo, Lihir and Natalka have no arc or belt; Geita and Jiaodong stand by rifts"),
+    ("sulfur aside", "0.58: Yavoriv's and Gaurdak's, made from gypsum, a third"),
+    ("tin aside", "0.50: Bangka and Renison are given blocks of 1000 Ma, their granites are younger; Jos and Rondonia rose in no belt"),
     ("lithium", "Greenbushes lies under rift fill and Nevada's basins drain to the sea"),
 ];
 
@@ -77,32 +79,42 @@ fn scorecard() -> &'static Scorecard {
         let ground = &grounds[0];
         let r = ROUND_KM / ground.radius_km;
         let round: Vec<(Cell, Vec<Cell>)> = g.cells().filter(|&c| !ground.sea[c as usize] && c % 7 == 0).map(|c| (c, cells_within(g, &[c], r, |_| true))).collect();
-        let listed = crate::known::csv("earth_deposits.csv");
+        let lists = [("deposits", "", crate::known::csv("earth_deposits.csv")), ("deposits aside", " aside", crate::known::csv("earth_deposits_aside.csv"))];
         let mut s = Scorecard::default();
         for kind in Deposit::ALL {
             let rated: Vec<Vec<f64>> = grounds.iter().map(|ground| prospectivity(ground, kind)).collect();
-            let spots: Vec<(&str, Vec<Cell>)> = listed
-                .iter()
-                .filter(|row| row[0] == kind.slug())
-                .map(|row| (row[1].as_str(), cells_within(g, &[crate::known::at(g, row[2].parse().unwrap(), row[3].parse().unwrap())], r, |_| true)))
-                .collect();
-            // Each deposit's score in each draw.
-            let scores: Vec<Vec<f64>> = rated
+            // Each draw's rates round every seventh cell of land, in order.
+            let land: Vec<Vec<f64>> = rated
                 .iter()
                 .map(|lambda| {
-                    let mean = |cells: &[Cell]| crate::known::mean(g, cells, |c| lambda[c as usize]);
-                    let mut land: Vec<f64> = round.iter().map(|(_, near)| mean(near)).collect();
+                    let mut land: Vec<f64> = round.iter().map(|(_, near)| crate::known::mean(g, near, |c| lambda[c as usize])).collect();
                     land.sort_by(f64::total_cmp);
-                    let score = |v: f64| (land.partition_point(|&x| x < v) + land.partition_point(|&x| x <= v)) as f64 / (2 * land.len()) as f64;
-                    spots.iter().map(|(_, near)| score(mean(near))).collect()
+                    land
                 })
                 .collect();
-            let great: Vec<(&str, f64)> = spots.iter().enumerate().map(|(k, (name, _))| (*name, scores.iter().map(|s| s[k]).sum::<f64>() / scores.len() as f64)).collect();
-            let lambda = &rated[0];
-            let expected: f64 = g.cells().map(|c| lambda[c as usize] * ground.area_km2(c as usize) / 1e4).sum();
-            println!("{:26} {expected:6.0} on Earth  {}", kind.slug(), great.iter().map(|(n, v)| format!("{n} {v:.2}")).collect::<Vec<_>>().join(", "));
-            s.range("deposits", format!("{}: land rated below its great deposits", kind.name()), great.iter().map(|g| g.1).sum::<f64>() / great.len() as f64, 0.6..=1.0, "")
-                .gap_if_listed(kind.slug(), GAPS);
+            let expected: f64 = g.cells().map(|c| rated[0][c as usize] * ground.area_km2(c as usize) / 1e4).sum();
+            println!("{:26} {expected:6.0} on Earth", kind.slug());
+            for (group, aside, listed) in &lists {
+                // Each deposit's score, the mean of the draws'.
+                let great: Vec<(&str, f64)> = listed
+                    .iter()
+                    .filter(|row| row[0] == kind.slug())
+                    .map(|row| {
+                        let near = cells_within(g, &[crate::known::at(g, row[2].parse().unwrap(), row[3].parse().unwrap())], r, |_| true);
+                        let below = |(lambda, land): (&Vec<f64>, &Vec<f64>)| {
+                            let v = crate::known::mean(g, &near, |c| lambda[c as usize]);
+                            (land.partition_point(|&x| x < v) + land.partition_point(|&x| x <= v)) as f64 / (2 * land.len()) as f64
+                        };
+                        (row[1].as_str(), rated.iter().zip(&land).map(below).sum::<f64>() / rated.len() as f64)
+                    })
+                    .collect();
+                if great.is_empty() {
+                    continue;
+                }
+                println!("  {}", great.iter().map(|(n, v)| format!("{n} {v:.2}")).collect::<Vec<_>>().join(", "));
+                let score = great.iter().map(|g| g.1).sum::<f64>() / great.len() as f64;
+                s.range(group, format!("{}{aside}: land rated below its great deposits", kind.name()), score, 0.6..=1.0, "").gap_if_listed(&format!("{}{aside}", kind.slug()), GAPS);
+            }
         }
         s
     })

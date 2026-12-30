@@ -22,5 +22,11 @@ lie where such crust is bare. Uranium lies in young
 sandstone, at old unconformities and in granite. Oil and gas lie in deep sediment in basins and
 under shallow seas, the only kind found at sea.
 
+How long a block has stood tells what lies under its cover. Where it was last worked some 60 to
+650 million years ago its mountains are worn down and hidden, but their granite holds tin, and the
+swamps beside them left coal. Gold also lies under thin cover on the oldest blocks, and in the
+sediments of uplifts. Coal lies as well in the basins between uplifts and in rifts, and uranium in
+sandstone beside the granite it washed from. What is still buried feeds no placer.
+
 Coal, and uranium in sandstone, need plants on land, and are given Earth's last 360 to 400
 million years.

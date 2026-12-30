@@ -173,6 +173,16 @@ const ANCIENT: f32 = 2400.0;
 const OROGENS: &[P] = &[P::CollisionOrogen, P::PaleoOrogen, P::OrogenicPlateau, P::BasementUplift];
 const BASINS: &[P] = &[P::Platform, P::IntracratonicBasin, P::ForelandBasin];
 
+/// Ground whose block was last worked between `from` and `to` Ma ago, whatever covers it.
+fn block(g: &Ground, c: usize, from: f32, to: f32) -> bool {
+    land(g, c) && (from..to).contains(&g.basement_age[c])
+}
+
+/// Sediment laid down in swamps and river plains since plants came to land.
+fn since_plants(g: &Ground, c: usize) -> bool {
+    land(g, c) && (2.0..360.0).contains(&age(g, c))
+}
+
 /// Supergene enrichment: weathering concentrates copper where water percolates seasonally and
 /// winters stay above 6 °C (snow stops it): arid and seasonally dry climates.
 fn supergene(g: &Ground, c: usize) -> f64 {
@@ -210,7 +220,12 @@ const COPPER: &[Setting] = &[
     Setting { name: "iron oxide–copper–gold", rate: 0.05, applies: |g, c| on(land(g, c) && g.rock[c] == "cratonic_basement" && age(g, c) > 1000.0) },
 ];
 
-const TIN: &[Setting] = &[Setting { name: "collisional granite", rate: 0.4, applies: |g, c| on(land(g, c) && g.rock[c] == "granitoid" && g.province_is(c, OROGENS)) }];
+const TIN: &[Setting] = &[
+    Setting { name: "collisional granite", rate: 0.26, applies: |g, c| on(land(g, c) && g.rock[c] == "granitoid" && g.province_is(c, OROGENS)) },
+    // The mountains are gone, their granite is not.
+    Setting { name: "granite of a worn-down belt", rate: 0.19, applies: |g, c| on(block(g, c, 60.0, 650.0) && g.rock[c] == "granitoid" && !g.province_is(c, OROGENS)) },
+    Setting { name: "granite at depth", rate: 0.032, applies: |g, c| on(block(g, c, 60.0, 650.0)) },
+];
 
 const LEAD_ZINC_SILVER: &[Setting] = &[
     Setting { name: "old rift, since folded", rate: 0.1, applies: |g, c| on(land(g, c) && g.rock[c] == "metamorphic" && (900.0..2000.0).contains(&g.basement_age[c])) },
@@ -228,22 +243,38 @@ const LEAD_ZINC_SILVER: &[Setting] = &[
 ];
 
 const GOLD: &[Setting] = &[
-    Setting { name: "orogenic gold in ancient crust", rate: 0.2, applies: |g, c| on(old_ground(g, c, ANCIENT)) },
-    Setting { name: "orogenic gold in greenstone", rate: 1.0, applies: |g, c| on(land(g, c) && g.rock[c] == "greenstone") * if g.group(c) == 'A' { 1.3 } else { 1.0 } },
-    Setting { name: "orogenic gold in old belts", rate: 0.2, applies: |g, c| on(land(g, c) && g.rock[c] == "metamorphic" && g.province_is(c, OROGENS)) },
-    Setting { name: "epithermal and porphyry gold", rate: 0.3, applies: |g, c| on(land(g, c) && (g.province_is(c, &[P::VolcanicArc]) || g.rock[c] == "arc_volcanic") && age(g, c) < 100.0) },
+    Setting { name: "orogenic gold in ancient crust", rate: 0.13, applies: |g, c| on(old_ground(g, c, ANCIENT)) },
+    Setting { name: "orogenic gold in greenstone", rate: 0.63, applies: |g, c| on(land(g, c) && g.rock[c] == "greenstone") * if g.group(c) == 'A' { 1.3 } else { 1.0 } },
+    Setting { name: "orogenic gold in old belts", rate: 0.13, applies: |g, c| on(land(g, c) && g.rock[c] == "metamorphic" && g.province_is(c, OROGENS)) },
+    Setting {
+        name: "ancient crust under thin cover",
+        rate: 0.063,
+        applies: |g, c| on(land(g, c) && g.basement_age[c] >= ANCIENT && g.province_is(c, &[P::Platform, P::Craton, P::PaleoOrogen, P::ExtendedCrust])),
+    },
+    Setting {
+        name: "in sediments of an uplift",
+        rate: 0.19,
+        applies: |g, c| on(land(g, c) && matches!(g.rock[c], "carbonate" | "clastic_sedimentary") && g.province_is(c, &[P::BasementUplift, P::OrogenicPlateau])),
+    },
+    Setting { name: "epithermal and porphyry gold", rate: 0.19, applies: |g, c| on(land(g, c) && (g.province_is(c, &[P::VolcanicArc]) || g.rock[c] == "arc_volcanic") && age(g, c) < 100.0) },
 ];
 
 const COAL: &[Setting] = &[
+    Setting { name: "foreland basin coal (high grade)", rate: 0.48, applies: |g, c| on(since_plants(g, c) && g.rock[c] == "clastic_sedimentary" && g.province_is(c, &[P::ForelandBasin])) },
+    Setting { name: "basin coal and lignite", rate: 0.12, applies: |g, c| on(since_plants(g, c) && g.rock[c] == "clastic_sedimentary" && g.province_is(c, &[P::IntracratonicBasin, P::Platform])) },
+    Setting { name: "coal between uplifts", rate: 0.3, applies: |g, c| on(since_plants(g, c) && g.rock[c] == "clastic_sedimentary" && g.province_is(c, &[P::BasementUplift])) },
     Setting {
-        name: "foreland basin coal (high grade)",
-        rate: 0.8,
-        applies: |g, c| on(land(g, c) && g.rock[c] == "clastic_sedimentary" && g.province_is(c, &[P::ForelandBasin]) && (2.0..360.0).contains(&age(g, c))),
+        name: "rift coal",
+        rate: 0.18,
+        applies: |g, c| on(since_plants(g, c) && matches!(g.rock[c], "rift_fill" | "clastic_sedimentary") && g.province_is(c, &[P::ContinentalRift, P::ExtendedCrust])),
     },
+    // The swamps before and behind the mountains of their time.
     Setting {
-        name: "basin coal and lignite",
-        rate: 0.2,
-        applies: |g, c| on(land(g, c) && g.rock[c] == "clastic_sedimentary" && g.province_is(c, &[P::IntracratonicBasin, P::Platform]) && (2.0..360.0).contains(&age(g, c))),
+        name: "coal by a worn-down belt",
+        rate: 0.18,
+        applies: |g, c| {
+            on(since_plants(g, c) && block(g, c, 250.0, 600.0) && g.rock[c] == "clastic_sedimentary" && g.province_is(c, &[P::IntracratonicBasin, P::Platform, P::BasementUplift, P::PaleoOrogen]))
+        },
     },
 ];
 
@@ -300,13 +331,19 @@ const PETROLEUM: &[Setting] = &[
 
 const URANIUM: &[Setting] = &[
     // Dissolved from the hills and dropped where the sandstone holds old plants.
-    Setting { name: "in sandstone", rate: 0.2, applies: |g, c| on(land(g, c) && g.rock[c] == "clastic_sedimentary" && g.province_is(c, BASINS) && (2.0..400.0).contains(&age(g, c))) },
+    Setting { name: "in sandstone", rate: 0.12, applies: |g, c| on(land(g, c) && g.rock[c] == "clastic_sedimentary" && g.province_is(c, BASINS) && (2.0..400.0).contains(&age(g, c))) },
     Setting {
         name: "at an old unconformity",
-        rate: 0.3,
+        rate: 0.19,
         applies: |g, c| on(land(g, c) && matches!(g.rock[c], "cratonic_basement" | "metamorphic") && age(g, c) > 1600.0 && g.touches_rock(c, "clastic_sedimentary")),
     },
-    Setting { name: "veins in granite", rate: 0.1, applies: |g, c| on(land(g, c) && g.rock[c] == "granitoid" && g.province_is(c, OROGENS)) },
+    Setting {
+        name: "in sandstone beside the granite it washed from",
+        rate: 0.19,
+        applies: |g, c| on(land(g, c) && g.rock[c] == "clastic_sedimentary" && (g.touches_rock(c, "granitoid") || g.touches_rock(c, "cratonic_basement"))),
+    },
+    Setting { name: "under cover on an old block", rate: 0.031, applies: |g, c| on(land(g, c) && g.basement_age[c] >= 1600.0 && g.province_is(c, &[P::Platform, P::IntracratonicBasin])) },
+    Setting { name: "veins in granite", rate: 0.062, applies: |g, c| on(land(g, c) && g.rock[c] == "granitoid" && g.province_is(c, OROGENS)) },
 ];
 
 const ALUMINIUM: &[Setting] = &[

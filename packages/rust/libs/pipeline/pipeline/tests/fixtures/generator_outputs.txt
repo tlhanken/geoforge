@@ -10,11 +10,11 @@ habitable climate 23 88e0572c67290095 a7e45b015d545a53
 habitable elevation 35 bd0b37aa1ccea502 d401e87bc2f066f8
 habitable erosion 13 60ed8a12d49a1494 8643a46e0bc00a97
 habitable geology 45 089d76dea2301d37 4d87a0483689d259
-habitable giant_deposits 3 627ff1fb318a427a 0674ea95ceda71a7
+habitable giant_deposits 4 627ff1fb318a427a 9e01a34ac18310dc
 habitable hydrology 6 e55b3c057a7e4dc5 35d0ec5d05e7bde6
 habitable people 5 59e242337db19e20 3a5805d97cc6d298
 habitable tectonics 16 2a853cdb36cecf1c f3e784619864722d
-habitable towns 4 74821a8a7a09476e b8cbaa2754e41637
+habitable towns 5 74821a8a7a09476e f2cbc8e82f61cd96
 mars circulation 20 9dc5aaef66ad11d6 f83a213ca5c78d2c
 mars climate 23 679112671ce641be 660ccdf2626ca97b
 mars erosion 13 e0d65eb233491794 81bd6b1f351331ae
