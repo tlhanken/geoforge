@@ -116,6 +116,9 @@ pub struct Drainage {
 
 pub const NONE: u32 = u32::MAX;
 
+/// Water this deep in a hollow is twice as easily crossed as its shallows, m.
+const DEEP_WATER_M: f64 = 5.0;
+
 /// Priority-flood from the sea. Cells with `elev < 0` are sea; `parent` of sea cells is NONE.
 #[must_use]
 pub fn drainage(grid: &dyn Grid, elev: &[f32]) -> Drainage {
@@ -166,7 +169,9 @@ pub fn drain_to(grid: &dyn Grid, elev: &[f32], jitter: Option<&[f32]>, sea: &dyn
             }
             seen[i] = true;
             parent[i] = c;
-            let eps = 1e-3 * (1.0 + 20.0 * jitter.map_or(0.0, |j| f64::from(j[i])));
+            // Across a hollow the way out follows its deepest ground.
+            let deep = (level - f64::from(elev[i])).max(0.0);
+            let eps = 1e-3 * (1.0 + 60.0 * jitter.map_or(0.0, |j| f64::from(j[i]).powi(4))) / (1.0 + deep / DEEP_WATER_M);
             filled[i] = f64::from(elev[i]).max(level + eps);
             order.push(nb);
             heap.push(MinItem(filled[i], (tick, nb)));
@@ -181,7 +186,7 @@ pub struct Hydrology;
 impl Generator for Hydrology {
     type Params = HydrologyParams;
     const NAME: &'static str = "hydrology";
-    const VERSION: u32 = 6;
+    const VERSION: u32 = 7;
     const LAYER: LayerId = LayerId::Hydrology;
 
     fn needs() -> &'static [ProductId] {
@@ -290,6 +295,8 @@ struct Ground<'a> {
     d: Drainage,
     /// Where water ends short of the sea.
     floors: Vec<Cell>,
+    /// Sea cells of the ocean.
+    open: Vec<bool>,
     /// Sea cells of seas that lose all they get to the air.
     shut: Vec<bool>,
 }
@@ -302,16 +309,18 @@ impl<'a> Ground<'a> {
         let elev: Vec<f32> = if w.sea { w.elev.to_vec() } else { w.elev.iter().map(|&e| e - datum).collect() };
         let water = Budget::new(grid, ctx.radius_km(), (w.precip, w.pet), p);
         let jitter = flat_jitter(grid, ctx.seed(ProductId::Rivers).value());
-        let Settled { drainage: d, floors, shut } = water.settle(grid, &elev, &jitter, w.lake_temp, p);
-        Self { grid, elev, datum, pet: w.pet, water, d, floors, shut }
+        let Settled { drainage: d, floors, open, shut } = water.settle(grid, &elev, &jitter, w.lake_temp, p);
+        Self { grid, elev, datum, pet: w.pet, water, d, floors, open, shut }
     }
 
     fn len(&self) -> usize {
         self.elev.len()
     }
 
+    /// Whether water runs on from `c`: not the ocean's, nor a closed sea's. A sea that spills
+    /// is a lake on its river's way.
     fn land(&self, c: usize) -> bool {
-        self.elev[c] >= 0.0
+        !self.open[c] && !self.shut[c]
     }
 
     /// Cells sorted from the lowest up.
@@ -335,7 +344,8 @@ fn mean_over(cells: &[Cell], field: Option<&[f32]>) -> Option<f64> {
 }
 
 /// Lakes on rivers' way: the hollows that spill keep open water in their deepest part where
-/// they are deep, cold (cut by ice) or in a rift; the others are valley floors.
+/// they are deep, cold (cut by ice) or in a rift; the others are valley floors, but for ground
+/// below sea level, which stays under water.
 fn open_lakes(g: &Ground<'_>, inputs: &Products, w: &Water, p: &HydrologyParams) -> Vec<LakeCells> {
     let rift = |c: Cell| inputs.provinces().and_then(|pv| pv.row_at(c)).is_some_and(|pr| pr.kind == geoforge_products::surface::GeologicProvince::ContinentalRift);
     let (hollows, _) = basins::hollows(g.grid, &g.elev, &g.d);
@@ -343,17 +353,18 @@ fn open_lakes(g: &Ground<'_>, inputs: &Products, w: &Water, p: &HydrologyParams)
     for h in hollows {
         let t_mean = mean_over(&h.cells, w.lake_temp);
         let lasting = h.depth >= p.deep_lake_m || t_mean.is_none_or(|t| t < p.glacial_lake_max_c) || h.cells.iter().any(|&c| rift(c));
-        if h.depth < p.min_lake_depth_m || t_mean.is_some_and(|t| t < p.ice_c) || !lasting {
-            continue;
-        }
-        let level = h.cells.iter().map(|&x| g.d.filled[x as usize]).fold(f64::NEG_INFINITY, f64::max);
+        let lasting = lasting && h.depth >= p.min_lake_depth_m && t_mean.is_none_or(|t| t >= p.ice_c);
+        let drowned = |x: Cell| w.sea && g.elev[x as usize] < 0.0;
+        let level = if lasting { h.cells.iter().map(|&x| g.d.filled[x as usize]).fold(f64::NEG_INFINITY, f64::max) } else { 0.0 };
         let mut cells = g.lowest_first(&h.cells);
         let mut a = 0.0;
         cells.retain(|&x| {
             a += g.water.area_km2[x as usize];
-            a <= p.max_open_lake_km2 || a - g.water.area_km2[x as usize] == 0.0
+            drowned(x) || lasting && (a <= p.max_open_lake_km2 || a - g.water.area_km2[x as usize] == 0.0)
         });
-        out.push(LakeCells { cells, endorheic: false, level });
+        if !cells.is_empty() {
+            out.push(LakeCells { cells, endorheic: false, level });
+        }
     }
     out
 }

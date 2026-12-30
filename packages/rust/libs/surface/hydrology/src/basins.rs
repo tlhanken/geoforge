@@ -8,6 +8,9 @@
 //! the air takes as much as flows in. A river big enough for a thin rim notches it before the
 //! lake behind it stands that wide ([`NOTCH_M_KM_PER_M3_S`]). The land is then drained again
 //! with those basins' floors as outlets, which may show smaller hollows inside them.
+//!
+//! Ground below sea level that land parts from the ocean is a hollow like any other: only a sea
+//! whose water the air takes ends a river, and one that spills passes it on to the ocean.
 
 use crate::{Budget, Drainage, NONE, drain_to};
 use geoforge_core::grid::{Cell, Grid};
@@ -40,6 +43,8 @@ pub struct Settled {
     pub drainage: Drainage,
     /// Closed basins' floors, each the outlet of its basin.
     pub floors: Vec<Cell>,
+    /// Sea cells of the ocean and of the seas a strait joins to it.
+    pub open: Vec<bool>,
     /// Sea cells of the closed seas.
     pub shut: Vec<bool>,
 }
@@ -91,26 +96,23 @@ pub fn settle(grid: &dyn Grid, elev: &[f32], jitter: Option<&[f32]>, balance: &B
         floors.push(lowest);
         drain_to(grid, elev, jitter, &|_| false, &floors)
     } else {
-        return Settled { drainage: Drainage { parent: Vec::new(), order: Vec::new(), filled: Vec::new() }, floors, shut };
+        return Settled { drainage: Drainage { parent: Vec::new(), order: Vec::new(), filled: Vec::new() }, floors, open, shut };
     };
-    let enclosed = grid.cells().any(|c| sea(c) && !open[c as usize]);
-    for round in 0..ROUNDS {
+    for _ in 0..ROUNDS {
         let new = closed(grid, elev, &drainage, balance);
-        for hollow in &new {
-            // A closed sea is its own basin's floor.
-            if sea(hollow[0]) {
-                hollow.iter().filter(|&&c| sea(c)).for_each(|&c| shut[c as usize] = true);
-            }
+        let mut settled = true;
+        // A closed sea is its own basin's floor.
+        for &c in new.iter().filter(|h| sea(h[0])).flatten().filter(|&&c| sea(c)) {
+            settled &= std::mem::replace(&mut shut[c as usize], true);
         }
         let dry: Vec<Cell> = new.iter().map(|h| h[0]).filter(|&c| !sea(c) && !floors.contains(&c)).collect();
-        let before = floors.len();
-        floors.extend(dry);
-        if floors.len() == before && (round > 0 || !enclosed) {
+        if settled && dry.is_empty() {
             break;
         }
-        drainage = drain_to(grid, elev, jitter, &sea, &floors);
+        floors.extend(dry);
+        drainage = drain_to(grid, elev, jitter, &|c| open[c as usize] || shut[c as usize], &floors);
     }
-    Settled { drainage, floors, shut }
+    Settled { drainage, floors, open, shut }
 }
 
 /// The hollows of `d` whose water ends in them, each its cells, lowest first.
@@ -333,5 +335,50 @@ mod tests {
         assert!(!caspian.settled(|_, _| 2600.0).shut[middle(&caspian)], "one that spills drains to the ocean");
         assert!(!black.settled(dry).shut[middle(&black)], "a strait joins it");
         assert!(!caspian.settled(dry).shut[caspian.at(0.0, 100.0) as usize], "the ocean is never shut");
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-HYDROLOGY-WATER-016"))]
+    fn ponds_below_the_sea_pass_rivers_on() {
+        // A wide low with a pond below sea level in it, and a dry bowl elsewhere to settle first.
+        let land = Land::new(|lat, lon| {
+            let low = lat.hypot(lon);
+            if low < 1.5 {
+                Some(-20.0)
+            } else if low < 9.0 {
+                Some(20.0 + 10.0 * low as f32)
+            } else {
+                bowl(lat, lon + 25.0)
+            }
+        });
+        let s = land.settled(|_, lon| if lon > -14.0 { 2600.0 } else { 250.0 });
+        assert!(!s.floors.is_empty(), "the bowl stays closed");
+        let (pond, end) = (land.at(0.0, 0.0) as usize, land.end(&s, 0.0, 5.0) as usize);
+        assert!(!s.open[pond] && !s.shut[pond], "the pond is neither ocean nor closed");
+        assert!(s.open[end], "and its river ends in the ocean");
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-HYDROLOGY-WATER-017"))]
+    fn rivers_follow_a_hollow_s_deepest_ground() {
+        // A square hollow, its mouth in the middle of its eastern side and a trench bending
+        // round by the south from its western one.
+        let land = Land::new(|lat, lon| {
+            let trench = (lat + 6.0).abs() < 1.0 && lon.abs() < 9.0 || lon.abs() > 7.0 && lon.abs() < 9.0 && lat > -7.0 && lat < 1.0;
+            if lat.abs() < 1.0 && lon > 9.0 {
+                return Some(290.0 - lon as f32);
+            }
+            (lat.abs() < 9.0 && lon.abs() < 9.0).then_some(if trench { 20.0 } else { 200.0 })
+        });
+        let s = land.settled(|_, _| 2600.0);
+        let (mut c, mut south) = (land.at(-0.5, -8.5), 0.0f64);
+        while s.drainage.parent[c as usize] != NONE {
+            c = s.drainage.parent[c as usize];
+            let l = land.grid.center(c).to_lat_lon();
+            if l.lon_deg.abs() < 6.0 {
+                south = south.min(l.lat_deg);
+            }
+        }
+        assert!(south < -5.0, "the way out goes by the trench: {south}");
     }
 }
