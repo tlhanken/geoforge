@@ -428,11 +428,11 @@ impl<'a> Guide<'a> {
 
     /// Where a river through world cell `c` would run by itself, m.
     fn bed(&self, c: Cell) -> f64 {
-        if self.sea(c) {
-            return 0.0;
-        }
         if let Some(lake) = self.products.lakes().and_then(|l| l.row_at(c)) {
             return lake.surface_elevation_m;
+        }
+        if self.sea(c) {
+            return 0.0;
         }
         let relief = self.products.relief().map_or(0.0, |r| f64::from(r.values[c as usize]));
         let sunk = self.heights[c as usize] - SUNK * relief;

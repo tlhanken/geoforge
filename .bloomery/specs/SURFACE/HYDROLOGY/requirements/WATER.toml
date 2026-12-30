@@ -133,3 +133,24 @@ title = "Rivers can be followed down the heights"
 manual = false
 design = "design/water.md#erosion"
 ears = { type = "ubiquitous", system = "geoforge-hydrology", action = "bring ground standing in the way of a river down as far as its bed" }
+
+[[requirements]]
+id = "SURFACE-HYDROLOGY-WATER-016"
+title = "Ponds below the sea pass rivers on"
+manual = false
+design = "design/water.md#basins"
+ears = { type = "state", state = "a small sea parted from the ocean gets more water than the air takes", system = "geoforge-hydrology", action = "fill it as a lake and carry its river on to the ocean" }
+
+[[requirements]]
+id = "SURFACE-HYDROLOGY-WATER-017"
+title = "Rivers follow a hollow's deepest ground"
+manual = false
+design = "design/water.md#basins"
+ears = { type = "state", state = "a river crosses a hollow that spills", system = "geoforge-hydrology", action = "lead it over the deepest ground of the hollow" }
+
+[[requirements]]
+id = "SURFACE-HYDROLOGY-WATER-018"
+title = "Silt fills a hollow from its floor"
+manual = false
+design = "design/water.md#erosion"
+ears = { type = "state", state = "eroded rock settles in a hollow that spills", system = "geoforge-hydrology", action = "raise the lowest ground of the hollow first, to one level" }

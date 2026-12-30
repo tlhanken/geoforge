@@ -135,7 +135,8 @@ pub(crate) struct Terrain<'a> {
     pub budget: Option<(&'a Budget, &'a [f32])>,
 }
 
-/// Erode `h` (m above sea level; cells below 0 are sea) in place.
+/// Erode `h` (m above sea level; cells below 0 are sea, but for those of a sea that spills) in
+/// place.
 pub(crate) fn erode(grid: &dyn Grid, h: &mut [f32], t: &Terrain<'_>, radius_km: f64, p: &ErosionParams) {
     let Terrain { erodibility, active, water, jitter, budget } = *t;
     if p.k <= 0.0 || p.steps == 0 || p.duration_myr <= 0.0 {
@@ -150,6 +151,7 @@ pub(crate) fn erode(grid: &dyn Grid, h: &mut [f32], t: &Terrain<'_>, radius_km: 
     let mut dist = vec![1.0f64; n];
     let blurs = (p.rebound > 0.0).then(|| (Blur::new(grid, p.rebound_km, radius_km), Blur::new(grid, SOURCE_KM, radius_km)));
     let mut floors: Vec<Cell> = Vec::new();
+    let mut sea: Vec<bool> = h.iter().map(|&z| z < 0.0).collect();
     // How deep rivers have cut since the start, m.
     let mut cut = vec![0.0f32; n];
     let valley = Valley::of(p, (4.0 * std::f64::consts::PI / n as f64).sqrt() * radius_km);
@@ -159,14 +161,15 @@ pub(crate) fn erode(grid: &dyn Grid, h: &mut [f32], t: &Terrain<'_>, radius_km: 
         // cuts their rims; those whose lakes dry first keep theirs. Which they are is looked
         // at again as the ground changes.
         if let Some((b, temp)) = budget.filter(|_| step.is_multiple_of(BASIN_STEPS)) {
-            floors = b.settle(grid, &bed, jitter, Some(temp), &HydrologyParams::default()).floors;
+            let s = b.settle(grid, &bed, jitter, Some(temp), &HydrologyParams::default());
+            sea = s.open.iter().zip(&s.shut).map(|(open, shut)| *open || *shut).collect();
+            floors = s.floors;
         }
-        let sea: Vec<bool> = bed.iter().map(|&z| z < 0.0).collect();
         let d = drain_to(grid, &bed, Some(jitter), &|c| sea[c as usize], &floors);
         let rims = if floors.is_empty() { None } else { Some(drain_to(grid, &bed, Some(jitter), &|c| sea[c as usize], &[]).filled) };
         for c in 0..n {
             receiver[c] = NONE;
-            if h[c] < 0.0 {
+            if sea[c] {
                 continue;
             }
             let pc = grid.center(c as Cell);
@@ -199,7 +202,7 @@ pub(crate) fn erode(grid: &dyn Grid, h: &mut [f32], t: &Terrain<'_>, radius_km: 
         let wears = |c: usize| p.k * erodibility[c] * acc[c].powf(p.m) * dt / dist[c];
         incise(h, &mut cut, (&bed, &d.order, &receiver), (valley, &wears));
         if p.deposition > 0.0 {
-            deposit(h, (&before, &bed), (&d, rims.as_deref().unwrap_or(&d.filled)), (&receiver, &dist), (&acc, &area_m2, &cell_m2), (p.deposition, valley, &mut cut));
+            deposit(grid, h, (&before, &bed), (&d, rims.as_deref().unwrap_or(&d.filled)), (&receiver, &dist), (&acc, &area_m2, &cell_m2), (p.deposition, valley, &mut cut));
         }
         if let Some((reach, source)) = &blurs {
             rebound(grid, h, &before, active, (reach, source), p.rebound);
@@ -219,7 +222,7 @@ fn incise(h: &mut [f32], cut: &mut [f32], (bed, order, receiver): (&[f32], &[Cel
     let mut cutting = bed.to_vec();
     for c in order.iter().map(|&c| c as usize) {
         let r = receiver[c];
-        if r == NONE || h[c] < 0.0 {
+        if r == NONE {
             continue;
         }
         let (next, own) = (f64::from(cutting[r as usize]), f64::from(cutting[c]));
@@ -227,10 +230,10 @@ fn incise(h: &mut [f32], cut: &mut [f32], (bed, order, receiver): (&[f32], &[Cel
             continue; // in a depression: left for sediment fill
         }
         let f = wears(c);
-        cutting[c] = ((own + f * next) / (1.0 + f)).max(0.0) as f32;
+        cutting[c] = ((own + f * next) / (1.0 + f)).max(own.min(0.0)) as f32;
         // The valley's own ground comes down with the river, and what stands between valleys less.
         let deeper = cut[c] + bed[c] - cutting[c];
-        h[c] = (h[c] - (valley.lowers(deeper) - valley.lowers(cut[c]))).max(0.0);
+        h[c] = (h[c] - (valley.lowers(deeper) - valley.lowers(cut[c]))).max(h[c].min(0.0));
         cut[c] = deeper;
     }
 }
@@ -313,10 +316,11 @@ impl Valley {
 /// Carry the rock removed since `before` downstream, upstream first (`down`: each cell's
 /// receiver and the distance to it, m): each land cell on a gentle slope keeps `g` times its
 /// share of the drainage area of what passes (`areas`: drainage and own area, alike weighted
-/// by runoff, and the cell's own area), all of it where no water runs, and a closed hollow all
-/// it can hold up to its spill level; steep channels pass it on, and what reaches the sea
-/// leaves the land.
+/// by runoff, and the cell's own area), all of it where no water runs, and a hollow all it can
+/// hold up to its spill level, laid flat from its lowest ground up; steep channels pass it on,
+/// and what reaches the sea leaves the land.
 fn deposit(
+    grid: &dyn Grid,
     h: &mut [f32],
     (before, bed): (&[f32], &[f32]),
     (d, rims): (&crate::Drainage, &[f64]),
@@ -326,12 +330,24 @@ fn deposit(
 ) {
     let ((receiver, dist), (acc, wet, cell)) = (down, areas);
     let mut flux = vec![0.0f64; h.len()];
+    let (hollows, of) = crate::basins::hollows(grid, bed, d);
+    // What it takes to raise a hollow's floor to `level`, m³.
+    let holds =
+        |cut: &[f32], cells: &[Cell], level: f64| cells.iter().map(|&c| valley.holds(cut[c as usize], level.min(d.filled[c as usize]) - f64::from(bed[c as usize])) * cell[c as usize]).sum::<f64>();
+    let rooms: Vec<f64> = hollows.iter().map(|k| holds(cut, &k.cells, f64::INFINITY)).collect();
+    let mut laid = vec![0.0f64; hollows.len()];
     for &c in d.order.iter().rev() {
         let ci = c as usize;
-        if h[ci] < 0.0 {
+        let a = cell[ci];
+        if of[ci] != NONE {
+            let k = of[ci] as usize;
+            let keep = flux[ci].min(rooms[k] - laid[k]).max(0.0);
+            laid[k] += keep;
+            if receiver[ci] != NONE {
+                flux[receiver[ci] as usize] += flux[ci] - keep + f64::from(before[ci] - h[ci]).max(0.0) * a;
+            }
             continue;
         }
-        let a = cell[ci];
         let passing = flux[ci];
         // A hollow on the surface the water was routed over, not a channel just cut.
         let room = valley.holds(cut[ci], rims[ci] - f64::from(bed[ci])) * a;
@@ -350,7 +366,23 @@ fn deposit(
             flux[receiver[ci] as usize] += passing - keep + eroded;
         }
     }
+    for (hollow, laid) in hollows.iter().zip(laid).filter(|(_, laid)| *laid > 0.0) {
+        let (mut low, mut high) = hollow.cells.iter().fold((f64::INFINITY, f64::NEG_INFINITY), |(l, t), &c| (l.min(f64::from(bed[c as usize])), t.max(d.filled[c as usize])));
+        for _ in 0..HALVINGS {
+            let middle = 0.5 * (low + high);
+            *(if holds(cut, &hollow.cells, middle) > laid { &mut high } else { &mut low }) = middle;
+        }
+        for c in hollow.cells.iter().map(|&c| c as usize) {
+            let raised = valley.holds(cut[c], low.min(d.filled[c]) - f64::from(bed[c]));
+            h[c] += raised as f32;
+            cut[c] = valley.depth(f64::from(valley.lowers(cut[c])) - raised) as f32;
+        }
+    }
 }
+
+/// How often the level silt reaches in a hollow is halved between its floor and its rim: to
+/// millimetres in the deepest.
+const HALVINGS: usize = 24;
 
 /// Which basins are closed is settled every this many steps.
 const BASIN_STEPS: usize = 4;
@@ -415,7 +447,7 @@ pub struct Erosion;
 impl Generator for Erosion {
     type Params = ErosionParams;
     const NAME: &'static str = "erosion";
-    const VERSION: u32 = 13;
+    const VERSION: u32 = 14;
     const LAYER: LayerId = LayerId::Erosion;
 
     fn needs() -> &'static [ProductId] {
@@ -802,5 +834,29 @@ mod tests {
         assert!(mean(&laden, &plain) > mean(&bare, &plain) + 1.0, "plain {:.1} m laden, {:.1} bare", mean(&laden, &plain), mean(&bare, &plain));
         let (filled, rim) = (mean(&laden, &|x, y| hollow(x, y)), mean(&laden, &|x, y| (38..46).contains(&x) && (28..36).contains(&y) && !hollow(x, y)));
         assert!(filled > mean(&bare, &|x, y| hollow(x, y)) + 1.0 && filled <= rim + 1.0, "hollow {filled:.1} m, rim {rim:.1}");
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-HYDROLOGY-WATER-018"))]
+    fn silt_fills_a_hollow_from_its_floor() {
+        // Rock from the east reaches a row of cells whose floors stand at 10, 0 and 20 m, with
+        // a rim at 50 m beyond them.
+        let g = EquirectGrid::new(64, 32).unwrap();
+        let row = 16;
+        let at = |x: u32| (row * 64 + x) as usize;
+        let mut bed = vec![500.0f32; g.len()];
+        for (x, z) in [(9, -100.0), (10, 50.0), (11, 10.0), (12, 0.0), (13, 20.0)] {
+            bed[at(x)] = z;
+        }
+        let d = drain_to(&g, &bed, None, &|c| c as usize == at(9), &[]);
+        let mut before = bed.clone();
+        before[at(14)] += 25.0;
+        let (mut h, mut cut) = (bed.clone(), vec![0.0; g.len()]);
+        let ones = vec![1.0; g.len()];
+        let valley = Valley::of(&ErosionParams::default(), 20.0);
+        deposit(&g, &mut h, (&before, &bed), (&d, &d.filled), (&d.parent, &ones), (&ones, &ones, &ones), (1.0, valley, &mut cut));
+        let floor = [h[at(11)], h[at(12)], h[at(13)]];
+        assert!(floor.iter().all(|z| (z - 55.0 / 3.0).abs() < 1.7), "level: {floor:?}");
+        assert!((floor.iter().sum::<f32>() - 55.0).abs() < 0.1, "and all of it: {floor:?}");
     }
 }

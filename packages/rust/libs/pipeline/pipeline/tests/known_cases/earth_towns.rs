@@ -21,6 +21,7 @@ const EUROPE: [f64; 4] = [36.0, 60.0, -10.0, 24.0];
 const ENGLAND: [f64; 4] = [50.0, 55.2, -5.5, 1.7];
 
 const GAPS: &[(&str, &str)] = &[
+    ("Europe's cities of 10000 and more (95)", "57, three short of its range, since rivers bend on flats: fewer cells of the northern plains have one"),
     ("Europe's cities of 20000 and more (43)", "one short of its range"),
     ("Europe's cities of 40000 and more (18)", "one short of its range"),
     ("England's towns of 2000 and more (about 50)", "at half a degree a cell is wider than a market's reach, so there is room for few (33 at a third of a degree)"),

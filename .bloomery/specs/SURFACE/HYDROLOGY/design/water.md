@@ -22,8 +22,12 @@ basins are looked for in turn.
 
 A sea parted from the ocean is a lake below sea level: with more than 60 km of land between, a
 narrower neck being a strait the grid cannot show, and under 1.5 million km², it is closed when
-the air takes all that reaches it (the Caspian) and drains to the ocean when not (the Black
-Sea).
+the air takes all that reaches it (the Caspian). When not, it is a lake on its river's way: the
+river fills it, lays its rock down in it, crosses its rim and runs on to the ocean. No river ends
+in ground below sea level but in the ocean or a closed sea.
+
+Across a hollow it fills, a river follows the deepest ground, and on flats it bends with a faint
+relief of their own, never along the grid.
 
 ## Erosion
 
@@ -38,7 +42,7 @@ belts, a plateau's rim and arcs among them, rise by all they lose, on average ov
 active neighbours, and so unload nothing. A plateau's interior drains into its own basins,
 so its water never gathers to cut the rim through. The rock carried off settles downstream:
 a cell on a gentle slope (under 2 m per km, none past 10) keeps its share of the drainage
-area of what passes, a hollow that spills all it holds to its rim, and what reaches the sea
+area of what passes, a hollow that spills all it holds to its rim, laid level from its floor up, and what reaches the sea
 leaves the land. Rivers cross and cut the rims of the hollows that spill; a closed basin keeps
 its rim, and its floor stands as it fills, as low as it is today. Sediment sinks as it loads the plate, by ρ_sediment / ρ_mantle (2.3 / 3.3)
 of what is laid, shared alike among the cells it was laid round. Rivers cut for 3 Myr.

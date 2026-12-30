@@ -818,3 +818,20 @@ Also:
 
 Resolution consistency is tested (`a_seed_is_the_same_world_at_any_resolution`): on
 Thumi, land and sea at 256, 512 and 1024 agree with 2048 on 95%, 97% and 98% of cells.
+
+## 29 December 2026: rivers that ended in ponds below the sea
+
+![Seed 42's two great lows, before and after](images/inland-seas-before-after.png)
+
+The main river of seed 42's southern low ended in a pond of 1,200 km² just below sea level, some 550 km short
+of the ocean. Which inland seas the air keeps shut was worked out, but the land was then drained to every cell below
+sea level, so a pond whose water overflows ended its river like the ocean. The basins of proposal 0015 put more
+ground below the sea; the fault is older.
+- **What changed.** Only the ocean and closed seas end a river. Any other sea is a lake on its way: rivers fill
+  it, lay silt in it and run on. `Erosion::VERSION` 14, `Hydrology::VERSION` 7, `MethaneCycle::VERSION` 4.
+- **Across filled hollows.** With whole lows to cross, rivers ran ruler-straight and silt piled up in streaks along
+  them. They now follow the deepest ground and bend more on flats, and silt lies level from the floor up.
+- **Land said to reach the sea by a small inland one.** Seed 42 at 2048×1024: 18.9 → 3.6%, what is left behind necks
+  of 60 km or less, taken for straits. At 512×256: seed 7 0.3 → 0.0%, 42 17.0 → 0.2%, 1066 7.4 → 5.4%.
+- **Earth.** Climate and soils stand; the heights' means move by 25 m at most. Its cities of 10,000 and more in Europe
+  go from 61 to 57 (95 were), now a gap like those of 20,000: fewer cells of the plains have a river.
