@@ -248,7 +248,10 @@ impl<'a> Lie<'a> {
             let i = self.t.window.cell(at).filter(|&i| self.t.land(i))?;
             let about = (0..8).map(|k| guide.height(at.travel(45.0 * f64::from(k), step))).sum::<f64>() / 8.0;
             let rises = guide.height(at) - about;
-            Some((if kind == Stands::Abbey { self.quiet(i, rises) } else { self.strong(i, rises, kind != Stands::RuinedCastle).0 }, i))
+            let rises = rises / HILL_M;
+            let by = guide.nearest(at).is_some_and(|(km, _)| km <= HOLDS_KM);
+            let worth = if kind == Stands::Abbey { f64::from(u8::from(by)) - rises.max(-1.0) } else { rises.min(3.0) + self.holds(i, kind != Stands::RuinedCastle, by) };
+            Some((worth, i))
         };
         (0..SPOTS).filter_map(spot).max_by(|a, b| a.0.total_cmp(&b.0)).map(|b| b.1)
     }
@@ -298,6 +301,16 @@ impl<'a> Lie<'a> {
         f64::from(self.t.height[i]) - sum / n
     }
 
+    /// What a road by cell `i` is worth to a castle there, and a river too, if one is `by` it.
+    fn holds(&self, i: usize, today: bool, by: bool) -> f64 {
+        match (today && f64::from(self.road[i]) <= HOLDS_KM, by) {
+            (true, true) => 2.0,
+            (true, false) => 0.8,
+            (false, true) => 0.5,
+            _ => 0.0,
+        }
+    }
+
     /// How well a castle on cell `i`, which `rises` over what is about it, would hold the country, and by what: old ones were built
     /// before `today`'s roads.
     fn strong(&self, i: usize, rises: f64, today: bool) -> (f64, &'static str) {
@@ -307,19 +320,16 @@ impl<'a> Lie<'a> {
         if road && !river {
             round(self.t, i, PASS_KM, |j, _| above = above.max(self.t.height[j] - self.t.height[i]));
         }
-        let (holds, why) = if road && river {
-            (2.0, "river crossing")
-        } else if above >= PASS_M {
-            (1.5, "pass")
-        } else if rises >= HILL_M {
-            (if road { 0.8 } else { 0.0 }, "hilltop")
-        } else if road {
-            (0.8, "road")
-        } else if river {
-            (0.5, "riverside")
-        } else {
-            (0.0, "lord's land")
+        let pass = above >= PASS_M;
+        let why = match (road, river) {
+            (true, true) => "river crossing",
+            _ if pass => "pass",
+            _ if rises >= HILL_M => "hilltop",
+            (true, false) => "road",
+            (false, true) => "riverside",
+            _ => "lord's land",
         };
+        let holds = if pass { 1.5 } else { self.holds(i, today, river) };
         // It lives off the villages under it.
         let fed = 1.0 - f64::from(self.place[i]).min(4.0) / 4.0;
         (holds + (rises / HILL_M).clamp(-1.0, 3.0) + fed, why)

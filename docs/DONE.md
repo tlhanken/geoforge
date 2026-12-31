@@ -5,6 +5,20 @@ change measured and what it left open. Kept for its numbers and reasons; nothing
 scheduled. What comes next is in `TODO.md`, which carries over the open items still wanted.
 "Item N" in the realism notes and proposals means the numbers below.
 
+## 30 December 2026: castles, abbeys and ruins
+
+- **On local maps**, chosen by Trevor from a list of points of interest. England had some 400 castles in 1216 (one to 325 km²), 500 to 600
+  before, and about a thousand monasteries (one to 130 km²). A plain test country as full as England (35 people to a square kilometre),
+  which has no great towns, gets a castle to 402 km², an abbey to 164 and a ruin to 1,071. Seed 42's farmland
+  (160 km, 65 to a square kilometre) gets 102 castles, 35 of them in towns, and 34 ruins; its faith has no monks.
+- **The same on every map.** Looking for the best of the ground within 4 km on the map's own heights and streams, 11 of 18
+  stood in one place on two maps that overlap. Chosen first by the world's heights and rivers, which every map reads alike, and
+  only then shifted: 23 of 23 on the test country, and 46 of 49 on three pairs of maps of seed 42.
+- **Few at crossings.** Of the farmland's 67 castles outside towns 31 stand by a road and 4 where one crosses a river: each
+  looks only about its own country. The world's forts hold the crossings and passes of borders.
+- Judged, not measured: a castle in one market town in five, an abbey in one in four, twice as many castles along borders, and monks
+  in seven in ten faiths that spread.
+
 ## 29 December 2026: what the merge left behind
 
 - **Versions.** The review before the merge gave ocean trenches their depth and lakes their own basins, but

@@ -443,9 +443,6 @@ fn a_castle_is_the_same_on_every_map() {
     };
     let (one, other) = (told((45.0, 5.0)), told((45.2, 5.2)));
     let both: Vec<_> = one.iter().filter(|(_, s)| s.2.angle_to(UnitVec3::from_lat_lon(45.1, 5.1)) * RADIUS_KM < 28.0).collect();
-    for (k, s) in &both {
-        println!("{:?} {} {:.1}", s.0, s.1, other.get(*k).map_or(-1.0, |o| o.2.angle_to(s.2) * RADIUS_KM));
-    }
     let same = both.iter().filter(|(k, s)| other.get(*k).is_some_and(|o| (o.0, &o.1) == (s.0, &s.1) && o.2.angle_to(s.2) * RADIUS_KM < 1.7)).count();
     println!("{same} of {} in one place", both.len());
     assert!(both.len() > 15 && same as f64 > 0.9 * both.len() as f64, "{same} of {}", both.len());

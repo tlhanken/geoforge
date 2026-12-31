@@ -13,7 +13,7 @@ relief, a faster climate, painting ground, heights and plates in the viewer, res
 technology dial and density, cultures, towns, naming styles, painting any map, peoples, homelands
 and towns, plateaus that froze over, the climate as far as its form goes, local maps and trade, heights
 and their noise, dates, weather and places in the viewer, the gate on GitHub, states and faiths, every layer edited
-and shown in the viewer.
+and shown in the viewer, castles and abbeys.
 
 1. **Names** for rivers, seas, ranges and continents, given by the peoples beside them.
 2. **Local maps** (proposal 0014): editing one and keeping the edits; lanes that turn more freely than by
