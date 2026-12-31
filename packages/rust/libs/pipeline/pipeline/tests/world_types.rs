@@ -32,7 +32,21 @@ fn regimes_pick_their_generators() {
     let cases = [
         (
             Archetype::Earth,
-            vec![Some(Tectonics), Some(Geology), Some(Elevation), Some(Circulation), Some(Climate), Some(Erosion), Some(Hydrology), Some(Biomes), Some(GiantDeposits), Some(People), Some(Towns), Some(States), None],
+            vec![
+                Some(Tectonics),
+                Some(Geology),
+                Some(Elevation),
+                Some(Circulation),
+                Some(Climate),
+                Some(Erosion),
+                Some(Hydrology),
+                Some(Biomes),
+                Some(GiantDeposits),
+                Some(People),
+                Some(Towns),
+                Some(States),
+                None,
+            ],
         ),
         (Archetype::Mars, vec![Some(LidTectonics), Some(LidGeology), Some(LidElevation), Some(Circulation), Some(Climate), Some(Erosion), None, None, None, None, None, None, None]),
         (Archetype::Venus, vec![Some(LidTectonics), Some(LidGeology), Some(LidElevation), Some(Circulation), Some(Climate), Some(Erosion), None, None, None, None, None, None, None]),
