@@ -55,3 +55,14 @@ design = "design/places.md#ways"
 type = "ubiquitous"
 system = "geoforge-local-country"
 action = "price each crossing by the flow of what is crossed, aslant or straight, and going along a bed above going beside it"
+
+[[requirements]]
+id = "LOCAL-COUNTRY-WAYS-006"
+title = "Ways turn freely"
+manual = false
+design = "design/places.md#ways"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-local-country"
+action = "turn ways by sixteenths of a circle, cell by cell"

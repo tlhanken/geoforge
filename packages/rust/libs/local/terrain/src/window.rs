@@ -1,7 +1,7 @@
 //! The piece of a world a local map covers, cell by cell.
 //!
-//! Its cells lie on one lattice round the whole world for each degree of latitude, so two maps
-//! that overlap look at the same points.
+//! Its cells lie on one lattice that goes round the whole world, as wide for a belt of latitudes,
+//! so two maps of one belt that overlap look at the same points.
 
 use geoforge_core::Error;
 use geoforge_core::geom::UnitVec3;
@@ -11,6 +11,9 @@ const MARGIN_KM: f64 = 16.0;
 /// A map's most cells, with its margin, and the furthest from the equator it may lie, degrees.
 const MOST_CELLS: usize = 4_000_000;
 const FURTHEST_DEG: f64 = 85.0;
+/// How much narrower the world is at one belt of latitudes than at the last: a cell is as wide as it
+/// is high to half of this.
+const BELT: f64 = 0.95;
 
 /// A map's cells, west to east from the north-west corner, its margin among them.
 #[derive(Debug, Clone, PartialEq)]
@@ -46,7 +49,9 @@ impl Window {
             return Err(Error::Invalid(format!("a local map {km} km across needs cells larger than {cell_km} km")));
         }
         let lat_step = (cell_km / radius_km).to_degrees();
-        let lon_step = lat_step / lat.round().to_radians().cos();
+        let belt = BELT.powf(lat.to_radians().cos().log(BELT).round());
+        // A whole number of them go round.
+        let lon_step = 360.0 / (360.0 * belt / lat_step).round();
         let edge = |at: f64, step: f64| (at / step - across as f64 / 2.0).round() * step;
         Ok(Self { width: across, height: across, margin, cell_km, lat_step, lon_step, north: -edge(-lat, lat_step), west: edge(lon, lon_step) })
     }
@@ -115,6 +120,18 @@ impl Window {
         })
     }
 
+    /// The cells two steps from `i` by way of `next`, one straight and one aslant, and how far each is
+    /// from `next`, km.
+    pub fn beyond(&self, i: usize, next: usize) -> impl Iterator<Item = (usize, f64)> + '_ {
+        let of = |i: usize| ((i % self.width) as i64, (i / self.width) as i64);
+        let from = of(i);
+        self.round(next).filter(move |&(k, _)| {
+            let (x, y) = of(k);
+            let (dx, dy) = ((x - from.0).abs(), (y - from.1).abs());
+            dx + dy == 3 && dx.max(dy) == 2
+        })
+    }
+
     /// How far each cell is from the nearest of those `from` holds, km.
     #[must_use]
     pub fn distance(&self, from: impl Fn(usize) -> bool) -> Vec<f32> {
@@ -157,6 +174,19 @@ mod tests {
         let shared = UnitVec3::from_lat_lon(51.35, -0.25);
         let (p, q) = (place(&a, shared), place(&b, shared));
         assert!((p.lat_deg - q.lat_deg).abs() < 1e-9 && (p.lon_deg - q.lon_deg).abs() < 1e-9);
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("LOCAL-TERRAIN-WINDOW-005"))]
+    fn one_lattice_serves_a_belt_and_goes_round() {
+        let step = |lat: f64| window(lat, 0.0).lon_step;
+        assert!(step(-12.0) == step(12.0) && step(12.0) != step(15.0) && step(50.4) == step(50.6));
+        let round = 360.0 / step(50.0);
+        assert!((round - round.round()).abs() < 1e-6, "{round}");
+        for lat in 0..=85 {
+            let wide = step(f64::from(lat)) * f64::from(lat).to_radians().cos().abs() / window(0.0, 0.0).lat_step;
+            assert!((wide - 1.0).abs() < 0.03, "{lat}°: {wide:.3} as wide as high");
+        }
     }
 
     #[test]

@@ -253,6 +253,29 @@ fn heights_have_their_own_climate() {
     assert!(trees(low) > 0.25 && trees(high) < 0.05, "{} {}", trees(low), trees(high));
 }
 
+/// The world's warmth is told for the ground before rivers cut it, and falls with height as fast
+/// as the world's air and gravity have it.
+#[test]
+#[cfg_attr(any(), bloomery("LOCAL-TERRAIN-CLIMATE-003"))]
+fn warmth_is_read_on_the_ground_it_was_told_for() {
+    let g = grid();
+    let mut p = even_land(&g);
+    set(&mut p, ProductId::Elevation, &g, |_, _| 500.0);
+    set(&mut p, ProductId::RoughElevation, &g, |_, _| 1500.0);
+    set(&mut p, ProductId::Relief, &g, |_, _| 0.0);
+    set(&mut p, ProductId::Temperature, &g, |_, _| 3.0);
+    let warmth = |body| {
+        let t = Terrain::make(&Guide::read(&p, &g, &body, ROOT).unwrap(), Window::new((46.0, 8.0), 20.0, 0.25, RADIUS_KM).unwrap());
+        t.warmth.iter().map(|&w| f64::from(w)).sum::<f64>() / t.warmth.len() as f64
+    };
+    let earth = Archetype::Earth.context(Key(1), "Earth");
+    let mut light = earth.clone();
+    light.exterior.mass_kg *= 0.5;
+    let (here, there) = (warmth(earth) - 3.0, warmth(light) - 3.0);
+    assert!((here - 6.5).abs() < 0.3, "a kilometre lower than it was told for: {here}");
+    assert!((there - here / 2.0).abs() < 0.2, "half the gravity, half the fall: {there}");
+}
+
 /// The deposits a place's report counts lie on its map, ten small ones to each, worked by those
 /// about them who know what they are and can dig so deep.
 #[test]

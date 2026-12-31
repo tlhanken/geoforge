@@ -2,8 +2,9 @@
 
 ## Window
 
-A map is a square of cells on a lattice that goes round the whole world for each degree of latitude, so
-maps that overlap share their cells. Some 16 km round it are worked out and not shown. Places within 5°
+A map is a square of cells on a lattice that goes round the whole world, one for each belt of latitudes, so
+maps of one belt that overlap share their cells and show the same ground. A belt is as wide as keeps
+cells within 3% of square. Some 16 km round it are worked out and not shown. Places within 5°
 of a pole, and maps of more cells than can be worked out, are refused.
 
 ## Ground
@@ -29,5 +30,6 @@ Then water only falls.
 
 ## Climate
 
-The world's warmth is cooler with height above its cell's, 6.5 °C a kilometre, and its rain greater.
+The world's warmth is told for its ground before the rivers cut it: a place is cooler with its height above
+that, by the lapse rate of the world's air and gravity. Its rain is greater with height above its cell's.
 What grows follows by the world's own rules from both.

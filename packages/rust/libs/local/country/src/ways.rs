@@ -137,7 +137,7 @@ fn roads(here: &Here<'_>, t: &Terrain, places: &[Spot], ground: &dyn Fn(usize, u
             }
             let Some((a, b)) = ashore(t, a).zip(ashore(t, b)) else { continue };
             let trodden = &out.road;
-            let reach = Reach::until(w, &[a], f32::INFINITY, |i, j, km| ground(i, j, km, eased[j]).map(|c| if trodden[j] { c * TRODDEN } else { c }), |i| i == b);
+            let reach = Reach::finely(w, &[a], f32::INFINITY, |i, j, km| ground(i, j, km, eased[j]).map(|c| if trodden[j] { c * TRODDEN } else { c }), |i| i == b);
             let cells = reach.way(b);
             // Only what no road runs on yet is another road's.
             for run in cells.chunk_by(|&i, &j| !(out.road[i] && out.road[j])) {
@@ -187,11 +187,17 @@ fn lanes(t: &Terrain, places: &[Spot], land: &Land, ground: &dyn Fn(usize, usize
     let going: Vec<usize> = (0..places.len()).filter(|&k| !places[k].kind.market() && places[k].kind != Kind::Camp).collect();
     let mut used: Vec<u32> = vec![0; t.window.len()];
     let spread = |used: &[u32]| {
-        Reach::from(&t.window, &from, TO_MARKET_KM, |a, b, km| {
-            let worn = if out.road[b] { TRODDEN } else { TRODDEN + (1.0 - TRODDEN) / (1.0 + WEARS * used[b] as f32) };
-            // They keep to the edges of fields.
-            ground(a, b, km, 1.0).map(|c| c * worn * if land.uses[b] == Use::Field { 1.15 } else { 1.0 })
-        })
+        Reach::finely(
+            &t.window,
+            &from,
+            TO_MARKET_KM,
+            |a, b, km| {
+                let worn = if out.road[b] { TRODDEN } else { TRODDEN + (1.0 - TRODDEN) / (1.0 + WEARS * used[b] as f32) };
+                // They keep to the edges of fields.
+                ground(a, b, km, 1.0).map(|c| c * worn * if land.uses[b] == Use::Field { 1.15 } else { 1.0 })
+            },
+            |_| false,
+        )
     };
     let mut reach = spread(&used);
     for _ in 0..TREADS {

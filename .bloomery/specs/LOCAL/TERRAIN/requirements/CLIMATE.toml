@@ -21,3 +21,14 @@ design = "design/terrain.md#climate"
 type = "ubiquitous"
 system = "geoforge-local-terrain"
 action = "let grow on each cell what its own warmth and rain allow"
+
+[[requirements]]
+id = "LOCAL-TERRAIN-CLIMATE-003"
+title = "Warmth on the ground"
+manual = false
+design = "design/terrain.md#climate"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-local-terrain"
+action = "tell each place's warmth from the ground the climate was worked out on, by the world's own lapse rate"

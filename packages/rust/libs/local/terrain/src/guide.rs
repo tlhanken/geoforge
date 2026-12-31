@@ -147,7 +147,7 @@ impl<'a> Guide<'a> {
             products,
             radius_km: body.exterior.radius_km,
             wet: body.interior.has_surface_liquid_water(),
-            lapse: 6.5,
+            lapse: geoforge_climate::ClimateParams::default().lapse_rate(body),
             heights: elevation.values.iter().map(|&e| f64::from(e)).collect(),
             noise: noise(b"rough"),
             bends: [noise(b"bend-x"), noise(b"bend-y")],

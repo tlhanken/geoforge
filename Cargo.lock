@@ -675,6 +675,7 @@ version = "0.2.0"
 dependencies = [
  "geoforge-biomes",
  "geoforge-body",
+ "geoforge-climate",
  "geoforge-core",
  "geoforge-physics",
  "geoforge-products",
