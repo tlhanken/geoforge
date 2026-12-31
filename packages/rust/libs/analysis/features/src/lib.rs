@@ -1,12 +1,16 @@
 //! Names for what the land and the water are made of: oceans and seas, continents and islands,
-//! mountains, lakes and great rivers, each named by the people who live by it.
+//! gulfs, mountains, deserts, plains and forests, lakes and great rivers, each named by the people who live by it.
 //!
 //! Water and land are split at their narrows and heights where they sink (`split`); rivers are
-//! followed from the mouth up (`courses`).
+//! followed from the mouth up (`courses`); gulfs are looked for along the oceans' shores (`gulfs`),
+//! and deserts, plains and forests by what grows (`country`).
 
+mod country;
 mod courses;
+mod gulfs;
 mod split;
 
+use country::Country;
 use geoforge_body::BodyContext;
 use geoforge_core::Error;
 use geoforge_core::geom::UnitVec3;
@@ -19,6 +23,7 @@ use geoforge_products::surface::{Feature, FeatureKind};
 use geoforge_products::{Generator, ProductData, Products, RunContext};
 use geoforge_states::Names;
 use geoforge_surface_common::blur::blur_km;
+use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -50,6 +55,19 @@ pub struct FeaturesParams {
     pub island_km2: f64,
     pub range_km2: f64,
     pub lake_km2: f64,
+    pub gulf_km2: f64,
+    pub desert_km2: f64,
+    pub plains_km2: f64,
+    pub forest_km2: f64,
+    /// Deserts, plains and forests are parted where the way between is narrower than this share.
+    pub country_narrows: f64,
+    /// A gulf is ocean with land in at least this share of the ways one can look, within so many km.
+    pub gulf_closed: f64,
+    pub gulf_reach_km: f64,
+    /// Land no rougher than this is level, m.
+    pub level_relief_m: f64,
+    /// Woods with more people than this are fields by now, people per km².
+    pub cleared_per_km2: f64,
     /// The least river that is named, m³/s at its mouth, and km long.
     pub river_m3_s: f64,
     pub river_km: f64,
@@ -68,6 +86,15 @@ impl Default for FeaturesParams {
             island_km2: 1e4,
             range_km2: 2e4,
             lake_km2: 1000.0,
+            gulf_km2: 1e5,
+            desert_km2: 1e5,
+            plains_km2: 2e5,
+            forest_km2: 2e5,
+            country_narrows: 0.7,
+            gulf_closed: 0.62,
+            gulf_reach_km: 1200.0,
+            level_relief_m: 120.0,
+            cleared_per_km2: 10.0,
             river_m3_s: 300.0,
             river_km: 200.0,
         }
@@ -79,7 +106,7 @@ pub struct Features;
 impl Generator for Features {
     type Params = FeaturesParams;
     const NAME: &'static str = "features";
-    const VERSION: u32 = 1;
+    const VERSION: u32 = 2;
     const LAYER: LayerId = LayerId::Names;
 
     fn needs() -> &'static [ProductId] {
@@ -119,6 +146,8 @@ impl Found {
             FeatureKind::Mountains => 3,
             FeatureKind::Lake => 4,
             FeatureKind::River => 5,
+            FeatureKind::Gulf => 6,
+            FeatureKind::Desert | FeatureKind::Plains | FeatureKind::Forest => 7,
         };
         Key((group << 32) | u64::from(self.cells[0]))
     }
@@ -137,21 +166,21 @@ fn found(ctx: &RunContext<'_>, p: &Products, params: &FeaturesParams) -> Result<
     let rough = roughness(ctx, relief, &land);
     let high: Vec<bool> = rough.iter().map(|&r| r > params.mountain_relief_m).collect();
 
-    let mut out = Vec::new();
-    let mut parts = |inside: &[bool], narrows: f64, shallow_km: f64, least: f64, kind: &dyn Fn(f64) -> FeatureKind| {
-        let depth = split::depth(grid, inside);
-        let part = split::split(grid, inside, &depth, narrows, shallow_km / km);
-        let mut of: BTreeMap<Cell, Vec<Cell>> = BTreeMap::new();
-        for (c, middle) in part.iter().enumerate().filter_map(|(c, p)| Some((c as Cell, (*p)?))) {
-            of.entry(middle).or_default().push(c);
-        }
-        let sized = of.into_iter().map(|(middle, cells)| (area_km2(ctx, &cells), middle, cells));
-        out.extend(sized.filter(|s| s.0 >= least).map(|(size, middle, cells)| Found { kind: kind(size), size, cells, middle }));
-    };
-    let or = |size: f64, least: f64, great, small| if size >= least { great } else { small };
-    parts(&sea, params.sea_narrows, SHALLOW_KM, params.sea_km2, &|s| or(s, params.ocean_km2, FeatureKind::Ocean, FeatureKind::Sea));
-    parts(&land, params.land_narrows, SHALLOW_KM, params.island_km2, &|s| or(s, params.continent_km2, FeatureKind::Continent, FeatureKind::Island));
-    parts(&high, params.range_narrows, SHALLOW_RANGE_KM, params.range_km2, &|_| FeatureKind::Mountains);
+    let country = Country::of(ctx, p, params, &land, &rough)?;
+    let plain = |inside, narrows, least, kind| Sort { inside, narrows, shallow_km: SHALLOW_KM, least, kind, great: None };
+    let sorts = [
+        Sort { great: Some((params.ocean_km2, FeatureKind::Ocean)), ..plain(&sea, params.sea_narrows, params.sea_km2, FeatureKind::Sea) },
+        Sort { great: Some((params.continent_km2, FeatureKind::Continent)), ..plain(&land, params.land_narrows, params.island_km2, FeatureKind::Island) },
+        Sort { shallow_km: SHALLOW_RANGE_KM, ..plain(&high, params.range_narrows, params.range_km2, FeatureKind::Mountains) },
+        plain(&country.desert, params.country_narrows, params.desert_km2, FeatureKind::Desert),
+        plain(&country.plains, params.country_narrows, params.plains_km2, FeatureKind::Plains),
+        plain(&country.forest, params.country_narrows, params.forest_km2, FeatureKind::Forest),
+    ];
+    let mut out: Vec<Found> = sorts.par_iter().flat_map(|s| s.parts(ctx)).collect();
+    let mut open = vec![false; sea.len()];
+    out.iter().filter(|f| f.kind == FeatureKind::Ocean).flat_map(|f| &f.cells).for_each(|&c| open[c as usize] = true);
+    let gulf = gulfs::within(grid, &sea, &open, params.gulf_closed, params.gulf_reach_km / km)?;
+    out.extend(plain(&gulf, params.sea_narrows, params.gulf_km2, FeatureKind::Gulf).parts(ctx));
     for cells in lakes.cells_by_owner().into_values() {
         let size = area_km2(ctx, &cells);
         if size >= params.lake_km2 {
@@ -165,6 +194,32 @@ fn found(ctx: &RunContext<'_>, p: &Products, params: &FeaturesParams) -> Result<
         }
     }
     Ok(out)
+}
+
+/// Ground or water of one kind, to be taken apart at its narrows.
+struct Sort<'a> {
+    inside: &'a [bool],
+    narrows: f64,
+    shallow_km: f64,
+    /// The least that has an entry, km².
+    least: f64,
+    kind: FeatureKind,
+    /// From what size on it is another kind.
+    great: Option<(f64, FeatureKind)>,
+}
+
+impl Sort<'_> {
+    fn parts(&self, ctx: &RunContext<'_>) -> Vec<Found> {
+        let depth = split::depth(ctx.grid, self.inside);
+        let part = split::split(ctx.grid, self.inside, &depth, self.narrows, self.shallow_km / ctx.radius_km());
+        let mut of: BTreeMap<Cell, Vec<Cell>> = BTreeMap::new();
+        for (c, middle) in part.iter().enumerate().filter_map(|(c, p)| Some((c as Cell, (*p)?))) {
+            of.entry(middle).or_default().push(c);
+        }
+        let sized = of.into_iter().map(|(middle, cells)| (area_km2(ctx, &cells), middle, cells));
+        let kind = |size: f64| self.great.filter(|g| size >= g.0).map_or(self.kind, |g| g.1);
+        sized.filter(|s| s.0 >= self.least).map(|(size, middle, cells)| Found { kind: kind(size), size, cells, middle }).collect()
+    }
 }
 
 fn area_km2(ctx: &RunContext<'_>, cells: &[Cell]) -> f64 {
@@ -214,7 +269,7 @@ fn named(ctx: &RunContext<'_>, p: &Products, mut found: Vec<Found>) -> Result<Ta
 
 /// Where those who live by it live: on it, or for a sea and mountains round about.
 fn beside(ctx: &RunContext<'_>, f: &Found) -> Vec<Cell> {
-    if matches!(f.kind, FeatureKind::Continent | FeatureKind::Island | FeatureKind::River) {
+    if matches!(f.kind, FeatureKind::Continent | FeatureKind::Island | FeatureKind::River | FeatureKind::Plains) {
         return f.cells.clone();
     }
     let on = |c: Cell| f.cells.binary_search(&c).is_ok();

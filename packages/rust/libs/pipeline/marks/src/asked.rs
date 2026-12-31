@@ -47,7 +47,19 @@ const RULES: [(&str, &str); 8] = [
     ("chiefdom", "Chiefdom"),
 ];
 
-const NAMED: [(&str, &str); 7] = [("ocean", "Ocean"), ("sea", "Sea"), ("continent", "Continent"), ("island", "Island"), ("mountains", "Mountains"), ("lake", "Lake"), ("river", "River")];
+const NAMED: [(&str, &str); 11] = [
+    ("ocean", "Ocean"),
+    ("sea", "Sea"),
+    ("continent", "Continent"),
+    ("island", "Island"),
+    ("mountains", "Mountains"),
+    ("lake", "Lake"),
+    ("river", "River"),
+    ("gulf", "Gulf"),
+    ("desert", "Desert"),
+    ("plains", "Plains"),
+    ("forest", "Forest"),
+];
 
 /// What may be said of the regions or places of `map`; nothing, if they have no tool here.
 #[must_use]

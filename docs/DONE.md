@@ -5,6 +5,18 @@ change measured and what it left open. Kept for its numbers and reasons; nothing
 scheduled. What comes next is in `TODO.md`, which carries over the open items still wanted.
 "Item N" in the realism notes and proposals means the numbers below.
 
+## 31 December 2026: names for gulfs, deserts, plains and forests
+
+- **Gulfs, deserts, plains and forests are found and named** with the seas, lands and ranges, on the same map and in the viewer.
+  A gulf is ocean with land most of the way round; plains are level land that is neither desert nor forest, or whose woods are cleared.
+- Of Earth's well-known ones, looked for at a place in each: 8 of 11 gulfs, 7 of 13 plains and 9 of 12 forests stand on their own.
+  Of 19 deserts 10 are found, 3 on their own: nine lie where the model's climate has no desert (the Gobi, Patagonia, the Great Basin)
+  and neighbours run together (Arabia's, the Kalahari and Namib).
+- Names given before stay as they were: the new kinds are named last. Making them adds about a second to a world. Features 2.
+- Seed 42 has 12 gulfs, 9 deserts, 20 plains and 28 forests.
+
+![Seed 42's gulfs, deserts, plains and forests](images/names-for-open-country.png)
+
 ## 31 December 2026: eclipses and meteor showers in the almanac
 
 - **The almanac tells each day's eclipses and meteor showers** as the place sees them: how much of the star is covered, or how

@@ -1,4 +1,4 @@
-//! Seas, lands, mountains, lakes and rivers on a small world made for it.
+//! Seas, lands, mountains, open country, lakes and rivers on a small world made for it.
 
 use geoforge_body::Archetype;
 use geoforge_core::geom::UnitVec3;
@@ -103,6 +103,59 @@ fn rough_ground_is_mountains_and_great_lakes_have_names() {
     let lakes = of(&all, &[FeatureKind::Lake]);
     assert_eq!(lakes.len(), 1, "the least is too small");
     assert!(lakes[0].titled().starts_with("Lake "));
+}
+
+/// `p` with what grows and lives at each latitude and longitude, where it is land.
+fn grown(g: &AnyGrid, mut p: Products, grows: &dyn Fn(f64, f64) -> (&'static str, f32)) -> Products {
+    let slugs = ["ocean", "savanna", "hot_desert", "boreal_forest"];
+    let sea = p.biome().unwrap().owner.values.iter().map(|&o| o == 1).collect::<Vec<_>>();
+    let on: Vec<(&str, f32)> = g.cells().map(|c| if sea[c as usize] { ("ocean", 0.0) } else { grows(g.center(c).to_lat_lon().lat_deg, g.center(c).to_lat_lon().lon_deg) }).collect();
+    let owner = on.iter().map(|o| 1 + slugs.iter().position(|s| *s == o.0).unwrap() as u32).collect();
+    let rows = slugs.iter().enumerate().map(|(i, s)| (Key(i as u64 + 1), BiomeClass { slug: (*s).into(), name: (*s).into(), color: [0; 3], tags: Vec::new() })).collect();
+    p.insert(ProductData::Biome(Partition { owner: Field::from_values(g.spec(), owner), table: Table { rows } }));
+    p.insert(ProductData::Population(Field::from_values(g.spec(), on.iter().map(|o| o.1).collect())));
+    p
+}
+
+#[test]
+#[cfg_attr(any(), bloomery("ANALYSIS-FEATURES-PARTS-005"))]
+fn deserts_forests_and_plains_are_told_apart() {
+    let g = grid();
+    // The east: desert in the south, a forest cleared in its western half in the north.
+    let p = grown(&g, world(&g, 3.0), &|lat, lon| match (lat, lon) {
+        (_, ..0.0) => ("savanna", 20.0),
+        (..0.0, _) => ("hot_desert", 0.0),
+        (_, ..30.0) => ("boreal_forest", 40.0),
+        _ => ("boreal_forest", 1.0),
+    });
+    let all = all(&p);
+    let what = |lat, lon| all.iter().find(|f| matches!(f.kind, FeatureKind::Desert | FeatureKind::Plains | FeatureKind::Forest) && f.covers(cell(&g, lat, lon))).map(|f| f.kind);
+    assert_eq!(what(-10.5, 30.5), Some(FeatureKind::Desert));
+    assert_eq!(what(10.5, 40.5), Some(FeatureKind::Forest));
+    assert_eq!(what(10.5, 20.5), Some(FeatureKind::Plains), "cleared by those who live there");
+    assert_eq!(what(-15.5, -40.5), Some(FeatureKind::Plains));
+    assert_eq!(what(0.5, -30.5), None, "mountains are no plains");
+}
+
+#[test]
+#[cfg_attr(any(), bloomery("ANALYSIS-FEATURES-PARTS-006"))]
+fn a_gulf_is_ocean_with_land_most_of_the_way_round() {
+    let g = grid();
+    let mut p = world(&g, 3.0);
+    // A bight into the eastern land from the north, 16° broad.
+    let mut b = p.biome().unwrap().clone();
+    for c in g.cells() {
+        let at = g.center(c).to_lat_lon();
+        if at.lat_deg > 2.0 && (at.lon_deg - 30.0).abs() < 8.0 {
+            b.owner.values[c as usize] = 1;
+        }
+    }
+    p.insert(ProductData::Biome(b));
+    let gulfs = of(&all(&p), &[FeatureKind::Gulf]);
+    let at = |lat, lon| gulfs.iter().find(|f| f.covers(cell(&g, lat, lon)));
+    assert!(at(8.5, 30.5).is_some_and(|f| f.titled().starts_with("Gulf of ")));
+    assert!(at(25.5, 30.5).is_none(), "it ends at its mouth");
+    assert!(at(0.5, 52.5).is_none() && at(0.5, -52.5).is_none(), "a straight coast has none");
 }
 
 #[test]

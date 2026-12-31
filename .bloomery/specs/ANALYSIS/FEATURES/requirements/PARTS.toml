@@ -27,3 +27,17 @@ title = "Earth's own seas and ranges"
 manual = false
 design = "design/parts.md#narrows"
 ears = { type = "ubiquitous", system = "geoforge-features", action = "tell most of Earth's well-known seas, lands and ranges apart, with known gaps listed" }
+
+[[requirements]]
+id = "ANALYSIS-FEATURES-PARTS-005"
+title = "Deserts, plains and forests"
+manual = false
+design = "design/parts.md#open-country"
+ears = { type = "ubiquitous", system = "geoforge-features", action = "find broad deserts, forests few people live in, and level land that is neither" }
+
+[[requirements]]
+id = "ANALYSIS-FEATURES-PARTS-006"
+title = "Gulfs"
+manual = false
+design = "design/parts.md#gulfs"
+ears = { type = "ubiquitous", system = "geoforge-features", action = "take ocean with land most of the way round for a gulf" }

@@ -1,4 +1,5 @@
-//! Known cases, names: how many of Earth's well-known seas, lands and mountains are told apart on
+//! Known cases, names: how many of Earth's well-known seas, lands, mountains, gulfs, deserts,
+//! plains and forests are told apart on
 //! its own map, each looked for at a place in it.
 //!
 //! `cargo test --release --test known_cases earth_features:: -- --nocapture` prints the scorecard.
@@ -104,6 +105,69 @@ const RANGES: [Known; 30] = [
     ("Japan's", 36.2, 137.7),
     ("Western Ghats", 10.2, 77.0),
 ];
+const GULFS: [Known; 11] = [
+    ("Bay of Bengal", 17.0, 89.0),
+    ("Gulf of Alaska", 58.5, -146.0),
+    ("Biscay", 45.0, -4.0),
+    ("Carpentaria", -14.0, 139.0),
+    ("Gulf of California", 27.0, -111.0),
+    ("Gulf of Aden", 12.3, 47.0),
+    ("St Lawrence", 48.0, -62.0),
+    ("Great Australian Bight", -33.5, 131.0),
+    ("Gulf of Guinea", 3.0, 7.0),
+    ("Gulf of Tonkin", 20.0, 108.0),
+    ("Anadyr", 64.0, -178.0),
+];
+const DESERTS: [Known; 19] = [
+    ("Sahara", 23.0, 10.0),
+    ("Arabian", 20.0, 50.0),
+    ("Syrian", 33.0, 39.0),
+    ("Gobi", 43.0, 105.0),
+    ("Taklamakan", 39.0, 82.0),
+    ("Karakum", 40.0, 60.0),
+    ("Iranian", 34.0, 55.0),
+    ("Thar", 27.0, 71.0),
+    ("Kalahari", -24.0, 21.0),
+    ("Namib", -23.0, 15.0),
+    ("Great Victoria", -29.0, 128.0),
+    ("Great Sandy", -21.0, 124.0),
+    ("Simpson", -25.0, 137.0),
+    ("Atacama", -23.0, -69.0),
+    ("Patagonian", -45.0, -69.0),
+    ("Sonoran", 32.0, -113.0),
+    ("Great Basin", 40.0, -117.0),
+    ("Chihuahuan", 28.0, -104.0),
+    ("Ogaden", 6.0, 46.0),
+];
+const PLAINS: [Known; 13] = [
+    ("Great Plains", 42.0, -101.0),
+    ("North European", 52.5, 18.0),
+    ("East European", 52.0, 38.0),
+    ("Kazakh steppe", 53.0, 67.0),
+    ("Pampas", -35.0, -62.0),
+    ("Llanos", 7.0, -69.0),
+    ("North China", 36.0, 116.0),
+    ("Ganges", 26.0, 82.0),
+    ("Hungarian", 47.0, 20.0),
+    ("Sahel", 13.0, 5.0),
+    ("Mississippi", 33.0, -90.5),
+    ("Mesopotamia", 32.0, 46.0),
+    ("Manchurian", 45.0, 125.0),
+];
+const FORESTS: [Known; 12] = [
+    ("Amazon", -4.0, -63.0),
+    ("Congo", 0.0, 22.0),
+    ("West Siberian taiga", 60.0, 75.0),
+    ("East Siberian taiga", 62.0, 110.0),
+    ("Canadian taiga", 52.0, -88.0),
+    ("North Russian", 61.0, 45.0),
+    ("Swedish", 63.0, 16.0),
+    ("Borneo", 1.0, 114.0),
+    ("New Guinea", -6.0, 142.0),
+    ("Pacific Northwest", 47.0, -122.0),
+    ("Upper Guinea", 6.0, -7.0),
+    ("Indochina", 15.0, 107.0),
+];
 
 fn scorecard() -> &'static Scorecard {
     static S: OnceLock<Scorecard> = OnceLock::new();
@@ -114,8 +178,15 @@ fn scorecard() -> &'static Scorecard {
         let all: Vec<(Key, &Feature)> = made.features().unwrap().iter().collect();
         let mut s = Scorecard::default();
         use FeatureKind as K;
-        let lists: [Looked; 3] =
-            [("seas", &SEAS, &[K::Ocean, K::Sea, K::Lake], 17.0, 80.0), ("lands", &LANDS, &[K::Continent, K::Island], 10.0, 200.0), ("ranges", &RANGES, &[K::Mountains], 20.0, 150.0)];
+        let lists: [Looked; 7] = [
+            ("seas", &SEAS, &[K::Ocean, K::Sea, K::Lake], 17.0, 80.0),
+            ("lands", &LANDS, &[K::Continent, K::Island], 10.0, 200.0),
+            ("ranges", &RANGES, &[K::Mountains], 20.0, 150.0),
+            ("gulfs", &GULFS, &[K::Gulf], 7.0, 50.0),
+            ("deserts", &DESERTS, &[K::Desert], 3.0, 40.0),
+            ("plains", &PLAINS, &[K::Plains], 6.0, 40.0),
+            ("forests", &FORESTS, &[K::Forest], 8.0, 50.0),
+        ];
         for (what, known, kinds, alone, most) in lists {
             let mut found: BTreeMap<Option<Key>, Vec<&str>> = BTreeMap::new();
             for &(name, lat, lon) in known {
@@ -136,7 +207,8 @@ fn scorecard() -> &'static Scorecard {
     })
 }
 
-/// Most of the seas, lands and ranges a schoolbook names stand alone, and not many more do.
+/// Most of the seas, lands and ranges a schoolbook names stand alone, and not many more do; so do
+/// most gulfs, plains and forests, and the deserts the climate has.
 #[test]
 #[cfg_attr(any(), bloomery("ANALYSIS-FEATURES-PARTS-004"))]
 fn features_known_cases() {

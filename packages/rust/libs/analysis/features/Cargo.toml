@@ -5,6 +5,7 @@ geoforge-people = { workspace = true }
 geoforge-products = { workspace = true }
 geoforge-states = { workspace = true }
 geoforge-surface-common = { workspace = true }
+rayon = { workspace = true }
 serde = { workspace = true }
 
 [package]
