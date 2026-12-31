@@ -1,14 +1,15 @@
 //! Castles, abbeys and ruins that stand by themselves, where the ground and the ways give them
 //! a reason to; and the forts and great holy places of the world's map, each on its own spot.
 
-use crate::here::{Block, Folk, Here, whole};
-use crate::places::{Kind, Spot, round};
-use crate::ways::Ways;
 use geoforge_core::geom::UnitVec3;
 use geoforge_core::grid::{Cell, Grid};
 use geoforge_core::key::Key;
 use geoforge_core::seed::{Seed, unit};
 use geoforge_core::shapes::Table;
+use geoforge_local_country::here::{Block, Folk, Here, whole};
+use geoforge_local_country::places::{Kind, Spot, round};
+use geoforge_local_country::ways::Rank;
+use geoforge_local_country::{Country, Place};
 use geoforge_local_terrain::guide::Guide;
 use geoforge_local_terrain::{Terrain, Water};
 use geoforge_names::Naming;
@@ -98,16 +99,21 @@ pub struct Site {
     pub seed: Seed,
 }
 
-/// Everything that stands by itself on a map, its margin among it.
+/// Raise the castles, abbeys and ruins of a map: those in a town are told among what it has, and
+/// all that stand by themselves come back, those of the map's margin among them.
 #[must_use]
-pub fn raise(here: &Here<'_>, guide: &Guide<'_>, t: &Terrain, places: &[Spot], ways: &Ways) -> Vec<Site> {
-    let lie = Lie::new(t, places, ways);
+pub fn raise(here: &Here<'_>, guide: &Guide<'_>, t: &Terrain, country: &mut Country) -> Vec<Site> {
+    for p in &mut country.places {
+        p.has.extend(within(here, &p.spot));
+    }
+    let places = &country.places;
+    let lie = Lie::new(t, country);
     let mut taken = vec![false; t.window.len()];
-    places.iter().for_each(|p| round(t, p.cell, HOUSES_KM, |i, _| taken[i] = true));
+    places.iter().for_each(|p| round(t, p.spot.cell, HOUSES_KM, |i, _| taken[i] = true));
     let mut out = known(here, &lie, places, &taken);
     out.iter().for_each(|s| round(t, s.cell, APART_KM, |i, _| taken[i] = true));
-    for p in places.iter().filter(|p| p.kind.market()) {
-        round(t, p.cell, TOWNS_KM, |i, _| taken[i] = true);
+    for p in places.iter().filter(|p| p.spot.kind.market()) {
+        round(t, p.spot.cell, TOWNS_KM, |i, _| taken[i] = true);
     }
     let blocks = here.blocks(&t.window);
     for kind in [Stands::Castle, Stands::Abbey, Stands::RuinedCastle] {
@@ -124,8 +130,7 @@ pub fn raise(here: &Here<'_>, guide: &Guide<'_>, t: &Terrain, places: &[Spot], w
 }
 
 /// What of these a town has within it.
-#[must_use]
-pub fn within(here: &Here<'_>, p: &Spot) -> Vec<String> {
+fn within(here: &Here<'_>, p: &Spot) -> Vec<String> {
     if !p.kind.market() || p.living != Living::Farming {
         return Vec::new();
     }
@@ -203,14 +208,14 @@ fn of_block(here: &Here<'_>, guide: &Guide<'_>, b: Block, kind: Stands) -> Vec<D
 
 /// The world's forts and holy places on the map: a fort holds the road over the border, and a
 /// shrine in a town is that town's.
-fn known(here: &Here<'_>, lie: &Lie<'_>, places: &[Spot], taken: &[bool]) -> Vec<Site> {
+fn known(here: &Here<'_>, lie: &Lie<'_>, places: &[Place], taken: &[bool]) -> Vec<Site> {
     let w = &lie.t.window;
     let reach = here.grid.spacing_rad().to_degrees() * w.cell_km / w.lat_step / 2.0;
     let one = |(key, l): (Key, &Landmark)| {
         let i = w.cell(UnitVec3::from_lat_lon(l.lat_deg, l.lon_deg))?;
         let kind = if l.kind == "fort" { Stands::Fort } else { Stands::HolyPlace };
-        let far = |p: &Spot| w.middle(p.cell).angle_to(w.middle(i));
-        let town = || places.iter().filter(|p| p.town.is_some()).min_by(|a, b| far(a).total_cmp(&far(b))).map(|p| p.cell);
+        let far = |p: &Place| w.middle(p.spot.cell).angle_to(w.middle(i));
+        let town = || places.iter().filter(|p| p.spot.town.is_some()).min_by(|a, b| far(a).total_cmp(&far(b))).map(|p| p.spot.cell);
         let cell = match l.stands.as_str() {
             "town" | "where it began" => town()?,
             "mountain" => lie.highest(i, reach)?,
@@ -231,11 +236,12 @@ struct Lie<'a> {
 }
 
 impl<'a> Lie<'a> {
-    fn new(t: &'a Terrain, places: &[Spot], ways: &Ways) -> Self {
-        let mut lived = vec![false; t.window.len()];
-        places.iter().for_each(|p| lived[p.cell] = true);
+    fn new(t: &'a Terrain, country: &Country) -> Self {
+        let (mut lived, mut road) = (vec![false; t.window.len()], vec![false; t.window.len()]);
+        country.places.iter().for_each(|p| lived[p.spot.cell] = true);
+        country.ways.iter().filter(|w| w.rank == Rank::Road).flat_map(|w| &w.cells).for_each(|&i| road[i] = true);
         let to = |of: &dyn Fn(usize) -> bool| t.window.distance(of);
-        Self { t, road: to(&|i| ways.road[i]), river: to(&|i| t.water[i] == Water::River || t.water[i] == Water::Dry && t.flow_m3_s[i] >= RIVER_M3_S), place: to(&|i| lived[i]) }
+        Self { t, road: to(&|i| road[i]), river: to(&|i| t.water[i] == Water::River || t.water[i] == Water::Dry && t.flow_m3_s[i] >= RIVER_M3_S), place: to(&|i| lived[i]) }
     }
 
     /// Of a few spots about `p`, the cell of the one that promises `kind` most by the lie of the

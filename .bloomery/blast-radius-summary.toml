@@ -1,22 +1,22 @@
 schema_version = 1
 
 [crates."geoforge-analysis"]
-rdeps = 13
+rdeps = 14
 
 [crates."geoforge-atmosphere"]
-rdeps = 13
+rdeps = 14
 
 [crates."geoforge-bands"]
 rdeps = 5
 
 [crates."geoforge-biomes"]
-rdeps = 8
+rdeps = 9
 
 [crates."geoforge-bodies"]
 rdeps = 9
 
 [crates."geoforge-body"]
-rdeps = 45
+rdeps = 46
 
 [crates."geoforge-clear"]
 rdeps = 1
@@ -25,28 +25,28 @@ rdeps = 1
 rdeps = 0
 
 [crates."geoforge-climate"]
-rdeps = 10
+rdeps = 11
 
 [crates."geoforge-core"]
-rdeps = 48
+rdeps = 49
 
 [crates."geoforge-crust"]
-rdeps = 13
+rdeps = 14
 
 [crates."geoforge-deep-sky"]
 rdeps = 8
 
 [crates."geoforge-deposits"]
-rdeps = 10
+rdeps = 11
 
 [crates."geoforge-draw"]
 rdeps = 14
 
 [crates."geoforge-drift"]
-rdeps = 21
+rdeps = 22
 
 [crates."geoforge-elevation"]
-rdeps = 11
+rdeps = 12
 
 [crates."geoforge-ephemeris"]
 rdeps = 6
@@ -58,19 +58,19 @@ rdeps = 12
 rdeps = 11
 
 [crates."geoforge-geology"]
-rdeps = 12
+rdeps = 13
 
 [crates."geoforge-heat"]
-rdeps = 11
+rdeps = 12
 
 [crates."geoforge-history"]
-rdeps = 14
+rdeps = 15
 
 [crates."geoforge-http"]
 rdeps = 1
 
 [crates."geoforge-hydrology"]
-rdeps = 8
+rdeps = 9
 
 [crates."geoforge-lid"]
 rdeps = 5
@@ -79,37 +79,40 @@ rdeps = 5
 rdeps = 3
 
 [crates."geoforge-lithology"]
-rdeps = 13
+rdeps = 14
 
 [crates."geoforge-local-country"]
-rdeps = 3
+rdeps = 4
 
 [crates."geoforge-local-map"]
 rdeps = 2
 
-[crates."geoforge-local-terrain"]
+[crates."geoforge-local-sites"]
 rdeps = 4
+
+[crates."geoforge-local-terrain"]
+rdeps = 5
 
 [crates."geoforge-marks"]
 rdeps = 2
 
 [crates."geoforge-names"]
-rdeps = 18
+rdeps = 19
 
 [crates."geoforge-people"]
-rdeps = 9
+rdeps = 10
 
 [crates."geoforge-physics"]
-rdeps = 28
+rdeps = 29
 
 [crates."geoforge-pipeline"]
 rdeps = 4
 
 [crates."geoforge-products"]
-rdeps = 33
+rdeps = 34
 
 [crates."geoforge-rain"]
-rdeps = 11
+rdeps = 12
 
 [crates."geoforge-raster"]
 rdeps = 12
@@ -121,7 +124,7 @@ rdeps = 7
 rdeps = 2
 
 [crates."geoforge-silt"]
-rdeps = 14
+rdeps = 15
 
 [crates."geoforge-starfield"]
 rdeps = 10
@@ -139,16 +142,16 @@ rdeps = 11
 rdeps = 1
 
 [crates."geoforge-surface-common"]
-rdeps = 30
+rdeps = 31
 
 [crates."geoforge-systems"]
 rdeps = 8
 
 [crates."geoforge-tectonics"]
-rdeps = 20
+rdeps = 21
 
 [crates."geoforge-towns"]
-rdeps = 8
+rdeps = 9
 
 [crates."geoforge-universe"]
 rdeps = 7

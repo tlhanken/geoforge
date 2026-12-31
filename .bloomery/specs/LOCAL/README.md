@@ -16,4 +16,5 @@ drawn from, and whatever has a name or a place on it is the same on every map th
 
 - [Terrain](TERRAIN/README.md): heights, streams, warmth, rain and what grows.
 - [Country](COUNTRY/README.md): places, land use, work, mines and ways.
+- [Sites](SITES/README.md): castles, abbeys and ruins, forts and holy places.
 - [Map](MAP/README.md): the page and the files.

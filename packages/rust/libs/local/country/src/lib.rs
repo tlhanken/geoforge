@@ -10,7 +10,6 @@ pub mod land;
 pub mod mines;
 pub mod places;
 pub mod reach;
-pub mod sites;
 pub mod ways;
 pub mod work;
 
@@ -22,7 +21,6 @@ use here::Here;
 use land::{Acres, Use};
 use mines::{Mine, State};
 use places::{Spot, round};
-use sites::Site;
 use ways::Way;
 use work::About;
 
@@ -48,8 +46,6 @@ pub struct Country {
     pub uses: Vec<Use>,
     pub mines: Vec<Mine>,
     pub ways: Vec<Way>,
-    /// What stands by itself: castles, abbeys, ruins, forts and holy places.
-    pub sites: Vec<Site>,
 }
 
 impl Country {
@@ -61,7 +57,6 @@ impl Country {
         let near = |i: usize| (land.nearest.nearest[i] != u32::MAX).then(|| (land.nearest.nearest[i] as usize, f64::from(land.nearest.cost[i])));
         let mines = mines::dig(here, t, &spots, &near);
         let ways = ways::lay(here, t, &spots, &land);
-        let sites = sites::raise(here, guide, t, &spots, &ways);
         let mut miners = vec![0.0; spots.len()];
         for m in mines.iter().filter(|m| m.state == State::Worked) {
             if let Some(p) = m.by {
@@ -73,15 +68,14 @@ impl Country {
             .enumerate()
             .map(|(k, spot)| {
                 let about = About { miners: miners[k], acres: land.acres[k], ..about(here, t, &ways, &spot) };
-                let mut work = work::work(&spot, &about);
-                work.has.extend(sites::within(here, &spot));
+                let work = work::work(&spot, &about);
                 let digs = mines.iter().filter(|m| m.by == Some(k)).map(|m| m.kind.slug());
                 let sells = sells(&spot, &about, digs).into_iter().map(str::to_owned).collect();
                 let place = Place { land: land.acres[k], sells, buys: Vec::new(), does: work.does, has: work.has, market: ways.market[k], spot };
                 deals(here, place)
             })
             .collect();
-        Self { places, uses: land.uses, mines, ways: ways.ways, sites }
+        Self { places, uses: land.uses, mines, ways: ways.ways }
     }
 
     /// The place that is the world's town `key`.

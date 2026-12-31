@@ -70,7 +70,7 @@ fn the_page_stands_alone_and_tells_every_place() {
     assert!(shown > 20 && places.len() == shown, "{shown}");
     assert!(places.iter().all(|p| !p["told"]["name"].as_str().unwrap().is_empty() && !p["told"]["households"].as_array().unwrap().is_empty()));
     let sites = known["sites"].as_array().unwrap();
-    assert!(!sites.is_empty() && sites.len() == map.country.sites.iter().filter(|s| map.terrain.window.shown(s.cell)).count());
+    assert!(!sites.is_empty() && sites.len() == map.sites.iter().filter(|s| map.terrain.window.shown(s.cell)).count());
     assert!(sites.iter().all(|s| ["name", "kind", "why"].iter().all(|k| !s["stands"][k].as_str().unwrap().is_empty())));
     assert!((known["people"].as_f64().unwrap() - map.people()).abs() <= 0.5);
 }

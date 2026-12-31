@@ -4,8 +4,8 @@
 use crate::{LocalMap, draw, eased};
 use geoforge_biomes::Earth;
 use geoforge_local_country::land::Use;
-use geoforge_local_country::sites::Site;
 use geoforge_local_country::ways::Rank;
+use geoforge_local_sites::Site;
 use geoforge_store::Result;
 use image::{DynamicImage, ImageBuffer, Luma};
 use serde_json::{Value, json};
@@ -136,7 +136,7 @@ pub(crate) fn standing(s: &Site) -> Value {
 }
 
 fn sites(m: &LocalMap) -> Value {
-    let shown = m.country.sites.iter().filter(|s| m.terrain.window.shown(s.cell));
+    let shown = m.sites.iter().filter(|s| m.terrain.window.shown(s.cell));
     collection(shown.map(|s| feature("Point", &json!(middle(m, s.cell)), &standing(s))).collect())
 }
 
