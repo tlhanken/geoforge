@@ -93,9 +93,9 @@ fn a_great_town_rules_those_about_it_and_a_far_one_itself() {
     let world = world(&g, &[(0.25, 4.25, 200_000.0), (0.25, 6.25, 5000.0), (0.25, 8.25, 5000.0), (-12.25, -12.25, 60_000.0)]);
     let p = made(&world);
     assert_eq!(p, made(&world), "the same each time");
-    let great = Some(key(&g, 0.25, 4.25));
-    assert!(holds(&g, &p, 0.25, 6.25) == great && holds(&g, &p, 0.25, 8.25) == great);
-    assert_eq!(p.states().unwrap().table.get(great.unwrap()).unwrap().capital, great);
+    let great = key(&g, 0.25, 4.25);
+    assert!(holds(&g, &p, 0.25, 6.25) == Some(great) && holds(&g, &p, 0.25, 8.25) == Some(great));
+    assert_eq!(p.states().unwrap().table.get(great).unwrap().capital, Some(great));
     // Nobody rules where no town is near.
     assert!(holds(&g, &p, 12.25, -12.25).is_none() && holds(&g, &p, 0.25, 40.25).is_none());
 
