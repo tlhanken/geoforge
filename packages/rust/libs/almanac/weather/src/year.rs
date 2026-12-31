@@ -1,5 +1,5 @@
 //! A place's almanac for one of its years: each local day's date in a calendar, weather,
-//! sunrise and sunset, how lit the moons are and the day's events, with the year's months of
+//! sunrise and sunset, how lit the moons are, eclipses and meteor showers, and the day's events, with the year's months of
 //! rain, drought index and soil water. The year is the calendar's: the whole days that begin
 //! in it. The drought months are twelfths of the year whatever the calendar, as the seasons
 //! follow the orbit.
@@ -8,6 +8,7 @@ use crate::drought::{self, Droughts, Month};
 use crate::weather::{self, Day};
 use geoforge_ephemeris as ephemeris;
 use geoforge_ephemeris::Result;
+use geoforge_nights::{self as nights, Place, SkyEvent};
 use geoforge_physics::time::{Calendar, Date, Instant, Month as CalendarMonth};
 use geoforge_store::World;
 use serde::Serialize;
@@ -25,6 +26,8 @@ pub struct AlmanacDay {
     pub sun: Option<(f64, f64)>,
     /// Each moon's lit share at the day's start, as seen from the world.
     pub moons: Vec<(String, f64)>,
+    /// Eclipses and meteor showers, as the place sees them if the sky is clear.
+    pub sky_events: Vec<SkyEvent>,
 }
 
 /// A place's year, day by day.
@@ -71,22 +74,18 @@ pub fn year(world: &World, lat: f64, lon: f64, year: i64, calendar: &dyn Calenda
     let months = droughts.read(&drawn).into_iter().filter(|m| m.day >= from && m.day < to).collect();
     let system = world.load_system()?;
     let season = weather::season_of(system.clone(), world.manifest.focus, &body, year_days);
+    let sky = system.as_ref().map_or_else(|| vec![Vec::new(); count], |sys| nights::by_day(sys, world.manifest.focus, &clock, Place { lat, lon }, start, count));
     let obliquity = body.irradiance.obliquity_deg;
     let days = forecast
         .days
         .into_iter()
         .filter(|w| (first..last).contains(&clock.day_count(Instant::from_earth_days(w.day + 0.5 * step)).0))
-        .map(|w| {
+        .zip(sky)
+        .map(|(w, sky_events)| {
             let t = w.day;
             let sun = clock.day.and_then(|d| drought::sun_times(lat, obliquity * season(t + 0.5 * step), d.hours()));
-            let moons = system.as_ref().map_or_else(Vec::new, |sys| {
-                let placed = ephemeris::positions(sys, t);
-                let at = |k| placed.iter().find(|p| p.key == k).map(|p| p.position_au);
-                let Some(here) = at(world.manifest.focus) else { return Vec::new() };
-                sys.children(world.manifest.focus).iter().filter_map(|m| at(m.key).map(|pos| (m.name.clone(), ephemeris::lit_fraction(pos, here, [0.0; 3])))).collect()
-            });
-            let date = calendar.date(Instant::from_earth_days(t + 0.5 * step));
-            AlmanacDay { date, weather: w, sun, moons }
+            let moons = system.as_ref().map_or_else(Vec::new, |sys| ephemeris::moons_lit(sys, world.manifest.focus, t));
+            AlmanacDay { date: calendar.date(Instant::from_earth_days(t + 0.5 * step)), weather: w, sun, moons, sky_events }
         })
         .collect();
     Ok(Almanac { lat, lon, year, year_name: calendar.year_name(year), calendar: calendar.name(), calendar_months: calendar.months(year), day_h: clock.day.map(|d| d.hours()), days, months, droughts })

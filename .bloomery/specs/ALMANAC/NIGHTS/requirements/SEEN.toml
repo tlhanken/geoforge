@@ -1,0 +1,29 @@
+group = "SEEN"
+
+[[requirements]]
+id = "ALMANAC-NIGHTS-SEEN-001"
+title = "Solar eclipses by place"
+manual = false
+design = "design/seen.md#eclipses-from-a-place"
+ears = { type = "ubiquitous", system = "geoforge-nights", action = "tell a solar eclipse as each place sees it: whole on a narrow track, partial beside it, unseen where the star is down" }
+
+[[requirements]]
+id = "ALMANAC-NIGHTS-SEEN-002"
+title = "Lunar eclipses by place"
+manual = false
+design = "design/seen.md#eclipses-from-a-place"
+ears = { type = "ubiquitous", system = "geoforge-nights", action = "tell a lunar eclipse alike wherever the moon is up, and nowhere else" }
+
+[[requirements]]
+id = "ALMANAC-NIGHTS-SEEN-003"
+title = "The Earth's meteor showers"
+manual = false
+design = "design/seen.md#meteor-showers"
+ears = { type = "ubiquitous", system = "geoforge-nights", action = "bring the real Earth's meteor showers on their nights, in the dark, where the point they come from rises" }
+
+[[requirements]]
+id = "ALMANAC-NIGHTS-SEEN-004"
+title = "A drawn world's meteor showers"
+manual = false
+design = "design/seen.md#meteor-showers"
+ears = { type = "ubiquitous", system = "geoforge-nights", action = "draw a made world's meteor showers from its system's seed and dust, the same every time" }

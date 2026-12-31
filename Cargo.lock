@@ -714,6 +714,19 @@ name = "geoforge-names"
 version = "0.2.0"
 
 [[package]]
+name = "geoforge-nights"
+version = "0.2.0"
+dependencies = [
+ "geoforge-bodies",
+ "geoforge-body",
+ "geoforge-core",
+ "geoforge-draw",
+ "geoforge-ephemeris",
+ "geoforge-physics",
+ "serde",
+]
+
+[[package]]
 name = "geoforge-people"
 version = "0.2.0"
 dependencies = [
@@ -1042,6 +1055,7 @@ dependencies = [
  "geoforge-core",
  "geoforge-ephemeris",
  "geoforge-names",
+ "geoforge-nights",
  "geoforge-physics",
  "geoforge-products",
  "geoforge-render",

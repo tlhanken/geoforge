@@ -62,6 +62,7 @@ geoforge-local-sites = { default-features = false, path = "packages/rust/libs/lo
 geoforge-local-terrain = { default-features = false, path = "packages/rust/libs/local/terrain" }
 geoforge-marks = { default-features = false, path = "packages/rust/libs/pipeline/marks" }
 geoforge-names = { default-features = false, path = "packages/rust/libs/names/names" }
+geoforge-nights = { default-features = false, path = "packages/rust/libs/almanac/nights" }
 geoforge-people = { default-features = false, path = "packages/rust/libs/analysis/people" }
 geoforge-physics = { default-features = false, path = "packages/rust/libs/core/physics" }
 geoforge-pipeline = { default-features = false, path = "packages/rust/libs/pipeline/pipeline" }

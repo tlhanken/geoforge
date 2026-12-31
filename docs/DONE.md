@@ -5,6 +5,18 @@ change measured and what it left open. Kept for its numbers and reasons; nothing
 scheduled. What comes next is in `TODO.md`, which carries over the open items still wanted.
 "Item N" in the realism notes and proposals means the numbers below.
 
+## 31 December 2026: eclipses and meteor showers in the almanac
+
+- **The almanac tells each day's eclipses and meteor showers** as the place sees them: how much of the star is covered, or how
+  many meteors an hour, and at what hour, if the sky is clear.
+- The real Earth has nine known showers, each within a day and a half of its peak in 2026. Other worlds draw their own, more of
+  them the more dust their system has.
+- Not to the minute: the Moon follows its mean orbit, so the total eclipse of 12 August 2026 comes 1.8 hours early and its
+  track lies east of the real one. Longitudes count from midnight at the spring equinox, not from Greenwich's clock.
+- No stored world changes, and the almanac takes no longer.
+
+![The eclipse of 12 August 2026, and a year's meteor showers](images/eclipses-and-meteor-showers.png)
+
 ## 31 December 2026: warm water between oceans
 
 - **A wide ocean's warm western water now leaves through tropical straits**, and runs poleward along the next ocean's eastern

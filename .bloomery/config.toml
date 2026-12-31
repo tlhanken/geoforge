@@ -130,6 +130,9 @@ features = [
 [checks.specifications.crates."packages/rust/libs/almanac/ephemeris/Cargo.toml"]
 features = ["ALMANAC/EPHEMERIS"] # Feature identifiers owned by this crate.
 
+[checks.specifications.crates."packages/rust/libs/almanac/nights/Cargo.toml"]
+features = ["ALMANAC/NIGHTS"] # Feature identifiers owned by this crate.
+
 [checks.specifications.crates."packages/rust/libs/almanac/weather/Cargo.toml"]
 features = ["ALMANAC/WEATHER"] # Feature identifiers owned by this crate.
 

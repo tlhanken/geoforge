@@ -1,0 +1,18 @@
+[dependencies]
+geoforge-body = { workspace = true }
+geoforge-core = { workspace = true }
+geoforge-draw = { workspace = true }
+geoforge-ephemeris = { workspace = true }
+geoforge-physics = { workspace = true }
+serde = { workspace = true }
+
+[dev-dependencies]
+geoforge-bodies = { workspace = true }
+
+[package]
+description = "Geoforge: what a place's sky does through the year, its eclipses and meteor showers"
+edition.workspace = true
+license.workspace = true
+name = "geoforge-nights"
+rust-version.workspace = true
+version.workspace = true

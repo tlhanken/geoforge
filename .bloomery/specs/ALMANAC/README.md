@@ -16,4 +16,5 @@ the query or the wall clock: a date has one weather.
 ## Features
 
 - [Ephemeris and Sky](EPHEMERIS/README.md): Where everything in a system is at a moment, the sky on a date, eclipses and calendars.
+- [Eclipses and Meteor Showers](NIGHTS/README.md): What a place's sky does through the year.
 - [Weather](WEATHER/README.md): Storms across the map, weather day by day, droughts and hazards near a place.
