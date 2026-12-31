@@ -214,6 +214,13 @@ impl<'a> Shaper<'a> {
         room * (hills / room).tanh()
     }
 
+    /// How far a hill of old rock stands out of the shelf at `c`, m: the sea has drowned the country and
+    /// planed what lies between, so hilly coasts have islands off them and flat ones none.
+    fn drowned_hill(&self, c: Cell) -> f64 {
+        let p = self.grid.center(c);
+        if self.crust[c as usize] == CrustType::Oceanic { 0.0 } else { self.fabric((p, p.v()), DROWNED_COUNTRY_M).max(0.0) }
+    }
+
     /// The mantle's lift or sag under a continent, m: plume swells and superswells; hot mantle
     /// under a rift, lifting its flanks while its axis drops; and a sinking slab dragging the
     /// interior behind its margin down (the Amazon). A world's basins and swells come from its
@@ -567,7 +574,8 @@ impl<'a> Shaper<'a> {
         let rs = self.p.roughness_scale;
         let cell_km: Vec<f64> = self.areas.iter().map(|&a| a.sqrt() * self.r).collect();
         let interior = e.clone();
-        let detail: Vec<f64> = grid.cells().map(|c| 60.0 * rs * self.noise.fbm(grid.center(c), DETAIL_FREQ * 2.0, 4)).collect();
+        let on_shelf = |c: Cell| if margin[c as usize].is_some() { self.drowned_hill(c) } else { 0.0 };
+        let detail: Vec<f64> = grid.cells().map(|c| rs * (60.0 * self.noise.fbm(grid.center(c), DETAIL_FREQ * 2.0, 4) + on_shelf(c))).collect();
         let mut sea = self.sea_over(&e);
         for _ in 0..6 {
             for (i, m) in margin.iter().enumerate() {
@@ -657,6 +665,8 @@ const FABRIC_TOP_M: (f64, f64) = (1500.0, 3000.0);
 const FABRIC_KM: f64 = 260.0;
 /// How far under the sea the waves and the mud have planed the ground, m.
 const PLANED_M: f64 = 60.0;
+/// A shelf's hills are those of ground this high, m, before the sea came in.
+const DROWNED_COUNTRY_M: f64 = 250.0;
 /// The deepest hollow, of the height its ground stands at, and of the least height reckoned, m.
 const HOLLOWS: f64 = 0.8;
 const HOLLOWS_LEAST_M: f64 = 90.0;

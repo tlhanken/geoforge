@@ -72,6 +72,10 @@ most, and once worn the land is as rough at each height as Earth's. Hollows go n
 of the height their ground stands at, and hills no higher, so a country keeps its level, and a hollow in
 ground that stands above the sea has its floor above it. A shallow sea's floor is planed.
 
+A shelf is country the sea has drowned: its valleys are filled and planed to the shelf's slope, and what
+hills its old rock had, as high as those of ground 250 m up, stand out of it. Hilly coasts have islands
+off them, and flat ones none.
+
 ## Plateaus
 
 A plateau's top is level: its provinces' heights are averaged over a few hundred km across

@@ -281,3 +281,10 @@ title = "No hollow in dry ground lies under the sea"
 manual = false
 design = "design/heights.md#hills-and-hollows"
 ears = { type = "state", state = "ground stands above the sea on the whole", system = "geoforge-elevation", action = "keep the floors of its hollows above the sea" }
+
+[[requirements]]
+id = "SURFACE-ELEVATION-HEIGHTS-028"
+title = "Drowned hills are islands"
+manual = false
+design = "design/heights.md#hills-and-hollows"
+ears = { type = "state", state = "a continent's shelf lies under the sea", system = "geoforge-elevation", action = "let the hills of its old rock stand out as islands" }
