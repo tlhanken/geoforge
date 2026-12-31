@@ -129,6 +129,15 @@ fn could(technology: f64, ago: f64, oldest: f64) -> f64 {
     1.0 + (technology - 1.0) * (1.0 - ago / oldest).max(0.0)
 }
 
+/// The fewest people a square kilometre must feed for those living so to settle it.
+fn needs(living: Living) -> f64 {
+    match living {
+        Living::Farming => FARMERS_NEED,
+        Living::Herding => HERDERS_NEED,
+        Living::Hunting => HUNTERS_NEED,
+    }
+}
+
 /// How alike two countries are, from 1 (the same) to 0.
 fn alike(a: &Country, b: &Country) -> f64 {
     let apart: f64 = a.iter().zip(b).map(|(x, y)| f64::from(x - y).powi(2)).sum();
@@ -176,6 +185,18 @@ impl Land<'_> {
         PACE_KM_YR * goes * self.welcomes(c, living, level) * alike(knows, &self.country[c]).max(STRANGE) * self.going[c]
     }
 
+    /// When those of `a`, a people like `own`, try again to settle land they could not: once it can
+    /// feed them, and where they have `passed` through it, once its harvest is worth staying for.
+    fn next_try(&self, a: &Arrival, own: &Start, oldest: f64, passed: bool) -> Option<Arrival> {
+        let c = a.cell as usize;
+        let in_vain = |ago: f64| {
+            let level = could(own.technology, ago, oldest);
+            self.feeds(c, own.living, level) < needs(own.living) || passed && self.poor(c, own.living, level)
+        };
+        let ago = (1..).map(|k| a.ago - f64::from(k) * TRIES_YR).find(|&ago| ago <= 0.0 || !in_vain(ago))?;
+        (ago > 0.0).then_some(Arrival { ago, ..*a })
+    }
+
     /// How long ago, as a share of the world's past, people who can do `technology` today had boats
     /// for the water at `c`: 0 if they have none yet, without end if they always had.
     fn boats(&self, c: usize, technology: f64) -> f64 {
@@ -209,25 +230,18 @@ impl Land<'_> {
                 // Herds go by land.
                 own.living == Living::Herding || there.is_some_and(|p| holds(own) <= holds(p))
             } else {
-                let need = match own.living {
-                    Living::Farming => FARMERS_NEED,
-                    Living::Herding => HERDERS_NEED,
-                    Living::Hunting => HUNTERS_NEED,
-                };
-                feeds(own) < there.map_or(0.0, |p| OUTNUMBERS * feeds(p)).max(need)
+                feeds(own) < there.map_or(0.0, |p| OUTNUMBERS * feeds(p)).max(needs(own.living))
             };
             // A homeland is its people's whatever it is like.
             if barred && a.from != a.cell {
                 // What cannot be lived on or taken now may be when they know more.
-                if !self.sea[c] && a.ago > TRIES_YR {
-                    heap.push(Arrival { ago: a.ago - TRIES_YR, ..a });
+                if !self.sea[c] {
+                    heap.extend(self.next_try(&a, own, oldest, passed.contains(&(a.cell, a.people))));
                 }
                 continue;
             }
             if a.from != a.cell && there.is_some() && self.poor(c, own.living, could(own.technology, a.ago, oldest)) {
-                if a.ago > TRIES_YR {
-                    heap.push(Arrival { ago: a.ago - TRIES_YR, ..a });
-                }
+                heap.extend(self.next_try(&a, own, oldest, true));
                 if !passed.insert((a.cell, a.people)) {
                     continue;
                 }

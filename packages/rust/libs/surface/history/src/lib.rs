@@ -17,6 +17,7 @@ use geoforge_surface_common::easing::smoothstep;
 use geoforge_surface_common::noise::TerrainNoise;
 use rand::rngs::StdRng;
 use rand::{Rng, SeedableRng};
+use rayon::prelude::*;
 
 /// An event's heat fades over this distance past its edge, km: about a lithosphere's
 /// thickness, so heated ground grades into cold rather than stepping.
@@ -49,6 +50,7 @@ pub fn thermotectonic_age(ground: &Ground<'_>, past: &PastEvents) -> Vec<f32> {
     let footprints = footprints(past, ground.radius_km, reworks);
     let edge = HEAT_EDGE_KM / ground.radius_km;
     (0..ground.grid.len() as Cell)
+        .into_par_iter()
         .map(|c| {
             let i = c as usize;
             if ground.crust[i] == CrustType::Oceanic {
@@ -338,6 +340,7 @@ pub fn roots(ground: &Ground<'_>, past: &PastEvents) -> Vec<Option<Root>> {
         .collect();
     let edge = CRUST_EDGE_KM / ground.radius_km;
     (0..ground.grid.len() as Cell)
+        .into_par_iter()
         .map(|c| {
             if ground.crust[c as usize] == CrustType::Oceanic {
                 return None;
@@ -366,6 +369,7 @@ pub fn stretching(ground: &Ground<'_>, past: &PastEvents) -> Vec<f32> {
         .collect();
     let edge = CRUST_EDGE_KM / ground.radius_km;
     (0..ground.grid.len() as Cell)
+        .into_par_iter()
         .map(|c| {
             if ground.crust[c as usize] == CrustType::Oceanic {
                 return 1.0;
@@ -388,6 +392,7 @@ pub fn plume_heat(ground: &Ground<'_>, past: &PastEvents) -> Vec<f32> {
     let heads = footprints(past, ground.radius_km, |k| matches!(k, EventKind::PlumeHead { .. }));
     let edge = HEAT_EDGE_KM / ground.radius_km;
     (0..ground.grid.len() as Cell)
+        .into_par_iter()
         .map(|c| {
             if ground.crust[c as usize] == CrustType::Oceanic {
                 return 0.0;
@@ -412,7 +417,7 @@ pub fn filled_sags(ground: &Ground<'_>, past: &PastEvents) -> Vec<Option<f64>> {
     let sags = footprints(past, ground.radius_km, |k| matches!(k, EventKind::Rift { failed: true, age_ma, .. } if *age_ma >= SAG_FILL_MYR));
     let edge = CRUST_EDGE_KM / ground.radius_km;
     let sag = |c: Cell| sags.iter().filter(|f| f.outside(ground.grid.center(c)).is_some_and(|d| d < edge)).map(|f| f.age).reduce(f64::max);
-    (0..ground.grid.len() as Cell).map(|c| if ground.crust[c as usize] == CrustType::Continental { sag(c) } else { None }).collect()
+    (0..ground.grid.len() as Cell).into_par_iter().map(|c| if ground.crust[c as usize] == CrustType::Continental { sag(c) } else { None }).collect()
 }
 
 /// The crust plume heads added, km: each head's `added_km` (flood basalts and the magma
@@ -430,6 +435,7 @@ pub fn plume_crust(ground: &Ground<'_>, past: &PastEvents) -> Vec<f32> {
         .collect();
     let edge = CRUST_EDGE_KM / ground.radius_km;
     (0..ground.grid.len() as Cell)
+        .into_par_iter()
         .map(|c| {
             if ground.crust[c as usize] == CrustType::Oceanic {
                 return 0.0;

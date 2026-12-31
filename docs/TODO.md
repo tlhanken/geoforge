@@ -18,8 +18,8 @@ and shown in the viewer, castles and abbeys, names for rivers, seas and ranges.
 1. **Local maps** (proposal 0014): editing one and keeping the edits; lanes that turn more freely than by
    eighths; overlapping maps that agree. Their warmth is the climate's own, for the rough heights, where biomes and
    rivers take it on the final ones (`climate::on_ground`), and their lapse is Earth's on every world.
-2. **Speed**: erosion and geology on more cores; later a fast way of generating, tested against the full
-   one (Trevor, 23 December 2026). A whole world at 2048×1024 takes 3 min 17 s on two cores.
+2. **Speed**: a fast way of generating, tested against the full one (Trevor, 23 December 2026). A whole world at
+   2048×1024 takes 3 min 23 s on four cores, 40 s of it the climate.
 
 Geoforge places towns and the roads between them; how a town or a village is laid out is left to what
 reads the world (Trevor, 29 December 2026).

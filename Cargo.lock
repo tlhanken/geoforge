@@ -406,6 +406,7 @@ dependencies = [
  "geoforge-history",
  "geoforge-products",
  "geoforge-surface-common",
+ "rayon",
 ]
 
 [[package]]
@@ -548,6 +549,7 @@ dependencies = [
  "geoforge-products",
  "geoforge-surface-common",
  "rand",
+ "rayon",
  "serde_json",
 ]
 
@@ -914,6 +916,7 @@ version = "0.2.0"
 dependencies = [
  "geoforge-body",
  "geoforge-core",
+ "rayon",
 ]
 
 [[package]]

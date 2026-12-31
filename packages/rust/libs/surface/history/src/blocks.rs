@@ -13,6 +13,7 @@ use geoforge_surface_common::easing::smoothstep;
 use geoforge_surface_common::noise::TerrainNoise;
 use rand::rngs::StdRng;
 use rand::{Rng, SeedableRng};
+use rayon::prelude::*;
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, BinaryHeap};
 
@@ -121,8 +122,8 @@ impl Ground<'_> {
     /// [`WARP`]); other cells stay put.
     fn warped(&self, seed: u64) -> Vec<UnitVec3> {
         let n = [0x0B10_C5ED, 0x5EA1_ED6E, 0x7E44_A1E5].map(|k| TerrainNoise::new(seed ^ k));
-        self.grid
-            .cells()
+        (0..self.grid.len() as Cell)
+            .into_par_iter()
             .map(|c| {
                 let p = self.grid.center(c);
                 if self.crust[c as usize] != CrustType::Continental {
@@ -137,10 +138,17 @@ impl Ground<'_> {
     /// Grow labelled sources over `allowed` cells, measuring steps between `warped` places, so
     /// the fronts meet along wandering edges. Returns each reached cell's label and cost.
     fn grow(&self, sources: &[(Cell, u32)], allowed: &dyn Fn(Cell) -> bool, warped: &[UnitVec3]) -> BTreeMap<Cell, (u32, f64)> {
-        let mut best: BTreeMap<Cell, (u32, f64)> = BTreeMap::new();
+        let mut best = BTreeMap::new();
+        self.grow_on(&mut best, sources, allowed, warped);
+        best
+    }
+
+    /// Grow more sources over what others reached already, `best`, taking the ground nearer to
+    /// them.
+    fn grow_on(&self, best: &mut BTreeMap<Cell, (u32, f64)>, sources: &[(Cell, u32)], allowed: &dyn Fn(Cell) -> bool, warped: &[UnitVec3]) {
         let mut heap = BinaryHeap::new();
         for &(c, l) in sources {
-            if best.insert(c, (l, 0.0)).is_none() {
+            if best.insert(c, (l, 0.0)).is_none_or(|(_, d)| d > 0.0) {
                 heap.push(Item(0.0, c, l));
             }
         }
@@ -160,7 +168,6 @@ impl Ground<'_> {
                 }
             }
         }
-        best
     }
 
     /// The blocks: every plate's continental crust divided into its cratons and terranes
@@ -174,14 +181,13 @@ impl Ground<'_> {
         }
         let mut out = vec![0u32; self.grid.len()];
         let mut table = Table::new();
-        for (&k, cont) in &plates {
-            for (row, cells) in self.plate_blocks(k, cont, area_km2, seed, &warped) {
-                let key = table.rows.len() as u32 + 1;
-                for &c in &cells {
-                    out[c as usize] = key;
-                }
-                table.insert(Key(u64::from(key)), row);
+        let drawn: Vec<Vec<(Block, Vec<Cell>)>> = plates.par_iter().map(|(&k, cont)| self.plate_blocks(k, cont, area_km2, seed, &warped)).collect();
+        for (row, cells) in drawn.into_iter().flatten() {
+            let key = table.rows.len() as u32 + 1;
+            for &c in &cells {
+                out[c as usize] = key;
             }
+            table.insert(Key(u64::from(key)), row);
         }
         Partition { owner: Field::from_values(self.grid.spec(), out), table }
     }
@@ -202,12 +208,15 @@ impl Ground<'_> {
         let shield_cells = sources.len();
         // At least one terrane holds the ground beyond the shields.
         let n = ((self.area_km2(cont) / area_km2).sqrt().round() as usize).max(rows.len() + usize::from(shield_cells < cont.len()));
+        // How far all of it lies from the blocks so far.
+        let mut apart = self.grow(&sources, &allowed, warped);
         while rows.len() < n {
             // Each terrane's seed draws from its own stream (by plate and terrane), so one drawn
             // elsewhere at another resolution moves no other.
             let mut rng = StdRng::seed_from_u64(seed ^ u64::from(k).wrapping_mul(0x9E37_79B9_7F4A_7C15).rotate_left(23) ^ (rows.len() as u64 + 1).wrapping_mul(0xD1B5_4A32_D192_ED03));
-            let Some(c) = self.terrane_seed(cont, &sources, &allowed, &mut rng, warped) else { break };
+            let Some(c) = self.terrane_seed(cont, &apart, &mut rng) else { break };
             sources.push((c, rows.len() as u32));
+            self.grow_on(&mut apart, &[(c, rows.len() as u32)], &allowed, warped);
             rows.push(terrane(0.0));
         }
         // Cratons keep to their shields; the terranes grow over the rest.
@@ -237,14 +246,13 @@ impl Ground<'_> {
 
     /// A terrane's seed, spread out: drawn from the cells far from every block so far (any
     /// cell when there is none); `None` when no ground is left far enough away.
-    fn terrane_seed(&self, cont: &[Cell], sources: &[(Cell, u32)], allowed: &dyn Fn(Cell) -> bool, rng: &mut StdRng, warped: &[UnitVec3]) -> Option<Cell> {
-        if sources.is_empty() {
+    fn terrane_seed(&self, cont: &[Cell], apart: &BTreeMap<Cell, (u32, f64)>, rng: &mut StdRng) -> Option<Cell> {
+        if apart.is_empty() {
             let on: std::collections::BTreeSet<Cell> = cont.iter().copied().collect();
             return self.drawn_in(rng, &|c| on.contains(&c)).or_else(|| cont.first().copied());
         }
-        let d = self.grow(sources, allowed, warped);
-        let far = d.values().map(|&(_, v)| v).fold(0.0, f64::max);
-        let pool: std::collections::BTreeSet<Cell> = d.iter().filter(|(_, (_, v))| far > 0.0 && *v >= SEED_SPREAD * far).map(|(&c, _)| c).collect();
+        let far = apart.values().map(|&(_, v)| v).fold(0.0, f64::max);
+        let pool: std::collections::BTreeSet<Cell> = apart.iter().filter(|(_, (_, v))| far > 0.0 && *v >= SEED_SPREAD * far).map(|(&c, _)| c).collect();
         self.drawn_in(rng, &|c| pool.contains(&c)).or_else(|| pool.first().copied())
     }
 

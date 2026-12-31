@@ -9,6 +9,7 @@ use geoforge_core::shapes::Partition;
 use geoforge_products::surface::{Block, BlockKind, BoundarySegment, CrustType, GeologicProvince as G, Province};
 use geoforge_surface_common::easing::smoothstep;
 use geoforge_surface_common::noise::TerrainNoise;
+use rayon::prelude::*;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// Ocean crust, km; on oceanic plateaus and hotspot tracks.
@@ -147,8 +148,10 @@ impl Crust<'_> {
     pub fn thickness(&self) -> Vec<f32> {
         let edge = self.edge_km();
         let backarc = self.backarc_beta();
-        let mut t: Vec<f64> =
-            self.grid.cells().map(|c| self.base(c, margin_taper(edge[c as usize])) / if self.crust[c as usize] == CrustType::Continental { backarc[c as usize] } else { 1.0 }).collect();
+        let mut t: Vec<f64> = (0..self.grid.len() as Cell)
+            .into_par_iter()
+            .map(|c| self.base(c, margin_taper(edge[c as usize])) / if self.crust[c as usize] == CrustType::Continental { backarc[c as usize] } else { 1.0 })
+            .collect();
         self.squeezed(&mut t);
         self.flow(&mut t);
         t.into_iter().map(|v| v.min(self.max_km) as f32).collect()
@@ -370,7 +373,7 @@ pub fn strays(grid: &dyn Grid, crust: &[CrustType], radius_km: f64, seed: u64) -
         (p.v() + p.east() * east + p.north() * north).normalized().map_or(c, |q| grid.locate(q))
     };
     let on_land = |c: Cell| crust[c as usize] == CrustType::Continental;
-    grid.cells().map(|c| if on_land(c) { Some(near(c)).filter(|&n| on_land(n)).unwrap_or(c) } else { c }).collect()
+    (0..grid.len() as Cell).into_par_iter().map(|c| if on_land(c) { Some(near(c)).filter(|&n| on_land(n)).unwrap_or(c) } else { c }).collect()
 }
 
 #[cfg(test)]

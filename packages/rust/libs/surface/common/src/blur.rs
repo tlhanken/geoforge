@@ -2,10 +2,13 @@
 
 use geoforge_core::LatLon;
 use geoforge_core::grid::{Cell, EquirectGrid, Grid};
+use rayon::prelude::*;
 
 /// How fine, against the reach, a blur's grid need be: below this many cells per reach a
 /// coarser grid does the passes.
 const CELLS_PER_REACH: f64 = 2.0;
+/// The fewest cells worth handing to another processor.
+const CELLS_AT_ONCE: usize = 4096;
 
 /// A blur over about a reach on one grid: `(reach / spacing)²` passes of neighbour averaging
 /// (each cell and its neighbours alike). Where the grid's spacing is under half the reach, the
@@ -64,7 +67,7 @@ impl<'a> Blur<'a> {
         let (w, h) = (k.grid.width(), k.grid.height());
         let at = |x: u32, y: u32| mean[k.grid.cell(x, y) as usize];
         k.read
-            .iter()
+            .par_iter()
             .map(|&(x0, y0, tx, ty)| {
                 let (x1, y1) = ((x0 + 1) % w, (y0 + 1).min(h - 1));
                 let (tx, ty) = (f64::from(tx), f64::from(ty));
@@ -85,10 +88,10 @@ pub fn blur_km(grid: &dyn Grid, values: &[f64], reach_km: f64, radius_km: f64) -
 fn run(grid: &dyn Grid, mut v: Vec<f64>, n: usize) -> Vec<f64> {
     let mut next = vec![0.0; v.len()];
     for _ in 0..n {
-        for (c, x) in next.iter_mut().enumerate() {
+        next.par_iter_mut().with_min_len(CELLS_AT_ONCE).enumerate().for_each(|(c, x)| {
             let nbs = grid.neighbors(c as Cell);
             *x = (v[c] + nbs.iter().map(|nb| v[nb as usize]).sum::<f64>()) / (1.0 + nbs.len() as f64);
-        }
+        });
         std::mem::swap(&mut v, &mut next);
     }
     v

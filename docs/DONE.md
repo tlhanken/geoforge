@@ -5,6 +5,18 @@ change measured and what it left open. Kept for its numbers and reasons; nothing
 scheduled. What comes next is in `TODO.md`, which carries over the open items still wanted.
 "Item N" in the realism notes and proposals means the numbers below.
 
+## 31 December 2026: quicker worlds and local maps
+
+- **A local map in the snow took 399 seconds** and now takes 18: each river cell searched the whole world for every
+  source of its placers. One search from all bare ground serves the whole map. Farmland takes 22 seconds (24).
+- **A whole world at 2048×1024 takes 3 min 23 s** on four cores (4 min 43 s): geology 27 s (60), erosion 35 (58), peoples 32 (53).
+  The past's events, the blurs, the crust and the routes of rivers are worked out on all cores, a terrane's seed grows on what
+  the last ones left instead of starting over, and farmers no longer retry poor land until its harvest is worth it.
+- **Every file comes out the same**, byte for byte, for seed 42 and for both maps; no generator's version changes.
+- Left: climate, 40 s, already runs on all cores.
+
+![Seconds for each layer, before and after](images/quicker-worlds.png)
+
 ## 31 December 2026: herders and hunters keep their lands
 
 - **Farmers took ground where crops hardly grow**, since grazing and wild food counted towards what they need. They now pass through

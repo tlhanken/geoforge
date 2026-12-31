@@ -103,6 +103,8 @@ struct Shares<'a> {
     near: Vec<f64>,
     owner: Vec<Option<usize>>,
     hearths: Vec<Hearth>,
+    /// How far each cell is from the hearth begun now; endless until it is reached.
+    way: Vec<f64>,
 }
 
 impl Shares<'_> {
@@ -111,10 +113,11 @@ impl Shares<'_> {
     fn begin(&mut self, h: Hearth, reach: f64) {
         let i = self.hearths.len();
         let grid = self.ways.land.grid;
-        let mut best = std::collections::HashMap::from([(h.cell, 0.0)]);
+        let mut reached = vec![h.cell];
+        self.way[h.cell as usize] = 0.0;
         let mut heap = BinaryHeap::from([Reach(0.0, h.cell)]);
         while let Some(Reach(d, c)) = heap.pop() {
-            if best.get(&c).is_some_and(|&b| d > b) {
+            if d > self.way[c as usize] {
                 continue;
             }
             let own = self.people[c as usize] == Some(h.people);
@@ -127,12 +130,14 @@ impl Shares<'_> {
             }
             for n in grid.neighbors(c).iter() {
                 let next = d + self.ways.apart(c, n);
-                if next <= reach && best.get(&n).is_none_or(|&b| next < b) {
-                    best.insert(n, next);
+                if next <= reach && next < self.way[n as usize] {
+                    self.way[n as usize] = next;
+                    reached.push(n);
                     heap.push(Reach(next, n));
                 }
             }
         }
+        reached.into_iter().for_each(|c| self.way[c as usize] = f64::INFINITY);
         self.hearths.push(h);
     }
 }
@@ -143,7 +148,7 @@ pub fn cultures(land: &Land<'_>, settled: &Settled, peoples: &Peoples, seed: See
     let n = land.grid.len();
     let mut order: Vec<usize> = (0..n).filter(|&c| settled.people[c].is_some()).collect();
     order.sort_by(|&a, &b| settled.years[b].total_cmp(&settled.years[a]).then(a.cmp(&b)));
-    let mut shares = Shares { ways: Ways::new(land), people: &settled.people, near: vec![f64::INFINITY; n], owner: vec![None; n], hearths: Vec::new() };
+    let mut shares = Shares { ways: Ways::new(land), people: &settled.people, near: vec![f64::INFINITY; n], owner: vec![None; n], hearths: Vec::new(), way: vec![f64::INFINITY; n] };
     for c in order {
         if shares.near[c].is_finite() {
             continue;
