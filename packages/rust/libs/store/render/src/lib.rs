@@ -10,6 +10,7 @@
 //! | [`sky`] | star charts |
 //! | [`weather`] | weather maps |
 
+mod clouds;
 mod features;
 mod globe;
 pub mod maps;

@@ -209,10 +209,10 @@ mod tests {
     #[cfg_attr(any(), bloomery("VIEWER-SCENES-SERVER-016"))]
     fn overlays_are_served() {
         let (dir, v, body) = generated("overlays");
-        for name in ["coast", "rivers", "plates", "roads"] {
+        for name in ["clouds", "coast", "rivers", "plates", "roads"] {
             let d = v.overlay(&body, name).unwrap();
             let img = image::load_from_memory(&d.png).unwrap().to_rgba8();
-            let k = if matches!(name, "coast" | "roads") { 2 } else { 1 };
+            let k = if matches!(name, "clouds" | "coast" | "roads") { 2 } else { 1 };
             assert_eq!((img.width(), img.height()), (64 * k, 32 * k), "{name}");
             let clear = img.pixels().filter(|p| p[3] == 0).count();
             // A 64-cell world's rivers may all be too small to draw, and its towns too few to trade.

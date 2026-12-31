@@ -230,6 +230,19 @@ test('forts, holy places and deposits are pinned and named', {
   await expect.poll(() => overlays(page)).toEqual(['borders', 'roads']);
 });
 
+test('clouds lie over the ground and turn with it', {
+  tag: ['@bloomery:VIEWER-PAGE-BODIES-027'],
+}, async ({ page }) => {
+  const body = await climateBody(page);
+  await open(page, link(body.address), body.name);
+  await page.locator('[data-overlay=clouds]').click();
+  await expect.poll(() => overlays(page)).toEqual(['clouds']);
+  const of = () => page.evaluate(() => { const m = (window as any).geoforge.scene.getObjectByName('overlay clouds'); return [m.parent.type, m.material.type]; });
+  expect(await of()).toEqual(['Mesh', 'MeshStandardMaterial']);
+  await page.locator('#flat').click();
+  await expect.poll(of).toEqual(['Scene', 'MeshBasicMaterial']);
+});
+
 test('names are written over the map, more of them from near by', {
   tag: ['@bloomery:VIEWER-PAGE-BODIES-023'],
 }, async ({ page }) => {

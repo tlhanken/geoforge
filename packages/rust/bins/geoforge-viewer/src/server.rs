@@ -18,7 +18,7 @@
 //! GET  /api/legend?at=ADDRESS&layer=NAME&width=W[&v=STAMP]     its key (Viewer::key), or null
 //! GET  /api/here?at=ADDRESS&lat=D&lon=D[&layer=NAME]   what a made world holds there (here::Here)
 //! GET  /api/local?at=ADDRESS&lat=D&lon=D     a map of the country about a place, a page of its own
-//! GET  /api/overlay?at=ADDRESS&name=coast|rivers|plates|borders|roads|painted[&v=STAMP]   an
+//! GET  /api/overlay?at=ADDRESS&name=clouds|coast|rivers|plates|borders|roads|painted[&v=STAMP]   an
 //!                                         overlay, transparent PNG
 //! GET  /api/places?at=ADDRESS&map=landmarks|deposits   what stands or lies where (geoforge_lists::Listed)
 //! GET  /api/past?at=ADDRESS                what its layers tell of its past (geoforge_lists::Telling)
