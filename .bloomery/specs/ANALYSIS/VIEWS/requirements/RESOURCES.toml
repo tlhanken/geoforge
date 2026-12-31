@@ -17,3 +17,10 @@ title = "Soils of known lands"
 manual = false
 design = "design/views.md#resources"
 ears = { type = "ubiquitous", system = "geoforge-analysis", action = "give river plains silt, the tropics soils by their dry season, and islands no bare rock for the depth of the sea beside them" }
+
+[[requirements]]
+id = "ANALYSIS-VIEWS-RESOURCES-005"
+title = "Thin mountain soil"
+manual = false
+design = "design/views.md#resources"
+ears = { type = "state", state = "ground is mountainous and neither ice, permafrost, young ash nor silt", system = "geoforge-analysis", action = "give it thin soil" }

@@ -3,7 +3,7 @@
 use crate::spread::Country;
 use crate::technology::Means;
 use geoforge_analysis::ground::Ground;
-use geoforge_analysis::resources::{Soil, soil, timber};
+use geoforge_analysis::resources::{Soil, country_soil, timber};
 use geoforge_core::Error;
 use geoforge_core::product::ProductId;
 use geoforge_physics::evaporation::pet_mm;
@@ -87,8 +87,11 @@ pub fn season(mean_c: f64, range_c: f64, rain_mm: f64, warm_share: f64) -> Seaso
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Gives {
     season: Season,
+    /// Its soil beside its river's silt. Slopes' thin soil is in `level`.
     soil: Option<Soil>,
-    /// The share of a full great river there is to lead onto it.
+    /// The share of it that is a great river's silt.
+    silt: f64,
+    /// The share of a full great river there is to lead onto that.
     river: f64,
     /// The share of people its fevers would keep away.
     fevers: f64,
@@ -102,7 +105,7 @@ pub struct Gives {
 /// What `c` gives; nothing at sea. `relief_m` is the ground's relief within 20 km.
 #[must_use]
 pub fn gives(g: &Ground, c: usize, relief_m: f64, warm_share: f64) -> Option<Gives> {
-    let ground = soil(g, c)?;
+    let ground = country_soil(g, c)?;
     let (mean, range, rain) = (f64::from(g.temperature[c]), f64::from(g.temperature_range[c]), f64::from(g.precipitation[c]));
     let season = season(mean, range, rain, warm_share);
     let hot = 1.0 / (1.0 + (-(g.coldest(c) - 18.0) / 1.5).exp());
@@ -110,7 +113,8 @@ pub fn gives(g: &Ground, c: usize, relief_m: f64, warm_share: f64) -> Option<Giv
     Some(Gives {
         season,
         soil: Some(ground),
-        river: if ground == Soil::Fluvisol { (g.silt_river_m3_s[c] / WATERS_M3_S).min(1.0) } else { 0.0 },
+        silt: g.silt.share[c],
+        river: (g.silt.river_m3_s[c] / WATERS_M3_S).min(1.0),
         fevers: hot * season.never_dry,
         level: (-relief_m / FIELDS_RELIEF_M).exp(),
         open,
@@ -142,6 +146,7 @@ impl Gives {
     pub const NONE: Self = Self {
         season: Season { crop: 0.0, crop_watered: 0.0, second: 0.0, second_watered: 0.0, ripens: 0.0, green: 0.0, never_dry: 0.0 },
         soil: None,
+        silt: 0.0,
         river: 0.0,
         fevers: 0.0,
         level: 0.0,
@@ -152,12 +157,15 @@ impl Gives {
     /// The people fields feed on a square kilometre.
     #[must_use]
     pub fn fields(&self, means: &Means) -> f64 {
-        let (s, led) = (&self.season, self.river * means.irrigation);
-        let between = |rain: f64, watered: f64| rain + (watered - rain) * led;
-        let crops = s.ripens * between(s.crop, s.crop_watered) * (1.0 + between(s.second, s.second_watered));
-        let fertility = self.soil.map_or(0.0, |k| if k == Soil::Chernozem { means.sod } else { k.fertility() });
-        let soil_share = if fertility > 0.0 { fertility.powf(means.soil) } else { 0.0 };
-        means.fields * crops * soil_share * (1.0 - means.fever * self.fevers) * self.level
+        let s = &self.season;
+        let yields = |soil: Soil, led: f64| {
+            let between = |rain: f64, watered: f64| rain + (watered - rain) * led;
+            let crops = s.ripens * between(s.crop, s.crop_watered) * (1.0 + between(s.second, s.second_watered));
+            let fertility = if soil == Soil::Chernozem { means.sod } else { soil.fertility() };
+            if fertility > 0.0 { crops * fertility.powf(means.soil) } else { 0.0 }
+        };
+        let crops = self.soil.map_or(0.0, |soil| self.silt * yields(Soil::Fluvisol, self.river * means.irrigation) + (1.0 - self.silt) * yields(soil, 0.0));
+        means.fields * crops * (1.0 - means.fever * self.fevers) * self.level
     }
 
     /// The people a square kilometre keeps when it is full, living as they do.
@@ -198,5 +206,15 @@ mod tests {
         assert!(bengal.never_dry < 0.01 && season(26.0, 1.0, 2300.0, 0.5).never_dry > 0.99, "Bengal has a dry season and Singapore none");
         assert!(cairo.crop < 0.15 && cairo.crop_watered > 0.95, "none without the river: {cairo:?}");
         assert!(yakutsk.ripens < 0.8 && yakutsk.green < 0.3 && tromso.ripens < 0.2, "too cold: {yakutsk:?} {tromso:?}");
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("ANALYSIS-PEOPLE-POPULATION-007"))]
+    fn a_narrow_valley_feeds_by_its_share() {
+        let means = crate::technology::means(&crate::technology::MEANS, 3.0);
+        let nile = |silt: f64| Gives { season: season(22.0, 15.0, 25.0, 0.1), soil: Some(Soil::Aridisol), silt, river: 1.0, level: 1.0, ..Gives::NONE }.fields(&means);
+        let (desert, valley, tenth) = (nile(0.0), nile(1.0), nile(0.1));
+        assert!(valley > 10.0 * desert, "the river feeds a desert: {valley} against {desert}");
+        assert!((tenth - (0.9 * desert + 0.1 * valley)).abs() < 1e-9, "a tenth of the ground a tenth as many: {tenth}");
     }
 }

@@ -835,3 +835,15 @@ ground below the sea; the fault is older.
   of 60 km or less, taken for straits. At 512×256: seed 7 0.3 → 0.0%, 42 17.0 → 0.2%, 1066 7.4 → 5.4%.
 - **Earth.** Climate and soils stand; the heights' means move by 25 m at most. Its cities of 10,000 and more in Europe
   go from 61 to 57 (95 were), now a gap like those of 20,000: fewer cells of the plains have a river.
+
+## 30 December 2026: river silt and mountain soils (proposal 0017)
+
+![River silt and thin mountain soil before and after, on Earth and seed 42](images/0017-river-silt.png)
+
+All flat ground within 100 km of a great river counted as its silt, 12.6% of Earth's land against 2.6%.
+- **What changed.** A river's plain is as wide as the rock it carries can build, and a cell holds the share of it
+  that is silt; fields read the share. Mountains get a thin soil of their own. `People::VERSION` 6.
+- **Earth.** Silt 2.2% of land by cells, 3.1% by their shares; thin soil and bare rock 12.1% (12.3%). The Amazon 74 →
+  23% silt, the Nile delta 60 → 70%, Bengal 69 → 89%; 533 → 444 million people in 1500 (some 460).
+- **Generated worlds.** Silt on seed 7 16.9 → 0.5%, 42 7.6 → 1.7%, 1066 10.8 → 1.1%; their people change by 0, -8 and -6%.
+- **Any size of map.** The rock is counted by a river's length: by its cells' areas a finer map had narrower silt.

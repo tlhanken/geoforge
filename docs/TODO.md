@@ -14,14 +14,12 @@ technology dial and density, cultures, towns, naming styles, painting any map, p
 and towns, plateaus that froze over, the climate as far as its form goes, local maps and trade, heights
 and their noise, dates, weather and places in the viewer, the gate on GitHub.
 
-1. **Soils**: all flat ground within 100 km of a great river counts as its silt, so the Amazon is 80% silt
-   (Earth about a sixth); the Ukrainian steppe is given forest and forest soil.
-2. **States and borders**, capitals, holy places and forts, and nomads sharing land with towns.
-3. **Names** for rivers, seas, ranges and continents, given by the peoples beside them.
-4. **Local maps** (proposal 0014): editing one and keeping the edits; lanes that turn more freely than by
+1. **States and borders**, capitals, holy places and forts, and nomads sharing land with towns.
+2. **Names** for rivers, seas, ranges and continents, given by the peoples beside them.
+3. **Local maps** (proposal 0014): editing one and keeping the edits; lanes that turn more freely than by
    eighths; overlapping maps that agree. Their warmth is the climate's own, for the rough heights, where biomes and
    rivers take it on the final ones (`climate::on_ground`), and their lapse is Earth's on every world.
-5. **Speed**: erosion and geology on more cores; later a fast way of generating, tested against the full
+4. **Speed**: erosion and geology on more cores; later a fast way of generating, tested against the full
    one (Trevor, 23 December 2026). A whole world at 2048×1024 takes 3 min 17 s on two cores.
 
 Geoforge places towns and the roads between them; how a town or a village is laid out is left to what
@@ -50,6 +48,8 @@ Wanted, not scheduled. Each is described in `DONE.md` or `V2_ROADMAP.md`.
   (17.8% of land, Earth 32.3%); ground under 200 m half as rough as Earth's; on Earth's plates the Sunda shelf at the
   sea's level, not under it; the Altiplano,
   Mongolia, the Tarim, plateaus over hot mantle and the width of plate edges (the Rockies).
+- **Soils**: peat, 0.2% of land; silt in Mesopotamia, on the Indus and the North China plain, whose rivers are too
+  small. The Ukrainian steppe's forest is the climate's: twice its rain.
 - **Climate**, once something new can be brought to it (`V2_REALISM.md`, "What limits the rest"): a jet that stands where it should, which the
   winter winds of eastern Asia, the Great Plains and the North Atlantic wait on; July's wind off the Gulf of Mexico;
   deserts' summers 3–5 °C cool; Eurasia's inside mild and its western shore cold in winter; western Europe half
