@@ -42,17 +42,21 @@ pub const PLACER_KM: f64 = 300.0;
 #[must_use]
 pub fn prospectivity(g: &Ground, kind: Deposit) -> Vec<f64> {
     let mut lambda: Vec<f64> = (0..g.len()).map(|c| kind.settings().iter().map(|s| s.rate * (s.applies)(g, c)).sum()).collect();
-    // What washes out of its hills lies in the rivers below: placers.
     if kind.washes_out() {
-        let sources: Vec<Cell> = (0..g.len()).filter(|&c| laid_bare(g, kind, c)).map(|c| c as Cell).collect();
-        let near = g.distance_over_land_km(sources, PLACER_KM);
-        for c in 0..g.len() {
-            if g.river_order[c] >= 3 && near[c].is_finite() {
-                lambda[c] += PLACER_RATE * (1.0 - near[c] / PLACER_KM);
-            }
-        }
+        placers(g, (0..g.len()).filter(|&c| laid_bare(g, kind, c)), lambda.iter_mut().enumerate());
     }
     lambda
+}
+
+/// What washes out of its hills, at `bare`, lies in the rivers below: its share added to the λ of
+/// each of `cells` that has a river.
+fn placers<'a>(g: &Ground, bare: impl Iterator<Item = usize>, cells: impl Iterator<Item = (usize, &'a mut f64)>) {
+    let from = g.distance_over_land_km(bare.map(|c| c as Cell), PLACER_KM);
+    for (c, lambda) in cells {
+        if g.river_order[c] >= 3 && from[c].is_finite() {
+            *lambda += PLACER_RATE * (1.0 - from[c] / PLACER_KM);
+        }
+    }
 }
 
 /// λ for `kind` at each cell in `cells` only: expected deposits per 10,000 km².
@@ -65,23 +69,8 @@ pub fn prospectivity_at(g: &Ground, kind: Deposit, cells: &[Cell]) -> Vec<f64> {
         if !river_cells.is_empty() {
             // Distance is symmetric: search only within PLACER_KM of the requested river cells.
             let near = g.distance_over_land_km(river_cells, PLACER_KM);
-            let mut best: Vec<(Cell, f64)> = Vec::new();
-            for (c, &d) in near.iter().enumerate() {
-                if d.is_finite() && laid_bare(g, kind, c) {
-                    best.push((c as Cell, d));
-                }
-            }
-            if !best.is_empty() {
-                for (slot, &c) in lambda.iter_mut().zip(cells) {
-                    if g.river_order[c as usize] < 3 {
-                        continue;
-                    }
-                    let d = best.iter().map(|&(s, _)| g.distance_over_land_km(vec![c], PLACER_KM)[s as usize]).fold(f64::INFINITY, f64::min);
-                    if d.is_finite() {
-                        *slot += PLACER_RATE * (1.0 - d / PLACER_KM);
-                    }
-                }
-            }
+            let bare = (0..near.len()).filter(|&c| near[c].is_finite() && laid_bare(g, kind, c));
+            placers(g, bare, cells.iter().map(|&c| c as usize).zip(&mut lambda));
         }
     }
     lambda
@@ -315,6 +304,9 @@ mod tests {
         plain(&grid, 350.0, Some(c), |g| {
             let (all, one) = river(g);
             assert!(all > in_place(g) && one > in_place(g), "bare granite feeds its river");
+            let some: Vec<Cell> = (900..1200).collect();
+            let whole = prospectivity(g, Deposit::Tin);
+            assert_eq!(prospectivity_at(g, Deposit::Tin, &some), some.iter().map(|&c| whole[c as usize]).collect::<Vec<_>>(), "a part as in the whole");
         });
     }
 }

@@ -32,6 +32,7 @@ use geoforge_products::surface::{GeologicProvince as G, Province};
 use geoforge_products::{Generator, ProductData, Products, RunContext};
 use geoforge_surface_common::blur::Blur;
 use geoforge_surface_common::easing::smoothstep;
+use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -162,12 +163,12 @@ pub(crate) fn erode(grid: &dyn Grid, h: &mut [f32], t: &Terrain<'_>, radius_km: 
             sea = s.open.iter().zip(&s.shut).map(|(open, shut)| *open || *shut).collect();
             floors = s.floors;
         }
-        let d = drain_to(grid, &bed, Some(jitter), &|c| sea[c as usize], &floors);
-        let rims = if floors.is_empty() { None } else { Some(drain_to(grid, &bed, Some(jitter), &|c| sea[c as usize], &[]).filled) };
-        for c in 0..n {
-            receiver[c] = NONE;
+        let to = |floors: &[Cell]| drain_to(grid, &bed, Some(jitter), &|c| sea[c as usize], floors);
+        let (d, rims) = rayon::join(|| to(&floors), || (!floors.is_empty()).then(|| to(&[]).filled));
+        receiver.par_iter_mut().zip(&mut dist).enumerate().for_each(|(c, (receiver, dist))| {
+            *receiver = NONE;
             if sea[c] {
-                continue;
+                return;
             }
             let pc = grid.center(c as Cell);
             let mut best = 0.0;
@@ -176,17 +177,17 @@ pub(crate) fn erode(grid: &dyn Grid, h: &mut [f32], t: &Terrain<'_>, radius_km: 
                 let s = (d.filled[c] - d.filled[nb as usize]) / dd;
                 if s > best {
                     best = s;
-                    receiver[c] = nb;
-                    dist[c] = dd;
+                    *receiver = nb;
+                    *dist = dd;
                 }
             }
-            if receiver[c] == NONE {
-                receiver[c] = d.parent[c];
-                if receiver[c] != NONE {
-                    dist[c] = pc.angle_to(grid.center(receiver[c])) * r_m;
+            if *receiver == NONE {
+                *receiver = d.parent[c];
+                if *receiver != NONE {
+                    *dist = pc.angle_to(grid.center(*receiver)) * r_m;
                 }
             }
-        }
+        });
         // Drainage area, upstream first (reverse of the flood order, which is by filled level).
         let mut acc = area_m2.clone();
         for &c in d.order.iter().rev() {
@@ -239,13 +240,13 @@ fn incise(h: &mut [f32], cut: &mut [f32], (bed, order, receiver): (&[f32], &[Cel
 /// `by` of the way to its neighbours' mean height.
 fn creep(grid: &dyn Grid, h: &mut [f32], by: f64) {
     let prev = h.to_vec();
-    for c in (0..h.len()).filter(|&c| prev[c] > 0.0) {
+    h.par_iter_mut().enumerate().filter(|(c, _)| prev[*c] > 0.0).for_each(|(c, h)| {
         let (sum, count) = grid.neighbors(c as Cell).iter().fold((0.0, 0.0), |(s, k), nb| (s + f64::from(prev[nb as usize].max(0.0)), k + 1.0));
         if count > 0.0 {
             let own = f64::from(prev[c]);
-            h[c] = (own + by * (sum / count - own)).max(0.0) as f32;
+            *h = (own + by * (sum / count - own)).max(0.0) as f32;
         }
-    }
+    });
 }
 
 /// Bring the ground along each river down with it where a rise stands in its way: the river cut
@@ -418,7 +419,7 @@ fn rebound(grid: &dyn Grid, h: &mut [f32], before: &[f32], active: &[f64], blurs
     };
     let unload: Vec<f64> = local.iter().zip(active).map(|(l, a)| l.max(0.0) * (1.0 - a)).collect();
     let laid: Vec<f64> = local.iter().zip(active).map(|(l, a)| (-l).max(0.0) * (1.0 - a)).collect();
-    let (up, down) = (spread(&unload), spread(&laid));
+    let (up, down) = rayon::join(|| spread(&unload), || spread(&laid));
     // Active belts rise as fast as they wear down on average over their own neighbours.
     let near = |c: usize| {
         let (sum, weight) = grid.neighbors(c as Cell).iter().fold((local[c], 1.0), |(s, w), nb| (s + active[nb as usize] * local[nb as usize], w + active[nb as usize]));
