@@ -5,6 +5,18 @@ change measured and what it left open. Kept for its numbers and reasons; nothing
 scheduled. What comes next is in `TODO.md`, which carries over the open items still wanted.
 "Item N" in the realism notes and proposals means the numbers below.
 
+## 31 December 2026: cities by luck, and towns at passes
+
+- **Europe gets 98 cities** of 10,000 people and more (95 in 1500; 57 before), 34 of 20,000 (43; 23) and 10 of 40,000 (18; 10). Towns alike in
+  place had come out too alike in size. Which town a region looks to, and how each fares, now vary more, fitted to those counts on three
+  seeds; nothing was held out. Towns hold 11.3% of all people (some 10%; 9.1% before).
+- **Towns at the feet of mountain passes** grow by three tenths, a judgement, and are told so: where a road among the busiest tenth climbs
+  300 m over ground of 400 m of relief. Earth has 406 of 5845, seed 42 has 48 of 6350.
+- **Seed 42** has 6350 towns (5167 before), 1001 of them of 10,000 and more (789); 52 million live in them (42).
+- Still a gap: England's towns, 16 of some 50, as a cell at half a degree is wider than a market's reach.
+
+![Europe's cities before and after](images/cities-and-passes.png)
+
 ## 31 December 2026: rivers fed by the seasons
 
 - **Runoff by the month.** It came from the year's rain and mean warmth (Budyko's curve), so Siberia, below freezing on the

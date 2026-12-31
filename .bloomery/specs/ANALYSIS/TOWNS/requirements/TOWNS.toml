@@ -100,3 +100,15 @@ design = "design/towns.md#villages-and-hamlets"
 type = "ubiquitous"
 system = "geoforge-towns"
 action = "make more villages, and larger, where more live"
+
+[[requirements]]
+id = "ANALYSIS-TOWNS-TOWNS-010"
+title = "Towns at mountain passes"
+manual = false
+design = "design/towns.md#passes"
+
+[requirements.ears]
+type = "event"
+trigger = "a road among the busiest climbs from a town over steep ground"
+system = "geoforge-towns"
+action = "make the town grow, and tell the mountain pass as why it stands there"

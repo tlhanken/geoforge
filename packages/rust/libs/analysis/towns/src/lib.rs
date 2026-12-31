@@ -45,12 +45,27 @@ use trade::Web;
 /// How far each tier of town is dealt in from, km of level road: a market, a region's, a realm's
 /// and an empire's.
 const REACH_KM: [f64; 4] = [30.0, 110.0, 400.0, 1500.0];
+/// What the luck of each tier above the first is drawn by.
+const SEATS: [&[u8]; 3] = [b"region", b"realm", b"empire"];
 /// How the people of towns are shared among the tiers.
 const SHARES: [f64; 4] = [0.48, 0.34, 0.165, 0.015];
 /// Trade is reckoned between this many of the greatest towns; what the rest add goes little way.
 const TRADERS: usize = 1000;
-/// The spread of the logarithm of size between towns alike in all else.
+/// The spread of the logarithm of how likely a market is to be held at places alike in all else.
 const LUCK: f64 = 0.35;
+/// That of which town a wider country looks to: a court, a bishop's see or a fair goes where it
+/// will. With the next, fitted to Europe's cities of 1500, how many of each size and by what water.
+const SEAT: f64 = 0.8;
+/// That of the sizes of towns alike in all else.
+const FORTUNE: f64 = 0.75;
+/// How far a road climbs over a pass from the towns at its feet, m, by the mean height of cells.
+const CLIMB_M: f64 = 300.0;
+/// The relief of the ground at the top of one, m.
+const STEEP_M: f32 = 400.0;
+/// Links with less trade than this share of all make no town at a pass.
+const PASSED: f64 = 0.9;
+/// How much bigger a town at a pass grows.
+const PASS: f64 = 1.3;
 /// The people a great deposit draws to the town that works it, and the spread of its logarithm.
 const MINERS: f64 = 5000.0;
 const MINES_DIFFER: f64 = 0.7;
@@ -105,7 +120,7 @@ const READS: [ProductId; 17] = {
 impl Generator for Towns {
     type Params = TownsParams;
     const NAME: &'static str = "towns";
-    const VERSION: u32 = 5;
+    const VERSION: u32 = 6;
     const LAYER: LayerId = LayerId::Towns;
 
     fn needs() -> &'static [ProductId] {
@@ -157,6 +172,8 @@ struct Place {
     size: f64,
     /// The kinds of great deposit it works.
     mines: Vec<Deposit>,
+    /// It stands at the foot of a mountain pass.
+    pass: bool,
 }
 
 impl<'a> World<'a> {
@@ -200,12 +217,14 @@ impl<'a> World<'a> {
         let cells: Vec<Cell> = places.iter().map(|p| p.cell).collect();
         let near = self.ways.nearest(&cells);
         let web = self.web(&near, places.len());
-        let great = self.grow(&mut places, &near, &web, p);
-        let traffic = busy(&web, &great, &places);
-        for (place, busy) in places.iter_mut().zip(traffic) {
+        let great = self.grow(&mut places, &near, &web, p, &luck);
+        let traffic = traffic(&web, &great, &places);
+        let passes = self.passes(&web, &near, &traffic, &cells);
+        for ((place, busy), pass) in places.iter_mut().zip(busy(&web, &traffic)).zip(passes) {
             // Half of all towns lie on more of the trade than the rest, and take of theirs.
             let mines: f64 = place.mines.iter().map(|&k| MINERS * luck(k.slug().as_bytes(), place.cell, MINES_DIFFER)).sum();
-            let grown = place.size * self.sites.thrives(place.cell as usize) * (0.6 + 0.8 * busy) * luck(b"size", place.cell, LUCK) + mines;
+            place.pass = pass;
+            let grown = place.size * self.sites.thrives(place.cell as usize) * (0.6 + 0.8 * busy) * if pass { PASS } else { 1.0 } * luck(b"size", place.cell, FORTUNE) + mines;
             let fed = between(&FED, f64::from(self.technology[place.cell as usize]));
             place.size = grown * fed / (grown + fed);
         }
@@ -259,14 +278,14 @@ impl<'a> World<'a> {
             }
         }
         let mut taken = vec![false; self.grid.len()];
-        let mut places: Vec<Place> = mined.into_iter().map(|(cell, mines)| Place { cell, size: 0.0, mines }).collect();
+        let mut places: Vec<Place> = mined.into_iter().map(|(cell, mines)| Place { cell, size: 0.0, mines, pass: false }).collect();
         for m in &places {
             taken[m.cell as usize] = true;
         }
         for (_, cell) in ranked {
             if !taken[cell as usize] {
                 self.ways.within(cell, REACH_KM[0]).into_iter().for_each(|(n, _)| taken[n as usize] = true);
-                places.push(Place { cell, size: 0.0, mines: Vec::new() });
+                places.push(Place { cell, size: 0.0, mines: Vec::new(), pass: false });
             }
         }
         places
@@ -274,7 +293,7 @@ impl<'a> World<'a> {
 
     /// Grow the places by all they serve, tier by tier, each tier's towns chosen among the last's.
     /// Returns those above the first.
-    fn grow(&self, places: &mut [Place], near: &Nearest, web: &Web, p: &TownsParams) -> Vec<usize> {
+    fn grow(&self, places: &mut [Place], near: &Nearest, web: &Web, p: &TownsParams, luck: &(impl Fn(&[u8], Cell, f64) -> f64 + Sync)) -> Vec<usize> {
         // Those who live far from any market seldom come to it.
         let mut deals = vec![0.0; places.len()];
         for (c, place) in near.place.iter().enumerate() {
@@ -294,7 +313,7 @@ impl<'a> World<'a> {
                 .par_iter()
                 .map(|&i| {
                     let about: f64 = web.within(i, reach).iter().map(|v| deals[v.place] * (1.0 - v.cost / reach)).sum();
-                    (about * self.sites.pull(places[i].cell as usize).sqrt() * places[i].size.max(1.0).powf(0.25), i)
+                    (about * self.sites.pull(places[i].cell as usize).sqrt() * places[i].size.max(1.0).powf(0.25) * luck(SEATS[tier - 1], places[i].cell, SEAT), i)
                 })
                 .collect();
             ranked.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
@@ -327,7 +346,8 @@ impl<'a> World<'a> {
         let cells: Vec<Cell> = places.iter().map(|p| p.cell).collect();
         let near = self.ways.nearest(&cells);
         let web = self.web(&near, places.len());
-        let traffic = busy(&web, &(0..places.len().min(TRADERS)).collect::<Vec<_>>(), places);
+        let traffic = traffic(&web, &(0..places.len().min(TRADERS)).collect::<Vec<_>>(), places);
+        let busy = busy(&web, &traffic);
         let country = Self::country(&near);
         let deals = Deals::new(goods, &country, &self.heads(&country, places), &web);
         let steps = &geoforge_people::technology::MEANS;
@@ -344,7 +364,10 @@ impl<'a> World<'a> {
             let c = t.cell as usize;
             let mut stands: Vec<String> = t.mines.iter().map(|k| format!("{} mine", k.slug().replace('_', " "))).collect();
             stands.extend(self.sites.draw[c].map(|d| d.name().to_owned()));
-            if traffic[i] >= CROSSROADS {
+            if t.pass {
+                stands.push("mountain pass".into());
+            }
+            if busy[i] >= CROSSROADS {
                 stands.push("crossroads of trade".into());
             }
             if stands.is_empty() {
@@ -372,6 +395,27 @@ impl<'a> World<'a> {
     /// How `places` are joined, `near` them.
     fn web(&self, near: &Nearest, places: usize) -> Web {
         Web::new(self.grid, &self.ways, near, places, LEG_KM, |c| f64::from(self.density[c as usize]) >= INNS)
+    }
+
+    /// Which places stand at the foot of a mountain pass: a road among those that carry the most
+    /// climbs from them over steep ground.
+    fn passes(&self, web: &Web, near: &Nearest, traffic: &[f64], places: &[Cell]) -> Vec<bool> {
+        let mut sorted: Vec<f64> = traffic.to_vec();
+        sorted.sort_by(f64::total_cmp);
+        let least = sorted.get((PASSED * sorted.len() as f64) as usize).copied().unwrap_or(0.0).max(f64::MIN_POSITIVE);
+        let height = |c: Cell| self.ground.elevation[c as usize];
+        let mut out = vec![false; places.len()];
+        for (l, link) in web.links.iter().enumerate().filter(|(l, _)| traffic[*l] >= least) {
+            let path = web.path(l, near);
+            if path.iter().any(|&c| self.ground.sea[c as usize]) {
+                continue;
+            }
+            let top = path.iter().filter(|&&c| self.ground.relief[c as usize] >= STEEP_M).map(|&c| height(c)).fold(f64::NEG_INFINITY, f64::max);
+            for end in [link.between.0, link.between.1] {
+                out[end] |= top - height(places[end]) >= CLIMB_M;
+            }
+        }
+        out
     }
 
     /// Where in a cell its town stands and its roads meet: on a river, or at sea, the middle, where the
@@ -402,7 +446,7 @@ impl<'a> World<'a> {
         let mut keys: Vec<Key> = towns.rows.keys().copied().collect();
         keys.sort_by(|a, b| towns.rows[b].people.total_cmp(&towns.rows[a].people));
         let places: Vec<Place> =
-            keys.iter().map(|k| &towns.rows[k]).map(|t| Place { cell: self.grid.locate(UnitVec3::from_lat_lon(t.lat_deg, t.lon_deg)), size: t.people, mines: Vec::new() }).collect();
+            keys.iter().map(|k| &towns.rows[k]).map(|t| Place { cell: self.grid.locate(UnitVec3::from_lat_lon(t.lat_deg, t.lon_deg)), size: t.people, mines: Vec::new(), pass: false }).collect();
         let cells: Vec<Cell> = places.iter().map(|p| p.cell).collect();
         let near = self.ways.nearest(&cells);
         let web = self.web(&near, places.len());
@@ -465,15 +509,19 @@ fn hundredths(p: UnitVec3) -> [f64; 2] {
 /// Towns busier than this share of all lie at a crossroads.
 const CROSSROADS: f64 = 0.9;
 
-/// How much of the trade among `traders` passes each place, by rank: 0 the least, 1 the most.
-fn busy(web: &Web, traders: &[usize], places: &[Place]) -> Vec<f64> {
+/// The trade among `traders` that goes by each link of `web`.
+fn traffic(web: &Web, traders: &[usize], places: &[Place]) -> Vec<f64> {
     let size: Vec<f64> = places.iter().map(|p| p.size).collect();
-    let traffic = web.traffic(traders, &size, REACH_KM[2]);
+    web.traffic(traders, &size, REACH_KM[2])
+}
+
+/// How much of `traffic` passes each place, by rank: 0 the least, 1 the most.
+fn busy(web: &Web, traffic: &[f64]) -> Vec<f64> {
     let mut order: Vec<(f64, usize)> = web.of.iter().enumerate().map(|(i, of)| (of.iter().map(|&(l, _)| traffic[l]).sum(), i)).collect();
     order.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
-    let mut out = vec![0.0; places.len()];
+    let mut out = vec![0.0; web.of.len()];
     for (k, (_, i)) in order.iter().enumerate() {
-        out[*i] = (k as f64 + 0.5) / places.len() as f64;
+        out[*i] = (k as f64 + 0.5) / web.of.len() as f64;
     }
     out
 }

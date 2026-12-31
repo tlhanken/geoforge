@@ -123,6 +123,24 @@ fn a_town_is_known_for_what_its_country_makes() {
     assert_eq!(miners.makes[0], "copper", "{miners:?}");
 }
 
+/// A wall of mountains runs north and south through a peopled plain: where a busy road crosses it a
+/// town stands at each foot, and none far off is told as at a pass.
+#[test]
+#[cfg_attr(any(), bloomery("ANALYSIS-TOWNS-TOWNS-010"))]
+fn towns_stand_at_the_feet_of_mountain_passes() {
+    let (g, body) = (grid(), Archetype::Earth.context(Key(1), "Earth"));
+    let mut p = world(&g);
+    let at_pass = |p: &Products| -> Vec<f64> { run(&g, &body, p).towns().iter().filter(|t| t.stands.iter().any(|s| s == "mountain pass")).map(|t| t.lon_deg).collect() };
+    assert!(at_pass(&p).is_empty(), "a plain has no passes");
+    let wall = |c: Cell| (5.0..7.0).contains(&g.center(c).to_lat_lon().lon_deg);
+    let raised = |of: &Field<f32>, by: f32| Field::from_values(g.spec(), g.cells().map(|c| of.get(c) + if wall(c) { by } else { 0.0 }).collect());
+    let (high, steep) = (raised(p.elevation().unwrap(), 1500.0), raised(p.relief().unwrap(), 900.0));
+    p.insert(ProductData::Elevation(high));
+    p.insert(ProductData::Relief(steep));
+    let made = at_pass(&p);
+    assert!(made.len() >= 2 && made.iter().any(|&lon| lon < 5.0) && made.iter().any(|&lon| lon > 7.0) && made.iter().all(|lon| (2.0..10.0).contains(lon) && !(5.0..7.0).contains(lon)), "{made:?}");
+}
+
 /// The one country with copper sells it to those about it, by the roads that lead there, and no
 /// further than copper is worth hauling.
 #[test]
