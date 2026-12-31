@@ -646,6 +646,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "geoforge-marks"
+version = "0.2.0"
+dependencies = [
+ "geoforge-core",
+ "geoforge-deposits",
+ "geoforge-names",
+ "geoforge-products",
+ "geoforge-store",
+ "geoforge-surface-common",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "geoforge-names"
 version = "0.2.0"
 
@@ -834,6 +848,7 @@ dependencies = [
  "geoforge-body",
  "geoforge-core",
  "geoforge-files",
+ "geoforge-marks",
  "geoforge-names",
  "geoforge-people",
  "geoforge-pipeline",

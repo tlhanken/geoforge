@@ -1,0 +1,13 @@
+[[requirements]]
+id = "PIPELINE-MARKS-PLACES-001"
+title = "Places stand on land"
+manual = false
+design = "design/marks.md#places"
+ears = { type = "ubiquitous", system = "geoforge-marks", action = "set down forts, holy places and deposits on land, each belonging where it stands" }
+
+[[requirements]]
+id = "PIPELINE-MARKS-PLACES-002"
+title = "Places are moved and removed"
+manual = false
+design = "design/marks.md#places"
+ears = { type = "event", trigger = "a place is moved, changed or removed", system = "geoforge-marks", action = "take the one nearest by, and none farther than 300 km" }

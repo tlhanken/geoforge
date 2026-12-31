@@ -5,6 +5,8 @@ use crate::{Canvas, GROUNDS, Ground, PAINTED, Plates, SHADES, Shade, Stroke, Too
 use geoforge_core::grid::Grid;
 use geoforge_core::product::{Hash, LayerId, ProductId, Source};
 use geoforge_files::write_whole;
+use geoforge_marks::{self as marks, Asked, Said};
+use std::collections::BTreeSet;
 use geoforge_people::homelands::Homeland;
 use geoforge_pipeline::{Implementation, PipelineError, Result, bases_dir, filler, load_patch, registry, reset};
 use geoforge_products::surface::Category;
@@ -29,6 +31,16 @@ pub struct Brushes {
     pub homelands: Vec<Homeland>,
     pub homelands_by_hand: bool,
     pub towns: bool,
+    /// The maps of kinds.
+    pub kinds: Vec<Kinds>,
+    /// The maps of regions, but for the plates and the peoples.
+    pub regions: Vec<Regions>,
+    /// The maps of what flows, and how fast it may go, m/s.
+    pub flows: Vec<(ProductId, f64)>,
+    /// The lists of places.
+    pub places: Vec<Places>,
+    pub rivers: bool,
+    pub roads: bool,
     /// The world's radius, which a brush's size is measured against.
     pub radius_km: f64,
 }
@@ -39,6 +51,37 @@ pub struct Offered {
     #[serde(flatten)]
     pub ground: Ground,
     pub colour: [u8; 3],
+}
+
+/// A map of kinds, and the kinds it has.
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct Kinds {
+    pub map: ProductId,
+    pub kinds: Vec<marks::Kind>,
+}
+
+/// A map of regions: what may be said of one, and the key the next one painted takes, if one may
+/// be made.
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct Regions {
+    pub map: ProductId,
+    pub new: Option<u32>,
+    pub asked: Vec<Asked>,
+}
+
+/// A list of places, as it is with its edits: what may be said of one, and what is said of each.
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct Places {
+    pub map: ProductId,
+    pub asked: Vec<Asked>,
+    pub list: Vec<Place>,
+}
+
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct Place {
+    pub lat: f64,
+    pub lon: f64,
+    pub said: Said,
 }
 
 /// What `world` can be painted with: nothing until it is generated.
@@ -65,8 +108,37 @@ pub fn brushes(world: &World) -> Result<Brushes> {
         homelands_by_hand: !by_hand.is_empty(),
         homelands: if by_hand.is_empty() { cultures.as_ref().map(|(made, _)| begun(made)).unwrap_or_default() } else { by_hand },
         towns: world.has_product(ProductId::Settlements),
+        kinds: now(world, &marks::KINDS, |map, data| Kinds { map, kinds: marks::kinds(data) })?,
+        regions: now(world, &marks::REGIONS, |map, data| Regions { map, new: marks::next(data), asked: marks::asked(map) })?,
+        flows: marks::FASTEST.into_iter().filter(|f| world.has_product(f.0)).collect(),
+        places: now(world, &marks::PLACES, |map, data| Places { map, asked: marks::asked(map), list: marks::places(data).into_iter().map(|((lat, lon), said)| Place { lat, lon, said }).collect() })?,
+        rivers: world.has_product(ProductId::Rivers),
+        roads: world.has_product(ProductId::Roads) && world.has_product(ProductId::Settlements),
         radius_km: body.exterior.radius_km,
     })
+}
+
+/// Tell something of those of `maps` that `world` has, as they are with their edits.
+fn now<T>(world: &World, maps: &[ProductId], tell: impl Fn(ProductId, &ProductData) -> T) -> Result<Vec<T>> {
+    let (body, grid, ctx) = (world.load_body()?, world.manifest.grid.build()?, Products::new());
+    let fill = filler(world.manifest.root_seed, &body, &grid, &ctx);
+    let mut out = Vec::new();
+    for &map in maps.iter().filter(|&&p| world.has_product(p)) {
+        out.extend(under_paint(world, map, &fill)?.map(|(_, painted)| tell(map, &painted)));
+    }
+    Ok(out)
+}
+
+/// What may be said of the region of `map` at a place, or of the place on it nearest by, and
+/// what is said now: by name; `None` where there is neither.
+///
+/// # Errors
+/// On unreadable files.
+pub fn told(world: &World, map: ProductId, at: (f64, f64)) -> Result<Option<Said>> {
+    let (body, grid, none) = (world.load_body()?, world.manifest.grid.build()?, Products::new());
+    let fill = filler(world.manifest.root_seed, &body, &grid, &none);
+    let ground = marks::Ground { grid: &grid, radius_km: body.exterior.radius_km, seed: world.manifest.root_seed, land: &[], fill: &fill };
+    Ok(under_paint(world, map, &fill)?.and_then(|(_, painted)| marks::read(ground, &painted, at)))
 }
 
 /// Draw `strokes` on `world`'s maps and keep them as edits, on top of those it has. Returns the
@@ -91,10 +163,13 @@ pub fn paint(world: &mut World, strokes: &[Stroke]) -> Result<Vec<(ProductId, us
     let (body, grid, ctx) = (world.load_body()?, world.manifest.grid.build()?, world.load_products()?);
     let fill = filler(world.manifest.root_seed, &body, &grid, &ctx);
     let land = ctx.elevation().map_or_else(|| vec![true; grid.len()], |z| z.values.iter().map(|&z| z > 0.0).collect());
-    let mut canvas = Canvas { grid: &grid, radius_km: body.exterior.radius_km, seed: world.manifest.root_seed, land, made: Products::new(), painted: Products::new() };
-    // Towns are named by the peoples under them.
-    let touched = |p: ProductId| strokes.iter().any(|s| s.tool.map().is_none_or(|m| m == p || (m, p) == (ProductId::Settlements, ProductId::Cultures)));
-    for p in PAINTED.into_iter().filter(|&p| touched(p)) {
+    let mut canvas = Canvas { grid: &grid, radius_km: body.exterior.radius_km, seed: world.manifest.root_seed, land, made: Products::new(), painted: Products::new(), fill: &fill };
+    let changed: BTreeSet<ProductId> = strokes.iter().filter_map(|s| s.tool.map()).collect();
+    let read: BTreeSet<ProductId> = strokes.iter().flat_map(|s| s.tool.reads().iter().copied()).collect();
+    // Only what is painted already can be erased.
+    let erases = strokes.iter().any(|s| s.tool == Tool::Erase);
+    let changed: Vec<ProductId> = PAINTED.into_iter().filter(|&p| changed.contains(&p) || erases && world.manifest.source(p).is_user_made()).collect();
+    for p in PAINTED.into_iter().filter(|p| changed.contains(p) || read.contains(p)) {
         if let Some((made, painted)) = under_paint(world, p, &fill)? {
             canvas.made.insert(made);
             canvas.painted.insert(painted);
@@ -102,7 +177,7 @@ pub fn paint(world: &mut World, strokes: &[Stroke]) -> Result<Vec<(ProductId, us
     }
     strokes.iter().for_each(|s| canvas.draw(s));
     let mut edited = Vec::new();
-    for p in PAINTED {
+    for p in changed {
         if let (Some(made), Some(painted)) = (canvas.made.get(p), canvas.painted.get(p)) {
             edited.push((p, keep(world, made, painted)?));
         }
@@ -118,8 +193,9 @@ pub fn paint(world: &mut World, strokes: &[Stroke]) -> Result<Vec<(ProductId, us
 pub fn plates(world: &World, strokes: &[Stroke]) -> Result<Plates> {
     crate::check(strokes).map_err(PipelineError::Invalid)?;
     let (body, grid, none) = (world.load_body()?, world.manifest.grid.build()?, Products::new());
-    let mut canvas = Canvas { grid: &grid, radius_km: body.exterior.radius_km, seed: world.manifest.root_seed, land: Vec::new(), made: Products::new(), painted: Products::new() };
-    if let Some((made, painted)) = under_paint(world, ProductId::Plates, &filler(world.manifest.root_seed, &body, &grid, &none))? {
+    let fill = filler(world.manifest.root_seed, &body, &grid, &none);
+    let mut canvas = Canvas { grid: &grid, radius_km: body.exterior.radius_km, seed: world.manifest.root_seed, land: Vec::new(), made: Products::new(), painted: Products::new(), fill: &fill };
+    if let Some((made, painted)) = under_paint(world, ProductId::Plates, &fill)? {
         canvas.made.insert(made);
         canvas.painted.insert(painted);
     }

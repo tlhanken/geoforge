@@ -175,7 +175,7 @@ dependency order:
 | `local` | maps of a place, drawn from the world and never stored (proposal 0014): `terrain` (window, heights, streams, climate at some 200 m), `country` (villages by Domesday's law, fields and woods, work, mines, lanes), `map` (the page, pictures and GeoJSON) |
 | `store` | `files` (files written whole, one program changing a directory at a time), `clear` (a world cleared away, but for your own work), `store` (the universe and world directories: manifest, products, edit views and patches, derived cache), `render` (preview renders) |
 | `almanac` | `ephemeris` (orbits, calendars, eclipses, the night sky), `weather` (storms, daily weather, droughts, hazards near a place) |
-| `pipeline` | `pipeline` (registry, plan, provenance, generation, export/import, views, place reports), `report` (the report page, the Earth A/B page, realism stats, maps by name), `strokes` (brush strokes on a world's ground, maps, peoples and towns, kept as its edits; its homelands) |
+| `pipeline` | `pipeline` (registry, plan, provenance, generation, export/import, views, place reports), `report` (the report page, the Earth A/B page, realism stats, maps by name), `marks` (regions, kinds, winds, rivers, roads and places set down by hand), `strokes` (brush strokes on a world's ground, maps, peoples and towns, and marks, kept as its edits; its homelands) |
 | `viewer` | `http`: the local server: who may ask, and how much |
 | bins | `geoforge-cli` (the `geoforge` command), `geoforge-viewer` (scenes by address, search, maps; a local web server and its page in `web/`, three.js, tested in a browser by `packages/playwright/viewer`, the `viewer:playwright` check) |
 

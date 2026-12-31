@@ -20,9 +20,11 @@
 
 mod import;
 mod patch;
+mod rows;
 
 pub use import::{Fill, View, ViewValues, default_encoding, read_view, view_to_product};
 pub use patch::{Applied, Patch, PatchValues, apply, diff, merge, no_fill};
+pub use rows::by_row;
 
 use crate::codec::{self, decode_cat};
 use crate::polar::Cap;

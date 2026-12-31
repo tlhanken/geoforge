@@ -68,7 +68,8 @@ fn near(towns: &[&Settlement], at: (f64, f64), km: f64) -> Vec<Settlement> {
 #[cfg_attr(any(), bloomery("PIPELINE-PAINTING-WORLDS-001"))]
 fn what_is_made_from_a_painted_map_follows() {
     let mut s = Studio::new("maps");
-    assert_eq!(paint::brushes(&s.world).unwrap().maps, SHADES);
+    let solid = SHADES.into_iter().filter(|m| !matches!(m.map, P::ZonalWind | P::CloudBands));
+    assert_eq!(paint::brushes(&s.world).unwrap().maps, solid.collect::<Vec<_>>());
     // Three crowded places far from each other, the first cool and wet enough
     // for hard winters to tell in what grows.
     let (rain, warmth) = (&s.first.precipitation().unwrap().values, &s.first.temperature().unwrap().values);
@@ -200,4 +201,61 @@ fn homelands_are_set() {
     send(&mut s.world, &[]).unwrap();
     assert!(pipe::plan(&s.world).unwrap().layers.iter().any(|l| l.layer == LayerId::People));
     assert!(s.made() == s.first, "drawn again as they were");
+}
+
+/// Kinds, regions, winds, rivers, roads and places set down on a finished world stand once it is
+/// made again, as told; erased, it is as it was.
+#[test]
+#[cfg_attr(any(), bloomery("PIPELINE-PAINTING-WORLDS-007"))]
+#[cfg_attr(any(), bloomery("PIPELINE-PAINTING-WORLDS-008"))]
+#[cfg_attr(any(), bloomery("PIPELINE-PAINTING-WORLDS-009"))]
+fn whatever_is_set_down_by_hand_stands() {
+    let mut s = Studio::new("marks");
+    let has = paint::brushes(&s.world).unwrap();
+    assert!(has.rivers && has.roads && has.kinds.len() == 3 && has.regions.len() == 5 && has.flows.len() == 3 && has.places.len() == 2);
+    assert_eq!(has.places[0].list.len(), s.first.landmarks().unwrap().len());
+    let new = has.regions.iter().find(|r| r.map == P::States).unwrap().new.unwrap();
+    let rock = has.kinds.iter().find(|k| k.map == P::Lithology).unwrap().kinds.iter().find(|k| k.name.contains("asalt")).unwrap().kind;
+
+    let c = s.crowded();
+    let at = s.at(c);
+    let far = s.first.settlements().unwrap().rows.values().map(|t| (t.lat_deg, t.lon_deg)).filter(|t| near(&[], *t, 0.0).is_empty()).max_by(|a, b| {
+        let km = |p: &(f64, f64)| UnitVec3::from_lat_lon(p.0, p.1).angle_to(s.grid.center(c));
+        km(a).total_cmp(&km(b))
+    });
+    let far = far.unwrap();
+    let said = |v: serde_json::Value| serde_json::from_value::<geoforge_marks::Said>(v).unwrap();
+    let one = |tool: Tool, path: &[(f64, f64)]| Stroke { tool, radius_km: 900.0, path: path.to_vec() };
+    let sea = s.grid.cells().filter(|&c| s.first.elevation().unwrap().values[c as usize] < -1000.0 && s.at(c).0.abs() < 40.0).map(|c| s.at(c)).next().unwrap();
+    let strokes = vec![
+        one(Tool::Kind { map: P::Lithology, kind: rock }, &[at]),
+        one(Tool::Comb { map: P::WindJan, speed: 20.0 }, &[sea, (sea.0, sea.1 + 5.0)]),
+        one(Tool::Region { map: P::States, region: Some(new), said: said(serde_json::json!({"name": "Alland", "rule": "republic"})) }, &[at]),
+        one(Tool::Road, &[at, far]),
+        one(Tool::Put { map: P::Landmarks, said: said(serde_json::json!({"name": "High Keep"})) }, &[at]),
+        one(Tool::Put { map: P::Deposits, said: said(serde_json::json!({"kind": "tin", "ore_mt": 77.0})) }, &[at]),
+    ];
+    let edited = paint::paint(&mut s.world, &strokes).unwrap();
+    assert!(edited.iter().all(|e| e.1 > 0), "{edited:?}");
+    assert_eq!(paint::told(&s.world, P::States, at).unwrap().unwrap()["name"], "Alland", "told before it is made again");
+    let p = s.made();
+    let state = p.states().unwrap();
+    assert_eq!((state.row_at(c).unwrap().name.as_str(), state.row_at(c).unwrap().rule.as_str()), ("Alland", "republic"));
+    assert_eq!(p.lithology().unwrap().owner.values[c as usize], rock);
+    let wind = p.wind_jan().unwrap().values[s.grid.locate(UnitVec3::from_lat_lon(sea.0, sea.1)) as usize];
+    assert!((f64::from(wind[0]) - 20.0).abs() < 0.5 && wind[1].abs() < 1.0, "{wind:?}");
+    assert!(p.roads().unwrap().rows.keys().any(|k| k.0 > u64::from(geoforge_marks::FIRST_KEY)));
+    let keep = p.landmarks().unwrap().rows.values().find(|l| l.name == "High Keep").unwrap();
+    assert_eq!(keep.state.and_then(|k| state.table.get(k)).map(|r| r.name.as_str()), Some("Alland"));
+    assert!(p.deposits().unwrap().rows.values().any(|d| d.kind == "tin" && d.ore_mt == 77.0));
+
+    // Changed again on top, and then taken off.
+    paint::paint(&mut s.world, &[one(Tool::Change { map: P::States, said: said(serde_json::json!({"name": "Newland"})) }, &[at])]).unwrap();
+    assert_eq!(paint::told(&s.world, P::States, at).unwrap().unwrap()["name"], "Newland");
+    let erased: Vec<Stroke> = [at, sea].map(|p| Stroke { tool: Tool::Erase, radius_km: 1800.0, path: vec![p, (p.0, p.1 + 5.0)] }).into();
+    paint::paint(&mut s.world, &erased).unwrap();
+    let again = s.made();
+    for map in [P::Lithology, P::WindJan, P::States, P::Roads, P::Landmarks, P::Deposits] {
+        assert!(again.get(map) == s.first.get(map), "{map} is as it was");
+    }
 }
