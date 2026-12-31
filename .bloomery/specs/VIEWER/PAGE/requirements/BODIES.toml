@@ -160,3 +160,24 @@ title = "A place that cannot be read says why"
 manual = false
 design = "design/page.md#bodies"
 ears = { type = "unwanted_behavior", trigger = "a place is picked on a body whose layers are not generated", system = "geoforge-viewer", action = "pin the place and say in the panel what to do first" }
+
+[[requirements]]
+id = "VIEWER-PAGE-BODIES-020"
+title = "Places on lists are pinned"
+manual = false
+design = "design/page.md#bodies"
+ears = { type = "event", trigger = "forts and holy places or giant deposits are asked for on a body", system = "the viewer page", action = "pin each and name it under the pointer" }
+
+[[requirements]]
+id = "VIEWER-PAGE-BODIES-021"
+title = "Only what there is is offered"
+manual = false
+design = "design/page.md#bodies"
+ears = { type = "event", trigger = "a body is shown", system = "the viewer page", action = "offer to lay over its maps what the body has and no more" }
+
+[[requirements]]
+id = "VIEWER-PAGE-BODIES-022"
+title = "The past is listed"
+manual = false
+design = "design/page.md#bodies"
+ears = { type = "event", trigger = "a generated body's past is asked for", system = "the viewer page", action = "list what each of its layers tells of the past, each event leading to where it was" }

@@ -49,3 +49,17 @@ title = "A menu of the maps"
 manual = false
 design = "design/reports.md#menu"
 ears = { type = "event", trigger = "maps are to be chosen from", system = "geoforge-report", action = "list each once by a short name, grouped by what a person looks for" }
+
+[[requirements]]
+id = "PIPELINE-REPORT-REPORT-007"
+title = "The past is told"
+manual = false
+design = "design/reports.md#lists"
+ears = { type = "ubiquitous", system = "geoforge-report", action = "tell each layer's record of the world's past in words, the oldest first, with when and where" }
+
+[[requirements]]
+id = "PIPELINE-REPORT-REPORT-008"
+title = "Places are listed"
+manual = false
+design = "design/reports.md#lists"
+ears = { type = "ubiquitous", system = "geoforge-report", action = "list a world's forts, holy places and giant deposits in words, with where they are" }

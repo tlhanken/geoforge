@@ -47,8 +47,13 @@ widest land; the globe stops turning when touched, and a button or the space bar
 again. A generated body offers each of its maps by a short name, grouped by what is looked for (the
 report's menu), an overview first, the arrow keys stepping through them in that order, on the
 globe or laid flat as a map (G and M), with the map's key beside it; its coastlines, rivers and lakes,
-plate boundaries and a grid of latitude and longitude can be laid over any map, on globe or
-map, and stay as maps change.
+plate boundaries, states' borders, roads and a grid of latitude and longitude can be laid over any
+map, on globe or map, and stay as maps change; its greatest cities, its forts and holy places and its
+giant deposits are pinned and named under the pointer, larger from near by. Only what the body has is
+offered.
+
+A generated body's past is a list, one for each layer that tells of it, the oldest first; an event
+pressed leads to where it was.
 
 A click on the globe or map, though the hand slips a little, picks the place there; so does naming
 one in the panel's box, which says so: a latitude and longitude or a city. The place is pinned and the
@@ -61,7 +66,8 @@ saying so until every layer is offered.
 
 A generated body can be painted, on its globe or its flat map: kinds of ground, each saying how
 it stands and with a slider where a setting shows, and heights raised, lowered, levelled or
-smoothed; an eraser takes paint off, showing where the world is painted. The brush is a ring
+smoothed; the tools are grouped by what they are for, and Paint opens with the one for the map
+shown. An eraser takes paint off, showing where the world is painted. The brush is a ring
 as wide on the ground as it says. A drag paints; with Shift, the right button or the Move tool it
 turns the globe.
 
@@ -73,12 +79,20 @@ says too when the plates are painted so far anew that the world's past no longer
 Any map of one number a place is raised, lowered, set, levelled or smoothed over itself, within
 its ends. A tool that has a map of its own brings it up, and the one before comes back after.
 
+A map of kinds is brushed with one of its kinds, and winds and currents the way the stroke goes, at a
+chosen speed. Rivers are drawn from spring to mouth and roads from town to town, as lines; rivers are
+dried up under the brush and a road is taken away by a press.
+
+The regions of a map (states, faiths, watersheds, lakes, old blocks) are given ground by brushing from
+one; a new one is brushed on, with what is said of it in a form, and a press on one brings up what is
+said of it to be changed. The server says what may be said, and within what ends.
+
 Peoples are given land from their own by brushing, a new one is brushed on with a name, a naming
 style, a living and what it can do, and a press changes one, with all its family if wanted.
 
-Towns and homelands are pins: dragged to move them, picked to change or remove them, and new ones
+Towns, homelands, forts and holy places, and giant deposits are pins: dragged to move them, picked to change or remove them, and new ones
 set down with a press. A drag on none turns the globe. The world can be told to draw its homelands
-itself again.
+itself again. A world's timelines are records of what its layers did, read and not painted.
 
 Strokes show at once as a tint and are kept, body by body, until they are applied, undone or
 discarded. Applying sends them, and the map of the rough heights shows the new ground as soon

@@ -7,3 +7,10 @@ title = "Overlays draw edges only"
 manual = false
 design = "design/renders.md#overlays"
 ears = { type = "ubiquitous", system = "geoforge-render", action = "draw a world's coastlines, rivers and lakes and plate boundaries as transparent pictures, clear everywhere else" }
+
+[[requirements]]
+id = "STORE-RENDER-OVERLAYS-002"
+title = "Borders and ways are overlays"
+manual = false
+design = "design/renders.md#overlays"
+ears = { type = "ubiquitous", system = "geoforge-render", action = "draw states' borders and the ways between towns as transparent pictures, the busier way the stronger" }

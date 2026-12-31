@@ -24,7 +24,8 @@ pub use peoples::{Folk, LONGEST_NAME};
 pub use plates::{Arrow, KM_PER_CM_YR, MOST_CM_YR, NewPlate, Plates};
 pub use towns::PEOPLE;
 
-use geoforge_marks::{self as marks, Said};
+use geoforge_marks as marks;
+pub use geoforge_marks::Said;
 use geoforge_store::edit::Fill;
 use geoforge_core::UnitVec3;
 use geoforge_core::grid::{Cell, Grid};

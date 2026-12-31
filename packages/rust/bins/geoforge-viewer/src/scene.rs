@@ -17,7 +17,9 @@ use geoforge_bodies::worlds::{Habitability, habitability};
 use geoforge_body::{NodeKind, SolarSystem};
 use geoforge_core::address::{Address, GalaxyRef, Level, StarRef};
 use geoforge_core::galactic::UniverseSite;
+use geoforge_core::product::ProductId;
 use geoforge_http::held::held;
+use geoforge_render::overlay::{self, OVERLAYS};
 use geoforge_stars::remnants::notes;
 use geoforge_universe::Universe;
 use serde::Serialize;
@@ -144,6 +146,8 @@ pub struct ExoticFind {
 
 /// At most this many cities are pinned, the greatest.
 const PINNED: usize = 150;
+/// What is pinned over a map, and the lists it is pinned from.
+const PINS: [(&str, ProductId); 3] = [("cities", ProductId::Settlements), ("landmarks", ProductId::Landmarks), ("deposits", ProductId::Deposits)];
 
 /// A fictional material's deposit on a body's surface.
 #[derive(Debug, Serialize)]
@@ -209,6 +213,11 @@ pub struct BodyScene {
     /// The longitude to face to show the most land ([`geoforge_report::landward`]), once
     /// generated.
     pub facing: Option<f64>,
+    /// What may be laid over its maps ([`geoforge_render::overlay`], and pins of its `cities`,
+    /// `landmarks` and `deposits`).
+    pub overlays: Vec<&'static str>,
+    /// Whether its layers tell of its past.
+    pub past: bool,
     /// Its stored layers' stamp ([`geoforge_store::World::stamp`]), empty if it is not made: maps
     /// asked for with it may be kept by the browser.
     pub stamp: String,
@@ -492,6 +501,9 @@ impl Viewer {
         let maps: Vec<MapInfo> =
             geoforge_report::menu::menu(&names).iter().map(|i| MapInfo { name: i.name.into(), label: i.label.into(), title: geoforge_report::caption(i.name), group: i.group }).collect();
         let layers = maps.iter().map(|m| m.name.clone()).collect();
+        let has = |p: &ProductId| world.as_ref().is_some_and(|w| w.has_product(*p));
+        let mut overlays: Vec<&str> = OVERLAYS.into_iter().filter(|o| overlay::drawn_from(o).iter().any(has)).collect();
+        overlays.extend(PINS.into_iter().filter(|(_, p)| has(p)).map(|(name, _)| name));
         let mut facts = geoforge_bodies::worlds::facts(&body);
         if let Some(a) = geoforge_bodies::asteroids::of(&sys, body.key) {
             facts.extend(a.facts(body.exterior.mass_kg).into_iter().map(|(k, v)| [k.to_string(), v]));
@@ -512,6 +524,8 @@ impl Viewer {
             made: world.is_some(),
             layers,
             maps,
+            overlays,
+            past: geoforge_report::past::TOLD.iter().any(|(p, _)| has(p)),
             stamp: world.as_ref().map_or_else(String::new, geoforge_store::World::stamp),
             facing: self
                 .loaded(address)?

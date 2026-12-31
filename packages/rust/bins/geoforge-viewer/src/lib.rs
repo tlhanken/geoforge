@@ -325,9 +325,7 @@ impl Viewer {
         // A sky takes longest, and is a click away.
         if let Some(l) = focus.and_then(|f| self.loaded(&f).ok().flatten()) {
             let _ = l.sky();
-            for v in here::READ_AT_PLACES {
-                let _ = l.view(v);
-            }
+            here::ready(&l);
         }
         let _ = self.nebulae(&home);
         if let Some(focus) = focus {

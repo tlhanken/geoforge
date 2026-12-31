@@ -1,19 +1,28 @@
-//! What a made world holds at a place, and its maps' keys.
+//! What a made world holds at a place and in lists, and its maps' keys.
 //!
 //! A place's readings are every stored layer's value at its cell ([`geoforge_report::readings`])
 //! and the derived maps that tell most about a place: its Köppen climate, soil, fertility and
 //! timber, and the map shown, if it is a derived one.
 
+use crate::cache::Loaded;
 use crate::{Result, ViewError, Viewer};
 use geoforge_core::address::Address;
 use geoforge_core::geom::UnitVec3;
 use geoforge_core::grid::Grid;
+use geoforge_core::product::ProductId;
 use geoforge_pipeline::views::View;
 use geoforge_render::Legend;
+use geoforge_report::past::{self, Listed, Telling};
+use rayon::prelude::*;
 use serde::Serialize;
 
 /// The derived maps read at every place.
 pub const READ_AT_PLACES: [View; 4] = [View::Koppen, View::Soil, View::Fertility, View::Timber];
+
+/// Work out ahead the maps read at every place of a world.
+pub(crate) fn ready(l: &Loaded) {
+    READ_AT_PLACES.into_par_iter().for_each(|v| drop(l.view(v)));
+}
 
 /// What is at a place.
 #[derive(Debug, Serialize)]
@@ -34,10 +43,27 @@ impl Viewer {
         let l = self.layers(address)?;
         let cell = l.grid.locate(UnitVec3::from_lat_lon(lat.clamp(-90.0, 90.0), lon));
         let shown = layer.and_then(View::from_name).filter(|v| !READ_AT_PLACES.contains(v));
-        let maps: Vec<_> = READ_AT_PLACES.into_iter().chain(shown).filter_map(|v| l.view(v).map(|m| (v, m))).collect();
+        let maps: Vec<_> = READ_AT_PLACES.into_par_iter().chain(shown).filter_map(|v| l.view(v).map(|m| (v, m))).collect();
         let views: Vec<_> = maps.iter().map(|(v, m)| (*v, m.as_ref())).collect();
         let centre = l.grid.center(cell).to_lat_lon();
         Ok(Here { lat: centre.lat_deg, lon: centre.lon_deg, readings: geoforge_report::readings::readings(&l.products, &l.grid, &l.body, cell, &views) })
+    }
+
+    /// What body `address`'s world tells of its past ([`geoforge_report::past`]).
+    ///
+    /// # Errors
+    /// If the body is not made.
+    pub fn past(&self, address: &Address) -> Result<Vec<Telling>> {
+        Ok(past::past(&self.layers(address)?.products))
+    }
+
+    /// The places the map called `map` lists on body `address`: its landmarks or its deposits.
+    ///
+    /// # Errors
+    /// If the body is not made, or there is no such map.
+    pub fn places(&self, address: &Address, map: &str) -> Result<Vec<Listed>> {
+        let map = ProductId::from_name(map).ok_or_else(|| ViewError(format!("there is no map {map}")))?;
+        Ok(past::places(&self.layers(address)?.products, map))
     }
 
     /// A map of the country about (`lat`, `lon`) on body `address`, as a page ([`geoforge_local_map`]).

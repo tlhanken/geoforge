@@ -18,7 +18,10 @@
 //! GET  /api/legend?at=ADDRESS&layer=NAME&width=W[&v=STAMP]     its key (Viewer::key), or null
 //! GET  /api/here?at=ADDRESS&lat=D&lon=D[&layer=NAME]   what a made world holds there (here::Here)
 //! GET  /api/local?at=ADDRESS&lat=D&lon=D     a map of the country about a place, a page of its own
-//! GET  /api/overlay?at=ADDRESS&name=coast|rivers|plates[&v=STAMP]   an overlay, transparent PNG
+//! GET  /api/overlay?at=ADDRESS&name=coast|rivers|plates|borders|roads|painted[&v=STAMP]   an
+//!                                         overlay, transparent PNG
+//! GET  /api/places?at=ADDRESS&map=landmarks|deposits   what stands or lies where (past::Listed)
+//! GET  /api/past?at=ADDRESS                what its layers tell of its past (past::Telling)
 //! GET  /api/sky?at=ADDRESS[&on=DATE]        a made world's sky on a date (date::On; the present
 //!                                         if left out) (chart::Chart)
 //! GET  /api/weather?at=ADDRESS[&on=DATE][&lat=D&lon=D]   its storms, and a place's days from it
@@ -28,6 +31,7 @@
 //! POST /api/make?at=ADDRESS                make the body's world (and focus it)
 //! POST /api/generate?at=ADDRESS            generate its layers, in the background
 //! GET  /api/brushes?at=ADDRESS             what a made world is painted with (world::Brushes)
+//! GET  /api/told?at=ADDRESS&map=NAME&lat=D&lon=D   what is said of the region or place there
 //! POST /api/plates?at=ADDRESS              which way its plates go under the strokes sent
 //!                                         (strokes::Plates); the world stays as it is
 //! POST /api/paint?at=ADDRESS               paint it by what is sent (world::Painting), and
@@ -51,13 +55,15 @@ use std::sync::Arc;
 
 const PAGE: &str = include_str!("../web/index.html");
 /// The page's modules, by path.
-const MODULES: [(&str, &str); 12] = [
+const MODULES: [(&str, &str); 14] = [
     ("/app.js", include_str!("../web/app.js")),
     ("/core.js", include_str!("../web/core.js")),
     ("/geo.js", include_str!("../web/geo.js")),
     ("/levels.js", include_str!("../web/levels.js")),
     ("/body.js", include_str!("../web/body.js")),
     ("/paint.js", include_str!("../web/paint.js")),
+    ("/marks.js", include_str!("../web/marks.js")),
+    ("/past.js", include_str!("../web/past.js")),
     ("/pins.js", include_str!("../web/pins.js")),
     ("/plates.js", include_str!("../web/plates.js")),
     ("/sky.js", include_str!("../web/sky.js")),
@@ -152,6 +158,9 @@ fn handle(viewer: &Arc<Viewer>, request: &Request) -> Answer {
         ("GET", "/api/weathermap") => at(viewer, arg("at")).and_then(|a| viewer.weather_map(&a, on()?, width()).map(|d| picture(d, false))),
         ("GET", "/api/skyglow") => at(viewer, arg("at")).and_then(|a| viewer.sky_glow(&a).map(|d| picture(d, lasting_for(&a)))),
         ("GET", "/api/here") => at(viewer, arg("at")).and_then(|a| viewer.here(&a, degrees("lat")?, degrees("lon")?, arg("layer").as_deref())).map(|h| json(&h)),
+        ("GET", "/api/places") => at(viewer, arg("at")).and_then(|a| viewer.places(&a, &arg("map").unwrap_or_default())).map(|l| json(&l)),
+        ("GET", "/api/past") => at(viewer, arg("at")).and_then(|a| viewer.past(&a)).map(|p| json(&p)),
+        ("GET", "/api/told") => at(viewer, arg("at")).and_then(|a| viewer.told(&a, &arg("map").unwrap_or_default(), degrees("lat")?, degrees("lon")?)).map(|t| json(&t)),
         ("GET", "/api/local") => at(viewer, arg("at")).and_then(|a| viewer.local(&a, degrees("lat")?, degrees("lon")?)).map(|page| text(&page, "text/html; charset=utf-8")),
         ("POST", "/api/make") => at(viewer, arg("at")).and_then(|a| viewer.make(&a, MAKE_WIDTH)).map(|w| json(&serde_json::json!({ "address": w.manifest.address.map(|a| a.to_string()) }))),
         ("POST", "/api/generate") => at(viewer, arg("at")).and_then(|a| {

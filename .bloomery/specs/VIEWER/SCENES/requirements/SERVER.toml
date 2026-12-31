@@ -179,3 +179,17 @@ title = "The weather on a day"
 manual = false
 design = "design/server.md#weather"
 ears = { type = "event", trigger = "the weather of a made world is asked for on a date", system = "geoforge-viewer", action = "serve its weather map and storms, and a place's ten days from it, or say why there are none" }
+
+[[requirements]]
+id = "VIEWER-SCENES-SERVER-029"
+title = "What a region or a place is is told"
+manual = false
+design = "design/server.md#painting"
+ears = { type = "ubiquitous", system = "geoforge-viewer", action = "tell what is said of the region or the place at a point of a map, with its edits" }
+
+[[requirements]]
+id = "VIEWER-SCENES-SERVER-030"
+title = "Places and the past are served"
+manual = false
+design = "design/server.md#overlays"
+ears = { type = "ubiquitous", system = "geoforge-viewer", action = "serve a made world's landmarks, giant deposits and past, and name the overlays it has" }

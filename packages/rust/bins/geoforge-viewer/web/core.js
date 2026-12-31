@@ -189,6 +189,27 @@ export function sprite(map, colour, size, at, opts = {}) {
   return m;
 }
 
+// Pins drawn as one, each `{ at, colour, size }` with its size a sprite's; so thousands are as
+// quick as one. `label(i)` names one under the pointer and `pick(i)` is what a click on it does.
+export function dots(list, { parent = drawn.scene, label = null, pick = () => {} } = {}) {
+  const geo = new THREE.BufferGeometry().setFromPoints(list.map((d) => d.at));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(list.flatMap((d) => rgb(d.colour).convertSRGBToLinear().toArray()), 3));
+  geo.setAttribute('wide', new THREE.Float32BufferAttribute(list.map((d) => d.size), 1));
+  const mat = new THREE.PointsMaterial({ size: tall(), sizeAttenuation: false, vertexColors: true, map: PIN, transparent: true, depthWrite: false });
+  mat.onBeforeCompile = (shader) => { shader.vertexShader = shader.vertexShader.replace('uniform float size;', 'uniform float size;\nattribute float wide;').replace('gl_PointSize = size;', 'gl_PointSize = size * wide;'); };
+  const p = new THREE.Points(geo, mat);
+  p.name = 'pins';
+  parent.add(p);
+  if (label) drawn.pickables.push({ object: p, pins: list, pick, label });
+  return p;
+}
+// How many pixels a pin of size 1 is tall: more from near by, so they neither crowd a whole world
+// nor are lost on a country.
+const tall = () => {
+  const off = Math.max(0.05, camera.position.length() - (state.flat ? 0 : 1));
+  return window.innerHeight / (2 * Math.tan(camera.fov * Math.PI / 360)) * Math.max(1, Math.min(2.2, Math.sqrt(1.2 / off)));
+};
+
 export function marker(position, colour, size, text, goTo, opts = {}) {
   const m = sprite(DOT, colour, size, position, { attenuate: true, blending: THREE.AdditiveBlending });
   if (goTo) drawn.pickables.push({ object: m, go: goTo, label: text });
@@ -326,12 +347,27 @@ export function ndc(e) {
   return ray;
 }
 
+// The pin of `p` nearest to the pointer, if it lies on it.
+const spotted = new THREE.Vector3();
+function nearestPin(p, e) {
+  let found = null, near = Infinity;
+  p.pins.forEach((d, index) => {
+    p.object.localToWorld(spotted.copy(d.at));
+    // As near as the ground it stands on, or that would hide it.
+    const distance = spotted.distanceTo(camera.position) - 0.03;
+    spotted.project(camera);
+    const off = Math.hypot((spotted.x + 1) / 2 * window.innerWidth - e.clientX, (1 - spotted.y) / 2 * window.innerHeight - e.clientY);
+    if (off < near && off <= Math.max(5, d.size * tall() / 2)) { near = off; found = { index, distance }; }
+  });
+  return found;
+}
+
 function hit(e) {
   ndc(e);
   ray.params.Points.threshold = drawn.threshold ?? camera.position.distanceTo(controls.target) * 0.012;
   let best = null;
   for (const p of drawn.pickables) {
-    const found = ray.intersectObject(p.object, false)[0];
+    const found = p.pins ? nearestPin(p, e) : ray.intersectObject(p.object, false)[0];
     if (!found || (best && found.distance >= best.distance)) continue;
     if (p.pick) best = { distance: found.distance, go: () => p.pick(found.index, found), label: p.label(found.index, found) };
     else best = { distance: found.distance, go: p.go, label: p.label };
@@ -369,6 +405,7 @@ function loop(now) {
   if (drawn.tick && drawn.tick(dt)) dirty = true;
   if (dirty) {
     dirty = false;
+    for (const p of drawn.pickables) if (p.pins) p.object.material.size = tall();
     renderer.render(drawn.scene, camera);
     placeLabels();
     frames++;

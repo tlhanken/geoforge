@@ -24,6 +24,22 @@ pub(crate) fn draw(img: &mut RgbImage, ctx: &Products, map: ProductId) {
     }
     let (w, h) = (f64::from(img.width()), f64::from(img.height()));
     let at = |lat: f64, lon: f64| ((lon + 180.0) / 360.0 * w, (90.0 - lat) / 180.0 * h);
+    ways(ctx, (w, h), |x, y, colour, strength| blot(img, x, y, colour, strength));
+    if map == ProductId::Settlements {
+        for t in ctx.towns().into_iter().rev() {
+            let (x, y) = at(t.lat_deg, t.lon_deg);
+            let city = t.people >= CITY_PEOPLE;
+            // Area by people, so the eye adds them up.
+            let radius = (t.people / CITY_PEOPLE).sqrt().clamp(0.5, 7.0) * w / 2000.0;
+            disc(img, (x, y), radius, if city { CITY } else { TOWN });
+        }
+    }
+}
+
+/// Mark every pixel of the ways between towns on a map of `size`: its place, colour and strength,
+/// the least travelled first.
+pub(crate) fn ways(ctx: &Products, (w, h): (f64, f64), mut mark: impl FnMut(i64, i64, [u8; 3], f64)) {
+    let at = |[lat, lon]: [f64; 2]| ((lon + 180.0) / 360.0 * w, (90.0 - lat) / 180.0 * h);
     let mut roads: Vec<_> = ctx.roads().map(|t| t.rows.values().collect()).unwrap_or_default();
     roads.sort_by(|a, b| a.trade.total_cmp(&b.trade));
     for r in roads {
@@ -33,20 +49,11 @@ pub(crate) fn draw(img: &mut RgbImage, ctx: &Products, map: ProductId) {
             _ => ROAD,
         };
         for ends in r.path.windows(2) {
-            let ((x0, y0), (x1, y1)) = (at(ends[0][0], ends[0][1]), at(ends[1][0], ends[1][1]));
+            let (a, b) = (at(ends[0]), at(ends[1]));
             // Not right across the map where a way passes its edge.
-            if (x1 - x0).abs() < w / 2.0 {
-                line(img, (x0, y0), (x1, y1), colour, 0.35 + 0.65 * f64::from(r.trade));
+            if (b.0 - a.0).abs() < w / 2.0 {
+                line(a, b, |x, y| mark(x, y, colour, 0.35 + 0.65 * f64::from(r.trade)));
             }
-        }
-    }
-    if map == ProductId::Settlements {
-        for t in ctx.towns().into_iter().rev() {
-            let (x, y) = at(t.lat_deg, t.lon_deg);
-            let city = t.people >= CITY_PEOPLE;
-            // Area by people, so the eye adds them up.
-            let radius = (t.people / CITY_PEOPLE).sqrt().clamp(0.5, 7.0) * w / 2000.0;
-            disc(img, (x, y), radius, if city { CITY } else { TOWN });
         }
     }
 }
@@ -78,11 +85,11 @@ pub(crate) fn landmarks(img: &mut RgbImage, ctx: &Products, map: ProductId) {
     }
 }
 
-fn line(img: &mut RgbImage, a: (f64, f64), b: (f64, f64), colour: [u8; 3], strength: f64) {
+fn line(a: (f64, f64), b: (f64, f64), mut mark: impl FnMut(i64, i64)) {
     let steps = (b.0 - a.0).abs().max((b.1 - a.1).abs()).ceil().max(1.0);
     for k in 0..steps as u32 {
         let t = f64::from(k) / steps;
-        blot(img, (a.0 + t * (b.0 - a.0)) as i64, (a.1 + t * (b.1 - a.1)) as i64, colour, strength);
+        mark((a.0 + t * (b.0 - a.0)) as i64, (a.1 + t * (b.1 - a.1)) as i64);
     }
 }
 

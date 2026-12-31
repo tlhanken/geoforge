@@ -4,9 +4,10 @@
 use crate::cache::Drawn;
 use crate::{Result, ViewError, Viewer};
 use geoforge_core::address::Address;
+use geoforge_core::product::ProductId;
 use geoforge_http::held::held;
 use geoforge_store::World;
-use geoforge_strokes::Plates;
+use geoforge_strokes::{Plates, Said};
 use geoforge_strokes::world::{self as paint, Brushes, Painting};
 use std::sync::Arc;
 
@@ -17,6 +18,16 @@ impl Viewer {
     /// If it is not made, or on unreadable files.
     pub fn brushes(&self, address: &Address) -> Result<Brushes> {
         Ok(paint::brushes(&self.made(address)?)?)
+    }
+
+    /// What is said of the region of the map called `map`, or of the place on it, at (`lat`,
+    /// `lon`) on body `address`, with its edits; `None` where there is none.
+    ///
+    /// # Errors
+    /// If it is not made, there is no such map, or on unreadable files.
+    pub fn told(&self, address: &Address, map: &str, lat: f64, lon: f64) -> Result<Option<Said>> {
+        let map = ProductId::from_name(map).ok_or_else(|| ViewError(format!("there is no map {map}")))?;
+        Ok(paint::told(&self.made(address)?, map, (lat.clamp(-90.0, 90.0), lon))?)
     }
 
     /// Which way the plates of body `address` go under the strokes in `body` (JSON), which are
@@ -73,11 +84,14 @@ impl Viewer {
         Ok(Drawn { png: geoforge_render::png(&image::DynamicImage::ImageRgba8(img))?, legend: None })
     }
 
-    /// Generate the world of body `address` on a thread of its own.
+    /// Generate the world of body `address` on a thread of its own, ready to be read at its places.
     pub fn begin(self: &Arc<Self>, address: Address, width: u32) {
         let viewer = Arc::clone(self);
         std::thread::spawn(move || {
             let _ = viewer.generate(&address, width);
+            if let Ok(Some(l)) = viewer.loaded(&address) {
+                crate::here::ready(&l);
+            }
         });
     }
 }

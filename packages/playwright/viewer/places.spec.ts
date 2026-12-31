@@ -1,5 +1,5 @@
 import { test } from '@playwright/test';
-import { climateBody, expect, drawn, link, open, scene, systemOf } from './helpers';
+import { api, climateBody, expect, drawn, link, onScreen, open, q, scene, systemOf } from './helpers';
 
 test('maps are offered by what is looked for', {
   tag: ['@bloomery:VIEWER-PAGE-BODIES-007'],
@@ -159,10 +159,63 @@ test('cities are pinned on globe and map', {
   const body = await climateBody(page);
   await open(page, link(body.address), body.name);
   expect(body.cities.length).toBeGreaterThan(0);
-  const pins = async () => (await drawn(page)).sprites.filter((p) => p.rgb.join() === '200,30,40').length;
-  await expect.poll(pins).toBe(0);
+  await expect.poll(() => pinned(page)).toEqual([]);
   await page.locator('[data-overlay=cities]').click();
-  await expect.poll(pins).toBe(body.cities.length);
+  await expect.poll(() => pinned(page)).toEqual([body.cities.length]);
   await page.locator('#flat').click();
-  await expect.poll(pins).toBe(body.cities.length);
+  await expect.poll(() => pinned(page)).toEqual([body.cities.length]);
+});
+
+/** How many pins each list of them drawn has. */
+const pinned = async (page: any) => (await drawn(page)).pins;
+
+test('forts, holy places and deposits are pinned and named', {
+  tag: ['@bloomery:VIEWER-PAGE-BODIES-020'],
+}, async ({ page }) => {
+  const body = await climateBody(page);
+  expect(body.overlays).toEqual(expect.arrayContaining(['borders', 'roads', 'landmarks', 'deposits']));
+  await open(page, `${link(body.address)}&map=states&flat=1`, body.name);
+  const [landmarks, deposits] = await Promise.all(['landmarks', 'deposits'].map((map) => api(page, `/api/places?at=${q(body.address)}&map=${map}`)));
+  await page.locator('[data-overlay=landmarks]').click();
+  await expect.poll(() => pinned(page)).toEqual([landmarks.length]);
+  const lone = landmarks.find((l: any) => Math.abs(l.lat) < 60 && Math.abs(l.lon) < 150 && landmarks.every((o: any) => o === l || Math.hypot(o.lat - l.lat, o.lon - l.lon) > 5));
+  const at = await onScreen(page, lone.lat, lone.lon);
+  await page.mouse.move(at.x, at.y);
+  await expect(page.locator('#tip')).toHaveText(lone.told);
+  await page.locator('[data-overlay=landmarks]').click();
+  await page.locator('[data-overlay=deposits]').click();
+  await expect.poll(() => pinned(page)).toEqual([deposits.length]);
+  await page.locator('[data-overlay=borders]').click();
+  await page.locator('[data-overlay=roads]').click();
+  await expect.poll(() => overlays(page)).toEqual(['borders', 'roads']);
+});
+
+test('only what a world has is laid over it', {
+  tag: ['@bloomery:VIEWER-PAGE-BODIES-021'],
+}, async ({ page }) => {
+  const body = await climateBody(page);
+  const sys = await scene(page, systemOf(body.address));
+  const bare = sys.bodies.find((b: any) => !b.made);
+  await open(page, link(bare.address), bare.name);
+  await expect(page.locator('[data-overlay]')).toHaveCount(0);
+  await open(page, link(body.address), body.name);
+  await expect(page.locator('[data-overlay]')).toHaveCount(body.overlays.length + 1);
+});
+
+test('the past is listed, and leads to where it was', {
+  tag: ['@bloomery:VIEWER-PAGE-BODIES-022'],
+}, async ({ page }) => {
+  const body = await climateBody(page);
+  const past = await api(page, `/api/past?at=${q(body.address)}`);
+  expect(past.length).toBeGreaterThan(1);
+  await open(page, link(body.address), body.name);
+  await page.locator('#pastbutton').click();
+  await expect(page.locator('#telling option')).toHaveText(past.map((t: any) => t.title));
+  await page.locator('#telling').selectOption('1');
+  await expect(page.locator('#past li')).toHaveCount(past[1].events.length);
+  const first = page.locator('#past li button').first();
+  await expect(first).toContainText(past[1].events[0].what);
+  await expect(first).toContainText('years ago');
+  await first.click();
+  await expect(page.locator('#here')).toBeVisible();
 });

@@ -9,6 +9,7 @@
 
 pub mod compare;
 pub mod menu;
+pub mod past;
 pub mod readings;
 pub mod stats;
 

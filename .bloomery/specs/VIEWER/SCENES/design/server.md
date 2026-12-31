@@ -29,7 +29,8 @@ A world's heights are made and stored first, so they can be looked at while the 
 The server tells what a made world can be painted with, takes strokes and homelands as JSON and keeps them as
 the world's edits, lining it up to be generated; a world waiting or under way is not painted.
 What is not sound strokes changes nothing. All paint can be taken off, maps given whole staying.
-Where a world is painted is an overlay. Which way its
+Where a world is painted is an overlay. What is said of a region or a place on
+a map, with its edits, is told to be changed. Which way its
 plates go under strokes not yet applied is told without changing it.
 
 ## Maps
@@ -59,8 +60,10 @@ under. The country about a place is served as a local map, a page of its own.
 
 ## Overlays
 
-A made world's coastlines, rivers and lakes, and plate boundaries are served as transparent
-pictures to lay over any of its maps, kept as its maps are. A generated world tells the
+A made world's coastlines, rivers and lakes, plate boundaries, states' borders and the ways between
+its towns are served as transparent pictures to lay over any of its maps, kept as its maps are; its
+forts, holy places and giant deposits as lists to pin. A body names the overlays it has, and tells
+what its layers keep of its past. A generated world tells the
 longitude to face to show the most land.
 
 ## Weather
