@@ -196,6 +196,9 @@ features = ["LOCAL/COUNTRY"] # Feature identifiers owned by this crate.
 [checks.specifications.crates."packages/rust/libs/local/map/Cargo.toml"]
 features = ["LOCAL/MAP"] # Feature identifiers owned by this crate.
 
+[checks.specifications.crates."packages/rust/libs/local/marks/Cargo.toml"]
+features = ["LOCAL/MARKS"] # Feature identifiers owned by this crate.
+
 [checks.specifications.crates."packages/rust/libs/local/sites/Cargo.toml"]
 features = ["LOCAL/SITES"] # Feature identifiers owned by this crate.
 

@@ -1,6 +1,7 @@
 [dependencies]
 geoforge-core = { workspace = true }
 geoforge-local-country = { workspace = true }
+geoforge-local-marks = { workspace = true }
 geoforge-local-terrain = { workspace = true }
 geoforge-names = { workspace = true }
 geoforge-products = { workspace = true }

@@ -14,6 +14,7 @@ pub mod ways;
 pub mod work;
 
 use geoforge_core::key::Key;
+use geoforge_local_marks::Hand;
 use geoforge_local_terrain::guide::Guide;
 use geoforge_local_terrain::{STREAM_M3_S, Terrain, Water};
 use geoforge_products::surface::Living;
@@ -49,14 +50,15 @@ pub struct Country {
 }
 
 impl Country {
-    /// Settle the ground of a map.
+    /// Settle the ground of a map, about what is set down by `hand`.
     #[must_use]
-    pub fn settle(here: &Here<'_>, guide: &Guide<'_>, t: &Terrain) -> Self {
-        let spots = places::settle(here, guide, t);
-        let land = land::put_to_use(here, guide, t, &spots);
+    pub fn settle(here: &Here<'_>, guide: &Guide<'_>, t: &Terrain, hand: &Hand) -> Self {
+        let mut spots = places::settle(here, guide, t);
+        places::mark(here, t, hand, &mut spots);
+        let land = land::put_to_use(here, guide, t, &spots, hand);
         let near = |i: usize| (land.nearest.nearest[i] != u32::MAX).then(|| (land.nearest.nearest[i] as usize, f64::from(land.nearest.cost[i])));
         let mines = mines::dig(here, t, &spots, &near);
-        let ways = ways::lay(here, t, &spots, &land);
+        let ways = ways::lay(here, t, &spots, &land, hand);
         let mut miners = vec![0.0; spots.len()];
         for m in mines.iter().filter(|m| m.state == State::Worked) {
             if let Some(p) = m.by {

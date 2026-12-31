@@ -147,8 +147,8 @@ of sizes, households to a mill, and churches by size, each against Domesday; fie
 - **Raise the whole world's resolution.** 200 m is 25,000 times as many cells.
 - **Fixed sheets with matched edges.** Two maps would agree to the metre, but seams show as
   straight ridges. Drawing places from the world's cells gives the agreement that matters.
-- **Store local maps.** Then painting the world would not change them. Editing a local map by hand
-  is worth having later, kept as patches over what is worked out.
+- **Store local maps.** Then painting the world would not change them. What a hand changes on one is kept as
+  marks over what is worked out.
 - **A full market model with prices.** Much more to set and explain, for little a map shows.
 
 ## Stages
@@ -156,7 +156,8 @@ of sizes, households to a mill, and churches by size, each against Domesday; fie
 1. The ground: heights, water, climate, cover.
 2. The country: places, fields, mines, ways, what people do. The page and files; the command; the viewer.
 3. Trade between towns.
-4. Later: editing a local map; streets of a town; more for the industrial and later steps.
+4. Changing a local map by hand.
+5. Later: streets of a town; more for the industrial and later steps.
 
 ## Open Questions
 

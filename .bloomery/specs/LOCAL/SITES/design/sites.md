@@ -30,3 +30,8 @@ low, level ground by water, away from villages and roads.
 
 The forts and great holy places of the world's map stand on it under their own names: a fort on the
 strongest ground by the road it holds, a holy place on its peak, by its spring or in its town.
+
+## Set by hand
+
+Castles, abbeys and ruins may be added, renamed, changed in kind and taken away by hand. A new one stands where it was
+put, before any other seeks its ground. Unnamed, it is named by the people about.

@@ -7,9 +7,10 @@ use geoforge_core::key::Key;
 use geoforge_core::seed::{Seed, unit};
 use geoforge_core::shapes::Table;
 use geoforge_local_country::here::{Block, Folk, Here, whole};
-use geoforge_local_country::places::{Kind, Spot, round};
+use geoforge_local_country::places::{Kind, Spot, round, stand as stand_at};
 use geoforge_local_country::ways::Rank;
 use geoforge_local_country::{Country, Place};
+use geoforge_local_marks::Hand;
 use geoforge_local_terrain::guide::Guide;
 use geoforge_local_terrain::{Terrain, Water};
 use geoforge_names::Naming;
@@ -73,6 +74,12 @@ pub enum Stands {
 }
 
 impl Stands {
+    /// The kind called `name`.
+    #[must_use]
+    pub fn from_name(name: &str) -> Option<Self> {
+        [Stands::Fort, Stands::HolyPlace, Stands::Castle, Stands::Abbey, Stands::RuinedCastle].into_iter().find(|k| k.name() == name)
+    }
+
     #[must_use]
     pub fn name(self) -> &'static str {
         match self {
@@ -100,9 +107,9 @@ pub struct Site {
 }
 
 /// Raise the castles, abbeys and ruins of a map: those in a town are told among what it has, and
-/// all that stand by themselves come back, those of the map's margin among them.
+/// all that stand by themselves come back, those of the map's margin among them, as `hand` has changed them.
 #[must_use]
-pub fn raise(here: &Here<'_>, guide: &Guide<'_>, t: &Terrain, country: &mut Country) -> Vec<Site> {
+pub fn raise(here: &Here<'_>, guide: &Guide<'_>, t: &Terrain, country: &mut Country, hand: &Hand) -> Vec<Site> {
     for p in &mut country.places {
         p.has.extend(within(here, &p.spot));
     }
@@ -111,6 +118,7 @@ pub fn raise(here: &Here<'_>, guide: &Guide<'_>, t: &Terrain, country: &mut Coun
     let mut taken = vec![false; t.window.len()];
     places.iter().for_each(|p| round(t, p.spot.cell, HOUSES_KM, |i, _| taken[i] = true));
     let mut out = known(here, &lie, places, &taken);
+    out.extend(set(here, t, hand));
     out.iter().for_each(|s| round(t, s.cell, APART_KM, |i, _| taken[i] = true));
     for p in places.iter().filter(|p| p.spot.kind.market()) {
         round(t, p.spot.cell, TOWNS_KM, |i, _| taken[i] = true);
@@ -121,12 +129,35 @@ pub fn raise(here: &Here<'_>, guide: &Guide<'_>, t: &Terrain, country: &mut Coun
         for Drawn { at, culture, seed } in drawn {
             let Some((cell, why)) = lie.look(guide, kind, at, seed).and_then(|i| lie.best(kind, i, SHIFTS_KM, &taken)) else { continue };
             round(t, cell, APART_KM, |i, _| taken[i] = true);
-            let word = here.name(culture, Naming::Word, seed.child(b"name"));
-            let name = format!("{word} {}", if kind == Stands::Abbey { "Abbey" } else { "Castle" });
+            let name = named(here, culture, kind, seed);
             out.push(Site { kind, name, cell, why: why.into(), landmark: None, seed });
         }
     }
+    for m in hand.sites.iter().filter(|m| !m.new) {
+        out.retain(|s| !m.gone || s.seed != m.seed());
+        if let Some(s) = out.iter_mut().find(|s| s.landmark.is_none() && s.seed == m.seed()) {
+            s.kind = m.kind.as_deref().and_then(Stands::from_name).unwrap_or(s.kind);
+            s.name = m.name.clone().unwrap_or_else(|| std::mem::take(&mut s.name));
+        }
+    }
     out
+}
+
+/// Those set down by hand on a map's land.
+fn set(here: &Here<'_>, t: &Terrain, hand: &Hand) -> Vec<Site> {
+    let one = |m: &geoforge_local_marks::Mark| {
+        let cell = stand_at(t, m.at)?;
+        let kind = m.kind.as_deref().and_then(Stands::from_name).unwrap_or(Stands::Castle);
+        let seed = m.seed();
+        let name = m.name.clone().unwrap_or_else(|| named(here, here.folk(t.of[cell]).and_then(|f| f.culture).map(|c| c.0), kind, seed));
+        Some(Site { kind, name, cell, why: "set down by hand".into(), landmark: None, seed })
+    };
+    hand.sites.iter().filter(|m| m.new).filter_map(one).collect()
+}
+
+fn named(here: &Here<'_>, culture: Option<Key>, kind: Stands, seed: Seed) -> String {
+    let word = here.name(culture, Naming::Word, seed.child(b"name"));
+    format!("{word} {}", if kind == Stands::Abbey { "Abbey" } else { "Castle" })
 }
 
 /// What of these a town has within it.

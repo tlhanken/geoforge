@@ -1,0 +1,8 @@
+group = "HAND"
+
+[[requirements]]
+id = "LOCAL-SITES-HAND-001"
+title = "Castles set by hand"
+manual = false
+design = "design/sites.md#set-by-hand"
+ears = { type = "ubiquitous", system = "geoforge-local-sites", action = "add, change and take away castles, abbeys and ruins as marked by hand" }

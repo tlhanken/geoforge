@@ -13,6 +13,7 @@ use geoforge_core::shapes::{Field, Partition, Table};
 use geoforge_local_country::here::Here;
 use geoforge_local_country::ways::Rank;
 use geoforge_local_country::{Country, Place};
+use geoforge_local_marks::{Hand, Mark, Marks, id};
 use geoforge_local_sites::{Site, Stands, monks};
 use geoforge_local_terrain::Terrain;
 use geoforge_local_terrain::guide::Guide;
@@ -21,13 +22,18 @@ use geoforge_products::surface::{Faith, Landmark, Living, Road, Settlement, Stat
 use geoforge_products::{ProductData, Products};
 use std::collections::BTreeMap;
 
-fn raised(g: &AnyGrid, p: &Products, (lat, lon): (f64, f64), km: f64) -> (Terrain, Country, Vec<Site>) {
+fn raised(g: &AnyGrid, p: &Products, at: (f64, f64), km: f64) -> (Terrain, Country, Vec<Site>) {
+    marked(g, p, at, km, &Marks::default())
+}
+
+fn marked(g: &AnyGrid, p: &Products, (lat, lon): (f64, f64), km: f64, marks: &Marks) -> (Terrain, Country, Vec<Site>) {
     let body = Archetype::Earth.context(Key(1), "Earth");
     let guide = Guide::read(p, g, &body, ROOT).unwrap();
     let here = Here::read(p, g, &body, ROOT).unwrap();
     let terrain = Terrain::make(&guide, Window::new((lat, lon), km, 0.25, RADIUS_KM).unwrap());
-    let mut country = Country::settle(&here, &guide, &terrain);
-    let sites = geoforge_local_sites::raise(&here, &guide, &terrain, &mut country);
+    let hand = Hand::on(marks, &terrain.window);
+    let mut country = Country::settle(&here, &guide, &terrain, &hand);
+    let sites = geoforge_local_sites::raise(&here, &guide, &terrain, &mut country, &hand);
     (terrain, country, sites)
 }
 
@@ -156,4 +162,26 @@ fn the_worlds_forts_and_shrines_stand_on_the_map() {
     let road = t.window.distance(|i| c.ways.iter().any(|w| w.rank == Rank::Road && w.cells.contains(&i)));
     assert!(of(1).kind == Stands::Fort && of(1).name == "The fort" && road[of(1).cell] < 1.0, "{} km off", road[of(1).cell]);
     assert_eq!((of(2).kind, of(2).cell), (Stands::HolyPlace, c.town(Key(2)).unwrap().spot.cell));
+}
+
+/// A castle is added, another renamed and made a ruin, a third taken away.
+#[test]
+#[cfg_attr(any(), bloomery("LOCAL-SITES-HAND-001"))]
+fn castles_change_as_marked() {
+    let g = grid();
+    let p = faithful(&g, false);
+    let (at, km) = ((45.0, 5.0), 100.0);
+    let (t, _, before) = raised(&g, &p, at, km);
+    let castles = standing(&t, &before, Stands::Castle);
+    let of = |m: Mark| Mark { at: [45.0, 5.0], ..m };
+    let changed = Mark { id: id(castles[0].seed), name: Some("Old Keep".into()), kind: Some("ruined castle".into()), ..Mark::default() };
+    let gone = Mark { id: id(castles[1].seed), gone: true, ..Mark::default() };
+    let mut marks = Marks::default();
+    marks.add(Marks { sites: vec![of(changed), of(gone), of(Mark { kind: Some("abbey".into()), ..Mark::default() })], ..Marks::default() }).unwrap();
+    let (_, _, after) = marked(&g, &p, at, km, &marks);
+    let keep = after.iter().find(|s| s.seed == castles[0].seed).unwrap();
+    assert_eq!((keep.name.as_str(), keep.kind), ("Old Keep", Stands::RuinedCastle));
+    assert!(after.iter().all(|s| s.seed != castles[1].seed));
+    let new: Vec<&Site> = after.iter().filter(|s| s.kind == Stands::Abbey).collect();
+    assert!(new.len() == 1 && new[0].name.ends_with(" Abbey") && new[0].name.len() > 7, "{new:?}");
 }

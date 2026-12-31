@@ -1,23 +1,28 @@
 //! A map of a place on a made world: the ground ([`geoforge_local_terrain`]) and the country on
 //! it ([`geoforge_local_country`]), as a page to look at and as files for other programs.
 //!
-//! Nothing is stored: the same place on the same world gives the same map.
+//! Only what a hand changes is stored ([`mark`]): the same place on the same world gives the same map.
 
 mod draw;
 mod geo;
+mod marked;
 mod page;
+
+pub use geoforge_local_marks::Marks;
+pub use marked::{mark, marks, take_back};
 
 use geoforge_core::grid::Cell;
 use geoforge_core::seed::Seed;
 use geoforge_local_country::Country;
 use geoforge_local_country::here::Here;
+use geoforge_local_marks::Hand;
 use geoforge_local_sites::Site;
 use geoforge_local_terrain::Terrain;
 use geoforge_local_terrain::guide::{Guide, Reach};
 use geoforge_local_terrain::window::Window;
 use geoforge_names::Naming;
 use geoforge_store::{Result, World};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// How large a map, and how fine.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -58,6 +63,10 @@ pub struct LocalMap {
     pub rivers: Vec<River>,
     /// The name of each culture on it, by key.
     pub cultures: BTreeMap<u64, String>,
+    /// How many changes by hand are on it.
+    pub changes: usize,
+    /// The new places and castles that found no land to stand on.
+    pub adrift: Vec<String>,
     seed: Seed,
     radius_km: f64,
 }
@@ -73,12 +82,18 @@ pub fn make(world: &World, lat: f64, lon: f64, options: Options) -> Result<Local
     let window = Window::new((lat, lon), options.km, options.cell_km, radius_km)?;
     let guide = Guide::read_near(&w.products, &w.grid, &w.body, root, geoforge_core::geom::UnitVec3::from_lat_lon(lat, lon), options.km * 0.8)?;
     let here = Here::read(&w.products, &w.grid, &w.body, root)?;
-    let terrain = Terrain::make(&guide, window);
-    let mut country = Country::settle(&here, &guide, &terrain);
-    let sites = geoforge_local_sites::raise(&here, &guide, &terrain, &mut country);
+    let mut terrain = Terrain::make(&guide, window);
+    let marks = marks(world)?;
+    let hand = Hand::on(&marks, &terrain.window);
+    geoforge_local_country::land::plant(&mut terrain, &hand);
+    let mut country = Country::settle(&here, &guide, &terrain, &hand);
+    let sites = geoforge_local_sites::raise(&here, &guide, &terrain, &mut country, &hand);
     let cultures = w.products.cultures().map(|p| p.table.rows.iter().map(|(k, c)| (k.0, c.name.clone())).collect()).unwrap_or_default();
     let rivers = rivers(&here, &guide, &terrain.window);
-    Ok(LocalMap { world: world.manifest.focus_name.clone(), centre: (lat, lon), options, rivers, terrain, country, sites, cultures, seed: root.child(b"local"), radius_km })
+    let changes = marked::shown(&marks, &terrain.window);
+    let stands: BTreeSet<Seed> = country.places.iter().map(|p| p.spot.seed).chain(sites.iter().map(|s| s.seed)).collect();
+    let adrift = marked::adrift(&marks, &terrain.window, &stands);
+    Ok(LocalMap { world: world.manifest.focus_name.clone(), centre: (lat, lon), options, rivers, terrain, country, sites, cultures, changes, adrift, seed: root.child(b"local"), radius_km })
 }
 
 /// The world's rivers where they cross the window, each named by those who live at its end.
@@ -113,7 +128,16 @@ impl LocalMap {
     /// # Errors
     /// If the picture cannot be encoded.
     pub fn page(&self) -> Result<String> {
-        page::page(self)
+        page::page(self, None)
+    }
+
+    /// The page with tools to change the map, which sends what is changed to `keep` ([`Marks`] as
+    /// JSON), and asks `back` to take back all changes on it.
+    ///
+    /// # Errors
+    /// If the picture cannot be encoded.
+    pub fn page_to_change(&self, keep: &str, back: &str) -> Result<String> {
+        page::page(self, Some((keep, back)))
     }
 
     /// Everything to write in a map's directory: each file's name and what it holds.
@@ -122,7 +146,7 @@ impl LocalMap {
     /// If a picture cannot be encoded.
     pub fn files(&self) -> Result<Vec<(&'static str, Vec<u8>)>> {
         let base = draw::base(self);
-        let html = page::page_with(self, base.clone().image())?;
+        let html = page::page_with(self, base.clone().image(), None)?;
         let png = geoforge_render::png(&base.with_ways(self).into())?;
         let mut out = vec![("map.html", html.into_bytes()), ("map.png", png)];
         out.extend(geo::files(self)?);

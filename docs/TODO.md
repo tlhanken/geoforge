@@ -15,8 +15,7 @@ and towns, plateaus that froze over, the climate as far as its form goes, local 
 and their noise, dates, weather and places in the viewer, the gate on GitHub, states and faiths, every layer edited
 and shown in the viewer, castles and abbeys, names for rivers, seas and ranges.
 
-1. **Local maps** (proposal 0014): editing one and keeping the edits.
-2. **Speed**: a fast way of generating, tested against the full one (Trevor, 23 December 2026). A whole world at
+1. **Speed**: a fast way of generating, tested against the full one (Trevor, 23 December 2026). A whole world at
    2048×1024 takes 3 min 23 s on four cores, 40 s of it the climate.
 
 Geoforge places towns and the roads between them; how a town or a village is laid out is left to what

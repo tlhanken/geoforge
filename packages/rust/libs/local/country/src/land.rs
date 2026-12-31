@@ -7,6 +7,7 @@ use crate::reach::Reach;
 use geoforge_biomes::Earth;
 use geoforge_core::grid::Cell;
 use geoforge_core::product::ProductId;
+use geoforge_local_marks::{Ground, Hand};
 use geoforge_local_terrain::guide::Guide;
 use geoforge_local_terrain::{Terrain, Water};
 use geoforge_people::land::season;
@@ -80,7 +81,7 @@ pub struct Land {
 }
 
 /// Put a place's houses down: a town spreads along the level and easy ground from its middle.
-fn build(t: &Terrain, p: &Spot, going: &[f32], uses: &mut [Use]) {
+fn build(t: &Terrain, p: &Spot, going: &[f32], hand: &Hand, uses: &mut [Use]) {
     let w = &t.window;
     let crowded = IN_TOWN * (p.people / 2000.0).max(0.1).powf(CROWDS);
     let cells = (p.people / crowded / (w.cell_km * w.cell_km)).round() as usize;
@@ -90,7 +91,7 @@ fn build(t: &Terrain, p: &Spot, going: &[f32], uses: &mut [Use]) {
     }
     let mut about: Vec<(f64, usize)> = Vec::new();
     round(t, p.cell, 1.0 + 2.2 * (p.people / crowded / std::f64::consts::PI).sqrt(), |i, km| {
-        if t.land(i) {
+        if t.land(i) && hand.ground(i).is_none() {
             about.push((km * f64::from(going[i]).sqrt() * (1.0 + 12.0 * f64::from(t.slope[i])), i));
         }
     });
@@ -112,9 +113,35 @@ pub fn wooded(e: Earth) -> bool {
     matches!(e, Earth::BorealForest | Earth::TemperateRainforest | Earth::TemperateForest | Earth::TropicalSeasonalForest | Earth::TropicalRainforest)
 }
 
-/// Put the land of a map to use by its `places`.
+/// Plant the woods set down by hand, of trees that stand the cold there.
+pub fn plant(t: &mut Terrain, hand: &Hand) {
+    for i in 0..t.window.len() {
+        if hand.ground(i) == Some(Ground::Woods) && t.land(i) && !wooded(t.grows[i]) {
+            t.grows[i] = match t.warmth[i] {
+                w if w < 4.0 => Earth::BorealForest,
+                w if w < 20.0 => Earth::TemperateForest,
+                _ => Earth::TropicalSeasonalForest,
+            };
+        }
+    }
+}
+
+/// What cell `i` is put to by hand, if it is land.
+fn set(t: &Terrain, hand: &Hand, i: usize) -> Option<Use> {
+    let ground = hand.ground(i).filter(|_| t.land(i))?;
+    Some(match ground {
+        Ground::Fields => Use::Field,
+        Ground::Meadow => Use::Meadow,
+        Ground::Pasture => Use::Pasture,
+        Ground::Houses => Use::Built,
+        Ground::Woods | Ground::Wild | Ground::Made => Use::Wild,
+    })
+}
+
+/// Put the land of a map to use by its `places`, but for what is set down by `hand`: a place with
+/// fields there already breaks fewer elsewhere.
 #[must_use]
-pub fn put_to_use(here: &Here<'_>, guide: &Guide<'_>, t: &Terrain, places: &[Spot]) -> Land {
+pub fn put_to_use(here: &Here<'_>, guide: &Guide<'_>, t: &Terrain, places: &[Spot], hand: &Hand) -> Land {
     let w = &t.window;
     let homes: Vec<usize> = places.iter().map(|p| p.cell).collect();
     let going = going(here, guide.radius_km, t);
@@ -124,9 +151,9 @@ pub fn put_to_use(here: &Here<'_>, guide: &Guide<'_>, t: &Terrain, places: &[Spo
         Water::River => Some(1.5 + climb(a, b, km) as f32),
         Water::Dry => Some(climb(a, b, km) as f32),
     });
-    let mut uses = vec![Use::Wild; w.len()];
+    let mut uses: Vec<Use> = (0..w.len()).map(|i| set(t, hand, i).unwrap_or(Use::Wild)).collect();
     for p in places {
-        build(t, p, &going, &mut uses);
+        build(t, p, &going, hand, &mut uses);
     }
     let mut of: Vec<Vec<usize>> = vec![Vec::new(); places.len()];
     for (i, put) in uses.iter().enumerate() {
@@ -149,24 +176,28 @@ pub fn put_to_use(here: &Here<'_>, guide: &Guide<'_>, t: &Terrain, places: &[Spo
             let quality: HashMap<usize, f64> = mine.iter().map(|&i| (i, crops.at(t, i))).collect();
             let mut best: Vec<(f64, usize)> = mine
                 .iter()
-                .filter(|&&i| t.slope[i] <= TOO_STEEP && far(i) <= FARMS_KM && quality[&i] > WORTH)
+                .filter(|&&i| hand.ground(i).is_none() && t.slope[i] <= TOO_STEEP && far(i) <= FARMS_KM && quality[&i] > WORTH)
                 .map(|&i| (far(i) - GOOD_LAND_KM * quality[&i].min(1.5) + 8.0 * f64::from(t.slope[i]) + if t.wet[i] { DRAINED_KM } else { 0.0 } + patch(i), i))
                 .collect();
             best.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
             let mut wants = crops.wants_km2(here, village);
+            for i in mine.iter().filter(|&&i| uses[i] == Use::Field) {
+                wants -= cell_km2 * quality[i].clamp(0.3, 1.3);
+            }
             let most = MOST_FIELDS * mine.len() as f64 * cell_km2;
+            let mut broken = 0.0;
             for (_, i) in best {
-                if wants <= 0.5 * cell_km2 || own.fields >= most {
+                if wants <= 0.5 * cell_km2 || broken >= most {
                     break;
                 }
                 // Better land feeds as many from less of it.
                 wants -= cell_km2 * quality[&i].clamp(0.3, 1.3);
-                own.fields += cell_km2;
+                broken += cell_km2;
                 uses[i] = Use::Field;
             }
         }
         for &i in mine {
-            if uses[i] == Use::Wild && far(i) <= f64::from(LAND_KM) {
+            if uses[i] == Use::Wild && hand.ground(i).is_none() && far(i) <= f64::from(LAND_KM) {
                 left.push(i);
             }
         }
@@ -175,6 +206,7 @@ pub fn put_to_use(here: &Here<'_>, guide: &Guide<'_>, t: &Terrain, places: &[Spo
         fell(t, &mut uses, &mut left, village, density, &|i| 0.5 * far(i) + 12.0 * f64::from(t.slope[i]) + WOODS * patches.fbm(w.middle(i), guide.radius_km / WOODS_KM, 3));
         for &i in mine {
             match uses[i] {
+                Use::Field => own.fields += cell_km2,
                 Use::Meadow => own.meadow += cell_km2,
                 Use::Pasture => own.pasture += cell_km2,
                 Use::Wild if wooded(t.grows[i]) => own.woods += cell_km2,

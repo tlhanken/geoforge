@@ -1,0 +1,15 @@
+group = "LAID"
+
+[[requirements]]
+id = "LOCAL-MARKS-LAID-001"
+title = "Strokes cover ground"
+manual = false
+design = "design/marks.md#on-a-map"
+ears = { type = "ubiquitous", system = "geoforge-local-marks", action = "lay each stroke on the cells within its width of its line, the last over the rest" }
+
+[[requirements]]
+id = "LOCAL-MARKS-LAID-002"
+title = "Ways run cell by cell"
+manual = false
+design = "design/marks.md#on-a-map"
+ears = { type = "ubiquitous", system = "geoforge-local-marks", action = "run a drawn way through cells side by side, as much of it as is on the map" }

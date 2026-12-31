@@ -5,6 +5,18 @@ change measured and what it left open. Kept for its numbers and reasons; nothing
 scheduled. What comes next is in `TODO.md`, which carries over the open items still wanted.
 "Item N" in the realism notes and proposals means the numbers below.
 
+## 31 December 2026: local maps changed by hand
+
+- **A local map opened from the viewer can be changed**: places, castles and abbeys added, renamed, moved, changed in kind
+  and people, or taken away; ground painted; roads and lanes drawn, and ways kept off. Fields, woods, lanes and markets are
+  worked out again round what is set down. Changes are undone until saved, and taken back a map at a time after.
+- They are kept in `edits/local.json` of the world's body, by where on the globe they lie, so every map of that ground, the
+  command's files too, tells the same. New crate `geoforge-local-marks`.
+- The world's own towns, forts, holy places and giant deposits are changed on the world's map, in Paint.
+- Castles nobody set down still seek roads and crossings, so one may stand elsewhere once a road is drawn.
+
+![Changing a local map, and the map saved](images/changing-a-local-map.png)
+
 ## 31 December 2026: local maps that match
 
 - **Maps that overlap show the same ground** across a whole degree of latitude too, where each degree had cells of its own width.

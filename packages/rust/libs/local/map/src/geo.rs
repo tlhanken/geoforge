@@ -69,6 +69,8 @@ pub(crate) fn told(m: &LocalMap, k: usize) -> Value {
     let s = &p.spot;
     let km2 = |v: f64| (v * 100.0).round() / 100.0;
     json!({
+        // What may be changed on a local map; its towns are the world's.
+        "id": s.town.is_none().then(|| geoforge_local_marks::id(s.seed)),
         "name": s.name,
         "kind": s.kind.name(),
         "people": s.people.round(),
@@ -132,7 +134,7 @@ fn deposits(m: &LocalMap) -> Value {
 
 /// What is told of something that stands by itself.
 pub(crate) fn standing(s: &Site) -> Value {
-    json!({ "name": s.name, "kind": s.kind.name(), "why": s.why })
+    json!({ "id": s.landmark.is_none().then(|| geoforge_local_marks::id(s.seed)), "name": s.name, "kind": s.kind.name(), "why": s.why })
 }
 
 fn sites(m: &LocalMap) -> Value {

@@ -1,0 +1,22 @@
+group = "HAND"
+
+[[requirements]]
+id = "LOCAL-COUNTRY-HAND-001"
+title = "Places changed by hand"
+manual = false
+design = "design/places.md#set-by-hand"
+ears = { type = "ubiquitous", system = "geoforge-local-country", action = "add, change and take away places as marked by hand, and leave every other place where it was" }
+
+[[requirements]]
+id = "LOCAL-COUNTRY-HAND-002"
+title = "Ground painted by hand"
+manual = false
+design = "design/places.md#set-by-hand"
+ears = { type = "ubiquitous", system = "geoforge-local-country", action = "put ground to the use painted on it, and have places farm what is left" }
+
+[[requirements]]
+id = "LOCAL-COUNTRY-HAND-003"
+title = "Ways drawn by hand"
+manual = false
+design = "design/places.md#set-by-hand"
+ears = { type = "ubiquitous", system = "geoforge-local-country", action = "run a way where one is drawn, lead lanes to it, and lead ways round ground they are kept off" }

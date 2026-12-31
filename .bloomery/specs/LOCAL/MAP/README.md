@@ -25,5 +25,6 @@ Owned by `packages/rust/libs/local/map`.
 
 ## Requirement groups
 
+- `CHANGE`
 - `FILES`
 - `PAGE`

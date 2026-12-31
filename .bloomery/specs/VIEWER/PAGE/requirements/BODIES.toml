@@ -195,3 +195,10 @@ title = "Seas and lands are found by name"
 manual = false
 design = "design/page.md#bodies"
 ears = { type = "event", trigger = "the name of a sea, a land, mountains, a lake or a river is entered in the panel's place box", system = "geoforge-viewer", action = "pick that place and turn the globe to it" }
+
+[[requirements]]
+id = "VIEWER-PAGE-BODIES-025"
+title = "The country is changed on its map"
+manual = false
+design = "design/page.md#bodies"
+ears = { type = "event", trigger = "places, castles, ground or ways are changed on a local map and saved", system = "geoforge-viewer", action = "show them at once, undo them until they are saved, and draw the map again with them" }

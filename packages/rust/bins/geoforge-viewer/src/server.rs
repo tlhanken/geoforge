@@ -28,6 +28,8 @@
 //!                                         (outlook::Told)
 //! GET  /api/weathermap?at=ADDRESS[&on=DATE]&width=W[&v=STAMP]   the date's weather map as PNG
 //! GET  /api/skyglow?at=ADDRESS[&v=STAMP]   its galaxy's glow and zodiacal light as PNG
+//! POST /api/localmark?at=ADDRESS           change its local maps by what is sent (geoforge_local_map::Marks)
+//! POST /api/localback?at=ADDRESS&lat=D&lon=D   take back every change on the local map there
 //! POST /api/make?at=ADDRESS                make the body's world (and focus it)
 //! POST /api/generate?at=ADDRESS            generate its layers, in the background
 //! GET  /api/brushes?at=ADDRESS             what a made world is painted with (world::Brushes)
@@ -162,6 +164,8 @@ fn handle(viewer: &Arc<Viewer>, request: &Request) -> Answer {
         ("GET", "/api/past") => at(viewer, arg("at")).and_then(|a| viewer.past(&a)).map(|p| json(&p)),
         ("GET", "/api/told") => at(viewer, arg("at")).and_then(|a| viewer.told(&a, &arg("map").unwrap_or_default(), degrees("lat")?, degrees("lon")?)).map(|t| json(&t)),
         ("GET", "/api/local") => at(viewer, arg("at")).and_then(|a| viewer.local(&a, degrees("lat")?, degrees("lon")?)).map(|page| text(&page, "text/html; charset=utf-8")),
+        ("POST", "/api/localmark") => at(viewer, arg("at")).and_then(|a| viewer.mark_local(&a, &request.body)).map(|()| json(&serde_json::json!({}))),
+        ("POST", "/api/localback") => at(viewer, arg("at")).and_then(|a| viewer.take_back_local(&a, degrees("lat")?, degrees("lon")?)).map(|()| json(&serde_json::json!({}))),
         ("POST", "/api/make") => at(viewer, arg("at")).and_then(|a| viewer.make(&a, MAKE_WIDTH)).map(|w| json(&serde_json::json!({ "address": w.manifest.address.map(|a| a.to_string()) }))),
         ("POST", "/api/generate") => at(viewer, arg("at")).and_then(|a| {
             if viewer.queue(&a)? {

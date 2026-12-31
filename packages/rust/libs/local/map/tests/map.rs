@@ -3,7 +3,7 @@
 use geoforge_core::grid::{Grid, GridSpec};
 use geoforge_core::key::Key;
 use geoforge_core::seed::Seed;
-use geoforge_local_map::{LocalMap, Options, make};
+use geoforge_local_map::{LocalMap, Marks, Options, make, mark, take_back};
 use geoforge_pipeline::{self as pipe, GenerateOptions, NewWorld};
 use geoforge_store::World;
 use serde_json::Value;
@@ -115,4 +115,41 @@ fn other_programs_can_place_the_files_on_the_globe() {
     assert!(cover.pixels().all(|p| about["cover_png"].get(p.0[0].to_string()).is_some()), "every grey is told of");
     let placed: Vec<f64> = std::str::from_utf8(&files["height.pgw"]).unwrap().lines().map(|l| l.parse().unwrap()).collect();
     assert!((placed[5] + 50.0 * placed[3] - lat).abs() < 0.01 && (placed[4] + 50.0 * placed[0] - lon).abs() < 0.01, "{placed:?}");
+}
+
+/// What is changed is kept among the world's edits, shown on every map there, and taken back.
+#[test]
+#[cfg_attr(any(), bloomery("LOCAL-MAP-CHANGE-001"))]
+#[cfg_attr(any(), bloomery("LOCAL-MAP-CHANGE-002"))]
+#[cfg_attr(any(), bloomery("LOCAL-MAP-CHANGE-003"))]
+fn a_map_is_changed_and_given_back() {
+    let (world, lat, lon) = world();
+    let before = make(&world, lat, lon, OPTIONS).unwrap();
+    let w = &before.terrain.window;
+    let at = |i: usize| w.at((i % w.width) as f64 + 0.5, (i / w.width) as f64 + 0.5);
+    let near = |i: usize| (at(i).0 - lat).hypot(at(i).1 - lon);
+    let home = before.country.places.iter().filter(|p| p.spot.town.is_none()).min_by(|a, b| near(a.spot.cell).total_cmp(&near(b.spot.cell))).unwrap().spot.clone();
+    let at = at(home.cell);
+    let elsewhere = [if lat > 0.0 { lat - 30.0 } else { lat + 30.0 }, lon];
+    let marks = |name: &str| -> Marks {
+        serde_json::from_value(serde_json::json!({ "places": [
+            { "id": format!("{:016x}", home.seed.0), "at": [at.0, at.1], "name": name },
+            { "at": elsewhere, "name": "Farby" },
+        ] }))
+        .unwrap()
+    };
+    assert!(mark(&world, marks(" ")).is_err() && !world.edits_dir().join("local.json").exists(), "nothing kept of what cannot be");
+    mark(&world, marks("Ashby")).unwrap();
+    let called = |m: &LocalMap| m.country.places.iter().find(|p| p.spot.seed == home.seed).unwrap().spot.name.clone();
+    let beside = make(&world, lat + 0.05, lon, OPTIONS).unwrap();
+    assert_eq!((called(&beside).as_str(), beside.changes), ("Ashby", 1));
+    let page = beside.page_to_change("/keep", "/back").unwrap();
+    assert!(page.contains("id=\"change\"") && page.contains("\"/keep\"") && page.contains("Ashby"));
+    assert!(!beside.page().unwrap().contains("id=\"change\""));
+    take_back(&world, lat, lon, OPTIONS).unwrap();
+    let after = make(&world, lat, lon, OPTIONS).unwrap();
+    assert_eq!((called(&after), after.changes, after.country.places.len()), (home.name.clone(), 0, before.country.places.len()));
+    let left = geoforge_local_map::marks(&world).unwrap();
+    let _ = std::fs::remove_dir_all(&world.root);
+    assert_eq!(left.places.iter().map(|p| p.name.as_deref()).collect::<Vec<_>>(), [Some("Farby")]);
 }

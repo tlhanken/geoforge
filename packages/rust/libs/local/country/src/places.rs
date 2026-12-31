@@ -10,6 +10,7 @@ use geoforge_core::grid::{Cell, Grid};
 use geoforge_core::key::Key;
 use geoforge_core::product::ProductId;
 use geoforge_core::seed::{Seed, unit};
+use geoforge_local_marks::Hand;
 use geoforge_local_terrain::guide::Guide;
 use geoforge_local_terrain::{Terrain, Water};
 use geoforge_names::Naming;
@@ -32,6 +33,8 @@ const MARKETS_APART_KM: f64 = 7.0;
 /// How far a place shifts from its spot to good ground, km; a town to its river or shore.
 const SHIFTS_KM: f64 = 0.8;
 const TOWN_SHIFTS_KM: f64 = 16.0;
+/// How far from land something may be set down by hand and stand on it, km.
+const BANK_KM: f64 = 1.5;
 /// The people of a camp of herders or hunters.
 const CAMP: f64 = 30.0;
 /// The spread of the logarithm of the size of small towns, and of camps.
@@ -63,6 +66,12 @@ impl Kind {
             Kind::Hamlet => "hamlet",
             Kind::Camp => "camp",
         }
+    }
+
+    /// The kind called `name`.
+    #[must_use]
+    pub fn from_name(name: &str) -> Option<Self> {
+        [Kind::City, Kind::Town, Kind::MarketTown, Kind::Village, Kind::Hamlet, Kind::Camp].into_iter().find(|k| k.name() == name)
     }
 
     /// Whether the country about comes to it to buy and sell.
@@ -121,6 +130,36 @@ pub fn settle(here: &Here<'_>, guide: &Guide<'_>, t: &Terrain) -> Vec<Spot> {
     all
 }
 
+/// Change the places of a map as marked by hand: the world's own towns stay as its map has them.
+pub fn mark(here: &Here<'_>, t: &Terrain, hand: &Hand, spots: &mut Vec<Spot>) {
+    for m in &hand.places {
+        let seed = m.seed();
+        if m.gone {
+            spots.retain(|s| s.town.is_some() || s.seed != seed);
+            continue;
+        }
+        if m.new {
+            let Some(cell) = stand(t, m.at) else { continue };
+            let home = t.of[cell];
+            let folk = here.folk(home);
+            let culture = folk.as_ref().and_then(|f| f.culture).map(|c| c.0);
+            let name = here.name(culture, Naming::Town, seed.child(b"name"));
+            let (technology, living) = folk.map_or((3.0, Living::Farming), |f| (f.technology, f.living));
+            spots.push(Spot { kind: Kind::Village, name, people: 200.0, culture, technology, living, home, cell, seed, town: None });
+        }
+        let Some(s) = spots.iter_mut().find(|s| s.town.is_none() && s.seed == seed) else { continue };
+        s.name = m.name.clone().unwrap_or_else(|| std::mem::take(&mut s.name));
+        s.people = m.people.unwrap_or(s.people);
+        if let Some(kind) = m.kind.as_deref().and_then(Kind::from_name) {
+            s.kind = kind;
+            // Only a camp's people move about.
+            if (s.living == Living::Farming) == (kind == Kind::Camp) {
+                s.living = if kind == Kind::Camp { Living::Herding } else { Living::Farming };
+            }
+        }
+    }
+}
+
 /// Do something with each cell within `km` of `i`, and how far off it is.
 pub fn round(t: &Terrain, i: usize, km: f64, mut f: impl FnMut(usize, f64)) {
     let w = &t.window;
@@ -132,6 +171,25 @@ pub fn round(t: &Terrain, i: usize, km: f64, mut f: impl FnMut(usize, f64)) {
             f(ny as usize * w.width + nx as usize, far);
         }
     }
+}
+
+/// The land nearest cell `i`, within `most` km.
+#[must_use]
+pub fn ashore(t: &Terrain, i: usize, most: f64) -> Option<usize> {
+    let mut best: Option<(f64, usize)> = None;
+    round(t, i, most, |j, km| {
+        if t.land(j) && best.is_none_or(|(b, _)| km < b) {
+            best = Some((km, j));
+        }
+    });
+    best.map(|b| b.1)
+}
+
+/// Where what is set down by hand at `at` stands: there, or on the bank beside it.
+#[must_use]
+pub fn stand(t: &Terrain, at: geoforge_local_marks::At) -> Option<usize> {
+    let i = t.window.cell(UnitVec3::from_lat_lon(at[0], at[1]))?;
+    ashore(t, i, BANK_KM).filter(|&i| !t.window.edge(i))
 }
 
 /// The best ground to live on within `km` of cell `i`: dry, level, and near water but not in it.

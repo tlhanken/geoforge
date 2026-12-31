@@ -30,3 +30,12 @@ joining greater. A road that passes within a kilometre of a village or a market 
 it. The more water a stream carries the more it costs to cross, until a bridge costs less than wading,
 so ways cross great streams seldom and never run along a bed for ease. Every place has a way to its nearest market. What many tread becomes a lane, and
 others turn off to it, so ways branch as streams do. A way turns by sixteenths of a circle.
+
+## Set by hand
+
+What a hand sets down comes first, and the rest is worked out round it. Places taken away or changed leave the
+others where they stood; a new one stands where it was put, or on the bank beside it, and its people farm, build
+and go to market as any others do. Painted ground is as it was painted: fields there count towards what a place
+needs, and it breaks fewer elsewhere. Woods painted on open ground are of trees that stand the cold there. A drawn
+road or lane is trodden like any other, so lanes turn off to it. Going is many times as hard on ground ways are kept off,
+so they cross it only where there is no way round.
