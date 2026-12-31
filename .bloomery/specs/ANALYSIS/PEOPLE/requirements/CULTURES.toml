@@ -101,3 +101,26 @@ design = "design/cultures.md#names"
 type = "ubiquitous"
 system = "geoforge-people"
 action = "give each people a naming style no other has while there are styles left, of those the world allows"
+
+[[requirements]]
+id = "ANALYSIS-PEOPLE-CULTURES-010"
+title = "Poor country is passed through"
+manual = false
+design = "design/cultures.md#livings"
+
+[requirements.ears]
+type = "event"
+trigger = "farmers come to country others hold where the harvest is under a quarter of good ground's"
+system = "geoforge-people"
+action = "take them through it to the country beyond, and leave it to those who hold it"
+
+[[requirements]]
+id = "ANALYSIS-PEOPLE-CULTURES-011"
+title = "Herds go by land"
+manual = false
+design = "design/cultures.md#seas"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-people"
+action = "keep herders to the lands they can reach without crossing the sea"

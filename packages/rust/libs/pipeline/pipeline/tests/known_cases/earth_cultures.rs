@@ -2,6 +2,9 @@
 //! its hunters from where they were (`earth_homelands.csv`), and spread over `earth_deposits`' Earth to the year 1500, checked
 //! against when farming came to places all over it (`earth_farmers.csv`) and how many lived there.
 //!
+//! How people lived at 64 places in 1500 (`earth_livings.csv`) was drawn up from general knowledge of the
+//! ethnographic record, not taken from a data set.
+//!
 //! `cargo test --release --test known_cases earth_cultures:: -- --nocapture` prints the scorecard.
 
 use crate::earth_deposits::earth;
@@ -23,6 +26,8 @@ const GAPS: &[(&str, &str)] = &[
         "told",
         "farmers reach the pampas 3400 years early, Korea and Japan 2200 to 2600, and the Indus 3800 late (0.80 on the observed climate; 0.77 here before South America's farmers began in the lowlands, where the oldest crops are)",
     ),
+    ("herding", "7 of 13: the modelled steppe is too wet, so farmers have Mongolia and Kazakhstan; the lower Rift too"),
+    ("hunting", "7 of 17: much of Australia, the pampas and Patagonia could be farmed, and were not because farmers never came"),
     ("off", "the same places, and western Europe 2500 years late (1160 on the observed climate)"),
 ];
 
@@ -87,6 +92,15 @@ fn scorecard() -> &'static Scorecard {
         s.range("cultures", "how well told apart, early from late (correlation)", correlation(&reached), 0.75..=1.0, "").gap_if_listed("told", GAPS);
         s.range("cultures", "how far off, for half of them", off[off.len() / 2], 0.0..=1200.0, "years").gap_if_listed("off", GAPS);
         s.range("cultures", "too early on the whole (too late, below 0)", bias, -750.0..=750.0, "years");
+
+        // Who farmed, herded and hunted where.
+        let lives = |r: &[String]| cultures.row_at(crate::known::at(&e.grid, number(&r[1]), number(&r[2]))).map(|r| r.living);
+        for (called, living, least) in [("farming", Living::Farming, 25.0), ("herding", Living::Herding, 8.0), ("hunting", Living::Hunting, 10.0)] {
+            let places: Vec<Vec<String>> = csv("earth_livings.csv").into_iter().filter(|r| r[3] == called).collect();
+            let (right, wrong): (Vec<_>, Vec<_>) = places.iter().partition(|r| lives(r) == Some(living));
+            println!("{called} in 1500, not in the model: {}", wrong.iter().map(|r| r[0].as_str()).collect::<Vec<_>>().join(", "));
+            s.range("cultures", format!("places of {called} in 1500 that are, of {}", places.len()), right.len() as f64, least..=places.len() as f64, "").gap_if_listed(called, GAPS);
+        }
 
         let million = |cells: &[Cell]| cells.iter().map(|&c| people[c as usize] * e.grid.area_sr(c) * 6371.0f64.powi(2) / 1e6).sum::<f64>();
         let all: Vec<Cell> = e.grid.cells().collect();

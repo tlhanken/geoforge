@@ -11,7 +11,7 @@ use crate::technology::{Means, means};
 use geoforge_core::grid::{Cell, Grid};
 use geoforge_products::surface::Living;
 use std::cmp::Ordering;
-use std::collections::BinaryHeap;
+use std::collections::{BinaryHeap, HashSet};
 
 /// The front's pace over good ground its people know, km a year: Fort (2026) lists 0.5 to 2.5
 /// inland for twenty spreads of farming, 1 to 1.3 for the most, unlike ground and all.
@@ -39,8 +39,12 @@ const FARTHER: f64 = 4.0;
 /// a village alone in a hundred is no country of farmers, and ice, the highest plateaus and the
 /// barest desert keep nobody.
 const FARMERS_NEED: f64 = 0.3;
-const HERDERS_NEED: f64 = 0.05;
+const HERDERS_NEED: f64 = 0.015;
 const HUNTERS_NEED: f64 = 0.004;
+/// The least harvest farmers make a country of theirs for, as a share of good ground's, where
+/// others live: on less they pass through, a village here and there, and leave it to herders and
+/// hunters. Fitted to who lived how at 64 places on Earth in 1500.
+const HARVEST: f64 = 0.25;
 /// How often a people barred from land tries again, years.
 const TRIES_YR: f64 = 500.0;
 /// A later people takes land on which it can feed this many times those living there, at this
@@ -137,6 +141,12 @@ impl Land<'_> {
         self.gives[c].keeps(living, &means(self.steps, level))
     }
 
+    /// Whether farmers at `level` find the harvest at `c` too poor to make it their country.
+    fn poor(&self, c: usize, living: Living, level: f64) -> bool {
+        let m = means(self.steps, level);
+        !self.sea[c] && living == Living::Farming && self.gives[c].fields(&m) < HARVEST * m.fields
+    }
+
     /// How well the ground at `c` lets people at `level` in, whatever they know: 1 where it is
     /// good and even.
     pub(crate) fn welcomes(&self, c: usize, living: Living, level: f64) -> f64 {
@@ -183,6 +193,8 @@ impl Land<'_> {
         let oldest = starts.iter().filter(|s| s.living != Living::Hunting).map(|s| s.years).fold(1.0, f64::max);
         let mut heap: BinaryHeap<Arrival> =
             starts.iter().enumerate().map(|(i, b)| Arrival { ago: b.years, cell: b.cell, from: b.cell, people: i as u16, knows: self.country[b.cell as usize] }).collect();
+        // Where farmers have gone through country they left to others.
+        let mut passed: HashSet<(Cell, u16)> = HashSet::new();
         while let Some(a) = heap.pop() {
             let c = a.cell as usize;
             let (own, there) = (&starts[usize::from(a.people)], s.people[c].map(|p| &starts[usize::from(p)]));
@@ -194,7 +206,8 @@ impl Land<'_> {
                 // Settled peoples keep hunters off their water, and the abler the less able: of any
                 // two one gives way, or they would take it from each other for ever.
                 let holds = |of: &Start| (of.living != Living::Hunting, could(of.technology, a.ago, oldest));
-                there.is_some_and(|p| holds(own) <= holds(p))
+                // Herds go by land.
+                own.living == Living::Herding || there.is_some_and(|p| holds(own) <= holds(p))
             } else {
                 let need = match own.living {
                     Living::Farming => FARMERS_NEED,
@@ -211,12 +224,21 @@ impl Land<'_> {
                 }
                 continue;
             }
-            if there.is_none_or(|p| p.living != own.living) {
-                s.first[c] = a.ago;
+            if a.from != a.cell && there.is_some() && self.poor(c, own.living, could(own.technology, a.ago, oldest)) {
+                if a.ago > TRIES_YR {
+                    heap.push(Arrival { ago: a.ago - TRIES_YR, ..a });
+                }
+                if !passed.insert((a.cell, a.people)) {
+                    continue;
+                }
+            } else {
+                if there.is_none_or(|p| p.living != own.living) {
+                    s.first[c] = a.ago;
+                }
+                s.people[c] = Some(a.people);
+                s.years[c] = a.ago;
+                s.from[c] = a.from;
             }
-            s.people[c] = Some(a.people);
-            s.years[c] = a.ago;
-            s.from[c] = a.from;
             let here = self.grid.center(a.cell);
             for next in self.grid.neighbors(a.cell).iter() {
                 let k = next as usize;
@@ -396,5 +418,31 @@ mod tests {
         let s = w.settle(&[of(Living::Farming, 24, 10_000.0, 3.0), of(Living::Herding, 40, 5000.0, 3.0), of(Living::Hunting, 30, 20_000.0, 1.0)]);
         assert_eq!([26, 32, 37, 42, 47, 55].map(|x| s.people[at(x)]), [Some(0), Some(0), Some(1), Some(1), Some(2), None]);
         assert!(s.first[at(26)] <= 10_000.0, "farmers fill land from when they come, not from when hunters did");
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("ANALYSIS-PEOPLE-CULTURES-010"))]
+    fn farmers_pass_through_poor_country_and_leave_it_to_others() {
+        let mut w = Even::new();
+        // Farmland but for a belt from 34 to 37, where a crop hardly grows.
+        for c in (0..w.sea.len()).filter(|c| (34..38).contains(&(c % WIDTH))) {
+            w.gives[c] = Gives::even(0.1, 1.0);
+        }
+        let hunters = Start { living: Living::Hunting, ..start(36, 20_000.0, 1.0) };
+        let s = w.settle(&[start(26, 10_000.0, 3.0), hunters]);
+        assert_eq!([30, 36, 40].map(|x| s.people[at(x)]), [Some(0), Some(1), Some(0)], "beyond it they farm again");
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("ANALYSIS-PEOPLE-CULTURES-011"))]
+    fn herds_go_by_land() {
+        let mut w = Even::new();
+        // Two lands with a strait of one cell between, open to the west only over the far side.
+        for c in 0..w.sea.len() {
+            let x = c % WIDTH;
+            w.sea[c] = !(20..30).contains(&x) && !(31..41).contains(&x);
+        }
+        let reached = |living| w.settle(&[Start { living, ..start(25, 10_000.0, 3.0) }]).people[at(35)].is_some();
+        assert!(reached(Living::Farming) && !reached(Living::Herding));
     }
 }

@@ -1025,19 +1025,20 @@ in the Alps and over 7.5 by sea.
   billion. The fullness was fitted to the same year's countries, so this checks the sum, not
   the rule. The Americas come out at 81 million (40 to 60 lived there; 12 before South America's
   farmers began in the lowlands).
-- **Farmers hold too much**: Australia, the Great Plains, southern Canada and the Kazakh steppe, which hunters
-  and herders held in 1500. Herders keep the tundra, the western Sahara and Mongolia; hunters
-  Patagonia, eastern Brazil, Tibet and the far north.
+- **Who lived how**, at 64 places in 1500 drawn up from general knowledge: 28 of 34 farming places are farmed, 7 of 13
+  herding ones herded and 7 of 17 hunting ones hunted (33, 1 and 3 before farmers left poor ground to others). Farmers still hold
+  too much: Mongolia and the Kazakh steppe, which the model has too wet; most of Australia and the pampas, good land
+  farmers had not come to. They lack Morocco's plains, Persia and the Punjab, too dry in the model or watered by streams it has not.
 - **Off**: farmers reach Korea and Japan 2000 to 2500 years early, the Indus 3800 late (its farmers were partly
   its own), Arizona late; the Pacific's islands are smaller than a cell.
 
 `earth_towns` puts towns among those people, on the same half-degree Earth, and holds them against
-Europe's cities in 1500 (de Vries 1984): 98 of 10,000 and more (95 were), 34 of 20,000 (43), 10 of
-40,000 (18), 2 of 100,000 (4); 11.3% of all people in towns (some 10%); the greatest city 510,000 (Beijing, 670,000). Its
-cities lie by the sea twice as often as its people do (1.6). The shares of people in each tier of town were set from England
+Europe's cities in 1500 (de Vries 1984): 88 of 10,000 and more (95 were), 36 of 20,000 (43), 11 of
+40,000 (18), 4 of 100,000 (4), the mean of four draws; 11.7% of all people in towns (some 10%); the greatest city 630,000
+(Beijing, 670,000). Its cities lie by the sea 1.9 times as often as its people do (1.6). The shares of people in each tier of town were set from England
 about 1300 and these counts, and so was the luck in which town a region looks to and how each fares: the counts check that the
 rule can fit. Which places have the cities is not foretold: it says what sort of place, and luck and history pick among them.
-Gaps: England has 16 towns of 2000 (about 50 were), as a cell at half a degree is wider than a market's reach (33 at a third
+Gaps: England has 10 towns of 2000 (about 50 were), as a cell at half a degree is wider than a market's reach (33 at a third
 of a degree); and on some seeds the greatest cities stand on great rivers too often.
 
 `earth_states` divides those towns into states, four times with other luck: 327 of them, the greatest with 18% of all
