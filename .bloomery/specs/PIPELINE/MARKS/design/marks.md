@@ -38,6 +38,7 @@ of its way is sea. There is none from a town to itself, or where no town is near
 
 ## Places
 
-Forts, holy places and giant deposits stand on land. One is set down with what is said of it,
+Forts, holy places and giant deposits stand on land. A name for a sea, a land, mountains, a lake or a river stands
+anywhere, and one set down by hand is for that one place. One is set down with what is said of it,
 a fort belonging to the state it stands in and a holy place to the faith. The place nearest to
 where a stroke begins, within 300 km, is moved, changed or removed.

@@ -14,3 +14,10 @@ title = "Places are moved and removed"
 manual = false
 design = "design/marks.md#places"
 ears = { type = "event", trigger = "a place is moved, changed or removed", system = "geoforge-marks", action = "take the one nearest by, and none farther than 300 km" }
+
+[[requirements]]
+id = "PIPELINE-MARKS-PLACES-003"
+title = "Names go on land and sea"
+manual = false
+design = "design/marks.md#places"
+ears = { type = "event", trigger = "a name is set down", system = "geoforge-marks", action = "put it where it is set, at sea too, for that one place" }

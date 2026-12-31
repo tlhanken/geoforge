@@ -119,9 +119,12 @@ pub struct Listed {
     pub lon: f64,
     pub kind: String,
     pub told: String,
+    /// About how far across it is, km, and so how large its name is written; zero for a place.
+    pub across_km: f64,
 }
 
-/// The places `map` lists, the forts and holy places or the giant deposits, each in words.
+/// The places `map` lists, each in words: forts and holy places, giant deposits, or what is named,
+/// the greatest first.
 #[must_use]
 pub fn places(products: &Products, map: ProductId) -> Vec<Listed> {
     match map {
@@ -129,18 +132,30 @@ pub fn places(products: &Products, map: ProductId) -> Vec<Listed> {
             .landmarks()
             .into_iter()
             .flat_map(|t| t.rows.values())
-            .map(|l| Listed { lat: l.lat_deg, lon: l.lon_deg, kind: l.kind.clone(), told: format!("{}, a {}: {}", l.name, l.kind, l.stands) })
+            .map(|l| Listed { lat: l.lat_deg, lon: l.lon_deg, kind: l.kind.clone(), told: format!("{}, a {}: {}", l.name, l.kind, l.stands), across_km: 0.0 })
             .collect(),
         ProductId::Deposits => products.deposits().into_iter().flat_map(|t| t.rows.values()).map(deposit).collect(),
+        ProductId::Features => {
+            let mut out: Vec<Listed> = products.features().into_iter().flat_map(|t| t.rows.values()).map(feature).collect();
+            out.sort_by(|a, b| b.across_km.total_cmp(&a.across_km));
+            out
+        }
         _ => Vec::new(),
     }
+}
+
+/// Its name with what it is; its size is for its label.
+fn feature(f: &geoforge_products::surface::Feature) -> Listed {
+    // A river's basin is about as wide as this share of the square root of its water.
+    let across_km = if f.kind == geoforge_products::surface::FeatureKind::River { 8.0 * f.size.sqrt() } else { f.size.sqrt() };
+    Listed { lat: f.lat_deg, lon: f.lon_deg, kind: f.kind.name().into(), told: f.titled(), across_km }
 }
 
 fn deposit(d: &geoforge_products::surface::GiantDeposit) -> Listed {
     let depth = if d.depth_m < 1.0 { "at the surface".into() } else { format!("{} m down", num(d.depth_m)) };
     let mut kind = d.kind.replace('_', " ");
     kind[..1].make_ascii_uppercase();
-    Listed { lat: d.lat_deg, lon: d.lon_deg, told: format!("{kind}, {}: {} Mt of ore, {depth}", d.setting, num(d.ore_mt)), kind: d.kind.clone() }
+    Listed { lat: d.lat_deg, lon: d.lon_deg, told: format!("{kind}, {}: {} Mt of ore, {depth}", d.setting, num(d.ore_mt)), kind: d.kind.clone(), across_km: 0.0 }
 }
 
 /// A number to read: thousands apart, and no more places than it needs.
@@ -213,7 +228,7 @@ mod tests {
         let ore = GiantDeposit { kind: "rare_earths".into(), setting: "carbonatite".into(), lat_deg: 3.0, lon_deg: 4.0, ore_mt: 1200.0, depth_m: 0.0, age_ma: 90.0 };
         p.insert(ProductData::Landmarks(table([fort])));
         p.insert(ProductData::Deposits(table([ore])));
-        assert_eq!(places(&p, ProductId::Landmarks), [Listed { lat: 1.0, lon: 2.0, kind: "fort".into(), told: "Hold, a fort: a pass".into() }]);
+        assert_eq!(places(&p, ProductId::Landmarks), [Listed { lat: 1.0, lon: 2.0, kind: "fort".into(), told: "Hold, a fort: a pass".into(), across_km: 0.0 }]);
         assert_eq!(places(&p, ProductId::Deposits)[0].told, "Rare earths, carbonatite: 1,200 Mt of ore, at the surface");
         assert!(places(&p, ProductId::Biome).is_empty());
     }

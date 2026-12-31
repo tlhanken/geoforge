@@ -16,7 +16,7 @@ struct Place {
 /// Whether a product's rows are edited on their own, with no cells.
 #[must_use]
 pub fn by_row(p: ProductId) -> bool {
-    matches!(p, ProductId::Settlements | ProductId::Roads | ProductId::Landmarks | ProductId::Deposits | ProductId::Rivers)
+    matches!(p, ProductId::Settlements | ProductId::Roads | ProductId::Landmarks | ProductId::Features | ProductId::Deposits | ProductId::Rivers)
 }
 
 /// The rows of `data` by key, if it is edited by them.

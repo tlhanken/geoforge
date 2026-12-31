@@ -31,7 +31,7 @@ pub const REGIONS: [ProductId; 5] = [ProductId::States, ProductId::Faiths, Produ
 /// Maps of what flows.
 pub const FLOWS: [ProductId; 3] = [ProductId::WindJan, ProductId::WindJul, ProductId::OceanCurrents];
 /// Lists of places.
-pub const PLACES: [ProductId; 2] = [ProductId::Landmarks, ProductId::Deposits];
+pub const PLACES: [ProductId; 3] = [ProductId::Landmarks, ProductId::Deposits, ProductId::Features];
 /// The keys of what is made by hand start here, past any a world gives its own.
 pub const FIRST_KEY: u32 = 1 << 30;
 /// How far from a place a stroke may begin and still mean it, km.

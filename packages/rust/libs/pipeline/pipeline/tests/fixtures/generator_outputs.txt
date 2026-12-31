@@ -9,6 +9,7 @@ habitable circulation 20 0726256896637911 3e57c67f4da1107e
 habitable climate 23 88e0572c67290095 a7e45b015d545a53
 habitable elevation 35 bd0b37aa1ccea502 d401e87bc2f066f8
 habitable erosion 14 60ed8a12d49a1494 9e92b815c8be1350
+habitable features 1 dd6c48b88bcb7447 766cbbb3e4b062a7
 habitable geology 45 089d76dea2301d37 4d87a0483689d259
 habitable giant_deposits 4 5c3a3d8c5c591314 8f3b0b0beaf7cf8f
 habitable hydrology 7 4c87a5bc6a348bdb bfaa0ac8e05c925a

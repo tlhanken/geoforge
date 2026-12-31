@@ -1,0 +1,22 @@
+group = "NAMES"
+
+[[requirements]]
+id = "ANALYSIS-FEATURES-NAMES-001"
+title = "Named by those who live by it"
+manual = false
+design = "design/names.md#who-names-it"
+ears = { type = "ubiquitous", system = "geoforge-features", action = "name each feature in the language of the people with the most living by it, no two alike" }
+
+[[requirements]]
+id = "ANALYSIS-FEATURES-NAMES-002"
+title = "Named where nobody lives"
+manual = false
+design = "design/names.md#who-names-it"
+ears = { type = "state", state = "nobody lives by a feature", system = "geoforge-features", action = "give it a plain name and no people" }
+
+[[requirements]]
+id = "ANALYSIS-FEATURES-NAMES-003"
+title = "Names set by hand stand"
+manual = false
+design = "design/names.md#set-by-hand"
+ears = { type = "event", trigger = "names are given with a world", system = "geoforge-features", action = "keep them" }

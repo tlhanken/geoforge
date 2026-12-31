@@ -69,7 +69,19 @@ fn generate_edit_regenerate() {
     let stale: Vec<LayerId> = plan.layers.iter().filter(|l| l.needs_run()).map(|l| l.layer).collect();
     assert_eq!(
         stale,
-        vec![LayerId::Elevation, LayerId::Circulation, LayerId::Climate, LayerId::Erosion, LayerId::Hydrology, LayerId::Biomes, LayerId::Resources, LayerId::People, LayerId::Towns, LayerId::States]
+        vec![
+            LayerId::Elevation,
+            LayerId::Circulation,
+            LayerId::Climate,
+            LayerId::Erosion,
+            LayerId::Hydrology,
+            LayerId::Biomes,
+            LayerId::Resources,
+            LayerId::People,
+            LayerId::Towns,
+            LayerId::States,
+            LayerId::Names
+        ]
     );
     let (p3, r3) = pipe::generate(&mut w, &GenerateOptions::default(), |_| {}).unwrap();
     assert_eq!(ran(&r3), stale);

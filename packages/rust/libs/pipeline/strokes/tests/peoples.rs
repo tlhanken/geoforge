@@ -241,7 +241,7 @@ fn homelands_are_set() {
 fn whatever_is_set_down_by_hand_stands() {
     let mut s = Studio::new("marks");
     let has = paint::brushes(&s.world).unwrap();
-    assert!(has.rivers && has.roads && has.kinds.len() == 3 && has.regions.len() == 5 && has.flows.len() == 3 && has.places.len() == 2);
+    assert!(has.rivers && has.roads && has.kinds.len() == 3 && has.regions.len() == 5 && has.flows.len() == 3 && has.places.len() == 3);
     assert_eq!(has.places[0].list.len(), s.first.landmarks().unwrap().len());
     let new = has.regions.iter().find(|r| r.map == P::States).unwrap().new.unwrap();
     let rock = has.kinds.iter().find(|k| k.map == P::Lithology).unwrap().kinds.iter().find(|k| k.name.contains("asalt")).unwrap().kind;

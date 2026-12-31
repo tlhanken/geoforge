@@ -4,7 +4,7 @@
 pub mod history;
 pub mod surface;
 
-use crate::surface::{BiomeClass, Block, CrustType, Culture, Faith, GiantDeposit, Lake, Landmark, Plate, Province, RiverNode, RiverReach, Road, Rock, Settlement, State, Watershed};
+use crate::surface::{BiomeClass, Block, CrustType, Culture, Faith, Feature, GiantDeposit, Lake, Landmark, Plate, Province, RiverNode, RiverReach, Road, Rock, Settlement, State, Watershed};
 use geoforge_body::BodyContext;
 use geoforge_core::grid::Grid;
 use geoforge_core::product::{LayerId, Precondition, ProductId};
@@ -70,6 +70,8 @@ pub enum ProductData {
     States(Partition<State>),
     Faiths(Partition<Faith>),
     Landmarks(Table<Landmark>),
+    /// The named seas, lands, mountains, lakes and rivers.
+    Features(Table<Feature>),
 }
 
 /// Do the same with a partition's owners and rows, whatever they are of; `else` for data that is
@@ -152,7 +154,7 @@ impl ProductData {
             SstAnomaly Temperature TemperatureRange Precipitation PrecipitationWarmShare Elevation Relief
             Rivers Lakes Watersheds Biome ZonalWind CloudBands Deposits
             Cultures SettledYears Technology Population Settlements Roads
-            States Faiths Landmarks
+            States Faiths Landmarks Features
         }
     }
 
@@ -286,6 +288,7 @@ getters! {
     states => States: Partition<State>,
     faiths => Faiths: Partition<Faith>,
     landmarks => Landmarks: Table<Landmark>,
+    features => Features: Table<Feature>,
 }
 
 impl Products {

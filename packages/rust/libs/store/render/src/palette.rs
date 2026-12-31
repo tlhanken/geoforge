@@ -163,6 +163,7 @@ pub fn legend(p: ProductId, ctx: &Products, sea: bool) -> Option<Legend> {
             classes(spread.chain([("Holy place".into(), towns::HOLY)]).collect())
         }
         ProductData::Landmarks(_) => classes(vec![("Fort".into(), towns::FORT), ("Holy place".into(), towns::HOLY)]),
+        ProductData::Features(_) => classes(crate::features::kinds()),
         ProductData::Provinces(pt) => classes(pt.table.rows.values().map(|r| (r.kind.name().to_string(), r.kind.color())).collect()),
         ProductData::Blocks(pt) => classes(pt.table.rows.values().map(|r| (r.kind.name().to_string(), r.kind.color())).collect()),
         ProductData::Lakes(_) | ProductData::Rivers(_) => {

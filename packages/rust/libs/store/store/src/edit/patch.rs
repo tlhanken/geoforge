@@ -172,6 +172,7 @@ pub fn apply(data: &mut ProductData, patch: &Patch, fill: &Fill) -> Result<Appli
         (ProductData::Settlements(t), PatchValues::Set(_)) => rows::set_table(t, patch)?,
         (ProductData::Roads(t), PatchValues::Set(_)) => rows::set_table(t, patch)?,
         (ProductData::Landmarks(t), PatchValues::Set(_)) => rows::set_table(t, patch)?,
+        (ProductData::Features(t), PatchValues::Set(_)) => rows::set_table(t, patch)?,
         (ProductData::Deposits(t), PatchValues::Set(_)) => rows::set_table(t, patch)?,
         (ProductData::Rivers(net), PatchValues::Set(_)) => rows::set_rivers(net, patch)?,
         (data, PatchValues::Set(s)) if data.owners().is_some() => with_partition!(data, pt => orphaned += set_part(p, &mut pt.owner, &mut pt.table.rows, patch, s, fill)?, else ()),

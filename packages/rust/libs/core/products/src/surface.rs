@@ -453,6 +453,79 @@ pub struct Landmark {
     pub serves: f64,
 }
 
+/// What a named part of the land or the water is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum FeatureKind {
+    Ocean,
+    Continent,
+    Sea,
+    Mountains,
+    Island,
+    River,
+    Lake,
+}
+
+impl FeatureKind {
+    #[must_use]
+    pub fn name(self) -> &'static str {
+        match self {
+            FeatureKind::Ocean => "ocean",
+            FeatureKind::Continent => "continent",
+            FeatureKind::Sea => "sea",
+            FeatureKind::Mountains => "mountains",
+            FeatureKind::Island => "island",
+            FeatureKind::River => "river",
+            FeatureKind::Lake => "lake",
+        }
+    }
+}
+
+/// A sea, a land, mountains, a lake or a river, as those who live by it call it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Feature {
+    pub name: String,
+    pub kind: FeatureKind,
+    /// Who named it; none where nobody lives.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub culture: Option<geoforge_core::key::Key>,
+    /// Its area, km²; a river's flow at its mouth, m³/s.
+    pub size: f64,
+    /// Where its name goes on a map.
+    pub lat_deg: f64,
+    pub lon_deg: f64,
+    /// Its cells in runs: where each starts, and how many follow on. A river has none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub cells: Vec<[u32; 2]>,
+    /// A river's cells from its mouth to its spring.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub course: Vec<Cell>,
+}
+
+impl Feature {
+    /// Its name with what it is: `Pudas Sea`, `Lake Orm`. A continent goes by its name alone.
+    #[must_use]
+    pub fn titled(&self) -> String {
+        let name = &self.name;
+        match self.kind {
+            FeatureKind::Ocean => format!("{name} Ocean"),
+            FeatureKind::Continent => name.clone(),
+            FeatureKind::Sea => format!("{name} Sea"),
+            FeatureKind::Mountains => format!("{name} Mountains"),
+            FeatureKind::Island => format!("{name} Island"),
+            FeatureKind::River => format!("River {name}"),
+            FeatureKind::Lake => format!("Lake {name}"),
+        }
+    }
+
+    /// Whether cell `c` is part of it.
+    #[must_use]
+    pub fn covers(&self, c: Cell) -> bool {
+        let run = self.cells.partition_point(|r| r[0] <= c).checked_sub(1).map(|i| self.cells[i]);
+        run.is_some_and(|[from, len]| c - from < len) || self.course.contains(&c)
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Watershed {
     /// Where the basin drains: an ocean cell, or the lowest cell of a closed basin.

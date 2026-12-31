@@ -1,0 +1,16 @@
+[dependencies]
+geoforge-body = { workspace = true }
+geoforge-core = { workspace = true }
+geoforge-people = { workspace = true }
+geoforge-products = { workspace = true }
+geoforge-states = { workspace = true }
+geoforge-surface-common = { workspace = true }
+serde = { workspace = true }
+
+[package]
+description = "Geoforge: names for seas, lands, ranges, lakes and great rivers"
+edition.workspace = true
+license.workspace = true
+name = "geoforge-features"
+rust-version.workspace = true
+version.workspace = true

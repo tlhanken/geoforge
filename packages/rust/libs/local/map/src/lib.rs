@@ -93,10 +93,12 @@ fn rivers(here: &Here<'_>, guide: &Guide<'_>, w: &Window) -> Vec<River> {
         let spots: Vec<_> = spots.collect();
         by.entry(course.river).or_default().extend(spots.chunk_by(|a, b| on(a) && on(b)).filter(|run| run.len() > 1).map(<[_]>::to_vec));
     }
+    // The great ones have their names on the world's map already.
+    let great: BTreeMap<Cell, &str> = here.products.features().into_iter().flat_map(|t| t.rows.values()).filter_map(|f| Some((*f.course.first()?, f.name.as_str()))).collect();
     let named = by.into_iter().filter(|(_, runs)| !runs.is_empty()).map(|(c, runs)| {
         // Whoever holds the map's end of it names it, so it is one name on every map.
         let culture = here.products.cultures().and_then(|p| p.owner_of(c));
-        let name = here.name(culture, Naming::River, here.of_cell(b"river", c));
+        let name = great.get(&c).map_or_else(|| here.name(culture, Naming::River, here.of_cell(b"river", c)), ToString::to_string);
         let flow_m3_s = runs.iter().flatten().map(|p| p.2).fold(0.0, f64::max);
         River { name, runs, flow_m3_s }
     });

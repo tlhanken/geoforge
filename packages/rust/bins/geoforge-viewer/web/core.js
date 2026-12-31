@@ -381,19 +381,53 @@ const v = new THREE.Vector3();
 function placeLabels() {
   const w = window.innerWidth, h = window.innerHeight;
   let n = 0;
+  // Where names are written already, the greatest first.
+  const written = [];
   for (const l of drawn.labels) {
-    v.copy(l.position).project(camera);
+    v.copy(l.position);
+    const across = l.across && nameSize(l, v);
+    if (across === 0) continue;
+    v.project(camera);
     if (v.z > 1 || v.x < -1.1 || v.x > 1.1 || v.y < -1.1 || v.y > 1.1) continue;
     let el = pool[n];
     if (!el) { el = pool[n] = document.createElement('div'); $('labels').appendChild(el); }
     if (el.textContent !== l.text) el.textContent = l.text;
     const cls = l.cls || (l.dim ? 'dim' : '');
+    if (l.across) {
+      const font = Math.max(11, Math.min(20, Math.round(8 + across / 24)));
+      const [x, y, half] = [((v.x + 1) / 2) * w, ((1 - v.y) / 2) * h, l.text.length * font * 0.29 + 4];
+      if (written.some((o) => Math.abs(o.x - x) < o.half + half && Math.abs(o.y - y) < (o.font + font) * 0.65)) continue;
+      written.push({ x, y, half, font });
+      el.style.fontSize = `${font}px`;
+      if (el.textContent !== l.text) el.textContent = l.text;
+      if (el.className !== cls) el.className = cls;
+      el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%)`;
+      el.hidden = false;
+      n++;
+      continue;
+    }
+    el.style.fontSize = '';
     if (el.className !== cls) el.className = cls;
     el.style.transform = `translate(${((v.x + 1) / 2) * w + 8}px, ${((1 - v.y) / 2) * h}px) translateY(-50%)`;
     el.hidden = false;
     n++;
   }
   for (let k = n; k < pool.length; k++) if (!pool[k].hidden) { pool[k].hidden = true; pool[k].textContent = ''; }
+}
+
+// How many pixels across the ground named by `l` is, its place `at` moved to where that is now;
+// 0 where its name is not written: too small from here, or on the far side of the globe.
+const middle = new THREE.Vector3(), way = new THREE.Vector3();
+function nameSize(l, at) {
+  if (l.on) {
+    at.applyMatrix4(l.on.matrixWorld);
+    middle.setFromMatrixPosition(l.on.matrixWorld);
+    way.copy(camera.position).sub(at);
+    // Past the globe's edge, or so near it that it is seen slantwise.
+    if (way.normalize().dot(at.clone().sub(middle).normalize()) < 0.25) return 0;
+  }
+  const across = l.across * window.innerHeight / (2 * camera.position.distanceTo(at) * Math.tan(camera.fov * Math.PI / 360));
+  return across >= l.least ? across : 0;
 }
 
 let last = performance.now();

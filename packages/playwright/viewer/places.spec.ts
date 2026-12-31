@@ -190,6 +190,44 @@ test('forts, holy places and deposits are pinned and named', {
   await expect.poll(() => overlays(page)).toEqual(['borders', 'roads']);
 });
 
+test('names are written over the map, more of them from near by', {
+  tag: ['@bloomery:VIEWER-PAGE-BODIES-023'],
+}, async ({ page }) => {
+  const body = await climateBody(page);
+  const named = await api(page, `/api/places?at=${q(body.address)}&map=features`);
+  expect(named.map((f: any) => f.across_km)).toEqual(named.map((f: any) => f.across_km).sort((a: number, b: number) => b - a));
+  await open(page, `${link(body.address)}&map=elevation&flat=1`, body.name);
+  await expect(page.locator('#labels div:visible')).toHaveCount(0);
+  await page.locator('[data-overlay=names]').click();
+  const written = () => page.locator('#labels div:visible').allTextContents();
+  await expect.poll(written).toContain(named[0].told);
+  const far = await written();
+  expect(far.every((t) => named.some((f: any) => f.told === t))).toBe(true);
+  const boxes = await page.locator('#labels div:visible').evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((r) => [r.left, r.top, r.right, r.bottom]));
+  expect(boxes.every((a, i) => boxes.every((b, j) => i === j || a[2] <= b[0] || b[2] <= a[0] || a[3] <= b[1] || b[3] <= a[1]))).toBe(true);
+  // From near by, one too small to be named from afar is.
+  const small = named.find((f: any) => f.across_km < 1500 && !far.includes(f.told) && Math.abs(f.lat) < 60);
+  await page.mouse.move((await onScreen(page, small.lat, small.lon)).x, (await onScreen(page, small.lat, small.lon)).y);
+  for (let i = 0; i < 8; i++) await page.mouse.wheel(0, -240);
+  await expect.poll(async () => (await written()).some((t) => !far.includes(t))).toBe(true);
+  await page.locator('[data-overlay=names]').click();
+  await expect(page.locator('#labels div:visible')).toHaveCount(0);
+});
+
+test('a sea is found by its name', {
+  tag: ['@bloomery:VIEWER-PAGE-BODIES-024'],
+}, async ({ page }) => {
+  const body = await climateBody(page);
+  const named = await api(page, `/api/places?at=${q(body.address)}&map=features`);
+  const sea = named.find((f: any) => f.kind === 'sea' || f.kind === 'ocean');
+  await open(page, link(body.address), body.name);
+  await page.locator('#place').focus();
+  await expect(page.locator(`#towns option[value="${sea.told}"]`)).toHaveCount(1);
+  await page.locator('#place').fill(sea.told);
+  await page.locator('#find button').click();
+  await expect(page.locator('#here')).toContainText(sea.told);
+});
+
 test('only what a world has is laid over it', {
   tag: ['@bloomery:VIEWER-PAGE-BODIES-021'],
 }, async ({ page }) => {

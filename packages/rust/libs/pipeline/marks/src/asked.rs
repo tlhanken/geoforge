@@ -47,6 +47,8 @@ const RULES: [(&str, &str); 8] = [
     ("chiefdom", "Chiefdom"),
 ];
 
+const NAMED: [(&str, &str); 7] = [("ocean", "Ocean"), ("sea", "Sea"), ("continent", "Continent"), ("island", "Island"), ("mountains", "Mountains"), ("lake", "Lake"), ("river", "River")];
+
 /// What may be said of the regions or places of `map`; nothing, if they have no tool here.
 #[must_use]
 pub fn asked(map: ProductId) -> Vec<Asked> {
@@ -65,6 +67,7 @@ pub fn asked(map: ProductId) -> Vec<Asked> {
             number("strength", "Strength", (0.0, 1.0), ""),
         ],
         ProductId::Landmarks => vec![name, choice("kind", "Kind", &[("fort", "Fort"), ("holy place", "Holy place")]), field("stands", "Stands by", Ask::Text)],
+        ProductId::Features => vec![name, choice("kind", "Kind", &NAMED)],
         ProductId::Deposits => vec![
             choice("kind", "Yields", &Deposit::ALL.map(|d| (d.slug(), d.name()))),
             number("ore_mt", "Ore", (1.0, 1e6), "Mt"),
