@@ -5,6 +5,7 @@ use crate::{LocalMap, draw, eased};
 use geoforge_biomes::Earth;
 use geoforge_local_country::land::Use;
 use geoforge_local_country::ways::Rank;
+use geoforge_local_sites::Site;
 use geoforge_store::Result;
 use image::{DynamicImage, ImageBuffer, Luma};
 use serde_json::{Value, json};
@@ -33,6 +34,7 @@ pub(crate) fn files(m: &LocalMap) -> Result<Vec<(&'static str, Vec<u8>)>> {
         ("ways.geojson", text(&ways(m))?),
         ("waters.geojson", text(&waters(m))?),
         ("deposits.geojson", text(&deposits(m))?),
+        ("sites.geojson", text(&sites(m))?),
         ("height.png", geoforge_render::png(&heights)?),
         ("cover.png", geoforge_render::png(&cover(m))?),
         ("map.pgw", placed(m, cell / draw::FINE as f64)),
@@ -126,6 +128,16 @@ fn deposits(m: &LocalMap) -> Value {
             })
             .collect(),
     )
+}
+
+/// What is told of something that stands by itself.
+pub(crate) fn standing(s: &Site) -> Value {
+    json!({ "name": s.name, "kind": s.kind.name(), "why": s.why })
+}
+
+fn sites(m: &LocalMap) -> Value {
+    let shown = m.sites.iter().filter(|s| m.terrain.window.shown(s.cell));
+    collection(shown.map(|s| feature("Point", &json!(middle(m, s.cell)), &standing(s))).collect())
 }
 
 /// The cells shown, row by row from the north-west.

@@ -2,15 +2,16 @@
 //! world they are read from and against the England of Domesday.
 
 mod common;
+mod country;
 
 use common::even_land;
+use country::{RADIUS_KM, ROOT, grid, peopled, set, shown};
 use geoforge_body::Archetype;
 use geoforge_core::geom::UnitVec3;
-use geoforge_core::grid::{AnyGrid, Grid, GridSpec};
+use geoforge_core::grid::{AnyGrid, Grid};
 use geoforge_core::key::Key;
 use geoforge_core::product::ProductId;
-use geoforge_core::seed::Seed;
-use geoforge_core::shapes::{Edge, Field, Network, Partition, Table};
+use geoforge_core::shapes::{Edge, Network, Table};
 use geoforge_deposits::Deposit;
 use geoforge_local_country::here::Here;
 use geoforge_local_country::land::Use;
@@ -21,35 +22,9 @@ use geoforge_local_country::{Country, Place};
 use geoforge_local_terrain::guide::Guide;
 use geoforge_local_terrain::window::Window;
 use geoforge_local_terrain::{Terrain, Water};
-use geoforge_products::surface::{Culture, GiantDeposit, Living, RiverNode, RiverReach, Road, Settlement};
+use geoforge_products::surface::{GiantDeposit, Living, RiverNode, RiverReach, Road, Settlement};
 use geoforge_products::{ProductData, Products};
 use std::collections::BTreeMap;
-
-const RADIUS_KM: f64 = 6371.0;
-const ROOT: Seed = Seed(11);
-
-/// Cells of 39 km.
-fn grid() -> AnyGrid {
-    GridSpec::Equirect { width: 1024, height: 512 }.build().unwrap()
-}
-
-fn set(p: &mut Products, id: ProductId, g: &AnyGrid, of: impl Fn(f64, f64) -> f32) {
-    let at = |c| {
-        let ll = g.center(c).to_lat_lon();
-        of(ll.lat_deg, ll.lon_deg)
-    };
-    p.insert(ProductData::from_scalar(id, Field::from_values(g.spec(), g.cells().map(at).collect())).unwrap());
-}
-
-/// Medieval people of one culture, `density` of them on each square kilometre.
-fn peopled(g: &AnyGrid, density: impl Fn(f64, f64) -> f32, living: Living) -> Products {
-    let mut p = even_land(g);
-    set(&mut p, ProductId::Population, g, density);
-    set(&mut p, ProductId::Technology, g, |_, _| 3.0);
-    let folk = Culture { name: "Folk".into(), family: "Folk".into(), color: [9; 3], mother: None, hearth: g.center(0), years: 5000.0, technology: 3.0, living, namer: "norse".into() };
-    p.insert(ProductData::Cultures(Partition { owner: Field::filled(g.spec(), 1), table: Table { rows: [(Key(1), folk)].into() } }));
-    p
-}
 
 fn mapped(g: &AnyGrid, p: &Products, (lat, lon): (f64, f64), km: f64) -> (Terrain, Country) {
     let body = Archetype::Earth.context(Key(1), "Earth");
@@ -58,10 +33,6 @@ fn mapped(g: &AnyGrid, p: &Products, (lat, lon): (f64, f64), km: f64) -> (Terrai
     let terrain = Terrain::make(&guide, Window::new((lat, lon), km, 0.25, RADIUS_KM).unwrap());
     let country = Country::settle(&here, &guide, &terrain);
     (terrain, country)
-}
-
-fn shown<'a>(t: &'a Terrain, c: &'a Country) -> Vec<&'a Place> {
-    c.places.iter().filter(|p| t.window.shown(p.spot.cell)).collect()
 }
 
 /// Domesday's country, 11 people to a square kilometre with those of its towns: as many places,

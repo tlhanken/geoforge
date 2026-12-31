@@ -122,7 +122,7 @@ pub fn settle(here: &Here<'_>, guide: &Guide<'_>, t: &Terrain) -> Vec<Spot> {
 }
 
 /// Do something with each cell within `km` of `i`, and how far off it is.
-pub(crate) fn round(t: &Terrain, i: usize, km: f64, mut f: impl FnMut(usize, f64)) {
+pub fn round(t: &Terrain, i: usize, km: f64, mut f: impl FnMut(usize, f64)) {
     let w = &t.window;
     let r = (km / w.cell_km).ceil() as i64;
     let (x, y) = ((i % w.width) as i64, (i / w.width) as i64);
