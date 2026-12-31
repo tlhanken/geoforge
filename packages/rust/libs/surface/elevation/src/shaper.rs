@@ -199,7 +199,7 @@ impl<'a> Shaper<'a> {
     }
 
     /// The hills and hollows of old rock, m, on ground that stands `level` over the sea: folds, faults and
-    /// hard beds that ages of wear have left, as rough at each size as Earth's land is there, in some
+    /// hard beds that ages of wear have left, as rough once rivers have worn it as Earth's land is there, in some
     /// countries many times what it is in others.
     fn fabric(&self, (p, along): (UnitVec3, Vec3), level: f64) -> f64 {
         let stands = FABRIC_M.0 + FABRIC_M.1 * level.clamp(0.0, FABRIC_TOP_M.0);
@@ -207,7 +207,7 @@ impl<'a> Shaper<'a> {
         let own = stands * (1.0 - smoothstep(FABRIC_TOP_M.0, FABRIC_TOP_M.1, level)) * smoothstep(-PLANED_M, 0.0, level);
         let rugged = (FABRIC_DIFFERS * self.basin_noise.fbm(p, self.r / FABRIC_COUNTRY_KM, 3)).exp();
         let sizes = std::iter::successors(Some(FABRIC_KM), |km| Some(km / 2.0)).take_while(|km| *km >= 2.0 * self.spacing_km);
-        let hills = own * rugged * sizes.map(|km| (km / FABRIC_KM).powf(FABRIC_SLOPE) * self.noise.fbm_at(along, self.r / km + 0.37, 1)).sum::<f64>();
+        let hills = own * rugged * sizes.map(|km| self.noise.fbm_at(along, self.r / km + 0.37, 1)).sum::<f64>();
         // Hollows fill as they sink, so none goes down to the sea; hills stand no higher over their
         // country than hollows lie under it, so the country keeps its level.
         let room = HOLLOWS * level.max(HOLLOWS_LEAST_M);
@@ -650,7 +650,7 @@ fn rift_lift_m(d_km: f64) -> f64 {
 const SEED_ROUGHNESS_M: f64 = 150.0;
 /// Old rock's hills: their height on ground at the sea's level, m, and how much more for each metre
 /// it stands; the levels at which that stops growing and at which rivers alone make the relief, m; the widest,
-/// km, and how much less high smaller ones are; and by what factor (its logarithm) one country's
+/// km (smaller ones start as high, for rivers wear them more); and by what factor (its logarithm) one country's
 /// differ from another's, over what distance, km.
 const FABRIC_M: (f64, f64) = (60.0, 0.45);
 const FABRIC_TOP_M: (f64, f64) = (1500.0, 3000.0);
@@ -658,11 +658,10 @@ const FABRIC_KM: f64 = 260.0;
 /// How far under the sea the waves and the mud have planed the ground, m.
 const PLANED_M: f64 = 60.0;
 /// The deepest hollow, of the height its ground stands at, and of the least height reckoned, m.
-const HOLLOWS: f64 = 0.45;
+const HOLLOWS: f64 = 0.8;
 const HOLLOWS_LEAST_M: f64 = 90.0;
 /// How much longer than wide hills are along a block's grain: in a belt, and in others.
 const DRAWN_OUT: (f64, f64) = (3.5, 2.0);
-const FABRIC_SLOPE: f64 = 0.35;
 const FABRIC_DIFFERS: f64 = 3.0;
 const FABRIC_COUNTRY_KM: f64 = 900.0;
 const SQUEEZED_RELIEF_M_PER_KM: f64 = 40.0;

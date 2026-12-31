@@ -67,9 +67,10 @@ scaled the same way).
 Ages of wear leave old rock in hills and hollows, from ~260 km across down to the grid's cells: folds,
 faults and hard beds. They grow with the ground's height over the sea, to 1.5 km, past which rivers
 make the relief; some countries have many times what others have; and they run along their block's
-length, drawn out most in belts. Hollows go no deeper than about half the height their ground stands
-at, and hills no higher, so a country keeps its level, and a hollow in ground that stands above the
-sea has its floor above it. A shallow sea's floor is planed, its hollows no more than half as deep again.
+length, drawn out most in belts. Those a cell across start as high as the widest, for rivers wear them
+most, and once worn the land is as rough at each height as Earth's. Hollows go no deeper than four fifths
+of the height their ground stands at, and hills no higher, so a country keeps its level, and a hollow in
+ground that stands above the sea has its floor above it. A shallow sea's floor is planed.
 
 ## Plateaus
 

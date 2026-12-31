@@ -139,6 +139,27 @@ Twenty worlds at 512, seeds 1–20, against Earth (`scorecard.sh`):
 Earth lies outside the worlds' 10th–90th percentile on the last two alone, of 28. Still open: ground below 1 km is
 a quarter to two fifths smoother than Earth's, and the bands of height sit further from Earth's (26 points of 100, from 20).
 
+### Follow-up: low ground as rough as Earth's (31 December 2026)
+
+Hills a cell across started lower than wide ones, and rivers then wore them most; and on low ground none could rise or
+sink past 45% of its height. Hills of every size now start as high, and may reach 80%. The spread of heights over 3×3 cells
+(about 50 km), middle value of each band, m, Earth's from a 10-minute grid:
+
+| Height | Earth | seed 42 before | now |
+|---|---|---|---|
+| under 200 m | 13 | 8 | 13 |
+| 200–500 m | 25 | 18 | 31 |
+| 500–1000 m | 58 | 44 | 64 |
+| 1–2 km | 103 | 68 | 102 |
+| 2–3 km | 201 | 92 | 131 |
+| over 3 km | 159 | 277 | 285 |
+
+Eight worlds at 512, before and after on the same seeds: land draining inland 13.6 → 15.5% (Earth 24.0), the largest basin
+8.3 → 7.3 million km² (5.8), rugged land 23.0 → 24.0% (27.3), land at 0.5–1 km 25.0 → 23.9% (20.3); the shares of land and
+sea, mean height and climates hold. On Earth's plates, land under 500 m has 115 m of relief between neighbouring half-degree
+cells (Earth's 142), and the overlap of land above 1 km with Earth's falls from 0.46 to 0.45, now a recorded gap: hills as
+high as Earth's, but in places of their own, blur a broad swell's edge.
+
 ### Follow-up: moist air, an overturning that pays its way, and mountains upwind (24 December 2026)
 
 Trevor: "Keep going till you get climate right before we go local". What changed, each a general rule:
