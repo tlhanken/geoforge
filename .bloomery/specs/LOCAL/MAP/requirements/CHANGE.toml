@@ -1,0 +1,22 @@
+group = "CHANGE"
+
+[[requirements]]
+id = "LOCAL-MAP-CHANGE-001"
+title = "Changes are kept with the world"
+manual = false
+design = "design/map.md#changing-it"
+ears = { type = "event", trigger = "a local map is changed", system = "geoforge-local-map", action = "keep the change among the world's edits and show it on every map of that ground" }
+
+[[requirements]]
+id = "LOCAL-MAP-CHANGE-002"
+title = "Changes are taken back"
+manual = false
+design = "design/map.md#changing-it"
+ears = { type = "event", trigger = "the changes on a map are taken back", system = "geoforge-local-map", action = "give the map as it was, and keep those that lie elsewhere" }
+
+[[requirements]]
+id = "LOCAL-MAP-CHANGE-003"
+title = "Tools only where changes can be kept"
+manual = false
+design = "design/map.md#changing-it"
+ears = { type = "ubiquitous", system = "geoforge-local-map", action = "give the page tools to change the map only when it is told where to send changes" }

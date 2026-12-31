@@ -29,6 +29,7 @@ Owned by `packages/rust/libs/local/country`.
 
 ## Requirement groups
 
+- `HAND`
 - `LAND`
 - `MINES`
 - `PLACES`

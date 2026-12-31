@@ -70,6 +70,8 @@ const canvas = document.querySelector("canvas"), pen = canvas.getContext("2d"), 
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
 const count = n => n.toLocaleString("en");
 const RANKS = { "city": 0, "town": 1, "market town": 2, "village": 3, "hamlet": 4, "camp": 4 };
+// What the tools to change the map add: how to draw what is not saved yet, to take the pointer, and to tell of a place.
+const tools = { draw: () => {}, down: () => false, move: () => {}, up: () => {}, tell: () => {} };
 const shown = { "Places": true, "Roads": true, "Lanes": true, "Castles and abbeys": true, "Deposits": true };
 // The view: the kilometre at its middle, and points to a kilometre.
 const view = { x: known.km / 2, y: known.km / 2, k: 1 };
@@ -131,6 +133,7 @@ function draw() {
   const near = view.k / 10;
   if (shown.Lanes) { if (view.k > 18) lines(known.paths, "#8a6a4a", 1.1, [4, 3]); lines(known.lanes, "#7d5f42", Math.min(.6 + .4 * near, 2.6)); }
   if (shown.Roads) { lines(known.roads, "#fbf3df", Math.min(2.6 + near, 7)); lines(known.roads, "#7c3a22", Math.min(1.2 + .5 * near, 4)); }
+  tools.draw();
   pen.restore();
   const taken = [];
   const free = (x, y, w, h) => !taken.some(t => x < t[2] && x + w > t[0] && y < t[3] && y + h > t[1]) && taken.push([x, y, x + w, y + h]);
@@ -212,6 +215,7 @@ function tell(p) {
   } else {
     box.append(el("h2", p.kind), el("p", `${p.setting}${p.size === "middling" ? "" : `, a ${p.size} deposit`}; ${p.depth ? `${p.depth} m down` : "at the surface"}.`), el("p", p.by ? `Worked from ${p.by}.` : `${p.state[0].toUpperCase()}${p.state.slice(1)}.`));
   }
+  tools.tell(p, box);
   redraw();
 }
 function go(p) { [view.x, view.y] = p.at; view.k = Math.max(view.k, 24); tell(p); }
@@ -229,20 +233,22 @@ function search() {
 }
 find.oninput = search;
 
-const held = new Map(); let moved = 0, spread = 0;
+const held = new Map(); let moved = 0, spread = 0, drawing = false;
 function zoom(by, x, y) {
   const dx = x - canvas.clientWidth / 2, dy = y - canvas.clientHeight / 2, before = view.k;
   view.k *= by; keep(); view.x += dx / before - dx / view.k; view.y += dy / before - dy / view.k; redraw();
 }
-canvas.onpointerdown = e => { canvas.setPointerCapture(e.pointerId); held.set(e.pointerId, [e.offsetX, e.offsetY]); if (held.size === 1) moved = 0; spread = 0; };
+canvas.onpointerdown = e => { canvas.setPointerCapture(e.pointerId); held.set(e.pointerId, [e.offsetX, e.offsetY]); if (held.size === 1) { moved = 0; drawing = tools.down(e); } spread = 0; };
 canvas.onpointermove = e => {
   const was = held.get(e.pointerId); if (!was) return;
   held.set(e.pointerId, [e.offsetX, e.offsetY]);
+  if (drawing && held.size === 1) { moved = 99; tools.move(e); return; }
   if (held.size === 1) { const [dx, dy] = [e.offsetX - was[0], e.offsetY - was[1]]; moved += Math.hypot(dx, dy); view.x -= dx / view.k; view.y -= dy / view.k; redraw(); }
   else { const [a, b] = [...held.values()], now = Math.hypot(a[0] - b[0], a[1] - b[1]); if (spread) zoom(now / spread, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); spread = now; moved = 99; }
 };
 canvas.onpointerup = canvas.onpointercancel = e => {
   held.delete(e.pointerId); spread = 0;
+  if (drawing) { if (!held.size) { drawing = false; tools.up(e.type === "pointercancel"); } return; }
   if (moved > 5 || e.type === "pointercancel") return;
   let best = null, far = 14;
   const near = (p, bias) => { const [x, y] = screen(p.at), d = Math.hypot(x - e.offsetX, y - e.offsetY) - bias; if (d < far) { far = d; best = p; } };
@@ -263,5 +269,6 @@ new ResizeObserver(redraw).observe(canvas);
 view.k = least(); search();
 ground.decode().then(redraw, redraw);
 </script>
+@CHANGE@
 </body>
 </html>

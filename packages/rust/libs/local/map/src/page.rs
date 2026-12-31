@@ -8,17 +8,27 @@ use geoforge_store::Result;
 use serde_json::{Value, json};
 
 const PAGE: &str = include_str!("page.html");
+/// The tools to change a map.
+const CHANGE: &str = include_str!("change.html");
 
-pub(crate) fn page(m: &LocalMap) -> Result<String> {
-    page_with(m, draw::base(m).image())
+/// The page; with tools to change the map if it is told where to send changes and take them back.
+pub(crate) fn page(m: &LocalMap, change: Option<(&str, &str)>) -> Result<String> {
+    page_with(m, draw::base(m).image(), change)
 }
 
-pub(crate) fn page_with(m: &LocalMap, img: image::RgbImage) -> Result<String> {
+pub(crate) fn page_with(m: &LocalMap, img: image::RgbImage, change: Option<(&str, &str)>) -> Result<String> {
     let picture = geoforge_render::png(&img.into())?;
     // Nothing in the names can end the script they stand in.
-    let known = serde_json::to_string(&known(m))?.replace('<', "\\u003c");
+    let mut known = known(m);
+    if let Some((keep, back)) = change {
+        let w = &m.terrain.window;
+        // Degrees at the north-west corner, and to a kilometre south and east.
+        let (lat, lon) = w.at(w.margin as f64, w.margin as f64);
+        known["change"] = json!({ "keep": keep, "back": back, "changes": m.changes, "adrift": m.adrift, "corner": [lat, lon], "to_a_km": [-w.lat_step / w.cell_km, w.lon_step / w.cell_km] });
+    }
+    let known = serde_json::to_string(&known)?.replace('<', "\\u003c");
     let title = title(m).replace('&', "&amp;").replace('<', "&lt;");
-    Ok(PAGE.replace("@TITLE@", &title).replace("@PICTURE@", &base64(&picture)).replace("@KNOWN@", &known))
+    Ok(PAGE.replace("@TITLE@", &title).replace("@PICTURE@", &base64(&picture)).replace("@CHANGE@", if change.is_some() { CHANGE } else { "" }).replace("@KNOWN@", &known))
 }
 
 /// Named for the greatest place near its middle.

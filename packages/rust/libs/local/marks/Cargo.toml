@@ -1,0 +1,12 @@
+[dependencies]
+geoforge-core = { workspace = true }
+geoforge-local-terrain = { workspace = true }
+serde = { workspace = true }
+
+[package]
+description = "Geoforge: what a hand changes on local maps: places, castles, the ground's use and ways"
+edition.workspace = true
+license.workspace = true
+name = "geoforge-local-marks"
+rust-version.workspace = true
+version.workspace = true

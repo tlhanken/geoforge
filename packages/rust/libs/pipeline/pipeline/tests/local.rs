@@ -19,6 +19,7 @@ use geoforge_local_country::mines::{Size, State};
 use geoforge_local_country::places::Kind;
 use geoforge_local_country::ways::Rank;
 use geoforge_local_country::{Country, Place};
+use geoforge_local_marks::{Ground, Hand, Lay, Mark, Marks, Stroke, Way, id};
 use geoforge_local_terrain::guide::Guide;
 use geoforge_local_terrain::window::Window;
 use geoforge_local_terrain::{Terrain, Water};
@@ -26,12 +27,18 @@ use geoforge_products::surface::{GiantDeposit, Living, RiverNode, RiverReach, Ro
 use geoforge_products::{ProductData, Products};
 use std::collections::BTreeMap;
 
-fn mapped(g: &AnyGrid, p: &Products, (lat, lon): (f64, f64), km: f64) -> (Terrain, Country) {
+fn mapped(g: &AnyGrid, p: &Products, at: (f64, f64), km: f64) -> (Terrain, Country) {
+    marked(g, p, at, km, &Marks::default())
+}
+
+fn marked(g: &AnyGrid, p: &Products, (lat, lon): (f64, f64), km: f64, marks: &Marks) -> (Terrain, Country) {
     let body = Archetype::Earth.context(Key(1), "Earth");
     let guide = Guide::read(p, g, &body, ROOT).unwrap();
     let here = Here::read(p, g, &body, ROOT).unwrap();
-    let terrain = Terrain::make(&guide, Window::new((lat, lon), km, 0.25, RADIUS_KM).unwrap());
-    let country = Country::settle(&here, &guide, &terrain);
+    let mut terrain = Terrain::make(&guide, Window::new((lat, lon), km, 0.25, RADIUS_KM).unwrap());
+    let hand = Hand::on(marks, &terrain.window);
+    geoforge_local_country::land::plant(&mut terrain, &hand);
+    let country = Country::settle(&here, &guide, &terrain, &hand);
     (terrain, country)
 }
 
@@ -356,4 +363,75 @@ fn a_road_runs_through_the_villages_it_passes() {
     let passed: Vec<f32> = c.places.iter().filter(|p| p.spot.kind == Kind::Village).map(|p| far[p.spot.cell]).filter(|&km| km < 0.8).collect();
     let through = passed.iter().filter(|&&km| km == 0.0).count();
     assert!(passed.len() > 5 && 2 * through > passed.len(), "through {through} of {}", passed.len());
+}
+
+/// Changing three places by hand leaves the rest where they stood.
+#[test]
+#[cfg_attr(any(), bloomery("LOCAL-COUNTRY-HAND-001"))]
+fn places_change_as_marked_and_no_others() {
+    let g = grid();
+    let p = peopled(&g, |_, _| 11.0, Living::Farming);
+    let (at, km) = ((45.0, 5.0), 40.0);
+    let (t, before) = mapped(&g, &p, at, km);
+    let all = shown(&t, &before);
+    let (renamed, gone) = (&all[3].spot, &all[5].spot);
+    let of = |m: Mark| Mark { at: [45.0, 5.0], ..m };
+    let mut marks = Marks::default();
+    let new = of(Mark { name: Some("Newton".into()), kind: Some("market town".into()), people: Some(900.0), ..Mark::default() });
+    let places = vec![of(Mark { id: id(renamed.seed), name: Some("Ashby".into()), people: Some(77.0), ..Mark::default() }), of(Mark { id: id(gone.seed), gone: true, ..Mark::default() }), new];
+    marks.add(Marks { places, ..Marks::default() }).unwrap();
+    let (t, after) = marked(&g, &p, at, km, &marks);
+    let stands = |c: &Country| c.places.iter().map(|p| (p.spot.seed, p.spot.cell)).collect::<BTreeMap<_, _>>();
+    let (was, now) = (stands(&before), stands(&after));
+    assert_eq!((now.len(), now.contains_key(&gone.seed)), (was.len(), false));
+    assert!(now.iter().filter(|(k, _)| was.contains_key(k)).all(|(k, cell)| was[k] == *cell));
+    let ashby = after.places.iter().find(|p| p.spot.seed == renamed.seed).unwrap();
+    assert_eq!((ashby.spot.name.as_str(), ashby.spot.people, ashby.spot.kind), ("Ashby", 77.0, renamed.kind));
+    let (k, newton) = after.places.iter().enumerate().find(|(_, p)| p.spot.name == "Newton").unwrap();
+    assert!(newton.spot.kind == Kind::MarketTown && t.window.middle(newton.spot.cell).angle_to(UnitVec3::from_lat_lon(45.0, 5.0)) * RADIUS_KM < 1.6);
+    assert!(after.places.iter().any(|p| p.market.is_some_and(|m| m.0 == k)) && !newton.does.is_empty(), "they come to its market");
+}
+
+/// Woods and fields painted by hand stand as painted, and a village with fields given it breaks
+/// fewer of its own.
+#[test]
+#[cfg_attr(any(), bloomery("LOCAL-COUNTRY-HAND-002"))]
+fn painted_ground_is_as_it_was_painted() {
+    let g = grid();
+    let p = peopled(&g, |_, _| 25.0, Living::Farming);
+    let (at, km) = ((45.0, 5.0), 40.0);
+    let (t, before) = mapped(&g, &p, at, km);
+    let stroke = |ground, line: Vec<[f64; 2]>| Stroke { ground, km: 2.0, line };
+    let marks = Marks { ground: vec![stroke(Ground::Woods, vec![[45.05, 4.9], [45.05, 5.1]]), stroke(Ground::Fields, vec![[44.95, 4.9], [44.95, 5.1]])], ..Marks::default() };
+    let (_, after) = marked(&g, &p, at, km, &marks);
+    let hand = Hand::on(&marks, &t.window);
+    let painted = |what: Ground| (0..t.window.len()).filter(|&i| hand.ground(i) == Some(what) && t.land(i)).collect::<Vec<_>>();
+    let (woods, fields) = (painted(Ground::Woods), painted(Ground::Fields));
+    let homes: Vec<usize> = after.places.iter().map(|p| p.spot.cell).collect();
+    let as_put = |cells: &[usize], to: Use| cells.iter().filter(|i| !homes.contains(i)).all(|&i| after.uses[i] == to);
+    assert!(woods.len() > 500 && as_put(&woods, Use::Wild) && as_put(&fields, Use::Field));
+    let ploughed = |c: &Country, but: &[usize]| c.uses.iter().enumerate().filter(|(i, u)| **u == Use::Field && but.binary_search(i).is_err()).count();
+    assert!(ploughed(&after, &fields) < ploughed(&before, &fields), "fewer are broken elsewhere");
+    assert!(after.places.iter().map(|p| p.land.fields).sum::<f64>() > before.places.iter().map(|p| p.land.fields).sum(), "and all are counted");
+}
+
+/// A drawn road is on the map and lanes lead to it; ways go round ground they are kept off.
+#[test]
+#[cfg_attr(any(), bloomery("LOCAL-COUNTRY-HAND-003"))]
+fn ways_run_where_they_are_drawn_and_keep_off_where_told() {
+    let g = grid();
+    let p = peopled(&g, |_, _| 11.0, Living::Farming);
+    let (at, km) = ((45.0, 5.0), 40.0);
+    let line = vec![[45.0, 4.85], [45.0, 5.15]];
+    let way = |lay| Marks { ways: vec![Way { lay, km: 1.0, line: line.clone() }], ..Marks::default() };
+    let (t, before) = mapped(&g, &p, at, km);
+    let kept = Hand::on(&way(Lay::Keep), &t.window);
+    let trod = |c: &Country, i: usize| c.ways.iter().filter(|w| w.cells.contains(&i)).count();
+    let within = |c: &Country| c.ways.iter().flat_map(|w| &w.cells).filter(|&&i| kept.kept(i)).count();
+    let (_, drawn) = marked(&g, &p, at, km, &way(Lay::Road));
+    let road = drawn.ways.iter().find(|w| w.rank == Rank::Road).unwrap();
+    assert!(road.cells.len() > 90, "{}", road.cells.len());
+    assert!(road.cells.iter().filter(|&&i| trod(&drawn, i) > 1).count() > 2, "lanes lead to it");
+    let (_, off) = marked(&g, &p, at, km, &way(Lay::Keep));
+    assert!(3 * within(&off) < within(&before), "{} of {} left", within(&off), within(&before));
 }

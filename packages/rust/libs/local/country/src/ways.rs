@@ -3,10 +3,11 @@
 
 use crate::here::Here;
 use crate::land::{CLIMBS, Land, Use, going};
-use crate::places::{Kind, Spot};
+use crate::places::{Kind, Spot, ashore};
 use crate::reach::Reach;
 use geoforge_core::geom::UnitVec3;
 use geoforge_core::key::Key;
+use geoforge_local_marks::Hand;
 use geoforge_local_terrain::{STREAM_M3_S, Terrain, Water};
 use std::collections::BTreeMap;
 
@@ -20,6 +21,8 @@ const BRIDGES: (f64, f64) = (0.8, 0.15);
 /// going round it.
 const DRAWS_KM: f64 = 1.0;
 const DRAWN: f32 = 0.05;
+/// How many times as hard going is where a hand has ways keep off.
+const KEPT_OFF: f32 = 30.0;
 /// How soon a lane is worn by those who use it, how often it is trodden anew, and the places
 /// that make a path one.
 const WEARS: f32 = 0.35;
@@ -61,9 +64,9 @@ pub struct Ways {
     pub lane: Vec<bool>,
 }
 
-/// Lay the ways between `places`.
+/// Lay the ways between `places`, and those set down by `hand`: lanes turn off to both alike.
 #[must_use]
-pub fn lay(here: &Here<'_>, t: &Terrain, places: &[Spot], land: &Land) -> Ways {
+pub fn lay(here: &Here<'_>, t: &Terrain, places: &[Spot], land: &Land, hand: &Hand) -> Ways {
     let w = &t.window;
     let radius_km = w.cell_km / w.lat_step.to_radians();
     let going = going(here, radius_km, t);
@@ -71,10 +74,16 @@ pub fn lay(here: &Here<'_>, t: &Terrain, places: &[Spot], land: &Land) -> Ways {
         let climb = CLIMBS * f64::from((t.height[a] - t.height[b]).abs()) / 1000.0;
         // Zigzags make a steep slope longer still.
         let over = (km + climb + 0.02 * climb * climb / km) * f64::from(going[b]);
-        Some((over * f64::from(eased) + water(t, a, b, km)?) as f32)
+        let kept_off = if hand.kept(b) { KEPT_OFF } else { 1.0 };
+        Some((over * f64::from(eased) + water(t, a, b, km)?) as f32 * kept_off)
     };
     let mut out = Ways { ways: Vec::new(), market: vec![None; places.len()], road: vec![false; w.len()], lane: vec![false; w.len()] };
     roads(here, t, places, &ground, &mut out);
+    for way in &hand.ways {
+        way.cells.iter().for_each(|&i| out.road[i] = true);
+        let rank = if way.road { Rank::Road } else { Rank::Lane };
+        out.ways.push(Way { rank, cells: way.cells.clone(), joins: None, trade: 0.5, carries: Vec::new() });
+    }
     lanes(t, places, land, &ground, &mut out);
     out
 }
@@ -135,7 +144,7 @@ fn roads(here: &Here<'_>, t: &Terrain, places: &[Spot], ground: &dyn Fn(usize, u
             if k + 1 == last {
                 b = at.get(&r.to).copied().unwrap_or(b);
             }
-            let Some((a, b)) = ashore(t, a).zip(ashore(t, b)) else { continue };
+            let Some((a, b)) = ashore(t, a, 8.0).zip(ashore(t, b, 8.0)) else { continue };
             let trodden = &out.road;
             let reach = Reach::finely(w, &[a], f32::INFINITY, |i, j, km| ground(i, j, km, eased[j]).map(|c| if trodden[j] { c * TRODDEN } else { c }), |i| i == b);
             let cells = reach.way(b);
@@ -163,20 +172,6 @@ fn clipped(w: &geoforge_local_terrain::window::Window, a: (f64, f64), b: (f64, f
         p.1 as usize * w.width + p.0 as usize
     };
     (first < last).then(|| (cell(first), cell(last)))
-}
-
-/// The land nearest `i`, if any is near.
-fn ashore(t: &Terrain, i: usize) -> Option<usize> {
-    if t.land(i) {
-        return Some(i);
-    }
-    let mut best: Option<(f64, usize)> = None;
-    crate::places::round(t, i, 8.0, |j, km| {
-        if t.land(j) && best.is_none_or(|(b, _)| km < b) {
-            best = Some((km, j));
-        }
-    });
-    best.map(|b| b.1)
 }
 
 /// A lane from each place to the market town least far off. Where many go the same way they

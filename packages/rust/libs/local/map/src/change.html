@@ -1,0 +1,209 @@
+<style>
+  #change { border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); margin: .8rem 0; padding: .6rem 0; }
+  #change[hidden], #change [hidden] { display: none !important; }
+  #change button, #form button, #begin { padding: .3rem .6rem; }
+  #change .row, #form .row { display: flex; flex-wrap: wrap; gap: .4rem; margin: .4rem 0; align-items: center; }
+  #change button[aria-pressed=true] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  #change button:disabled { opacity: .5; cursor: default; }
+  #change .save { background: var(--mark); color: var(--paper); border-color: var(--mark); }
+  #change select, #form select, #form input { font: inherit; color: inherit; background: var(--paper); border: 1px solid var(--quiet); border-radius: 3px; padding: .25rem .4rem; }
+  #form label { display: grid; grid-template-columns: 5rem 1fr; align-items: center; margin: .3rem 0; }
+  #said:not(:empty) { color: var(--mark); }
+</style>
+<template id="tools">
+  <button type="button" id="begin">Change this map</button>
+  <section id="change" aria-label="Change this map" hidden>
+    <div class="row" id="toolrow" role="group" aria-label="Tools">
+      <button type="button" data-tool="look">Pick</button>
+      <button type="button" data-tool="place">New place</button>
+      <button type="button" data-tool="site">New castle or abbey</button>
+      <button type="button" data-tool="ground">Paint ground</button>
+      <button type="button" data-tool="way">Draw a way</button>
+    </div>
+    <div class="row" data-for="ground">
+      <label>Paint <select id="ground-as"><option value="fields">fields</option><option value="meadow">meadow</option><option value="pasture">pasture</option><option value="woods">woods</option><option value="houses">houses</option><option value="wild">wild ground</option><option value="made">as it was</option></select></label>
+      <label>Width <select id="ground-km"><option value="0.25">0.5 km</option><option value="0.5" selected>1 km</option><option value="1">2 km</option><option value="2.5">5 km</option></select></label>
+    </div>
+    <div class="row" data-for="way">
+      <label>Draw <select id="way-as"><option value="road">a road</option><option value="lane">a lane</option><option value="keep">where no way should run</option></select></label>
+    </div>
+    <p id="hint" class="quiet"></p>
+    <div class="row">
+      <button type="button" id="save" class="save" disabled>Save</button>
+      <button type="button" id="undo" disabled>Undo</button>
+      <button type="button" id="back">Take back all saved changes here</button>
+    </div>
+    <p id="said" role="status"></p>
+  </section>
+</template>
+<script>
+"use strict";
+{
+  const $ = id => document.getElementById(id);
+  $("shown").after(document.getElementById("tools").content.cloneNode(true));
+  const { keep, back, changes, adrift, corner, to_a_km } = known.change;
+  const globe = ([x, y]) => [corner[0] + y * to_a_km[0], corner[1] + x * to_a_km[1]];
+  const under = e => [view.x + (e.offsetX - canvas.clientWidth / 2) / view.k, view.y + (e.offsetY - canvas.clientHeight / 2) / view.k];
+  const inside = p => p[0] >= 0 && p[1] >= 0 && p[0] <= known.km && p[1] <= known.km;
+  const HINTS = {
+    look: "Pick a place, castle or abbey to rename it, change it, move it or take it away.",
+    place: "Click where the new place should stand.",
+    site: "Click where it should stand.",
+    ground: "Drag over the map to paint. Places then farm what you leave them.",
+    way: "Drag along the way. Lanes near by will join it.",
+  };
+  const COLOURS = { fields: "#e2ce8e", meadow: "#a4c476", pasture: "#c0cb8c", woods: "#4f7a3d", houses: "#a87662", wild: "#8fa06a", made: "#ffffff" };
+  // What is changed and not saved yet, in order: how each is sent, and undone.
+  const done = [], strokes = [];
+  let tool = "look", stroke = null, moving = null, busy = false;
+
+  const say = text => { $("said").textContent = text; };
+  const count = () => {
+    const n = done.length;
+    $("save").textContent = n ? `Save ${n} change${n > 1 ? "s" : ""}` : "Save";
+    $("save").disabled = $("undo").disabled = busy || !n;
+    $("back").hidden = !changes; $("back").disabled = busy;
+  };
+  const did = change => { done.push(change); say(""); count(); redraw(); };
+  function use(name) {
+    tool = name; moving = null;
+    document.querySelectorAll("[data-tool]").forEach(b => b.setAttribute("aria-pressed", b.dataset.tool === name));
+    document.querySelectorAll("[data-for]").forEach(r => { r.hidden = r.dataset.for !== name; });
+    $("hint").textContent = HINTS[name];
+    canvas.style.cursor = name === "look" ? "grab" : "crosshair";
+  }
+  function open(on) { $("change").hidden = !on; $("begin").hidden = on; use("look"); tell(picked); count(); }
+  $("begin").onclick = () => open(true);
+  document.querySelectorAll("[data-tool]").forEach(b => { b.onclick = () => use(b.dataset.tool); });
+
+  // A place or a castle: the list it is sent in, the list it is shown in, and what is told of it.
+  const kinds = {
+    places: { list: known.places, told: p => p.told, may: ["market town", "village", "hamlet", "camp"] },
+    sites: { list: known.sites, told: p => p.stands, may: ["castle", "abbey", "ruined castle"] },
+  };
+  const kindOf = p => p.told ? "places" : p.stands ? "sites" : null;
+  // The mark that says how `p` is changed. A new one has no id until it is saved.
+  const markOf = p => p.mark ||= { id: kinds[kindOf(p)].told(p).id || "", at: globe(p.at) };
+  const make = (kind, at, told) => {
+    const p = kind === "places" ? { at, told: { has: [], sells: [], buys: [], households: [], land_km2: {}, height_m: 0, ...told } } : { at, stands: { why: "set down by hand", ...told } };
+    p.fresh = true; p.mark = { id: "", at: globe(at), ...told };
+    // Left as it is, a new one is named by its people.
+    if (/^New /.test(told.name)) delete p.mark.name;
+    kinds[kind].list.push(p);
+    return p;
+  };
+  const drop = (list, p) => { const k = list.indexOf(p); if (k >= 0) list.splice(k, 1); };
+
+  function set(p, field, value) {
+    const kind = kindOf(p), told = kinds[kind].told(p), mark = markOf(p);
+    const was = told[field], marked = mark[field];
+    if (was === value) return;
+    told[field] = value; mark[field] = value;
+    did({ kind, p, undo: () => { told[field] = was; if (marked === undefined) delete mark[field]; else mark[field] = marked; } });
+  }
+  function take(p) {
+    const kind = kindOf(p), list = kinds[kind].list, mark = markOf(p);
+    drop(list, p); mark.gone = true; tell(null);
+    did({ kind, p, undo: () => { delete mark.gone; list.push(p); } });
+  }
+  function move(p, at) {
+    const was = p.at, kind = kindOf(p), mark = markOf(p);
+    if (p.fresh) {
+      const old = mark.at; p.at = at; mark.at = globe(at); tell(p);
+      return did({ kind, p, undo: () => { p.at = was; mark.at = old; } });
+    }
+    // It goes from there, and one like it stands here.
+    const { name, kind: is, people } = kinds[kind].told(p), list = kinds[kind].list;
+    const now = make(kind, at, kind === "places" ? { name, kind: is, people } : { name, kind: is });
+    drop(list, p); mark.gone = true; tell(now);
+    did({ kind, p, also: now, undo: () => { drop(list, now); delete mark.gone; list.push(p); } });
+  }
+
+  function add(at) {
+    const kind = tool === "place" ? "places" : "sites";
+    const p = make(kind, at, kind === "places" ? { name: "New village", kind: "village", people: 200 } : { name: "New castle", kind: "castle" });
+    use("look"); tell(p);
+    did({ kind, p, undo: () => { drop(kinds[kind].list, p); if (picked === p) tell(null); } });
+    const name = $("form").querySelector("input"); name.focus(); name.select();
+  }
+
+  tools.tell = (p, box) => {
+    if ($("change").hidden || !p) return;
+    const kind = kindOf(p), told = kind && kinds[kind].told(p);
+    if (!told || !(told.id || p.fresh)) { box.append(el("p", kind ? "This is on the world’s map: change it there, in Paint." : "Deposits are not changed here.", "quiet")); return; }
+    const form = el("form"); form.id = "form"; form.onsubmit = e => e.preventDefault();
+    const field = (text, input) => { const l = el("label", text); l.append(input); form.append(l); return input; };
+    const name = field("Name", el("input")); name.value = told.name; name.maxLength = 80; name.required = true;
+    name.onchange = () => { const v = name.value.trim(); if (v) { set(p, "name", v); box.querySelector("h2").textContent = v; } };
+    const is = field("Kind", el("select")); is.append(...kinds[kind].may.map(k => new Option(k, k, false, k === told.kind)));
+    is.onchange = () => set(p, "kind", is.value);
+    if (kind === "places") {
+      const people = field("People", el("input")); people.type = "number"; people.min = 1; people.max = 5000; people.value = told.people;
+      people.onchange = () => { if (people.checkValidity() && people.value) set(p, "people", +people.value); else people.reportValidity(); };
+    }
+    const row = el("div", undefined, "row"), go = el("button", "Move"), off = el("button", "Take away"); go.type = off.type = "button";
+    go.onclick = () => { moving = p; $("hint").textContent = `Click where ${told.name} should stand.`; canvas.style.cursor = "crosshair"; };
+    off.onclick = () => take(p);
+    row.append(go, off); form.append(row); box.append(form);
+  };
+
+  const painting = () => tool === "ground" || tool === "way";
+  tools.down = e => {
+    if ($("change").hidden || busy || (tool === "look" && !moving)) return false;
+    stroke = { points: [under(e)] };
+    if (tool === "ground") Object.assign(stroke, { ground: $("ground-as").value, km: +$("ground-km").value });
+    if (tool === "way") Object.assign(stroke, { lay: $("way-as").value, km: 0.5 });
+    if (painting()) redraw();
+    return true;
+  };
+  tools.move = e => {
+    if (!stroke || !painting()) return;
+    const p = under(e), last = stroke.points[stroke.points.length - 1];
+    if (Math.hypot(p[0] - last[0], p[1] - last[1]) > Math.max(.15, 3 / view.k) && stroke.points.length < 2000) { stroke.points.push(p); redraw(); }
+  };
+  tools.up = lost => {
+    const s = stroke, p = s && s.points[0]; stroke = null;
+    if (!s || lost || !inside(p)) return redraw();
+    if (moving) { const m = moving; use("look"); return move(m, p); }
+    if (!painting()) return add(p);
+    if (s.lay && s.lay !== "keep" && s.points.length < 2) return say("Drag to draw a way.");
+    strokes.push(s);
+    did({ kind: s.ground ? "ground" : "ways", s, undo: () => drop(strokes, s) });
+  };
+  tools.draw = () => {
+    for (const s of stroke && painting() ? [...strokes, stroke] : strokes) {
+      const wide = Math.max(2 * s.km * view.k, 2), line = s.points.length > 1 ? s.points : [s.points[0], s.points[0]];
+      if (s.ground || s.lay === "keep") { pen.globalAlpha = .6; lines([line], s.ground ? COLOURS[s.ground] : "#b04a3a", wide); pen.globalAlpha = 1; }
+      else { lines([line], "#fbf3df", s.lay === "road" ? 6 : 4); lines([line], "#7c3a22", s.lay === "road" ? 3 : 1.6); }
+    }
+  };
+
+  async function send(to, body, says) {
+    busy = true; count(); say(says);
+    try {
+      const r = await fetch(to, { method: "POST", body });
+      if (!r.ok) { const t = await r.text(); let why = t; try { why = JSON.parse(t).error || t; } catch { /* plain words */ } throw new Error(why); }
+      sessionStorage.setItem("changing", JSON.stringify(view));
+      done.length = 0; location.reload();
+    } catch (e) { busy = false; count(); say(`Not saved: ${e.message}`); }
+  }
+  $("save").onclick = () => {
+    const out = { places: [], sites: [], ground: [], ways: [] };
+    const marks = new Set();
+    for (const d of done) {
+      if (d.s) { const { points, ...rest } = d.s; out[d.kind].push({ ...rest, line: points.map(globe) }); continue; }
+      for (const p of [d.p, d.also]) if (p && !marks.has(p.mark)) { marks.add(p.mark); if (p.mark.id || !p.mark.gone) out[d.kind].push(p.mark); }
+    }
+    send(keep, JSON.stringify(out), "Saving, and drawing the map again…");
+  };
+  $("undo").onclick = () => { const d = done.pop(); d.undo(); tell(picked && [...known.places, ...known.sites, ...known.mines].includes(picked) ? picked : null); count(); };
+  let sure = false;
+  $("back").onclick = () => {
+    if (!sure) { sure = true; $("back").textContent = `Yes, take back all ${changes}`; setTimeout(() => { sure = false; $("back").textContent = "Take back all saved changes here"; }, 5000); return; }
+    send(back, "", "Taking them back, and drawing the map again…");
+  };
+  addEventListener("beforeunload", e => { if (done.length) e.preventDefault(); });
+  const was = sessionStorage.getItem("changing");
+  if (was) { sessionStorage.removeItem("changing"); Object.assign(view, JSON.parse(was)); open(true); if (adrift.length) say(`Not on the map, for there is no land there: ${adrift.join(", ")}.`); } else count();
+}
+</script>

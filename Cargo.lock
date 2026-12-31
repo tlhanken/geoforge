@@ -624,6 +624,7 @@ dependencies = [
  "geoforge-body",
  "geoforge-core",
  "geoforge-deposits",
+ "geoforge-local-marks",
  "geoforge-local-terrain",
  "geoforge-names",
  "geoforge-people",
@@ -643,6 +644,7 @@ dependencies = [
  "geoforge-core",
  "geoforge-files",
  "geoforge-local-country",
+ "geoforge-local-marks",
  "geoforge-local-sites",
  "geoforge-local-terrain",
  "geoforge-names",
@@ -658,11 +660,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "geoforge-local-marks"
+version = "0.2.0"
+dependencies = [
+ "geoforge-core",
+ "geoforge-local-terrain",
+ "serde",
+]
+
+[[package]]
 name = "geoforge-local-sites"
 version = "0.2.0"
 dependencies = [
  "geoforge-core",
  "geoforge-local-country",
+ "geoforge-local-marks",
  "geoforge-local-terrain",
  "geoforge-names",
  "geoforge-products",
@@ -747,6 +759,7 @@ dependencies = [
  "geoforge-hydrology",
  "geoforge-lid",
  "geoforge-local-country",
+ "geoforge-local-marks",
  "geoforge-local-sites",
  "geoforge-local-terrain",
  "geoforge-people",

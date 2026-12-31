@@ -85,6 +85,46 @@ test('the country about a place opens as a map of its own', {
   }
 });
 
+test('the country is changed on its map, undone, saved and taken back', {
+  tag: ['@bloomery:VIEWER-PAGE-BODIES-025'],
+}, async ({ page }) => {
+  test.setTimeout(240_000);
+  const body = await climateBody(page);
+  const city = body.cities[0];
+  await page.goto(`/api/local?at=${q(body.address)}&lat=${city.lat_deg}&lon=${city.lon_deg}`);
+  await page.locator('#begin').click();
+  // The middle of the map, near enough to pick a village.
+  const kept = page.locator('#save');
+  await page.evaluate(() => { const v = (0, eval)('view'); v.k = 20; (0, eval)('redraw')(); });
+  const box = (await page.locator('canvas').boundingBox())!;
+  const at = (dx: number, dy: number) => [box.x + box.width / 2 + dx, box.y + box.height / 2 + dy] as const;
+  await page.locator('[data-tool=ground]').click();
+  await page.locator('#ground-as').selectOption('woods');
+  await page.mouse.move(...at(-100, 60));
+  await page.mouse.down();
+  await page.mouse.move(...at(100, 90), { steps: 6 });
+  await page.mouse.up();
+  await expect(kept).toHaveText('Save 1 change');
+  await page.locator('#undo').click();
+  await expect(kept).toBeDisabled();
+  await page.locator('[data-tool=site]').click();
+  await page.mouse.click(...at(60, -60));
+  await page.locator('#form input').fill('High Keep');
+  await page.locator('#form input').press('Tab');
+  await expect(kept).toHaveText('Save 2 changes');
+  await kept.click();
+  await expect(page.locator('#back')).toBeVisible({ timeout: 90_000 });
+  await expect(kept).toBeDisabled();
+  const said = await page.locator('#said').textContent();
+  if (!said) {
+    await page.locator('input[type=search]').fill('High Keep');
+    await expect(page.locator('#found button')).toHaveCount(1);
+  } else expect(said).toContain('High Keep');
+  await page.locator('#back').click();
+  await page.locator('#back').click();
+  await expect(page.locator('#back')).toBeHidden({ timeout: 90_000 });
+});
+
 test('a place is picked by name, and by a click that slips', {
   tag: ['@bloomery:VIEWER-PAGE-BODIES-018', '@bloomery:VIEWER-PAGE-BODIES-009'],
 }, async ({ page }) => {

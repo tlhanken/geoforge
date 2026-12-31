@@ -14,3 +14,12 @@ holds is taken for markup. A river named on the world's map goes by that name, a
 The page; the map as a picture with its ways; heights as grey of 16 bits with what its ends stand for;
 what covers each cell; and GeoJSON of places, castles and abbeys, ways, waters and deposits in longitude and latitude. Each
 picture has a world file. The same place gives the same files.
+
+## Changing it
+
+What a hand changes is kept in one file among the world's edits, and laid on every map of that ground, page and
+files alike. Served by the viewer, the page has tools: pick a place or castle to rename it, change its
+kind or people, move it or take it away; set down new ones; paint ground; draw roads, lanes and where ways keep
+off. Changes show at once and can be undone until they are saved; saving draws the map again with all that
+follows from them. All saved changes on the map can be taken back together. A new place that found no land
+to stand on is told of. A page written as a file has no such tools.

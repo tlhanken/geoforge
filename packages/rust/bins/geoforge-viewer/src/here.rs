@@ -71,8 +71,30 @@ impl Viewer {
     /// # Errors
     /// If the body is not made up to its towns, or the place lies too near a pole.
     pub fn local(&self, address: &Address, lat: f64, lon: f64) -> Result<String> {
-        let world = self.world(address)?.ok_or_else(|| ViewError(format!("{address} is not made: make it to map its country")))?;
-        Ok(geoforge_local_map::make(&world, lat, lon, geoforge_local_map::Options::default())?.page()?)
+        let map = geoforge_local_map::make(&self.country(address)?, lat, lon, geoforge_local_map::Options::default())?;
+        let here = format!("at={address}&lat={lat}&lon={lon}");
+        Ok(map.page_to_change(&format!("/api/localmark?{here}"), &format!("/api/localback?{here}"))?)
+    }
+
+    /// Change the local maps of body `address` by the marks in `body` ([`geoforge_local_map::Marks`] as JSON).
+    ///
+    /// # Errors
+    /// If the body is not made, or the marks are not sound.
+    pub fn mark_local(&self, address: &Address, body: &[u8]) -> Result<()> {
+        let marks = serde_json::from_slice(body).map_err(|e| ViewError(format!("not marks: {e}")))?;
+        Ok(geoforge_local_map::mark(&self.country(address)?, marks)?)
+    }
+
+    /// Take back every change on the map of (`lat`, `lon`) of body `address`.
+    ///
+    /// # Errors
+    /// If the body is not made, or there is no such map.
+    pub fn take_back_local(&self, address: &Address, lat: f64, lon: f64) -> Result<()> {
+        Ok(geoforge_local_map::take_back(&self.country(address)?, lat, lon, geoforge_local_map::Options::default())?)
+    }
+
+    fn country(&self, address: &Address) -> Result<geoforge_store::World> {
+        self.world(address)?.ok_or_else(|| ViewError(format!("{address} is not made: make it to map its country")))
     }
 
     /// The key to body `address`'s map `layer` as drawn `width` wide ([`Viewer::drawn`]):
@@ -139,6 +161,22 @@ mod tests {
         assert!(page.starts_with("<!DOCTYPE html>") && page.contains("id=\"known\""));
         assert!(v.local(&body, 89.0, 0.0).unwrap_err().to_string().contains("equator"));
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// The country is changed and given back, and what cannot be is refused.
+    #[test]
+    #[cfg_attr(any(), bloomery("VIEWER-SCENES-SERVER-031"))]
+    fn the_country_about_a_place_is_changed() {
+        let (dir, v, body) = generated("marked");
+        let kept = || geoforge_local_map::marks(&v.world(&body).unwrap().unwrap()).unwrap();
+        assert!(v.mark_local(&body, b"{\"hills\": []}").unwrap_err().0.contains("not marks"));
+        assert!(v.mark_local(&body, br#"{"sites": [{"at": [10, 20], "kind": "palace"}]}"#).unwrap_err().0.contains("castle"));
+        assert!(kept().is_empty());
+        v.mark_local(&body, br#"{"sites": [{"at": [10, 20], "kind": "castle"}], "ground": [{"ground": "woods", "km": 1, "line": [[-40, 20]]}]}"#).unwrap();
+        v.take_back_local(&body, 10.0, 20.0).unwrap();
+        let left = kept();
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert_eq!((left.sites.len(), left.ground.len()), (0, 1));
     }
 
     /// A generated world tells its past and lists its deposits, and names only the overlays it

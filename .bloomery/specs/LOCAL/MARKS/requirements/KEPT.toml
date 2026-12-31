@@ -1,0 +1,15 @@
+group = "KEPT"
+
+[[requirements]]
+id = "LOCAL-MARKS-KEPT-001"
+title = "Changes add up"
+manual = false
+design = "design/marks.md#what-is-kept"
+ears = { type = "event", trigger = "a place or castle changed before is changed again", system = "geoforge-local-marks", action = "let what is said later take over, and keep the rest, until it is taken back" }
+
+[[requirements]]
+id = "LOCAL-MARKS-KEPT-002"
+title = "What cannot be is refused"
+manual = false
+design = "design/marks.md#what-is-kept"
+ears = { type = "unwanted_behavior", trigger = "one of the changes sent cannot be", system = "geoforge-local-marks", action = "refuse them all and say why" }

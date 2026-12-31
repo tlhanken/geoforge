@@ -28,4 +28,5 @@ Owned by `packages/rust/libs/local/sites`.
 
 - `ABBEYS`
 - `CASTLES`
+- `HAND`
 - `LANDMARKS`

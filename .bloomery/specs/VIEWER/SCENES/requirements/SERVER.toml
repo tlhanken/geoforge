@@ -193,3 +193,10 @@ title = "Places and the past are served"
 manual = false
 design = "design/server.md#overlays"
 ears = { type = "ubiquitous", system = "geoforge-viewer", action = "serve a made world's landmarks, giant deposits and past, and name the overlays it has" }
+
+[[requirements]]
+id = "VIEWER-SCENES-SERVER-031"
+title = "Local maps are changed"
+manual = false
+design = "design/server.md#overlays"
+ears = { type = "event", trigger = "changes to a made world's local maps are sent or taken back", system = "geoforge-viewer", action = "keep them with the world or give the map back as it was, or say why not" }

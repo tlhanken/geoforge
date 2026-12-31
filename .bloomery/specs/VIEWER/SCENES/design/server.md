@@ -56,7 +56,7 @@ A made world tells what its layers hold at a place: every stored layer and its K
 soil, fertility and timber, with the map shown if it is a derived one; derived maps are worked
 out once while the world is kept. Every map's key, swatches or a ramp with its units, is
 served beside it; a body lists its maps with their captions and the headings they are drawn
-under. The country about a place is served as a local map, a page of its own.
+under. The country about a place is served as a local map, a page of its own, and what is changed on it is kept with the world.
 
 ## Overlays
 
