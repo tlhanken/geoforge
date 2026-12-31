@@ -11,6 +11,13 @@ the equator upwells. Winds that drag the water offshore upwell cold water along 
 equatorward winds along an eastern shore, and the summer monsoon's poleward winds along a
 low-latitude western shore (Somalia, Oman), for the one season they blow.
 
+## Warm water between oceans
+
+The trades pile a wide ocean's warm water up in its west. Where low-latitude straits lead out of
+that pool, the water runs through them into the next ocean, then poleward along that ocean's eastern
+shore, mixing away as it goes. No cold water wells up where it runs (the Indonesian Throughflow and
+the Leeuwin Current). Water does not leave a pool eastward.
+
 ## Stacked gyres
 
 A world with more than one eddy-driven jet per hemisphere has a gyre front under each band

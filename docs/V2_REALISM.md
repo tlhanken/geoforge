@@ -892,8 +892,7 @@ Biggest open gaps, by layer:
     drains to the sea), London and Kazakhstan.
   - The West African monsoon reaches too far north (Timbuktu 810 mm); Nairobi gets 2800 mm.
   - North-east Siberia is too dry (Yakutsk 15 mm).
-- **Ocean:** the Brazil Current runs ~3 °C too warm, and the seas off western and
-  north-western Australia upwell where the Indonesian Throughflow keeps them warm. With the
+- **Ocean:** the Brazil Current runs ~3 °C too warm. With the
   cold currents nearer real (2026-11), cases that had leaned on wrong sea temperatures
   became gaps: Buenos Aires had rain from a Brazil Current 8 °C too warm and Riyadh was dry
   beside an Arabian Sea 2 °C too cold.

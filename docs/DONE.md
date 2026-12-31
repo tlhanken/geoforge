@@ -5,6 +5,19 @@ change measured and what it left open. Kept for its numbers and reasons; nothing
 scheduled. What comes next is in `TODO.md`, which carries over the open items still wanted.
 "Item N" in the realism notes and proposals means the numbers below.
 
+## 31 December 2026: warm water between oceans
+
+- **A wide ocean's warm western water now leaves through tropical straits**, and runs poleward along the next ocean's eastern
+  shore, where nothing cold then wells up: the Indonesian Throughflow and the Leeuwin Current. Circulation 21.
+- The sea off Western Australia is 0.2 °C warm for its latitude (observed 0.5; it was 2.4 °C cold), the Timor Sea 0.5
+  (1.6; −1.3) and the equator south-west of Sumatra 1.3 (1.2; −0.8). Over all seas to 60° the correlation with ERSST goes from 0.48 to 0.50.
+- Lost: central Australia gets a tenth more rain and tips from desert to savanna's dry edge, and Riyadh falls from 50 to 49 mm,
+  just under its range. Nairobi's rain falls from 2356 to 1925 mm (observed 870), and with it the Nile's: its delta feeds 37 people a
+  km² (41), just short. All three are known gaps. England now feeds its people.
+- Few generated worlds have such straits: seeds 42, 7 and 1066 change little.
+
+![The seas round Australia before, now, and as measured](images/warm-water-between-oceans.png)
+
 ## 31 December 2026: a map of the tides
 
 - **How far the sea rises at the springs** is a new view, `tides`, on the Oceans page: Laplace's tidal equations stepped over the
