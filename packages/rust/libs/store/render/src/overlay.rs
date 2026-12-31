@@ -1,6 +1,6 @@
 //! Overlays: transparent pictures of a world's coastlines, its rivers and lakes, its plate
-//! boundaries, its states' borders and the ways between its towns, to lay over any of its maps:
-//! one pixel a cell, but the coast and the ways at twice that, the coast traced on the heights
+//! boundaries, its states' borders, the ways between its towns and its clouds, to lay over any of its maps:
+//! one pixel a cell, but the coast, the ways and the clouds at twice that, the coast traced on the heights
 //! smoothed between cells so it does not step.
 
 use geoforge_core::grid::{AnyGrid, Grid, GridSpec};
@@ -9,12 +9,13 @@ use geoforge_products::Products;
 use image::{Rgba, RgbaImage};
 
 /// The overlays a world can have, by name.
-pub const OVERLAYS: [&str; 5] = ["coast", "rivers", "plates", "borders", "roads"];
+pub const OVERLAYS: [&str; 6] = ["clouds", "coast", "rivers", "plates", "borders", "roads"];
 
 /// What the overlay `name` is drawn from, any of them; nothing, if there is no such overlay.
 #[must_use]
 pub fn drawn_from(name: &str) -> &'static [ProductId] {
     match name {
+        "clouds" => &[ProductId::Precipitation],
         "coast" => &[ProductId::Elevation, ProductId::RoughElevation],
         "rivers" => &[ProductId::Rivers],
         "plates" => &[ProductId::Plates],
@@ -38,6 +39,7 @@ pub fn overlay(name: &str, products: &Products, grid: &AnyGrid) -> Option<RgbaIm
     // Cells on the edge of a region: one with a neighbour of another.
     let edges = |of: &dyn Fn(u32) -> u32| grid.cells().filter(move |&c| grid.neighbors(c).iter().any(|nb| of(nb) != of(c))).collect::<Vec<_>>();
     match name {
+        "clouds" => return products.precipitation().map(|_| crate::clouds::over(products, eq)),
         "coast" => return Some(coast(&products.elevation().or_else(|| products.rough_elevation())?.values, width, height)),
         "plates" => {
             let p = products.plates()?;

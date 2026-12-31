@@ -61,7 +61,7 @@ function drawBody(s, reframe) {
 
 // ---------------------------------------------------------------- overlays
 
-const OVERLAYS = [['coast', 'Coasts'], ['rivers', 'Rivers'], ['plates', 'Plates'], ['borders', 'Borders'], ['roads', 'Roads'], ['names', 'Names'], ['cities', 'Cities'], ['landmarks', 'Forts and holy places'], ['deposits', 'Giant deposits'], ['grid', 'Grid']];
+const OVERLAYS = [['clouds', 'Clouds'], ['coast', 'Coasts'], ['rivers', 'Rivers'], ['plates', 'Plates'], ['borders', 'Borders'], ['roads', 'Roads'], ['names', 'Names'], ['cities', 'Cities'], ['landmarks', 'Forts and holy places'], ['deposits', 'Giant deposits'], ['grid', 'Grid']];
 const overlaysOf = (s) => (s.overlays.length ? OVERLAYS.filter(([n]) => n === 'grid' || s.overlays.includes(n)) : []);
 // The places on lists last fetched, by map, and whose they are.
 const lists = {};
@@ -124,10 +124,12 @@ function overlay(s, name, surface) {
     return;
   }
   const map = texture(`/api/overlay?at=${q(s.address)}&name=${q(name)}${s.stamp ? `&v=${s.stamp}` : ''}`);
-  const material = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false });
-  const m = state.flat ? new THREE.Mesh(new THREE.PlaneGeometry(4, 2), material) : new THREE.Mesh(new THREE.SphereGeometry(1.002, 128, 64), material);
+  // Clouds are lit as the ground is, and stand a little over all else.
+  const clouds = name === 'clouds';
+  const material = new (clouds && !state.flat ? THREE.MeshStandardMaterial : THREE.MeshBasicMaterial)({ map, transparent: true, depthWrite: false });
+  const m = state.flat ? new THREE.Mesh(new THREE.PlaneGeometry(4, 2), material) : new THREE.Mesh(new THREE.SphereGeometry(clouds ? 1.006 : 1.002, 128, 64), material);
   m.name = `overlay ${name}`;
-  if (state.flat) { m.position.z = 0.004; drawn.scene.add(m); } else surface.add(m);
+  if (state.flat) { m.position.z = clouds ? 0.005 : 0.004; drawn.scene.add(m); } else surface.add(m);
 }
 
 // ---------------------------------------------------------------- a place

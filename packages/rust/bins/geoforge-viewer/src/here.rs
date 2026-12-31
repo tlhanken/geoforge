@@ -192,7 +192,7 @@ mod tests {
             _ => panic!("body"),
         };
         let (has, past) = overlays(&body);
-        assert!(past && has.starts_with(&["coast", "rivers", "plates"]) && has.contains(&"deposits"), "{has:?}");
+        assert!(past && has.starts_with(&["clouds", "coast", "rivers", "plates"]) && has.contains(&"deposits"), "{has:?}");
         for name in has.iter().filter(|n| geoforge_render::overlay::OVERLAYS.contains(n)) {
             assert!(v.overlay(&body, name).is_ok(), "{name}");
         }

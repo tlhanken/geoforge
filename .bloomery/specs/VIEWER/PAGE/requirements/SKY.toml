@@ -91,3 +91,10 @@ title = "On to the next habitable world"
 manual = false
 design = "design/page.md#the-sky"
 ears = { type = "event", trigger = "the next habitable world is asked for", system = "the viewer page", action = "open the first of the systems with open water near that has not been opened that way before, or say there is none near" }
+
+[[requirements]]
+id = "VIEWER-PAGE-SKY-010"
+title = "Nebulae behind the stars"
+manual = false
+design = "design/page.md#the-sky"
+ears = { type = "ubiquitous", system = "the viewer page", action = "draw the nebulae beyond the stars around a system as glows behind them, in their kind's colour, where they are seen from it" }

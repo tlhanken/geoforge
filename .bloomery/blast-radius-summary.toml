@@ -151,7 +151,7 @@ rdeps = 12
 rdeps = 1
 
 [crates."geoforge-surface-common"]
-rdeps = 33
+rdeps = 34
 
 [crates."geoforge-systems"]
 rdeps = 9

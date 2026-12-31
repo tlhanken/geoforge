@@ -18,4 +18,5 @@ A world's coastlines (the land's edge, at twice the grid's width, traced on the 
 smoothed between cells so it does not step), its rivers and lakes (rivers from the second
 order up, stronger as they grow), its plate boundaries and its states' borders (one pixel a cell) and
 the ways between its towns (at twice the grid's width, the busier the stronger) are drawn as
-transparent pictures to lay over any of its maps.
+transparent pictures to lay over any of its maps. So are its clouds, as they might lie on a day: the
+share of the sky they cover follows the year's rain, more over sea than land, in streaks and swirls.

@@ -209,3 +209,10 @@ title = "Owners are named on their maps"
 manual = false
 design = "design/page.md#bodies"
 ears = { type = "state", state = "names lie over a map of cultures, states or faiths", system = "the viewer page", action = "write the names of who holds each land in place of those of the seas and lands" }
+
+[[requirements]]
+id = "VIEWER-PAGE-BODIES-027"
+title = "Clouds over a world"
+manual = false
+design = "design/page.md#bodies"
+ears = { type = "event", trigger = "clouds are asked for on a body where it rains", system = "the viewer page", action = "draw them over its globe, lit as its ground is, or over its map" }

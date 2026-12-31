@@ -80,7 +80,8 @@ function galaxyPanel(s) {
 // ---------------------------------------------------------------- nebulae
 
 // Fetch the nebulae round the scene (a galaxy's home star, or a system) and draw them: in a
-// galaxy as glows by kind, round a system as thin spheres where they reach into the view.
+// galaxy as glows by kind; round a system as thin spheres where they reach into the view, and as
+// glows behind the stars where they do not.
 async function markNebulae(s) {
   let found;
   try { found = await api(`/api/nebulae?at=${q(s.address)}`); } catch (e) { return; }
@@ -99,6 +100,13 @@ async function markNebulae(s) {
       m.position.copy(p);
       drawn.scene.add(m);
       drawn.labels.push({ position: p, text: n.name, dim: true });
+    } else {
+      // Farther off it stands behind the stars, as wide as it looks from the middle of them.
+      const far = 8 * s.radius_pc, dark = n.kind === 'dark';
+      const at = new THREE.Vector3(n.offset_pc[0], n.offset_pc[2], -n.offset_pc[1]).setLength(far);
+      const m = sprite(DOT, c, far * Math.max(0.03, 3 * n.radius_pc / n.distance_pc), at, { attenuate: true, opacity: dark ? 0.3 : 0.4, blending: dark ? THREE.NormalBlending : THREE.AdditiveBlending });
+      m.renderOrder = -1;
+      drawn.pickables.push({ object: m, go: () => showNebula(s, n), label });
     }
   }
   redraw();

@@ -134,6 +134,22 @@ test('a nebula tells about itself', {
   await expect(page.locator('#panel h2')).toHaveText('Neighbourhood');
 });
 
+test('nebulae stand behind the stars', {
+  tag: ['@bloomery:VIEWER-PAGE-SKY-010'],
+}, async ({ page }) => {
+  const s = await start(page);
+  const system = systemOf(s.focus);
+  const [st, nebulae] = [await scene(page, system, true), await api(page, `/api/nebulae?at=${q(system)}`)];
+  const far = nebulae.filter((n: any) => n.distance_pc - n.radius_pc > st.radius_pc);
+  expect(far.length).toBeGreaterThan(0);
+  await open(page, link(system, true), 'Neighbourhood');
+  await expect(page.locator('#panel [data-neb]').first()).toBeVisible();
+  // Each in its kind's colour; the glows of bright stars are drawn the same way in their own.
+  const d = await drawn(page);
+  const colours: Record<string, number[]> = { emission: [255, 80, 120], reflection: [100, 150, 255], dark: [120, 95, 70], planetary: [80, 230, 200], supernova_remnant: [255, 150, 170] };
+  for (const [kind, rgb] of Object.entries(colours)) expect(coloured(d, rgb), kind).toBe(far.filter((n: any) => n.kind === kind).length);
+});
+
 test('fictional materials are marked around a system', {
   tag: ['@bloomery:VIEWER-PAGE-SKY-007'],
 }, async ({ page }) => {

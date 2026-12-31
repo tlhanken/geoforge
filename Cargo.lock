@@ -828,7 +828,9 @@ dependencies = [
  "geoforge-core",
  "geoforge-products",
  "geoforge-store",
+ "geoforge-surface-common",
  "image",
+ "rayon",
  "serde",
 ]
 
