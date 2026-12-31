@@ -5,6 +5,18 @@ change measured and what it left open. Kept for its numbers and reasons; nothing
 scheduled. What comes next is in `TODO.md`, which carries over the open items still wanted.
 "Item N" in the realism notes and proposals means the numbers below.
 
+## 31 December 2026: rivers fed by the seasons
+
+- **Runoff by the month.** It came from the year's rain and mean warmth (Budyko's curve), so Siberia, below freezing on the
+  whole, shed all it got, and winter rain and monsoons counted for no more than an even drizzle. Now each month's rain wets the soil or
+  lies as snow till the thaw, the air dries the soil, and wet soil sheds more (`geoforge_physics::runoff`, after Bergström's HBV).
+- **On 31 real basins**, given their real rain and warmth (GPCP, ERA-Interim), the typical error of the yield fell from 2.2 to 1.8 times.
+  The Lena goes from twice to 0.8 of the real, the Tigris and Euphrates from a hundredth to a fifth. No better: the Elbe and Dnieper, 3 times.
+- **On the model's own rain** (`earth_rivers`, new) the typical error of 24 great rivers falls from 4.1 to 3.7 times. The rest is the rain's:
+  the Ganges plain gets a fifth of its own, the Indus a quarter.
+- **Seed 42** sends a third less water to the sea (12,400 km³ a year, 18,800); 54 rivers pass 1000 m³/s, 69 before.
+- Titan keeps the year's totals. Local maps' streams run by the seasons too.
+
 ## 31 December 2026: names for rivers, seas and ranges (proposal 0019)
 
 - **A layer of its own after the states**, `features`: oceans, seas, continents, islands, mountains, lakes and great

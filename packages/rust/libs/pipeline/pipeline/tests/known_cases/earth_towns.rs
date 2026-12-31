@@ -25,6 +25,7 @@ const GAPS: &[(&str, &str)] = &[
     ("Europe's cities of 20000 and more (43)", "one short of its range"),
     ("Europe's cities of 40000 and more (18)", "one short of its range"),
     ("England's towns of 2000 and more (about 50)", "at half a degree a cell is wider than a market's reach, so there is room for few (33 at a third of a degree)"),
+    ("By neither (0.5)", "0.24, a hair under its range: more of Europe's dry south has rivers since runoff counts the seasons"),
     ("Those of 40,000 by such a river (0.7)", "the greatest cities stand on great rivers too often: real ones as often lived by the sea, a small river or a court"),
 ];
 

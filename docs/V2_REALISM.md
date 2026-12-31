@@ -45,6 +45,21 @@ joining only when their collision stalls (no more front); convergent edges cut w
 continents meet (changes partition worlds, not drift's); the slab's push reaching 700 km
 inland, not 500 (the Altiplano lower, two known cases lost).
 
+### Follow-up: what rivers carry (31 December 2026)
+
+Runoff was fitted on 31 basins whose size on the half-degree grid is within a factor of 1.5 of the real one, twice over: on GPCP's rain with
+ERA-Interim's warmth, and on the model's climate with each basin's rain scaled to the real total. Error is the RMS of log10 yield.
+
+| Runoff | observed climate | model's, rain scaled |
+|---|---|---|
+| Budyko, the year's totals | 0.265 | 0.263 |
+| By the month: 250 mm of soil, power 1.5, 0.85 of the demand | 0.243 | 0.197 |
+| … 1.0 of the demand | 0.220 | 0.212 |
+| … 1.15 | 0.229 | 0.257 |
+| 150 mm of soil, 1.0 | 0.246 | 0.289 |
+
+Kept: 250 mm, 1.5, 0.95. All 31 were used to fit, none held out.
+
 ### Follow-up: drift soundness, past events, oceanic peaks, and Wilson-cycle rifting (20 December 2026)
 
 12-seed paired check at 512×256 (`METHOD=drift`, seeds 1–12) comparing the original `plates-forward`

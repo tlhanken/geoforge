@@ -257,7 +257,13 @@ mod tests {
                 })
                 .collect();
             let p = HydrologyParams::default();
-            Budget::new(&self.grid, R, (&rain, &vec![1500.0; rain.len()]), &p).settle(&self.grid, &self.elev, &vec![0.5; rain.len()], None, &p)
+            Budget::new(&self.grid, R, rain.iter().map(|&r| crate::methane::runoff_mm(r, 1500.0)).collect(), (&rain, &vec![1500.0; rain.len()]), &p).settle(
+                &self.grid,
+                &self.elev,
+                &vec![0.5; rain.len()],
+                None,
+                &p,
+            )
         }
 
         fn at(&self, lat: f64, lon: f64) -> Cell {

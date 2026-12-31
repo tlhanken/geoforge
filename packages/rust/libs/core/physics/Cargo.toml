@@ -7,7 +7,7 @@ serde = { workspace = true }
 serde_json = { features = ["float_roundtrip"], workspace = true }
 
 [package]
-description = "A geoforge body's own physics: the gray-atmosphere radiation model and energy balance, magnetism, and time and calendars"
+description = "A geoforge body's own physics: the gray-atmosphere radiation model and energy balance, evaporation and runoff, magnetism, and time and calendars"
 edition.workspace = true
 license.workspace = true
 name = "geoforge-physics"

@@ -1,0 +1,23 @@
+schema_version = 1
+group = "RUNOFF"
+
+[[requirements]]
+id = "CORE-PHYSICS-RUNOFF-001"
+title = "Wet land sheds and dry land keeps"
+manual = false
+design = "design/climate.md#runoff"
+ears = { type = "ubiquitous", system = "geoforge-physics", action = "run off a large share of the rain of wet and cold land and next to none of a desert's" }
+
+[[requirements]]
+id = "CORE-PHYSICS-RUNOFF-002"
+title = "Seasons decide what runs"
+manual = false
+design = "design/climate.md#runoff"
+ears = { type = "ubiquitous", system = "geoforge-physics", action = "run off more of the same rain where it falls in one season, in winter most of all, and hold snow for the thaw" }
+
+[[requirements]]
+id = "CORE-PHYSICS-RUNOFF-003"
+title = "Real basins' yield"
+manual = false
+design = "design/climate.md#runoff"
+ears = { type = "ubiquitous", system = "geoforge-physics", action = "give Earth's river basins, on their real rain and warmth, their real yield on the whole and each typically within twice" }

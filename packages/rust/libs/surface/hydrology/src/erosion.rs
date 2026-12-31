@@ -53,8 +53,6 @@ pub struct ErosionParams {
     /// (runoff / reference)^exponent. Below 1 because erosion depends only weakly on mean
     /// runoff: deserts erode in rare floods, and wet slopes are held by forest.
     pub runoff_exponent: f64,
-    /// Fu's Budyko parameter for runoff from rain and potential evaporation (as hydrology).
-    pub budyko_w: f64,
     /// What rivers carry settles on the way: each land cell keeps this times its share of the
     /// drainage area of the sediment passing through (Yuan et al. 2019's G), a closed hollow
     /// all it can hold up to its spill level. 0 carries it all to the sea.
@@ -93,7 +91,6 @@ impl Default for ErosionParams {
             hillslope: 0.02,
             reference_runoff_mm: 300.0,
             runoff_exponent: 0.5,
-            budyko_w: 3.0,
             deposition: 1.0,
             sediment_fill_m: 0.0,
             peak_limit_m: 9000.0,
@@ -447,14 +444,14 @@ pub struct Erosion;
 impl Generator for Erosion {
     type Params = ErosionParams;
     const NAME: &'static str = "erosion";
-    const VERSION: u32 = 14;
+    const VERSION: u32 = 15;
     const LAYER: LayerId = LayerId::Erosion;
 
     fn needs() -> &'static [ProductId] {
         &[ProductId::RoughElevation]
     }
     fn wants() -> &'static [ProductId] {
-        &[ProductId::Precipitation, ProductId::Temperature, ProductId::TemperatureRange, ProductId::Lithology, ProductId::Provinces]
+        &[ProductId::Precipitation, ProductId::Temperature, ProductId::TemperatureRange, ProductId::PrecipitationWarmShare, ProductId::Lithology, ProductId::Provinces]
     }
     fn edit_order() -> &'static [ProductId] {
         &[ProductId::Elevation]
@@ -520,7 +517,7 @@ fn eroded(ctx: &RunContext<'_>, inputs: &Products, p: &ErosionParams) -> Result<
         let budget = inputs.precipitation().zip(inputs.temperature()).map(|(rain, temp)| {
             let rain: Vec<f64> = rain.values.iter().map(|&r| f64::from(r)).collect();
             let pet: Vec<f64> = temp.values.iter().map(|&t| geoforge_climate::pet_mm(f64::from(t))).collect();
-            (Budget::new(grid, ctx.radius_km(), (&rain, &pet), &HydrologyParams { budyko_w: p.budyko_w, ..Default::default() }), &temp.values[..])
+            (Budget::new(grid, ctx.radius_km(), crate::runoff(inputs, &rain, &temp.values), (&rain, &pet), &HydrologyParams::default()), &temp.values[..])
         });
         let water: Option<Vec<f64>> = budget.as_ref().map(|(b, _)| b.runoff.iter().map(|r| (r / p.reference_runoff_mm).powf(p.runoff_exponent).min(10.0)).collect());
         // Their water stays in their basins, so no river gathers a whole plateau and
@@ -664,7 +661,7 @@ mod tests {
         let jitter = vec![0.5f32; n];
         let middle = g.cell(64, 32) as usize;
         let hollow_after = |rain: f64| {
-            let budget = Budget::new(&g, 6371.0, (&vec![rain; n], &vec![1500.0; n]), &HydrologyParams::default());
+            let budget = Budget::new(&g, 6371.0, vec![crate::methane::runoff_mm(rain, 1500.0); n], (&vec![rain; n], &vec![1500.0; n]), &HydrologyParams::default());
             let (warm, mut h) = (vec![20.0f32; n], before.clone());
             let water: Vec<f64> = budget.runoff.iter().map(|r| (r / 300.0).sqrt()).collect();
             erode(

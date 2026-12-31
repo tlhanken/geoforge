@@ -64,6 +64,20 @@ pub fn rain_and_demand(t: f64, mean: f64, half_range: f64, p: &MethaneCycleParam
     (p.rain_mm * p.contrast.powf(-z), p.demand_mm * p.contrast.powf(z))
 }
 
+/// How much the air takes back of what falls: Fu's parameter of Budyko's curve.
+const FU: f64 = 3.0;
+
+/// What runs off, mm/yr, of `rain` under the evaporative demand `demand` (Budyko's curve, Fu
+/// 1981): without seasons to tell apart, by the year's totals.
+#[must_use]
+pub fn runoff_mm(rain: f64, demand: f64) -> f64 {
+    if rain <= 0.0 {
+        return 0.0;
+    }
+    let phi = demand / rain;
+    (rain * ((1.0 + phi.powf(FU)).powf(1.0 / FU) - phi)).max(0.0)
+}
+
 pub struct MethaneCycle;
 
 impl Generator for MethaneCycle {
@@ -98,15 +112,22 @@ impl Generator for MethaneCycle {
         let mean = temp.iter().zip(&area).map(|(&t, a)| f64::from(t) * a).sum::<f64>() / area.iter().sum::<f64>();
         let (lo, hi) = temp.iter().fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), &t| (lo.min(f64::from(t)), hi.max(f64::from(t))));
         let (precip, pet): (Vec<f64>, Vec<f64>) = temp.iter().map(|&t| rain_and_demand(f64::from(t), mean, 0.5 * (hi - lo), p)).unzip();
+        let runoff = precip.iter().zip(&pet).map(|(&r, &d)| runoff_mm(r, d)).collect();
         let r = ctx.radius_km();
         let inventory_km3 = p.inventory_m / 1000.0 * 4.0 * std::f64::consts::PI * r * r;
-        Ok(drain(ctx, inputs, &Water { elev, precip: &precip, pet: &pet, lake_temp: None, sea: false, inventory_km3: Some(inventory_km3) }, &p.network))
+        Ok(drain(ctx, inputs, &Water { elev, runoff, precip: &precip, pet: &pet, lake_temp: None, sea: false, inventory_km3: Some(inventory_km3) }, &p.network))
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-HYDROLOGY-WATER-001"))]
+    fn wet_ground_sheds_its_rain_and_dry_ground_keeps_it() {
+        assert!(runoff_mm(2000.0, 300.0) > 1650.0 && runoff_mm(200.0, 2000.0) < 5.0 && runoff_mm(0.0, 100.0) == 0.0);
+    }
 
     #[test]
     #[cfg_attr(any(), bloomery("SURFACE-HYDROLOGY-WATER-006"))]

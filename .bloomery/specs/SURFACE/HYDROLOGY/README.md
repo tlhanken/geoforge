@@ -16,7 +16,7 @@ Owned by `packages/rust/libs/surface/hydrology`.
 
 ## Responsibilities
 
-- Yield runoff by Budyko.
+- Yield runoff by the seasons of rain, snow and soil.
 - Cut valleys without raising land or cutting below the sea.
 - Hold peaks under the rock-strength limit.
 - Rain methane on the coldest ground.
