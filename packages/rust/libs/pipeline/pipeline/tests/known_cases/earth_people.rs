@@ -51,7 +51,7 @@ const EVERYONE: [(f64, &str, RangeInclusive<f64>); 5] =
 
 /// Lands off their range, and what each has on the observed climate at a third of a degree.
 const GAPS: &[(&str, &str)] = &[
-    ("England", "its modelled year is too cold and wet for wheat (9)"),
+    ("The Nile delta", "just under its range (37): the modelled Nile lost some of its rain when East Africa, twice too wet, got nearer the real one"),
     ("The Ganges plain", "its rain is a third of the real (410 mm, observed 1170)"),
     ("The Sahara", "its southern edge gets a little rain that it should not (85 mm in the middle, observed 33)"),
     ("The North China plain", "a little short of growing season (28 on the observed climate)"),

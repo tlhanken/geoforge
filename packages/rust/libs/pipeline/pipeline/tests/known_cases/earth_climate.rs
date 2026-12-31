@@ -108,6 +108,7 @@ const TEMPERATURE_GAPS: &[(&str, &str)] = &[
 const RANGE_GAPS: &[(&str, &str)] =
     &[("Manaus", "Manaus's annual range is 4.7 °C (expect 0–4 °C) with the seasonal ITCZ shift on the stationary-wave winds"), ("London", "just over its range (19.3 °C, observed 14)")];
 const RAIN_GAPS: &[(&str, &str)] = &[
+    ("Riyadh", "just under its range (49 mm, observed 100): Arabia's rain was at the range's edge (50 mm) already"),
     ("Buenos Aires", "the pampas' summers are too dry (Buenos Aires 493 mm, observed 1200)"),
     ("Lhasa", TIBET_RAIN),
     ("Astana", "the Kazakh steppe is nearly three times too wet (875 mm, observed 330)"),
@@ -121,6 +122,7 @@ const RAIN_GAPS: &[(&str, &str)] = &[
     ),
 ];
 const PLACE_GAPS: &[(&str, &str)] = &[
+    ("Australian outback", "savanna's dry edge: a tenth more rain (about 320 mm at Alice Springs, observed 285) since the sea off Western Australia is as warm as the real one"),
     ("Kazakh steppe", "nearly three times too wet, it grows forest"),
     ("Congo", "on the line between savanna and seasonal forest: the modelled Congo has a dry season"),
     ("Eastern US", "the Eastern US cell's summers are too dry (temperate grassland)"),
@@ -284,6 +286,9 @@ fn ocean(s: &mut Scorecard, e: &Earth) {
     s.range("currents", "Antarctic Circumpolar, 50–60°S, eastward", flow(-60.0..=-50.0, -180.0, 180.0).0, 0.05..=1.0, "m/s");
     s.range("currents", "South Equatorial, 3°S–3°N 150–100°W, eastward", flow(-3.0..=3.0, -150.0, -100.0).0, -1.0..=-0.02, "m/s");
 
+    s.range("currents", "Leeuwin Current, 32–20°S 112–116°E, northward", flow(-32.0..=-20.0, 112.0, 116.0).1, -1.0..=-0.02, "m/s");
+    s.range("currents", "Indonesian Throughflow, 14–8°S 110–122°E, eastward", flow(-14.0..=-8.0, 110.0, 122.0).0, -1.0..=-0.05, "m/s");
+
     let sst = e.p.sst_anomaly().unwrap();
     let anom = |lat, lon0, lon1| mean(&e.grid, &e.sea(lat, lon0, lon1), |c| f64::from(*sst.get(c)));
     s.range("sea surface", "Gulf Stream, 35–42°N 72–55°W, warmer than the zonal mean", anom(35.0..=42.0, -72.0, -55.0), 0.0..=10.0, "°C");
@@ -296,6 +301,8 @@ fn ocean(s: &mut Scorecard, e: &Earth) {
         ("Benguela, 30–15°S 5–14°E", -30.0..=-15.0, 5.0, 14.0, -4.4),
         ("Canary, 15–30°N 25–12°W", 15.0..=30.0, -25.0, -12.0, -3.0),
         ("NE Atlantic, 45–65°N 30°W–10°E", 45.0..=65.0, -30.0, 10.0, 4.4),
+        ("Leeuwin, 32–15°S 105–116°E", -32.0..=-15.0, 105.0, 116.0, 0.5),
+        ("Timor Sea, 18–8°S 112–130°E", -18.0..=-8.0, 112.0, 130.0, 1.6),
     ];
     for (name, lat, lon0, lon1, obs) in observed {
         // Within 2.5 °C of observed, on the observed side of zero.

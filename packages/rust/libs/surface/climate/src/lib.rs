@@ -27,6 +27,7 @@
 
 pub mod circulation;
 mod overturning;
+mod passages;
 
 pub use circulation::Circulation;
 

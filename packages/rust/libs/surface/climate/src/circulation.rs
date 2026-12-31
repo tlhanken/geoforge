@@ -16,6 +16,8 @@
 //!   Labrador Current); an equatorward jet along shores where the winds upwell (the
 //!   California Current); an overturning branch drawing warm water poleward along the
 //!   eastern side of a basin that opens wide onto a polar sea (the North Atlantic Current);
+//!   warm water that leaves a wide ocean's west through straits for the next ocean's eastern
+//!   shore (the Indonesian Throughflow and Leeuwin Current);
 //!   plus equatorial currents and a circumpolar current where an ocean band has no shores.
 //! - **SST anomaly**: currents carry water across the temperature gradient (poleward
 //!   western boundary currents run warm, equatorward eastern ones cold), as far as a
@@ -27,6 +29,7 @@
 //! temperature downstream.
 
 use crate::overturning::Latitudes;
+use crate::passages::Passages;
 use crate::{Baseline, ClimateParams};
 use geoforge_atmosphere::cells::jets_for;
 use geoforge_atmosphere::flow::{self, Keep};
@@ -80,10 +83,10 @@ impl Default for CirculationParams {
 
 /// Ocean basins along each latitude row: for every sea cell, distance (km) to the shore to
 /// its west and to its east, or `None` for a row of open sea all the way round.
-struct Basins {
-    west_km: Vec<f64>,
-    east_km: Vec<f64>,
-    open_row: Vec<bool>,
+pub(crate) struct Basins {
+    pub west_km: Vec<f64>,
+    pub east_km: Vec<f64>,
+    pub open_row: Vec<bool>,
 }
 
 fn basins(a: &Atmo, radius_km: f64) -> Basins {
@@ -226,7 +229,8 @@ fn currents(a: &Atmo, annual: &[(f64, f64)], radius_km: f64, p: &CirculationPara
     let mut cur = scaled(&flow::from_streamfunction(g, radius_km, &sea, &psi), p.boundary_current_m_s);
     // Deep water forms only beyond the most poleward gyres.
     let reach = overturning_reach(a, &b, (fronts[0].last().copied(), fronts[1].last().copied()), radius_km);
-    let ctx = Gyres { a, b: &b, annual, open_band: &open_band, fronts: &fronts, reach: &reach, band_share, radius_km, p };
+    let passages = Passages::of(a, &b, radius_km);
+    let ctx = Gyres { a, b: &b, passages: &passages, annual, open_band: &open_band, fronts: &fronts, reach: &reach, band_share, radius_km, p };
     let mut overturning = vec![0.0; g.len()];
     let mut drifts = vec![(0.0, 0.0); g.len()];
     let mut jets = vec![(0.0, 0.0); g.len()];
@@ -328,6 +332,7 @@ fn scaled(cur: &[(f64, f64)], speed: f64) -> Vec<(f64, f64)> {
 struct Gyres<'a> {
     a: &'a Atmo,
     b: &'a Basins,
+    passages: &'a Passages,
     annual: &'a [(f64, f64)],
     open_band: &'a [f64],
     fronts: &'a [Vec<GyreFront>; 2],
@@ -382,12 +387,18 @@ impl Gyres<'_> {
     fn jets(&self, i: usize) -> ((f64, f64), f64) {
         let (g, b) = (&self.a.g, self.b);
         let (y, lat) = (i / g.w, self.lat(i));
-        let mut j = (0.0, 0.0);
+        // Warm water from the next ocean's pool runs poleward along the shore, and nothing
+        // cold wells up under it.
+        let mut j = self.passages.flow[i];
         let mut overturning = 0.0;
         // An equatorward jet along shores where the winds upwell: the eastern legs that close
         // the subtropical gyres.
         if !b.open_row[y] {
-            j.1 -= lat.signum() * EASTERN_CURRENT_M_S * upwelling_drive([self.annual[i]; 2], lat, b.west_km[i] + b.east_km[i]) * (-b.east_km[i] / EASTERN_CURRENT_KM).exp();
+            j.1 -= (1.0 - self.passages.warm[i])
+                * lat.signum()
+                * EASTERN_CURRENT_M_S
+                * upwelling_drive([self.annual[i]; 2], lat, b.west_km[i] + b.east_km[i])
+                * (-b.east_km[i] / EASTERN_CURRENT_KM).exp();
         }
         let gyres = self.hemisphere(lat);
         for (k, front) in gyres.iter().enumerate() {
@@ -666,6 +677,7 @@ const ZONAL_MEAN_SMOOTH_DEG: f64 = 10.0;
 fn sst_anomaly(a: &Atmo, cur: &[(f64, f64)], overturning: &[f64], seasons: [&[(f64, f64)]; 2], base: &Baseline, radius_km: f64, p: &CirculationParams) -> Vec<f64> {
     let g = &a.g;
     let b = basins(a, radius_km);
+    let warm = Passages::of(a, &b, radius_km).warm;
     let dy_km = g.res.to_radians() * radius_km;
     // The wind drift's part that is the same all round a band (the Ekman drift under the
     // westerlies, round a latitude circle) moves heat the band's temperature already carries:
@@ -715,7 +727,7 @@ fn sst_anomaly(a: &Atmo, cur: &[(f64, f64)], overturning: &[f64], seasons: [&[(f
                 up += WEST_SHORE_UPWELLING_SHARE * shore_upwelling(winds, lat, width, 1.0) * (-b.west_km[i] / UPWELLING_KM).exp();
                 up += EQUATORIAL_UPWELLING_SHARE * equatorial_drive(annual, lat, b.west_km[i], b.east_km[i]);
             }
-            (-across, -p.upwelling_c * up)
+            (-across, -p.upwelling_c * (1.0 - warm[i]) * up)
         })
         .unzip();
     // Carry the anomaly along the currents (one atmosphere cell per step at 0.5 m/s): water
@@ -810,7 +822,7 @@ pub struct Circulation;
 impl Generator for Circulation {
     type Params = CirculationParams;
     const NAME: &'static str = "circulation";
-    const VERSION: u32 = 20;
+    const VERSION: u32 = 21;
     const LAYER: LayerId = LayerId::Circulation;
 
     fn needs() -> &'static [ProductId] {
@@ -996,10 +1008,19 @@ mod tests {
         basin_with(|_, _| false)
     }
 
-    /// The same basin with extra land where `land(x, y)` says.
+    /// The same basin with extra land where `extra(x, y)` says.
     fn basin_with(extra: impl Fn(usize, usize) -> bool) -> (Atmo, CirculationParams, Vectors, (Vectors, Vec<f64>)) {
+        ocean_where(|x, y| (40..=120).contains(&x) && !extra(x, y))
+    }
+
+    /// The same basin with more sea where `extra(x, y)` says.
+    fn basin_with_sea(extra: impl Fn(usize, usize) -> bool) -> (Atmo, CirculationParams, Vectors, (Vectors, Vec<f64>)) {
+        ocean_where(|x, y| (40..=120).contains(&x) || extra(x, y))
+    }
+
+    fn ocean_where(sea: impl Fn(usize, usize) -> bool) -> (Atmo, CirculationParams, Vectors, (Vectors, Vec<f64>)) {
         let g = AtmoGrid::new(1.0);
-        let land: Vec<f64> = (0..g.len()).map(|i| if (i % g.w) < 40 || (i % g.w) > 120 || extra(i % g.w, i / g.w) { 1.0 } else { 0.0 }).collect();
+        let land: Vec<f64> = (0..g.len()).map(|i| if sea(i % g.w, i / g.w) { 0.0 } else { 1.0 }).collect();
         let a = Atmo { g, wet: true, land, elev: vec![0.0; g.len()] };
         let p = CirculationParams::default();
         // The year's mean of July's and January's winds, as the generator takes it.
@@ -1110,6 +1131,23 @@ mod tests {
         assert!(now > was + 1.0, "{was} -> {now} °C");
         let south = |lat: f64, lon: f64| lat < -20.0 && (-60.0..40.0).contains(&lon);
         assert!((mean(after.sst_anomaly().unwrap(), &south) - mean(first.sst_anomaly().unwrap(), &south)).abs() < 0.1);
+    }
+
+    /// A wide ocean (x 130–320) east of a narrower one (x 40–120), a continent between them.
+    /// Where straits cross that continent near the equator, warm water runs west through them and
+    /// down the narrower ocean's eastern shore, which is cold where the continent is whole.
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-CLIMATE-CURRENTS-011"))]
+    fn warm_water_runs_between_oceans() {
+        let g = AtmoGrid::new(1.0);
+        let shore = |straits: bool| {
+            let (a, p, annual, ocean) = basin_with_sea(|x, y| (130..=320).contains(&x) || straits && x > 120 && g.lat(y).abs() < 6.0);
+            let at = g.index(-25.0, g.lon(119));
+            (ocean.0[at].1, sst_of(&a, &p, &annual, &ocean)[at])
+        };
+        let ((shut_north, shut_warm), (open_north, open_warm)) = (shore(false), shore(true));
+        assert!(shut_north > 0.0 && shut_warm < -0.5, "cold and equatorward behind a whole continent: {shut_north:.2} m/s, {shut_warm:.1} °C");
+        assert!(open_north < 0.0 && open_warm > shut_warm + 1.5, "warm and poleward through straits: {open_north:.2} m/s, {open_warm:.1} °C");
     }
 
     /// A clockwise subtropical gyre in the north with a fast poleward western boundary

@@ -535,8 +535,6 @@ Open:
   +4.0 °C (observed +4.4). The climate lets that open water stand above a zonal mean set
   by frozen land, so the Norwegian Sea stays open and the Bering Sea freezes.
 - The Brazil Current runs warm (+4 to +5 °C off southern Brazil vs +1.4).
-- Western Australia and the Timor Sea upwell where the Indonesian Throughflow keeps them
-  warm (the Leeuwin Current).
 - Somalia and Oman upwell only in the summer monsoon, which an annual anomaly cannot
   show.
 
