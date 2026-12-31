@@ -73,7 +73,7 @@ of the height their ground stands at, and hills no higher, so a country keeps it
 ground that stands above the sea has its floor above it. A shallow sea's floor is planed.
 
 A shelf is country the sea has drowned: its valleys are filled and planed to the shelf's slope, and what
-hills its old rock had, as high as those of ground 250 m up, stand out of it. Hilly coasts have islands
+hills its old rock had, as high as those of ground 250 m up but for what the waves cut off, stand out of it. Hilly coasts have islands
 off them, and flat ones none.
 
 ## Plateaus

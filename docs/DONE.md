@@ -7,7 +7,7 @@ scheduled. What comes next is in `TODO.md`, which carries over the open items st
 
 ## 31 December 2026: islands off hilly coasts
 
-- **Shelves keep the hills of the country they drowned**, so hilly coasts have islands off them. Seed 42 has 173 islands of
+- **Shelves keep the hills of the country they drowned**, so hilly coasts have islands off them. Seed 42 has 149 islands of
   2,000 km² or more, 85 before; Earth 162. Elevation 37.
 
 ![A coast of seed 42 before and after, and Britain](images/islands-off-hilly-coasts.png)

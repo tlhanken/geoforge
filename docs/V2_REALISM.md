@@ -162,17 +162,17 @@ high as Earth's, but in places of their own, blur a broad swell's edge.
 
 ### Follow-up: islands off hilly coasts (31 December 2026)
 
-A shelf was planed whatever its rock, so almost no island stood on one. Its hills are now those of ground 250 m up, and
+A shelf was planed whatever its rock, so almost no island stood on one. Its hills are now those of ground 250 m up, cut down 40 m by the waves, and
 stand out where they pass the sea. Islands by size at 2048×1024 (corners joined), Earth's heights on the same grid:
 
 | Islands, km² | Earth | seed 42 before | now |
 |---|---|---|---|
-| 2,000–10,000 | 108 | 45 | 118 |
-| 10,000–25,000 | 17 | 25 | 35 |
-| 25,000–2.5 million | 37 | 15 | 20 |
+| 2,000–10,000 | 108 | 45 | 98 |
+| 10,000–25,000 | 17 | 25 | 33 |
+| 25,000–2.5 million | 37 | 15 | 18 |
 
-Eight worlds at 512, before and after on the same seeds: islands over 25,000 km² 20.1 → 23.8 (Earth 26), land under 200 m
-24.7 → 26.5% (28.3), mean height 801 → 784 m (687), land's share 0.285 → 0.290 (0.295). On Earth's plates no case is lost.
+Eight worlds at 512, before and after on the same seeds: islands over 25,000 km² 20.1 → 22.8 (Earth 26), land under 200 m
+24.7 → 25.8% (28.3), mean height 801 → 791 m (687), land's share 0.285 → 0.288 (0.295). On Earth's plates no case is lost.
 Tried and not kept: volcanoes further apart or higher on ocean arcs (as many islands as before), and hills
 on shallow seas past the shelf (no change).
 

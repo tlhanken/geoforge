@@ -218,7 +218,7 @@ impl<'a> Shaper<'a> {
     /// planed what lies between, so hilly coasts have islands off them and flat ones none.
     fn drowned_hill(&self, c: Cell) -> f64 {
         let p = self.grid.center(c);
-        if self.crust[c as usize] == CrustType::Oceanic { 0.0 } else { self.fabric((p, p.v()), DROWNED_COUNTRY_M).max(0.0) }
+        if self.crust[c as usize] == CrustType::Oceanic { 0.0 } else { (self.fabric((p, p.v()), DROWNED_COUNTRY_M) - SWEPT_M).max(0.0) }
     }
 
     /// The mantle's lift or sag under a continent, m: plume swells and superswells; hot mantle
@@ -667,6 +667,8 @@ const FABRIC_KM: f64 = 260.0;
 const PLANED_M: f64 = 60.0;
 /// A shelf's hills are those of ground this high, m, before the sea came in.
 const DROWNED_COUNTRY_M: f64 = 250.0;
+/// How much of a shelf's hill the waves have planed away, m.
+const SWEPT_M: f64 = 40.0;
 /// The deepest hollow, of the height its ground stands at, and of the least height reckoned, m.
 const HOLLOWS: f64 = 0.8;
 const HOLLOWS_LEAST_M: f64 = 90.0;
