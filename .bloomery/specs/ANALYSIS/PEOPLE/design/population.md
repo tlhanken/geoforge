@@ -12,7 +12,8 @@ a year warm enough.
 ## What the land feeds
 
 Fields feed people by the crops, the soil, the relief and the fevers of hot land with no dry
-season; a great river waters the plain of its silt. Herds and the wild feed them by the year's
+season; a great river waters the plain of its silt, and a cell feeds by the share of it that is
+silt. Slopes' thin soil counts by their relief alone. Herds and the wild feed them by the year's
 growth. A place feeds what the best of these does.
 
 The medieval step is fitted to the countries of 1500. On Earth, crowded lands feed the many who

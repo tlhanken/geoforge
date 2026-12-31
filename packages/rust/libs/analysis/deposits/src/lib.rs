@@ -282,7 +282,8 @@ mod tests {
             closed_basin: vec![false; n],
             biome: vec![""; n],
             slope: vec![0.0; n],
-            silt_river_m3_s: vec![0.0; n],
+            relief: vec![0.0; n].into(),
+            silt: geoforge_analysis::ground::Silt::none(n),
         };
         look(&ground);
     }

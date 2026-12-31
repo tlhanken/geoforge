@@ -1,0 +1,22 @@
+group = "PLAINS"
+
+[[requirements]]
+id = "ANALYSIS-SILT-PLAINS-001"
+title = "Silt as wide as the load builds"
+manual = false
+design = "design/plains.md#width"
+ears = { type = "ubiquitous", system = "geoforge-silt", action = "spread a great river's silt the farther the more rock comes down to it from steep ground" }
+
+[[requirements]]
+id = "ANALYSIS-SILT-PLAINS-002"
+title = "Narrow valleys keep their share"
+manual = false
+design = "design/plains.md#width"
+ears = { type = "state", state = "a river's plain is narrower than a cell", system = "geoforge-silt", action = "give the cell the share of silt that the plain covers" }
+
+[[requirements]]
+id = "ANALYSIS-SILT-PLAINS-003"
+title = "Plains the same on any grid"
+manual = false
+design = "design/plains.md#load"
+ears = { type = "ubiquitous", system = "geoforge-silt", action = "lay plains of the same width on coarse and fine grids" }

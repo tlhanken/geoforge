@@ -1,0 +1,11 @@
+[dependencies]
+geoforge-core = { workspace = true }
+geoforge-products = { workspace = true }
+
+[package]
+description = "Geoforge: the plains of silt that great rivers lay down"
+edition.workspace = true
+license.workspace = true
+name = "geoforge-silt"
+rust-version.workspace = true
+version.workspace = true
