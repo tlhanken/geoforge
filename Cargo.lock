@@ -651,6 +651,7 @@ dependencies = [
  "geoforge-names",
  "geoforge-people",
  "geoforge-pipeline",
+ "geoforge-products",
  "geoforge-render",
  "geoforge-store",
  "geoforge-surface-common",

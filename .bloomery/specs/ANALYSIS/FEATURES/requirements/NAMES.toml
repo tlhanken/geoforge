@@ -20,3 +20,10 @@ title = "Names set by hand stand"
 manual = false
 design = "design/names.md#set-by-hand"
 ears = { type = "event", trigger = "names are given with a world", system = "geoforge-features", action = "keep them" }
+
+[[requirements]]
+id = "ANALYSIS-FEATURES-NAMES-004"
+title = "The waters a place stands by"
+manual = false
+design = "design/names.md#waters-by-a-place"
+ears = { type = "ubiquitous", system = "geoforge-features", action = "tell the named river, lake and sea that a place stands by" }

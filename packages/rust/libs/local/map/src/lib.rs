@@ -7,20 +7,20 @@ mod draw;
 mod geo;
 mod marked;
 mod page;
+mod waters;
 
 pub use geoforge_local_marks::Marks;
 pub use marked::{mark, marks, take_back};
+pub use waters::{River, Run, Sheet};
 
-use geoforge_core::grid::Cell;
 use geoforge_core::seed::Seed;
 use geoforge_local_country::Country;
 use geoforge_local_country::here::Here;
 use geoforge_local_marks::Hand;
 use geoforge_local_sites::Site;
 use geoforge_local_terrain::Terrain;
-use geoforge_local_terrain::guide::{Guide, Reach};
+use geoforge_local_terrain::guide::Guide;
 use geoforge_local_terrain::window::Window;
-use geoforge_names::Naming;
 use geoforge_store::{Result, World};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -39,18 +39,6 @@ impl Default for Options {
     }
 }
 
-/// A stretch of water, upstream to down: each point in cells from the north-west corner of the window,
-/// and its flow there, m³/s.
-pub type Run = Vec<(f64, f64, f64)>;
-
-/// A river on the map.
-pub struct River {
-    pub name: String,
-    pub runs: Vec<Run>,
-    /// Its greatest flow on the map, m³/s.
-    pub flow_m3_s: f64,
-}
-
 /// A map of a place.
 pub struct LocalMap {
     pub world: String,
@@ -61,6 +49,10 @@ pub struct LocalMap {
     /// The castles, abbeys, ruins, forts and holy places that stand by themselves.
     pub sites: Vec<Site>,
     pub rivers: Vec<River>,
+    /// Its lakes, and the seas named on the world's map.
+    pub sheets: Vec<Sheet>,
+    /// The named waters each place of the country stands by, as they are spoken of.
+    pub by: Vec<Vec<String>>,
     /// The name of each culture on it, by key.
     pub cultures: BTreeMap<u64, String>,
     /// How many changes by hand are on it.
@@ -89,37 +81,28 @@ pub fn make(world: &World, lat: f64, lon: f64, options: Options) -> Result<Local
     let mut country = Country::settle(&here, &guide, &terrain, &hand);
     let sites = geoforge_local_sites::raise(&here, &guide, &terrain, &mut country, &hand);
     let cultures = w.products.cultures().map(|p| p.table.rows.iter().map(|(k, c)| (k.0, c.name.clone())).collect()).unwrap_or_default();
-    let rivers = rivers(&here, &guide, &terrain.window);
+    let rivers = waters::rivers(&here, &guide, &terrain.window);
+    let (sheets, of) = waters::sheets(&here, &terrain);
+    let by = country.places.iter().map(|p| waters::by(p.spot.cell, &terrain.window, &rivers, &sheets, &of)).collect();
     let changes = marked::shown(&marks, &terrain.window);
     let stands: BTreeSet<Seed> = country.places.iter().map(|p| p.spot.seed).chain(sites.iter().map(|s| s.seed)).collect();
     let adrift = marked::adrift(&marks, &terrain.window, &stands);
-    Ok(LocalMap { world: world.manifest.focus_name.clone(), centre: (lat, lon), options, rivers, terrain, country, sites, cultures, changes, adrift, seed: root.child(b"local"), radius_km })
-}
-
-/// The world's rivers where they cross the window, each named by those who live at its end.
-fn rivers(here: &Here<'_>, guide: &Guide<'_>, w: &Window) -> Vec<River> {
-    let mut by: BTreeMap<Cell, Vec<Run>> = BTreeMap::new();
-    for course in &guide.courses {
-        let spots = course.reaches.iter().map(|r: &Reach| {
-            let (x, y) = w.position(r.at);
-            (x, y, r.flow_m3_s)
-        });
-        let on = |p: &(f64, f64, f64)| p.0 >= -4.0 && p.1 >= -4.0 && p.0 < w.width as f64 + 4.0 && p.1 < w.height as f64 + 4.0;
-        let spots: Vec<_> = spots.collect();
-        by.entry(course.river).or_default().extend(spots.chunk_by(|a, b| on(a) && on(b)).filter(|run| run.len() > 1).map(<[_]>::to_vec));
-    }
-    // The great ones have their names on the world's map already.
-    let great: BTreeMap<Cell, &str> = here.products.features().into_iter().flat_map(|t| t.rows.values()).filter_map(|f| Some((*f.course.first()?, f.name.as_str()))).collect();
-    let named = by.into_iter().filter(|(_, runs)| !runs.is_empty()).map(|(c, runs)| {
-        // Whoever holds the map's end of it names it, so it is one name on every map.
-        let culture = here.products.cultures().and_then(|p| p.owner_of(c));
-        let name = great.get(&c).map_or_else(|| here.name(culture, Naming::River, here.of_cell(b"river", c)), ToString::to_string);
-        let flow_m3_s = runs.iter().flatten().map(|p| p.2).fold(0.0, f64::max);
-        River { name, runs, flow_m3_s }
-    });
-    let mut out: Vec<River> = named.collect();
-    out.sort_by(|a, b| b.flow_m3_s.total_cmp(&a.flow_m3_s));
-    out
+    Ok(LocalMap {
+        world: world.manifest.focus_name.clone(),
+        centre: (lat, lon),
+        options,
+        rivers,
+        sheets,
+        by,
+        terrain,
+        country,
+        sites,
+        cultures,
+        changes,
+        adrift,
+        seed: root.child(b"local"),
+        radius_km,
+    })
 }
 
 impl LocalMap {

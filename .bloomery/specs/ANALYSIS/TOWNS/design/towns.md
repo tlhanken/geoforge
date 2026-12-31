@@ -15,7 +15,8 @@ be fed, go by technology.
 ## Waters
 
 Towns stand by harbours, river mouths, meetings of rivers, river ports and lakes oftener than
-their people do, and grow more there. What a place has is told as why it stands there.
+their people do, and grow more there. What a place has is told as why it stands there, after
+the names of the river, lake and sea it stands on.
 
 ## Passes
 

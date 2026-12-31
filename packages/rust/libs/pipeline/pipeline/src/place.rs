@@ -133,7 +133,7 @@ pub fn report(world: &World, lat: f64, lon: f64, radius_km: f64, from_day: f64, 
         .map(|t| t.rows.values().map(|d| (d.clone(), here.angle_to(UnitVec3::from_lat_lon(d.lat_deg, d.lon_deg)) * w.body.exterior.radius_km)).filter(|(_, km)| *km <= radius_km).collect())
         .unwrap_or_default();
     let people: Option<f64> = w.products.population().map(|f| area.iter().map(|&k| f64::from(f.values[k as usize]) * g.area_km2(k as usize)).sum());
-    let towns = geoforge_towns::within(&w.products, here, radius_km, w.body.exterior.radius_km);
+    let towns = geoforge_towns::within(&w.products, &w.grid, here, (radius_km, w.body.exterior.radius_km));
     let in_towns: f64 = towns.iter().map(|t| t.town.people).sum();
     let relief_m = w.products.relief().map_or(0.0, |r| f64::from(r.values[c]));
     Ok(PlaceReport {

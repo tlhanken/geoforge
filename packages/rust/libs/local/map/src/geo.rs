@@ -76,6 +76,7 @@ pub(crate) fn told(m: &LocalMap, k: usize) -> Value {
         "people": s.people.round(),
         "culture": s.culture.and_then(|c| m.cultures.get(&c.0)),
         "technology": geoforge_people::technology::name(s.technology),
+        "by": m.by[k],
         "has": p.has,
         "households": p.does.iter().map(|(what, n)| json!([what, n])).collect::<Vec<_>>(),
         "sells": p.sells,
@@ -116,6 +117,7 @@ fn waters(m: &LocalMap) -> Value {
         all.extend(r.runs.iter().map(|run| feature("LineString", &json!(line(run)), &json!({ "kind": "river", "name": r.name, "flow_m3_s": flow(run).round() }))));
     }
     all.extend(draw::streams(m, TOLD_M3_S).iter().map(|run| feature("LineString", &json!(line(run)), &json!({ "kind": "stream", "flow_m3_s": (flow(run) * 100.0).round() / 100.0 }))));
+    all.extend(m.sheets.iter().map(|s| feature("Point", &json!(middle(m, s.middle)), &json!({ "kind": s.kind.name(), "name": s.name }))));
     collection(all)
 }
 

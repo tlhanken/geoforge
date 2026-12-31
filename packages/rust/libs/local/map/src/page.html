@@ -176,6 +176,11 @@ function draw() {
     const [x, y] = screen(s.at);
     if (seen(x, y) && (s === picked || view.k >= 13)) label(s.stands.name, x + 10, y + 5, 13, "italic", "#4a2440");
   }
+  for (const water of known.waters) {
+    // On the water it names, once that is broad enough to hold it.
+    const [x, y] = screen(water.at), size = Math.min(22, Math.max(13, water.deep * view.k / 5));
+    if (seen(x, y) && water.deep * view.k > 14) label(water.name, x - size * water.name.length / 4.4, y + 5, size, "italic", "#23577f");
+  }
   for (const river of known.rivers) {
     const run = river.runs.find(r => r.some(p => { const [x, y] = screen(p); return x > 40 && y > 30 && x < wide - 90 && y < high - 30; }));
     if (!run) continue;
@@ -195,6 +200,7 @@ function tell(p) {
   if (p.told) {
     const t = p.told;
     box.append(el("h2", t.name), el("p", `${t.kind[0].toUpperCase()}${t.kind.slice(1)} of ${count(t.people)}${t.culture ? `, ${t.culture}` : ""}. ${t.height_m} m above the sea.`));
+    if (t.by.length) box.append(el("p", `It stands on ${t.by.join(" and ")}.`));
     if (t.has.length) box.append(el("p", `It has: ${t.has.join(", ")}.`));
     if (t.market) box.append(el("p", `Sends ${t.sells.join(", ")} to ${t.market}, ${t.market_km < 1 ? "close by" : `${t.market_km} km off by the going`}.`));
     else if (t.sells.length) box.append(el("p", `Sells ${t.sells.join(", ")}.`));
