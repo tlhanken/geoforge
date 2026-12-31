@@ -15,6 +15,12 @@ A new world is universe 42's default body on a 2048-cell grid unless told otherw
 names an address, `--archetype` a real body and `--body` a body file, the last two excluding
 addresses and each other. Arguments are checked by clap.
 
+## Quick worlds
+
+`new --quick` makes a world for a quick look: 512 cells wide unless told otherwise, its climate on a
+coarse grid. Its lands and climates are the full world's, less finely drawn;
+its peoples and towns are its own.
+
 ## Starting over
 
 `new --fresh` first clears away what the directory holds, so the world made is this build's from

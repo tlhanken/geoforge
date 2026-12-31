@@ -13,10 +13,9 @@ relief, a faster climate, painting ground, heights and plates in the viewer, res
 technology dial and density, cultures, towns, naming styles, painting any map, peoples, homelands
 and towns, plateaus that froze over, the climate as far as its form goes, local maps and trade, heights
 and their noise, dates, weather and places in the viewer, the gate on GitHub, states and faiths, every layer edited
-and shown in the viewer, castles and abbeys, names for rivers, seas and ranges.
+and shown in the viewer, castles and abbeys, names for rivers, seas and ranges, worlds for a quick look.
 
-1. **Speed**: a fast way of generating, tested against the full one (Trevor, 23 December 2026). A whole world at
-   2048×1024 takes 3 min 23 s on four cores, 40 s of it the climate.
+1. **Speed**: a whole world at 2048×1024 takes 3 min 23 s on four cores, 40 s of it the climate; a quick look (`new --quick`) under half a minute.
 
 Geoforge places towns and the roads between them; how a town or a village is laid out is left to what
 reads the world (Trevor, 29 December 2026).

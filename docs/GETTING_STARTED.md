@@ -53,6 +53,7 @@ worlds/middle_earth`); `just world 42` then makes a new one beside it.
   shows the real planets and eclipses with dates; `--body my.toml` from your own
   description of one.
 - `--width 1024` makes a smaller, faster grid (the default is 2048 × 1024 cells).
+- `--quick` makes a world for a quick look, in under half a minute and not three and a half: 512 cells wide, its climate coarser. Its lands and climates are the full world's; its peoples and towns are not.
 
 The previews in `renders/` show each layer (elevation, biomes, climate, rivers, plates …)
 and the derived views (Köppen climates, soils, deposits, hazards, sea ice, pressure).

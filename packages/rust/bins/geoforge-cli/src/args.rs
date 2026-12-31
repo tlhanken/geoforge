@@ -28,37 +28,7 @@ pub(crate) enum Cmd {
     /// galaxy's, system's or body's instead; in a directory that already holds the universe it
     /// is added there and becomes the focus. A real body on its own (--archetype) or your own
     /// body file (--body) make a world outside any universe.
-    New {
-        /// The universe (or world) directory.
-        dir: PathBuf,
-        /// The universe's seed: the same seed makes the same universe.
-        #[arg(long, default_value_t = 42, value_parser = clap::value_parser!(u64).range(..=i64::MAX as u64))]
-        seed: u64,
-        /// Where in the universe: an address, e.g. `42/h6:0,0,-1:17.0/f12:3,-4,0:5/4`, or
-        /// `real` for the real universe (the Earth). A galaxy is taken to its default star, a
-        /// system to its most Earth-like body. In a universe's directory the universe part may
-        /// be left out.
-        #[arg(long, conflicts_with_all = ["body", "archetype"])]
-        at: Option<String>,
-        /// Grid width in cells (height is half).
-        #[arg(long, default_value_t = 2048)]
-        width: u32,
-        /// A body file (TOML or JSON BodyContext) instead of a generated system.
-        #[arg(long)]
-        body: Option<PathBuf>,
-        /// Start from a real body instead of a generated system: earth, mars, venus, mercury,
-        /// moon, titan, europa, gas_giant, ice_giant.
-        #[arg(long, conflicts_with = "body")]
-        archetype: Option<geoforge_body::Archetype>,
-        /// Focus on another body of the system: its name (see `show`), or "BELT #N" (a belt and the number of one of its members)
-        /// for a belt's n-th largest member.
-        #[arg(long, conflicts_with_all = ["body", "archetype"])]
-        focus: Option<String>,
-        /// From scratch: first clear away the universe or world the directory holds. One with
-        /// work of your own in it is left alone (see `clear`).
-        #[arg(long)]
-        fresh: bool,
-    },
+    New(New),
     /// Remove universes or worlds: what geoforge made, never files of yours beside it.
     ///
     /// A directory with work of your own in it (edits, painted maps, peoples, stars, a
@@ -541,4 +511,43 @@ impl ConstellationCmd {
             Self::Auto { dir, replace } => stars::constellation_auto(&dir, replace),
         }
     }
+}
+
+/// What `new` makes, and where.
+#[derive(clap::Args)]
+pub struct New {
+    /// The universe (or world) directory.
+    pub dir: PathBuf,
+    /// The universe's seed: the same seed makes the same universe.
+    #[arg(long, default_value_t = 42, value_parser = clap::value_parser!(u64).range(..=i64::MAX as u64))]
+    pub seed: u64,
+    /// Where in the universe: an address, e.g. `42/h6:0,0,-1:17.0/f12:3,-4,0:5/4`, or
+    /// `real` for the real universe (the Earth). A galaxy is taken to its default star, a
+    /// system to its most Earth-like body. In a universe's directory the universe part may
+    /// be left out.
+    #[arg(long, conflicts_with_all = ["body", "archetype"])]
+    pub at: Option<String>,
+    /// Grid width in cells (height is half).
+    #[arg(long, default_value_t = 2048, default_value_if("quick", "true", "512"))]
+    pub width: u32,
+    /// For a quick look, under half a minute and not three and a half: a world 512 cells
+    /// wide unless --width is given, its climate on a coarser grid. Lands and climates are the
+    /// full world's; peoples and towns are not.
+    #[arg(long)]
+    pub quick: bool,
+    /// A body file (TOML or JSON BodyContext) instead of a generated system.
+    #[arg(long)]
+    pub body: Option<PathBuf>,
+    /// Start from a real body instead of a generated system: earth, mars, venus, mercury,
+    /// moon, titan, europa, gas_giant, ice_giant.
+    #[arg(long, conflicts_with = "body")]
+    pub archetype: Option<geoforge_body::Archetype>,
+    /// Focus on another body of the system: its name (see `show`), or "BELT #N" (a belt and the number of one of its members)
+    /// for a belt's n-th largest member.
+    #[arg(long, conflicts_with_all = ["body", "archetype"])]
+    pub focus: Option<String>,
+    /// From scratch: first clear away the universe or world the directory holds. One with
+    /// work of your own in it is left alone (see `clear`).
+    #[arg(long)]
+    pub fresh: bool,
 }

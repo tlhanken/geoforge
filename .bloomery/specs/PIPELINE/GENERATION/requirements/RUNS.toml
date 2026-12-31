@@ -100,3 +100,10 @@ title = "Output changes only with its version"
 manual = false
 design = "design/generation.md#provenance"
 ears = { type = "unwanted_behavior", trigger = "a generator makes something else of the same inputs under the same version", system = "geoforge-pipeline", action = "name the generator and fail the check" }
+
+[[requirements]]
+id = "PIPELINE-GENERATION-RUNS-011"
+title = "A quick climate is the full one's"
+manual = false
+design = "design/generation.md#determinism"
+ears = { type = "event", trigger = "a world is generated for a quick look", system = "geoforge-pipeline", action = "make it as warm and as wet in the same places as the full world" }
