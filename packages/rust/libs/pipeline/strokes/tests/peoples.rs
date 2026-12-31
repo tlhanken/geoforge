@@ -95,16 +95,19 @@ fn what_is_made_from_a_painted_map_follows() {
         ],
     ];
     assert!(paint::brushes(&s.world).unwrap().maps.iter().all(|m| runs.concat().iter().any(|r| r.0 == m.map)), "every map there is to paint");
-    // Where each map tells: seasons where it is cool and wet, the sea's maps at sea, the edges'
-    // age by an edge, and the rock's on old lava; the others wherever the most people live.
+    // Where each map tells: seasons where it is cool and wet, rain's season in dry summers' woods, the sea's maps at sea, the edges'
+    // age by an edge, and the rock's on old lava with rain; the others wherever the most people live.
     let first = s.first.clone();
     let value = |m: P, c: Cell| f64::from(first.get(m).unwrap().scalar().unwrap().values[c as usize]);
     let (plates, rocks) = (&first.plates().unwrap().owner.values, first.lithology().unwrap());
     let tells = |m: P, c: Cell| match m {
         P::TemperatureRange => value(P::Precipitation, c) > 700.0 && (3.0..11.0).contains(&value(P::Temperature, c)),
+        P::PrecipitationWarmShare => value(m, c) < 0.35 && first.biome().unwrap().row_at(c).is_some_and(|b| b.slug == "mediterranean_woodland"),
         P::CrustAge | P::SstAnomaly => value(P::Elevation, c) < -2000.0,
         P::BoundaryAge => value(P::Elevation, c) > 0.0 && s.grid.neighbors(c).iter().any(|n| plates[n as usize] != plates[c as usize]),
-        P::RockAge => value(m, c) > 10.0 && value(P::Population, c) > 0.0 && rocks.row_at(c).is_some_and(|r| matches!(r.slug.as_str(), "arc_volcanic" | "flood_basalt")),
+        P::RockAge => {
+            value(m, c) > 10.0 && value(P::Precipitation, c) > 700.0 && value(P::Population, c) > 0.0 && rocks.row_at(c).is_some_and(|r| matches!(r.slug.as_str(), "arc_volcanic" | "flood_basalt"))
+        }
         _ => value(P::Elevation, c) > 0.0,
     };
     let mut cells: Vec<Cell> = s.grid.cells().filter(|&c| s.at(c).0.abs() < 60.0).collect();
