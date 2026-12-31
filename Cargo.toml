@@ -56,6 +56,7 @@ geoforge-lists = { default-features = false, path = "packages/rust/libs/pipeline
 geoforge-lithology = { default-features = false, path = "packages/rust/libs/surface/lithology" }
 geoforge-local-country = { default-features = false, path = "packages/rust/libs/local/country" }
 geoforge-local-map = { default-features = false, path = "packages/rust/libs/local/map" }
+geoforge-local-sites = { default-features = false, path = "packages/rust/libs/local/sites" }
 geoforge-local-terrain = { default-features = false, path = "packages/rust/libs/local/terrain" }
 geoforge-marks = { default-features = false, path = "packages/rust/libs/pipeline/marks" }
 geoforge-names = { default-features = false, path = "packages/rust/libs/names/names" }

@@ -3,6 +3,7 @@ geoforge-biomes = { workspace = true }
 geoforge-core = { workspace = true }
 geoforge-files = { workspace = true }
 geoforge-local-country = { workspace = true }
+geoforge-local-sites = { workspace = true }
 geoforge-local-terrain = { workspace = true }
 geoforge-names = { workspace = true }
 geoforge-people = { workspace = true }

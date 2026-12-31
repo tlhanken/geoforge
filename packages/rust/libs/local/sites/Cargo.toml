@@ -1,0 +1,15 @@
+[dependencies]
+geoforge-core = { workspace = true }
+geoforge-local-country = { workspace = true }
+geoforge-local-terrain = { workspace = true }
+geoforge-names = { workspace = true }
+geoforge-products = { workspace = true }
+rayon = { workspace = true }
+
+[package]
+description = "Geoforge: castles, abbeys and ruins on a local map, and the world's forts and holy places"
+edition.workspace = true
+license.workspace = true
+name = "geoforge-local-sites"
+rust-version.workspace = true
+version.workspace = true

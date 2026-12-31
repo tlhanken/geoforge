@@ -11,6 +11,7 @@ use geoforge_core::grid::Cell;
 use geoforge_core::seed::Seed;
 use geoforge_local_country::Country;
 use geoforge_local_country::here::Here;
+use geoforge_local_sites::Site;
 use geoforge_local_terrain::Terrain;
 use geoforge_local_terrain::guide::{Guide, Reach};
 use geoforge_local_terrain::window::Window;
@@ -52,6 +53,8 @@ pub struct LocalMap {
     pub options: Options,
     pub terrain: Terrain,
     pub country: Country,
+    /// The castles, abbeys, ruins, forts and holy places that stand by themselves.
+    pub sites: Vec<Site>,
     pub rivers: Vec<River>,
     /// The name of each culture on it, by key.
     pub cultures: BTreeMap<u64, String>,
@@ -71,10 +74,11 @@ pub fn make(world: &World, lat: f64, lon: f64, options: Options) -> Result<Local
     let guide = Guide::read_near(&w.products, &w.grid, &w.body, root, geoforge_core::geom::UnitVec3::from_lat_lon(lat, lon), options.km * 0.8)?;
     let here = Here::read(&w.products, &w.grid, &w.body, root)?;
     let terrain = Terrain::make(&guide, window);
-    let country = Country::settle(&here, &guide, &terrain);
+    let mut country = Country::settle(&here, &guide, &terrain);
+    let sites = geoforge_local_sites::raise(&here, &guide, &terrain, &mut country);
     let cultures = w.products.cultures().map(|p| p.table.rows.iter().map(|(k, c)| (k.0, c.name.clone())).collect()).unwrap_or_default();
     let rivers = rivers(&here, &guide, &terrain.window);
-    Ok(LocalMap { world: world.manifest.focus_name.clone(), centre: (lat, lon), options, rivers, terrain, country, cultures, seed: root.child(b"local"), radius_km })
+    Ok(LocalMap { world: world.manifest.focus_name.clone(), centre: (lat, lon), options, rivers, terrain, country, sites, cultures, seed: root.child(b"local"), radius_km })
 }
 
 /// The world's rivers where they cross the window, each named by those who live at its end.

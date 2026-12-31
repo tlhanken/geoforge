@@ -32,3 +32,14 @@ design = "design/map.md#page"
 type = "ubiquitous"
 system = "geoforge-local-map"
 action = "write the page's picture in base 64"
+
+[[requirements]]
+id = "LOCAL-MAP-PAGE-004"
+title = "Castles and abbeys are told"
+manual = false
+design = "design/map.md#page"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-local-map"
+action = "show every castle, abbey, ruin, fort and holy place by a sign of its kind, and tell its name and why it stands there"

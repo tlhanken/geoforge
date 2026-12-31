@@ -1,0 +1,12 @@
+group = "LANDMARKS"
+
+[[requirements]]
+id = "LOCAL-SITES-LANDMARKS-001"
+title = "The world's landmarks"
+manual = false
+design = "design/sites.md#forts-and-holy-places"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-local-sites"
+action = "stand the world's forts by the roads they hold, and its holy places on their peaks, by their springs and in their towns"

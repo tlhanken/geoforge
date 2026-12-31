@@ -1,0 +1,12 @@
+group = "ABBEYS"
+
+[[requirements]]
+id = "LOCAL-SITES-ABBEYS-001"
+title = "Abbeys"
+manual = false
+design = "design/sites.md#abbeys"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-local-sites"
+action = "stand abbeys in quiet valleys by water, as many as England had, where people hold a faith that has monks"
