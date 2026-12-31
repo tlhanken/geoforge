@@ -16,6 +16,7 @@ geoforge-lid = { workspace = true }
 geoforge-people = { workspace = true }
 geoforge-products = { workspace = true }
 geoforge-render = { workspace = true }
+geoforge-states = { workspace = true }
 geoforge-store = { workspace = true }
 geoforge-systems = { workspace = true }
 geoforge-tectonics = { workspace = true }

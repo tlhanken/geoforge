@@ -424,6 +424,11 @@ pub fn filler<'a>(root_seed: Seed, body: &'a BodyContext, grid: &'a AnyGrid, ctx
             let hearth = geoforge_core::geom::UnitVec3::centroid(cells.iter().map(|&c| grid.center(c)))?;
             serde_json::to_value(geoforge_people::cultures::painted(hearth, root_seed.for_product(ProductId::Cultures, key))).ok()
         }
+        ProductId::States => serde_json::to_value(geoforge_states::painted_state(ctx, grid, cells, root_seed.for_product(ProductId::States, key))).ok(),
+        ProductId::Faiths => {
+            let hearth = geoforge_core::geom::UnitVec3::centroid(cells.iter().map(|&c| grid.center(c)))?;
+            serde_json::to_value(geoforge_states::painted_faith(hearth, root_seed.for_product(ProductId::Faiths, key))).ok()
+        }
         ProductId::Lakes => {
             let e = ctx.elevation()?;
             let top = cells.iter().map(|&c| e.values[c as usize]).fold(f32::NEG_INFINITY, f32::max);

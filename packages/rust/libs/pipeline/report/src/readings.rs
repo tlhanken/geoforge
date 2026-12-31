@@ -42,7 +42,7 @@ fn reading(map: &'static str, name: String, value: String) -> Reading {
 
 /// A product's name and value at `cell`, `None` where it holds nothing to tell there.
 fn read(data: &ProductData, at: UnitVec3, cell: Cell, radius_km: f64) -> Option<(String, String)> {
-    solid(data, at, cell, radius_km).or_else(|| fluid(data, at, cell))
+    solid(data, at, cell, radius_km).or_else(|| fluid(data, at, cell)).or_else(|| peopled(data, at, cell))
 }
 
 /// The plates', crust's and rocks' layers at `cell`.
@@ -90,12 +90,11 @@ fn people(on_a_km2: f32) -> String {
     }
 }
 
-/// The heights', air's, water's and people's layers at `cell`.
-fn fluid(data: &ProductData, at: UnitVec3, cell: Cell) -> Option<(String, String)> {
+/// The people's layers at `cell`.
+fn peopled(data: &ProductData, at: UnitVec3, cell: Cell) -> Option<(String, String)> {
     let c = cell as usize;
     let caption = || crate::caption(data.id().name());
     Some(match data {
-        ProductData::RoughElevation(f) | ProductData::Elevation(f) => (caption(), height(f.values[c])),
         ProductData::Cultures(p) => {
             let r = p.row_at(cell)?;
             let kin = if r.name == r.family { String::new() } else { format!(", of the {} family", r.family) };
@@ -106,9 +105,26 @@ fn fluid(data: &ProductData, at: UnitVec3, cell: Cell) -> Option<(String, String
             let s = t.rows.values().filter(|s| at.angle_to(UnitVec3::from_lat_lon(s.lat_deg, s.lon_deg)) < BESIDE).max_by(|a, b| a.people.total_cmp(&b.people))?;
             ("Town".into(), format!("{}, {} people; {}", s.name, num(s.people), geoforge_towns::told(s)))
         }
+        ProductData::States(p) => ("State".into(), geoforge_states::titled(p.row_at(cell)?)),
+        ProductData::Faiths(p) => ("Faith".into(), p.row_at(cell)?.name.clone()),
+        ProductData::Landmarks(t) => {
+            let off = |lat, lon| at.angle_to(UnitVec3::from_lat_lon(lat, lon));
+            let l = t.rows.values().filter(|l| off(l.lat_deg, l.lon_deg) < BESIDE).min_by(|a, b| off(a.lat_deg, a.lon_deg).total_cmp(&off(b.lat_deg, b.lon_deg)))?;
+            ("Landmark".into(), format!("{}, a {}: {}", l.name, l.kind, l.stands))
+        }
         ProductData::SettledYears(f) if f.values[c] > 0.0 => ("Settled".into(), format!("{} years ago", num(f64::from(f.values[c])))),
         ProductData::Technology(f) => (caption(), format!("{} ({:.1})", geoforge_people::technology::name(f64::from(f.values[c])), f.values[c])),
         ProductData::Population(f) => (caption(), people(f.values[c])),
+        _ => return None,
+    })
+}
+
+/// The heights', air's and water's layers at `cell`.
+fn fluid(data: &ProductData, at: UnitVec3, cell: Cell) -> Option<(String, String)> {
+    let c = cell as usize;
+    let caption = || crate::caption(data.id().name());
+    Some(match data {
+        ProductData::RoughElevation(f) | ProductData::Elevation(f) => (caption(), height(f.values[c])),
         ProductData::Relief(f) => ("Relief within 20 km".into(), format!("{} m", num(f64::from(f.values[c])))),
         ProductData::WindJan(f) | ProductData::WindJul(f) => {
             let (speed, bearing) = along(at, east_north(at, f.values[c]));

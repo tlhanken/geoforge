@@ -80,6 +80,7 @@ pub(crate) fn encode(data: &ProductData) -> Result<(Option<Vec<u8>>, Option<serd
         ProductData::Deposits(t) => (None, Some(serde_json::to_value(t)?)),
         ProductData::Settlements(t) => (None, Some(serde_json::to_value(t)?)),
         ProductData::Roads(t) => (None, Some(serde_json::to_value(t)?)),
+        ProductData::Landmarks(t) => (None, Some(serde_json::to_value(t)?)),
         ProductData::PastEvents(t) | ProductData::DriftPast(t) => (None, Some(serde_json::to_value(t)?)),
         _ => unreachable!("fields handled above"),
     })
@@ -176,10 +177,24 @@ fn documented(p: ProductId, doc: Option<serde_json::Value>) -> Result<Option<Pro
         ProductId::Deposits => ProductData::Deposits(serde_json::from_value(body())?),
         ProductId::Settlements => ProductData::Settlements(serde_json::from_value(body())?),
         ProductId::Roads => ProductData::Roads(serde_json::from_value(body())?),
+        ProductId::Landmarks => ProductData::Landmarks(serde_json::from_value(body())?),
         ProductId::PastEvents => ProductData::PastEvents(serde_json::from_value(events())?),
         ProductId::DriftPast => ProductData::DriftPast(serde_json::from_value(events())?),
         _ => return Ok(None),
     }))
+}
+
+/// A partition by whose its cells are and its rows.
+fn partitioned(p: ProductId, owner: Field<u32>, doc: Option<serde_json::Value>) -> Result<ProductData> {
+    macro_rules! of {
+        ($($name:ident)*) => {
+            match p {
+                $(ProductId::$name => ProductData::$name(Partition { owner, table: table(doc)? }),)*
+                _ => return Err(StoreError::Invalid(format!("{} is no partition", p.name()))),
+            }
+        };
+    }
+    Ok(of! { Lithology Biome Plates Blocks Provinces Lakes Cultures States Faiths Watersheds })
 }
 
 /// Build a product from its cell bytes and document body (canonical or authored).
@@ -195,17 +210,9 @@ pub fn decode(p: ProductId, grid: GridSpec, bin: Option<&[u8]>, doc: Option<serd
         }
         Ok(b)
     };
-    let part = |b: &[u8]| Field::from_values(grid, decode_u32(b));
     let data = match p {
         ProductId::CrustType => ProductData::CrustType(Field::from_values(grid, decode_cat::<CrustType>(need_bin(1)?)?)),
-        ProductId::Lithology => ProductData::Lithology(Partition { owner: part(need_bin(4)?), table: table(doc)? }),
-        ProductId::Biome => ProductData::Biome(Partition { owner: part(need_bin(4)?), table: table(doc)? }),
-        ProductId::Plates => ProductData::Plates(Partition { owner: part(need_bin(4)?), table: table(doc)? }),
-        ProductId::Blocks => ProductData::Blocks(Partition { owner: part(need_bin(4)?), table: table(doc)? }),
-        ProductId::Provinces => ProductData::Provinces(Partition { owner: part(need_bin(4)?), table: table(doc)? }),
-        ProductId::Lakes => ProductData::Lakes(Partition { owner: part(need_bin(4)?), table: table(doc)? }),
-        ProductId::Cultures => ProductData::Cultures(Partition { owner: part(need_bin(4)?), table: table(doc)? }),
-        ProductId::Watersheds => ProductData::Watersheds(Partition { owner: part(need_bin(4)?), table: table(doc)? }),
+        _ if p.shape() == Shape::Partition => partitioned(p, Field::from_values(grid, decode_u32(need_bin(4)?)), doc)?,
         _ if let Some(data) = documented(p, doc)? => data,
         _ if p.value_type() == Some(ValueType::V2F32) => {
             let v = need_bin(8)?.as_chunks::<8>().0.iter().map(|c| [f32::from_le_bytes([c[0], c[1], c[2], c[3]]), f32::from_le_bytes([c[4], c[5], c[6], c[7]])]).collect();

@@ -1,0 +1,22 @@
+group = "LANDMARKS"
+
+[[requirements]]
+id = "ANALYSIS-STATES-LANDMARKS-001"
+title = "Forts on the borders"
+manual = false
+design = "design/landmarks.md#forts"
+ears = { type = "ubiquitous", system = "geoforge-states", action = "put forts where roads cross borders, each on its own state's land" }
+
+[[requirements]]
+id = "ANALYSIS-STATES-LANDMARKS-002"
+title = "As many holy places as the faithful call for"
+manual = false
+design = "design/landmarks.md#holy-places"
+ears = { type = "ubiquitous", system = "geoforge-states", action = "give each faith holy places by the number of its people, at mountains, springs and towns" }
+
+[[requirements]]
+id = "ANALYSIS-STATES-LANDMARKS-003"
+title = "Where a faith began"
+manual = false
+design = "design/landmarks.md#holy-places"
+ears = { type = "event", trigger = "a faith has spread", system = "geoforge-states", action = "make the place it began the holiest, for all who hold it" }

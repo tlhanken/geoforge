@@ -13,6 +13,7 @@ habitable geology 45 089d76dea2301d37 4d87a0483689d259
 habitable giant_deposits 4 5c3a3d8c5c591314 8f3b0b0beaf7cf8f
 habitable hydrology 7 4c87a5bc6a348bdb bfaa0ac8e05c925a
 habitable people 6 7f2aed6a872b920c b36f6861a9ed988e
+habitable states 1 c4279645efc3fcbb 6edf814b40fa81a1
 habitable tectonics 16 2a853cdb36cecf1c f3e784619864722d
 habitable towns 5 9b77901858911770 51f61d0faa18e71a
 mars circulation 20 9dc5aaef66ad11d6 f83a213ca5c78d2c

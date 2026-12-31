@@ -700,6 +700,7 @@ dependencies = [
  "geoforge-render",
  "geoforge-starfield",
  "geoforge-stars",
+ "geoforge-states",
  "geoforge-store",
  "geoforge-systems",
  "geoforge-tectonics",
@@ -755,6 +756,7 @@ dependencies = [
  "geoforge-pipeline",
  "geoforge-products",
  "geoforge-render",
+ "geoforge-states",
  "geoforge-store",
  "geoforge-systems",
  "geoforge-towns",
@@ -793,6 +795,19 @@ dependencies = [
  "geoforge-body",
  "geoforge-core",
  "geoforge-draw",
+]
+
+[[package]]
+name = "geoforge-states"
+version = "0.2.0"
+dependencies = [
+ "geoforge-body",
+ "geoforge-core",
+ "geoforge-names",
+ "geoforge-people",
+ "geoforge-products",
+ "geoforge-towns",
+ "serde",
 ]
 
 [[package]]

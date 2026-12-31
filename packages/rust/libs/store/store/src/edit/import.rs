@@ -44,7 +44,7 @@ impl View {
             ViewValues::V2(f.values.clone())
         } else if let ProductData::CrustType(f) = data {
             ViewValues::U8(f.values.iter().map(|c| c.to_u8()).collect())
-        } else if let (Some(rows), true) = (codec::encode(data)?.1, data.owners().is_some() || matches!(data, ProductData::Settlements(_))) {
+        } else if let (Some(rows), true) = (codec::encode(data)?.1, data.owners().is_some() || matches!(data, ProductData::Settlements(_) | ProductData::Landmarks(_))) {
             let rows: BTreeMap<String, serde_json::Value> = serde_json::from_value(rows)?;
             table = rows.into_iter().filter_map(|(k, row)| Some((Key(k.parse().ok()?), Some(row)))).collect();
             data.owners().map_or(ViewValues::Doc(serde_json::Value::Null), |owner| ViewValues::U32(owner.to_vec()))

@@ -403,6 +403,56 @@ pub struct Road {
     pub path: Vec<[f64; 2]>,
 }
 
+/// A state: land under one rule.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct State {
+    pub name: String,
+    #[serde(with = "hex_color")]
+    pub color: [u8; 3],
+    /// What kind of rule it is: `kingdom`, `empire`, `city-state`, …
+    #[serde(default)]
+    pub rule: String,
+    /// The town it is ruled from.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub capital: Option<geoforge_core::key::Key>,
+}
+
+/// What people believe: the old ways of a family of cultures, or a faith that wins others over.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Faith {
+    pub name: String,
+    #[serde(with = "hex_color")]
+    pub color: [u8; 3],
+    /// Whether it has gone out from where it began to other peoples.
+    #[serde(default)]
+    pub spreads: bool,
+    /// Where it began, and how many years ago.
+    pub hearth: UnitVec3,
+    pub years: f64,
+}
+
+/// A stronghold or a holy place.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Landmark {
+    pub name: String,
+    /// `fort` or `holy place`.
+    pub kind: String,
+    pub lat_deg: f64,
+    pub lon_deg: f64,
+    /// Why there: a pass, a crossing, a mountain, a spring, a town.
+    #[serde(default)]
+    pub stands: String,
+    /// Whose fort it is.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub state: Option<geoforge_core::key::Key>,
+    /// Whose holy place it is.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub faith: Option<geoforge_core::key::Key>,
+    /// How many people look to a holy place.
+    #[serde(default)]
+    pub serves: f64,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Watershed {
     /// Where the basin drains: an ocean cell, or the lowest cell of a closed basin.

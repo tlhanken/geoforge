@@ -147,6 +147,8 @@ fn print_place(r: &pipe::place::PlaceReport) {
     if let (Some(t), Some(n)) = (r.technology, r.people) {
         println!("people: about {} in {:.0} km², {:.1} on a km² ({t})", rounded(n), r.area_km2, n / r.area_km2);
     }
+    r.state.iter().for_each(|s| println!("state: {s}"));
+    r.faith.iter().for_each(|f| println!("faith: {f}"));
     if let Some(c) = &r.culture {
         let kin = if c.name == c.family { String::new() } else { format!(" of the {} family", c.family) };
         println!("culture: {}{kin}, {}, {} years old", c.name, c.living.people(), rounded(c.years));

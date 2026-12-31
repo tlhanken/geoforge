@@ -4,7 +4,7 @@
 pub mod history;
 pub mod surface;
 
-use crate::surface::{BiomeClass, Block, CrustType, Culture, GiantDeposit, Lake, Plate, Province, RiverNode, RiverReach, Road, Rock, Settlement, Watershed};
+use crate::surface::{BiomeClass, Block, CrustType, Culture, Faith, GiantDeposit, Lake, Landmark, Plate, Province, RiverNode, RiverReach, Road, Rock, Settlement, State, Watershed};
 use geoforge_body::BodyContext;
 use geoforge_core::grid::Grid;
 use geoforge_core::product::{LayerId, Precondition, ProductId};
@@ -67,6 +67,9 @@ pub enum ProductData {
     Population(Field<f32>),
     Settlements(Table<Settlement>),
     Roads(Table<Road>),
+    States(Partition<State>),
+    Faiths(Partition<Faith>),
+    Landmarks(Table<Landmark>),
 }
 
 /// Do the same with a partition's owners and rows, whatever they are of; `else` for data that is
@@ -83,6 +86,8 @@ macro_rules! with_partition {
             $crate::ProductData::Lakes($p) => $do,
             $crate::ProductData::Watersheds($p) => $do,
             $crate::ProductData::Cultures($p) => $do,
+            $crate::ProductData::States($p) => $do,
+            $crate::ProductData::Faiths($p) => $do,
             _ => $other,
         }
     };
@@ -147,6 +152,7 @@ impl ProductData {
             SstAnomaly Temperature TemperatureRange Precipitation PrecipitationWarmShare Elevation Relief
             Rivers Lakes Watersheds Biome ZonalWind CloudBands Deposits
             Cultures SettledYears Technology Population Settlements Roads
+            States Faiths Landmarks
         }
     }
 
@@ -277,6 +283,9 @@ getters! {
     population => Population: Field<f32>,
     settlements => Settlements: Table<Settlement>,
     roads => Roads: Table<Road>,
+    states => States: Partition<State>,
+    faiths => Faiths: Partition<Faith>,
+    landmarks => Landmarks: Table<Landmark>,
 }
 
 impl Products {

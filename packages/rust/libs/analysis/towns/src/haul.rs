@@ -198,7 +198,7 @@ impl Nearest {
 }
 
 /// A place reached at a cost: the least first out of a heap, ties by place.
-pub(crate) struct Reached(pub f64, pub u32);
+pub struct Reached(pub f64, pub u32);
 impl PartialEq for Reached {
     fn eq(&self, o: &Self) -> bool {
         self.cmp(o) == Ordering::Equal

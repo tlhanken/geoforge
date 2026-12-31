@@ -107,16 +107,27 @@ pub fn render(p: ProductId, ctx: &Products, grid: &AnyGrid, radius_km: f64, sea:
     {
         outlines(&mut img, grid, |a, b| pt.owner.values[a as usize] != pt.owner.values[b as usize]);
     }
-    if let ProductData::Cultures(pt) = data {
-        outlines(&mut img, grid, |a, b| {
-            let (a, b) = (pt.owner.values[a as usize], pt.owner.values[b as usize]);
-            a != b && a != 0 && b != 0
-        });
+    if let (ProductId::Cultures | ProductId::States | ProductId::Faiths, Some(owner)) = (p, data.owners()) {
+        borders(&mut img, grid, owner);
+    }
+    if let (ProductId::Landmarks, Some(pt)) = (p, ctx.states()) {
+        borders(&mut img, grid, &pt.owner.values);
+    }
+    if matches!(p, ProductId::States | ProductId::Faiths | ProductId::Landmarks) {
+        towns::landmarks(&mut img, ctx, p);
     }
     if matches!(p, ProductId::Biome | ProductId::Rivers | ProductId::Lakes | ProductId::Elevation | ProductId::Watersheds | ProductId::Precipitation) {
         water_overlay(&mut img, grid, ctx, if p == ProductId::Rivers { 1 } else { 3 });
     }
     Ok(Some(img))
+}
+
+/// Lines between the lands of any two owners.
+fn borders(img: &mut RgbImage, grid: &AnyGrid, owner: &[u32]) {
+    outlines(img, grid, |a, b| {
+        let (a, b) = (owner[a as usize], owner[b as usize]);
+        a != b && a != 0 && b != 0
+    });
 }
 
 /// A map being drawn: its grid, its heights and their hillshade, and whether low ground is sea.
@@ -153,7 +164,15 @@ impl Canvas<'_> {
                 if self.is_sea(i) { blend(c, [30, 40, 70], 0.55) } else { self.lit(i, c) }
             })?,
             ProductData::CrustType(f) => image_of(spec, |i| f.values[i].color())?,
-            ProductData::Lithology(_) | ProductData::Biome(_) | ProductData::Plates(_) | ProductData::Blocks(_) | ProductData::Provinces(_) | ProductData::Watersheds(_) | ProductData::Cultures(_) => {
+            ProductData::Lithology(_)
+            | ProductData::Biome(_)
+            | ProductData::Plates(_)
+            | ProductData::Blocks(_)
+            | ProductData::Provinces(_)
+            | ProductData::Watersheds(_)
+            | ProductData::Cultures(_)
+            | ProductData::States(_)
+            | ProductData::Faiths(_) => {
                 return self.regions(data);
             }
             ProductData::RockAge(_)
@@ -190,9 +209,9 @@ impl Canvas<'_> {
                 img
             }
             // Roads under towns under cities, over the land.
-            ProductData::Settlements(_) | ProductData::Roads(_) => {
+            ProductData::Settlements(_) | ProductData::Roads(_) | ProductData::Landmarks(_) => {
                 let mut img = self.backdrop([206, 217, 228], |v| blend(dry_elevation_color(v), [244, 243, 238], 0.72))?;
-                towns::draw(&mut img, ctx, p == ProductId::Settlements);
+                towns::draw(&mut img, ctx, p);
                 img
             }
             ProductData::TectonicEvents(_) | ProductData::GeologyEvents(_) | ProductData::PastEvents(_) | ProductData::DriftPast(_) => return Ok(None),
@@ -214,6 +233,11 @@ impl Canvas<'_> {
         image_of(self.grid.spec(), |i| ramp(stops, f64::from(f.values[i]))).map(Some)
     }
 
+    /// The colour of whoever holds a cell, or that of the sea or of empty land.
+    fn held(&self, i: usize, by: Option<[u8; 3]>) -> [u8; 3] {
+        by.unwrap_or(if self.is_sea(i) { PEOPLED_SEA } else { EMPTY })
+    }
+
     /// A partition's picture: each region or class in its colour.
     fn regions(&self, data: &ProductData) -> Result<Option<RgbImage>> {
         let spec = self.grid.spec();
@@ -224,11 +248,9 @@ impl Canvas<'_> {
             // Each block in its kind's colour, tinted so neighbours tell apart; no block is sea.
             ProductData::Blocks(pt) => image_of(spec, |i| pt.row_at(i as u32).map_or([20, 30, 60], |b| blend(b.kind.color(), key_color(pt.owner.values[i]), 0.35))),
             ProductData::Provinces(pt) => image_of(spec, |i| pt.row_at(i as u32).map_or([30, 30, 30], |prov| prov.kind.color())),
-            ProductData::Cultures(pt) => image_of(spec, |i| match pt.row_at(i as u32) {
-                Some(r) => r.color,
-                None if self.is_sea(i) => PEOPLED_SEA,
-                None => EMPTY,
-            }),
+            ProductData::Cultures(pt) => image_of(spec, |i| self.held(i, pt.row_at(i as u32).map(|r| r.color))),
+            ProductData::States(pt) => image_of(spec, |i| self.held(i, pt.row_at(i as u32).map(|r| r.color))),
+            ProductData::Faiths(pt) => image_of(spec, |i| self.held(i, pt.row_at(i as u32).map(|r| r.color))),
             ProductData::Watersheds(pt) => image_of(spec, |i| match pt.owner.values[i] {
                 0 => [20, 30, 60],
                 k => self.lit(i, key_color(k)),

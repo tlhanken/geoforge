@@ -47,6 +47,9 @@ pub struct PlaceReport {
     pub technology: Option<&'static str>,
     /// Whose land the centre is.
     pub culture: Option<geoforge_products::surface::Culture>,
+    /// The state that rules it, called in full, and what is believed there.
+    pub state: Option<String>,
+    pub faith: Option<String>,
     pub people: Option<f64>,
     /// The area's cities and towns, the greatest first, and about how many smaller places its other
     /// people live in.
@@ -145,6 +148,8 @@ pub fn report(world: &World, lat: f64, lon: f64, radius_km: f64, from_day: f64, 
         fertility: resources::soil(&g, c).map(|s| s.fertility()),
         timber: resources::timber(&g, c),
         technology: technology.map(geoforge_people::technology::name),
+        state: w.products.states().and_then(|p| p.row_at(centre)).map(geoforge_states::titled),
+        faith: w.products.faiths().and_then(|p| p.row_at(centre)).map(|f| f.name.clone()),
         culture: w.products.cultures().and_then(|p| p.row_at(centre)).cloned(),
         people,
         countryside: people.map(|n| geoforge_towns::countryside((n - in_towns).max(0.0), area_km2, relief_m)),

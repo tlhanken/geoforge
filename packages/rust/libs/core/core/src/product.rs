@@ -25,12 +25,14 @@ pub enum LayerId {
     People,
     /// Cities, towns and the roads between them.
     Towns,
+    /// Who rules where and believes what, their strongholds and holy places.
+    States,
     /// The banded cloud tops of a world without a surface (giants).
     Bands,
 }
 
 impl LayerId {
-    pub const ALL: [LayerId; 12] = [
+    pub const ALL: [LayerId; 13] = [
         LayerId::Tectonics,
         LayerId::Geology,
         LayerId::Elevation,
@@ -42,6 +44,7 @@ impl LayerId {
         LayerId::Resources,
         LayerId::People,
         LayerId::Towns,
+        LayerId::States,
         LayerId::Bands,
     ];
     #[must_use]
@@ -58,6 +61,7 @@ impl LayerId {
             LayerId::Resources => "resources",
             LayerId::People => "people",
             LayerId::Towns => "towns",
+            LayerId::States => "states",
             LayerId::Bands => "bands",
         }
     }
@@ -222,6 +226,9 @@ define_products! {
     Population => { name: "population", layer: People, shape: Field, unit: "people/km²" },
     Settlements => { name: "settlements", layer: Towns, shape: Table },
     Roads => { name: "roads", layer: Towns, shape: Table },
+    States => { name: "states", layer: States, shape: Partition },
+    Faiths => { name: "faiths", layer: States, shape: Partition },
+    Landmarks => { name: "landmarks", layer: States, shape: Table },
 }
 
 impl fmt::Display for ProductId {

@@ -100,7 +100,7 @@ pub fn diff(baseline: &ProductData, view: &View) -> Result<Patch> {
         }
         (ProductData::CrustType(f), ViewValues::U8(v)) => PatchValues::Set(set_diff(f.values.iter().map(|c| c.to_u8()), v.iter().copied(), &mut cells)),
         (d, ViewValues::U32(v)) if d.owners().is_some() => PatchValues::Set(set_diff(d.owners().expect("partition").iter().copied(), v.iter().copied(), &mut cells)),
-        (ProductData::Settlements(_), ViewValues::Doc(_)) => PatchValues::Set(Vec::new()),
+        (ProductData::Settlements(_) | ProductData::Landmarks(_), ViewValues::Doc(_)) => PatchValues::Set(Vec::new()),
         _ => return Err(StoreError::Invalid(format!("{}: only raster views can be imported as patches; import documents as authored", p.name()))),
     };
     // Rows the edit added or changed.
@@ -176,6 +176,7 @@ pub fn apply(data: &mut ProductData, patch: &Patch, fill: &Fill) -> Result<Appli
         }
         (ProductData::CrustType(f), PatchValues::Set(s)) => orphaned += set_cat(&mut f.values, patch.cells(), s),
         (ProductData::Settlements(t), PatchValues::Set(_)) => set_rows(&mut t.rows, patch, true)?,
+        (ProductData::Landmarks(t), PatchValues::Set(_)) => set_rows(&mut t.rows, patch, true)?,
         (data, PatchValues::Set(s)) if data.owners().is_some() => with_partition!(data, pt => orphaned += set_part(p, &mut pt.owner, &mut pt.table.rows, patch, s, fill)?, else ()),
         _ => return Err(StoreError::Invalid(format!("{}: patch values do not fit the product", p.name()))),
     }

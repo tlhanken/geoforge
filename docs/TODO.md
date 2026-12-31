@@ -12,9 +12,9 @@ Done since the review, with their measurements in `DONE.md`: painted provinces, 
 relief, a faster climate, painting ground, heights and plates in the viewer, resources, the
 technology dial and density, cultures, towns, naming styles, painting any map, peoples, homelands
 and towns, plateaus that froze over, the climate as far as its form goes, local maps and trade, heights
-and their noise, dates, weather and places in the viewer, the gate on GitHub.
+and their noise, dates, weather and places in the viewer, the gate on GitHub, states and faiths.
 
-1. **States and borders**, capitals, holy places and forts, and nomads sharing land with towns.
+1. **The viewer edits every layer** and shows everything, clean, fast and polished (Trevor, 30 December 2026).
 2. **Names** for rivers, seas, ranges and continents, given by the peoples beside them.
 3. **Local maps** (proposal 0014): editing one and keeping the edits; lanes that turn more freely than by
    eighths; overlapping maps that agree. Their warmth is the climate's own, for the rough heights, where biomes and
@@ -67,6 +67,7 @@ Wanted, not scheduled. Each is described in `DONE.md` or `V2_ROADMAP.md`.
   people who look at them; cultures' names on their map.
 - **Peoples**: each step of technology fitted to its own date (proposal 0013); farmers take steppe and outback that herders and hunters held (Australia, the Great Plains,
   Kazakhstan); technology that lags with loneliness and not only youth.
+- **States**: nomads who share land with towns; vassals and leagues; wars and falls over time.
 - **Towns**: the greatest stand by great rivers too often; passes.
 - **Local maps** (proposal 0014): seas and lakes named;
   what industry and later steps do to the land; rivers' courses cross where world cells crowd them, and long straight ones have ruled gullies; standing (free, bound) by culture; prices, and years of dearth.
