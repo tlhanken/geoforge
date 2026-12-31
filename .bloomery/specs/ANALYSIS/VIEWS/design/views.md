@@ -32,7 +32,8 @@ Soils follow the climate, the rock and the water: a great river's silt, thin soi
 leached soil where rain outruns the sun's drying and better soil where a dry season spares it.
 Ground is steep by its fall to the water's edge, not to the sea floor.
 
-Where most of a cell is a river's silt, silt is its soil.
+Where most of a cell is a river's silt, silt is its soil. Flat ground that gets more rain than the air can take
+from it is peat, in the cold and on the tropics' lowlands near the sea's level.
 
 The tree line falls with
 latitude: 4000 m in the tropics, about 2000 m in the Alps, none at the poles.

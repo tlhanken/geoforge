@@ -24,3 +24,10 @@ title = "Thin mountain soil"
 manual = false
 design = "design/views.md#resources"
 ears = { type = "state", state = "ground is mountainous and neither ice, permafrost, young ash nor silt", system = "geoforge-analysis", action = "give it thin soil" }
+
+[[requirements]]
+id = "ANALYSIS-VIEWS-RESOURCES-006"
+title = "Peat on flat ground that stays wet"
+manual = false
+design = "design/views.md#resources"
+ears = { type = "state", state = "flat ground gets more rain than the air can take from it, in the cold or by a tropical sea", system = "geoforge-analysis", action = "give it peat" }
