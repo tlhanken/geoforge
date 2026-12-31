@@ -91,7 +91,7 @@ fn ranked(owner: &[u32], folk: &[f64]) -> Vec<f64> {
 fn follows(grid: &dyn Grid, owner: &[u32], what: impl Fn(usize) -> bool) -> f64 {
     let (mut border, mut with, mut all, mut any) = (0.0, 0.0, 0.0, 0.0);
     for a in grid.cells() {
-        for b in [a + 1, a + grid.neighbors(a).iter().max().map_or(1, |m| m - a)] {
+        for b in [a + 1, grid.neighbors(a).iter().max().unwrap_or(a + 1)] {
             let (i, j) = (a as usize, b as usize);
             if j >= owner.len() || owner[i] == 0 || owner[j] == 0 || !grid.neighbors(a).iter().any(|n: Cell| n == b) {
                 continue;
