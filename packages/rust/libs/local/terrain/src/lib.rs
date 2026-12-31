@@ -209,13 +209,14 @@ impl Climate {
         // Where the ground's heights are read, so that no border of the climate's runs straight.
         let at: Vec<_> = at.par_iter().map(|&p| guide.bent(p)).collect();
         let on = |id: ProductId, else_: f64| -> Vec<f64> { at.par_iter().map(|&p| guide.read_at(id, p, Some(false)).unwrap_or(else_)).collect() };
-        // The height the world's cells were read at.
-        let lie: Vec<f64> = at.par_iter().map(|&p| guide.read_at(ProductId::Elevation, p, Some(false)).unwrap_or(0.0).max(0.0)).collect();
-        let above = |i: usize| (f64::from(height[i]).max(0.0) - lie[i]) / 1000.0;
+        let above = |stood: &[f64], i: usize| (f64::from(height[i]) - stood[i].max(0.0)).max(-stood[i].max(0.0)) / 1000.0;
+        let lie = on(ProductId::Elevation, 0.0);
+        // The world's warmth is told for its ground before the rivers cut it.
+        let uncut = if guide.products.contains(ProductId::RoughElevation) { on(ProductId::RoughElevation, 0.0) } else { lie.clone() };
         let (mut warmth, mut rain) = (on(ProductId::Temperature, 0.0), on(ProductId::Precipitation, 0.0));
         for i in 0..at.len() {
-            warmth[i] -= guide.lapse * above(i);
-            rain[i] *= (1.0 + RAIN_PER_KM * above(i)).clamp(RAIN_RANGE.0, RAIN_RANGE.1);
+            warmth[i] -= guide.lapse * above(&uncut, i);
+            rain[i] *= (1.0 + RAIN_PER_KM * above(&lie, i)).clamp(RAIN_RANGE.0, RAIN_RANGE.1);
         }
         Self { warmth, rain, range: on(ProductId::TemperatureRange, 0.0), warm_share: on(ProductId::PrecipitationWarmShare, 0.5) }
     }

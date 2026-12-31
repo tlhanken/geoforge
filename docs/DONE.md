@@ -5,6 +5,21 @@ change measured and what it left open. Kept for its numbers and reasons; nothing
 scheduled. What comes next is in `TODO.md`, which carries over the open items still wanted.
 "Item N" in the realism notes and proposals means the numbers below.
 
+## 31 December 2026: local maps that match
+
+- **Maps that overlap show the same ground** across a whole degree of latitude too, where each degree had cells of its own width.
+  Two maps of seed 42's farmland, centred at 2.4° and 2.6°, gave 23% of the ground another use and laid 31% of the roads'
+  points over 0.5 km apart; now under 1% differs and the roads are the same. Cells now keep one width over a belt of
+  latitudes, 25° wide at the equator and 1.7° at 60°, and are within 3% of square. Maps either side of a belt's edge still differ as before.
+- **Ways turn by sixteenths** of a circle, not eighths, so they run straighter.
+- **Warmth is told for the ground before rivers cut it**, as biomes and rivers already took it, and falls with height by the
+  world's own air and gravity rather than Earth's 6.5 °C a kilometre.
+- Local maps of a world already made change a little: places may shift by a few hundred metres, and some roads run another way.
+- **Deposits**: a fifth rule for sulfur, gypsum in oil country, took its scores from 0.53 to 0.55 and from 0.58 to 0.63, less than the lists
+  can tell from luck, and was left out.
+
+![Two maps that overlap, before and after](images/overlapping-maps.png)
+
 ## 31 December 2026: quicker worlds and local maps
 
 - **A local map in the snow took 399 seconds** and now takes 18: each river cell searched the whole world for every

@@ -29,4 +29,4 @@ The world's roads find their way over the ground: round hills, by fords and brid
 joining greater. A road that passes within a kilometre of a village or a market town is drawn through
 it. The more water a stream carries the more it costs to cross, until a bridge costs less than wading,
 so ways cross great streams seldom and never run along a bed for ease. Every place has a way to its nearest market. What many tread becomes a lane, and
-others turn off to it, so ways branch as streams do.
+others turn off to it, so ways branch as streams do. A way turns by sixteenths of a circle.

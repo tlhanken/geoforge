@@ -44,3 +44,14 @@ type = "unwanted_behavior"
 trigger = "a map is asked for by a pole, with no cells or with too many"
 system = "geoforge-local-terrain"
 action = "refuse it and say why"
+
+[[requirements]]
+id = "LOCAL-TERRAIN-WINDOW-005"
+title = "One lattice to a belt"
+manual = false
+design = "design/terrain.md#window"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-local-terrain"
+action = "use one lattice for each belt of latitudes, whole round the world, its cells within 3% of square"
