@@ -1,0 +1,43 @@
+group = "RANGE"
+
+[[requirements]]
+id = "ANALYSIS-TIDES-RANGE-001"
+title = "The moons and the star pull"
+manual = false
+design = "design/range.md#the-pull"
+ears = { type = "ubiquitous", system = "geoforge-tides", action = "work out how high the bulges stand and how often high water comes from the masses, distances and turning of all that pulls on a world, and raise no tide under a body that always stands over one place" }
+
+[[requirements]]
+id = "ANALYSIS-TIDES-RANGE-002"
+title = "Shelves raise the tide"
+manual = false
+design = "design/range.md#the-sea"
+ears = { type = "state", state = "a wide shelf lies along an ocean", system = "geoforge-tides", action = "raise the tide higher on it than in mid-ocean" }
+
+[[requirements]]
+id = "ANALYSIS-TIDES-RANGE-003"
+title = "Shut seas have little tide"
+manual = false
+design = "design/range.md#the-sea"
+ears = { type = "state", state = "land shuts a small sea in", system = "geoforge-tides", action = "give it a small part of the ocean's tide, and dry land none" }
+
+[[requirements]]
+id = "ANALYSIS-TIDES-RANGE-004"
+title = "A slow pull is followed"
+manual = false
+design = "design/range.md#the-sea"
+ears = { type = "state", state = "high waters come over three days apart", system = "geoforge-tides", action = "stand the sea as high as the bulge" }
+
+[[requirements]]
+id = "ANALYSIS-TIDES-RANGE-005"
+title = "Tides the same on any grid"
+manual = false
+design = "design/range.md#the-sea"
+ears = { type = "ubiquitous", system = "geoforge-tides", action = "give the same tides to the same seas on coarse and fine grids" }
+
+[[requirements]]
+id = "ANALYSIS-TIDES-RANGE-006"
+title = "Earth's ports"
+manual = false
+design = "design/range.md#the-sea"
+ears = { type = "ubiquitous", system = "geoforge-tides", action = "tell the spring range of most of Earth's ports within a factor of two from its sea floor, its Moon and its Sun" }

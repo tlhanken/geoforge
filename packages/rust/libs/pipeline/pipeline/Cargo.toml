@@ -21,6 +21,7 @@ geoforge-states = { workspace = true }
 geoforge-store = { workspace = true }
 geoforge-systems = { workspace = true }
 geoforge-tectonics = { workspace = true }
+geoforge-tides = { workspace = true }
 geoforge-towns = { workspace = true }
 geoforge-universe = { workspace = true }
 geoforge-weather = { workspace = true }

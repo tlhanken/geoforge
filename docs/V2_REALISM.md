@@ -1013,6 +1013,24 @@ Baltic and ice in the Norwegian Sea, all from the climate (a too-warm Siberian w
 Baltic warmed as part of the North Atlantic, a North Atlantic Current that stops short of
 Norway); the Maldives' atolls are smaller than a one-degree cell.
 
+### Tides
+
+Spring range at 57 ports, against the *American Cyclopaedia*'s table (1873–76), known case `earth_tides`:
+
+| | Geoforge | Ports |
+|---|---|---|
+| Within a factor of two | 86% | |
+| Correlation | 0.89 | |
+| Mean | 2.67 m | 3.22 m |
+| Santa Cruz, Patagonia | 11.1 m | 12.2 m |
+| Liverpool | 6.1 m | 7.9 m |
+| Brest | 5.1 m | 5.8 m |
+| Honolulu | 0.5 m | 0.6 m |
+| Suez | 0.1 m | 1.8 m |
+| Singapore | 0.7 m | 3.0 m |
+
+Suez, Singapore and Heligoland are low: their straits and shallows are narrower than the grid's degree.
+
 ### Hazards
 
 On Earth's real plates (`known_cases::earth_tectonics`): 106 magnitude 6+ quakes a year worldwide

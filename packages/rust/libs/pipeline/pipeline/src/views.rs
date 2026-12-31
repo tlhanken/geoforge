@@ -19,6 +19,7 @@ use geoforge_core::grid::{AnyGrid, Cell, Grid};
 use geoforge_core::product::ProductId;
 use geoforge_deposits::Deposit;
 use geoforge_products::Products;
+use geoforge_tides::TideRange;
 use serde::Serialize;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -49,6 +50,8 @@ pub enum View {
     Reefs,
     /// The sea's productivity.
     Productivity,
+    /// How far the sea rises from low water to high at the springs.
+    Tides,
 }
 
 impl View {
@@ -60,19 +63,19 @@ impl View {
         v.extend(Hazard::ALL.map(Self::Hazard));
         v.push(Self::Lightning);
         v.extend([Self::Pressure { july: false }, Self::Pressure { july: true }, Self::Dunes]);
-        v.extend([Self::SeaIce, Self::Reefs, Self::Productivity]);
+        v.extend([Self::SeaIce, Self::Reefs, Self::Productivity, Self::Tides]);
         v
     }
 
     /// Views by group name: `appearance` (true colour), `climate_maps` (Köppen, pressure, dunes),
-    /// `oceans` (sea ice, reefs, productivity), `resources` (deposits, soils, fertility,
+    /// `oceans` (sea ice, reefs, productivity, tides), `resources` (deposits, soils, fertility,
     /// timber) or `hazards`.
     #[must_use]
     pub fn group(name: &str) -> Option<Vec<Self>> {
         match name {
             "appearance" => Some(vec![Self::Appearance]),
             "climate_maps" => Some(Self::all().into_iter().filter(|v| matches!(v, Self::Koppen | Self::Pressure { .. } | Self::Dunes)).collect()),
-            "oceans" => Some(vec![Self::SeaIce, Self::Reefs, Self::Productivity]),
+            "oceans" => Some(vec![Self::SeaIce, Self::Reefs, Self::Productivity, Self::Tides]),
             "resources" => Some(Self::all().into_iter().filter(|v| matches!(v, Self::Soil | Self::Fertility | Self::Timber | Self::Deposit(_))).collect()),
             "hazards" => Some(Self::all().into_iter().filter(|v| matches!(v, Self::Hazard(_) | Self::Lightning)).collect()),
             _ => None,
@@ -96,6 +99,7 @@ impl View {
             Self::SeaIce => "sea_ice",
             Self::Reefs => "reefs",
             Self::Productivity => "productivity",
+            Self::Tides => "tides",
         }
     }
 
@@ -114,6 +118,7 @@ impl View {
             Self::Pressure { july: true } => &[ProductId::WindJul, ProductId::Temperature, ProductId::TemperatureRange, ProductId::Elevation],
             Self::Dunes => &[ProductId::WindJan, ProductId::WindJul, ProductId::Precipitation, ProductId::Elevation, ProductId::Rivers, ProductId::Lakes],
             Self::SeaIce | Self::Reefs | Self::Productivity => &[ProductId::Elevation, ProductId::Temperature, ProductId::TemperatureRange, ProductId::SstAnomaly],
+            Self::Tides => &[ProductId::Elevation],
             _ => &ground::READS,
         }
     }
@@ -265,17 +270,24 @@ pub fn compute(view: View, s: &Source) -> Option<Map> {
         }
         View::Dunes => Map::Classes(tally(s.grid, &geoforge_analysis::dunes::map(s.products, s.grid, s.body.exterior.radius_km, sea)?, Dunes::info, &Dunes::ALL)),
         View::Pressure { july } => Map::Quantity(Quantity { cells: geoforge_analysis::pressure::seasonal(s.products, s.grid, s.body, july)?, units: "hPa", contour: 4.0 }),
-        View::SeaIce | View::Reefs | View::Productivity => {
-            let sea = geoforge_analysis::oceans::Sea::read(s.products, s.grid, s.body.exterior.radius_km, s.sea_world())?;
-            if !s.sea_world() {
-                return None;
-            }
-            match view {
-                View::SeaIce => Map::Classes(tally(s.grid, &sea.ice().into_iter().map(Some).collect::<Vec<_>>(), SeaIce::info, &SeaIce::ALL)),
-                View::Reefs => Map::Classes(tally(s.grid, &sea.reefs().into_iter().map(Some).collect::<Vec<_>>(), Reef::info, &Reef::ALL)),
-                _ => chances(sea.productivity(), "how much life the sea holds, 0 (gyre desert) to 1 (upwelling coast)".into()),
-            }
-        }
+        View::SeaIce | View::Reefs | View::Productivity | View::Tides if sea => of_the_sea(view, s)?,
+        View::SeaIce | View::Reefs | View::Productivity | View::Tides => return None,
+    })
+}
+
+/// The views of the sea itself.
+fn of_the_sea(view: View, s: &Source) -> Option<Map> {
+    if view == View::Tides {
+        let ground = s.products.elevation().or(s.products.rough_elevation())?;
+        let range = geoforge_tides::spring_range_m(s.grid, &ground.values, s.body);
+        let classes: Vec<_> = range.into_iter().map(|r| r.map(TideRange::of)).collect();
+        return Some(Map::Classes(tally(s.grid, &classes, TideRange::info, &TideRange::ALL)));
+    }
+    let sea = geoforge_analysis::oceans::Sea::read(s.products, s.grid, s.body.exterior.radius_km, s.sea_world())?;
+    Some(match view {
+        View::SeaIce => Map::Classes(tally(s.grid, &sea.ice().into_iter().map(Some).collect::<Vec<_>>(), SeaIce::info, &SeaIce::ALL)),
+        View::Reefs => Map::Classes(tally(s.grid, &sea.reefs().into_iter().map(Some).collect::<Vec<_>>(), Reef::info, &Reef::ALL)),
+        _ => Map::Chances(Chances { cells: sea.productivity(), meaning: "how much life the sea holds, 0 (gyre desert) to 1 (upwelling coast)".into() }),
     })
 }
 
