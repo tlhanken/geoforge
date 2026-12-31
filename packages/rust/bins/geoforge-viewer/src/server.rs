@@ -20,8 +20,8 @@
 //! GET  /api/local?at=ADDRESS&lat=D&lon=D     a map of the country about a place, a page of its own
 //! GET  /api/overlay?at=ADDRESS&name=coast|rivers|plates|borders|roads|painted[&v=STAMP]   an
 //!                                         overlay, transparent PNG
-//! GET  /api/places?at=ADDRESS&map=landmarks|deposits   what stands or lies where (past::Listed)
-//! GET  /api/past?at=ADDRESS                what its layers tell of its past (past::Telling)
+//! GET  /api/places?at=ADDRESS&map=landmarks|deposits   what stands or lies where (geoforge_lists::Listed)
+//! GET  /api/past?at=ADDRESS                what its layers tell of its past (geoforge_lists::Telling)
 //! GET  /api/sky?at=ADDRESS[&on=DATE]        a made world's sky on a date (date::On; the present
 //!                                         if left out) (chart::Chart)
 //! GET  /api/weather?at=ADDRESS[&on=DATE][&lat=D&lon=D]   its storms, and a place's days from it

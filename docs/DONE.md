@@ -861,3 +861,19 @@ there is one.
 - **Faiths** go from town to town out of great states; elsewhere every family of cultures keeps its old ways.
 - **Forts** stand where roads cross borders, and holy places, one to a million people, at mountains, springs and towns.
 - **Generated worlds.** Seeds 42, 7 and 1066 at 512×256: 160, 293 and 269 states. The layer takes 4 s at 2048×1024.
+
+## 31 December 2026: every layer edited and shown in the viewer
+
+![Painting states, laying borders, roads and places over a map, and a world's past as a list](images/viewer-every-layer.png)
+
+Trevor: "Make sure geoforge viewer also can edit every layer, and view everything. And make sure clean, performance, and polished".
+- **Editing.** Besides ground, plates, numbers, peoples and towns: kinds (rock, crust, biomes) and regions (blocks,
+  provinces, states, faiths) by the brush, and what is said of a region; winds and currents by the way they are combed;
+  rivers and roads by drawing them; forts, holy places and deposits set down, moved, changed and removed. A new crate,
+  `marks`; each stroke is an edit that rebases when the world is made again.
+- **Only told, not painted**: the events a layer writes of its own past, and the plates' journey. The events the
+  continents were put together by can still be changed in a file and imported.
+- **Seeing.** Borders and roads lie over any map, forts, holy places and deposits are pinned, and Past lists what happened.
+- **Speed**, on a world 2048 wide: a body opens in 0.4 s and Paint in 0.5 s. About 1,700 pins take one draw call.
+  The first reading at a place took 5 s; its maps are now worked out at once, and ahead when a world is generated.
+- **Code.** `raster` came out of the store and `lists` was made apart from the report, to keep each crate small.

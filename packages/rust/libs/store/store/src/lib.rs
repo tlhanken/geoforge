@@ -31,7 +31,6 @@ pub mod cache;
 pub mod codec;
 pub mod edit;
 pub mod polar;
-pub mod raster;
 pub mod report;
 pub mod universe;
 

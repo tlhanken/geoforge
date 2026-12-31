@@ -106,7 +106,7 @@ pub fn read_view(dir: &Path, p: ProductId, grid: GridSpec, baseline: Option<&Pro
         view.resampled_from = Some((iw, ih));
     }
     if let (true, Encoding::Gray16 { scale, unit, .. } | Encoding::Vector16 { scale, unit, .. }) = (coarse, &encoding) {
-        view.coarse = Some((scale * f64::from(raster::BYTE_STEP), unit.clone()));
+        view.coarse = Some((scale * f64::from(BYTE_STEP), unit.clone()));
         if let Some(exported) = baseline.map(raster).transpose()?.flatten() {
             pixels.keep_unpainted(&exported.pixels);
         }

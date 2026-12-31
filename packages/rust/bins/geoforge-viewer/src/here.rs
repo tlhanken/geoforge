@@ -10,9 +10,9 @@ use geoforge_core::address::Address;
 use geoforge_core::geom::UnitVec3;
 use geoforge_core::grid::Grid;
 use geoforge_core::product::ProductId;
+use geoforge_lists::{Listed, Telling};
 use geoforge_pipeline::views::View;
 use geoforge_render::Legend;
-use geoforge_report::past::{self, Listed, Telling};
 use rayon::prelude::*;
 use serde::Serialize;
 
@@ -49,12 +49,12 @@ impl Viewer {
         Ok(Here { lat: centre.lat_deg, lon: centre.lon_deg, readings: geoforge_report::readings::readings(&l.products, &l.grid, &l.body, cell, &views) })
     }
 
-    /// What body `address`'s world tells of its past ([`geoforge_report::past`]).
+    /// What body `address`'s world tells of its past ([`geoforge_lists`]).
     ///
     /// # Errors
     /// If the body is not made.
     pub fn past(&self, address: &Address) -> Result<Vec<Telling>> {
-        Ok(past::past(&self.layers(address)?.products))
+        Ok(geoforge_lists::past(&self.layers(address)?.products))
     }
 
     /// The places the map called `map` lists on body `address`: its landmarks or its deposits.
@@ -63,7 +63,7 @@ impl Viewer {
     /// If the body is not made, or there is no such map.
     pub fn places(&self, address: &Address, map: &str) -> Result<Vec<Listed>> {
         let map = ProductId::from_name(map).ok_or_else(|| ViewError(format!("there is no map {map}")))?;
-        Ok(past::places(&self.layers(address)?.products, map))
+        Ok(geoforge_lists::places(&self.layers(address)?.products, map))
     }
 
     /// A map of the country about (`lat`, `lon`) on body `address`, as a page ([`geoforge_local_map`]).
@@ -139,5 +139,29 @@ mod tests {
         assert!(page.starts_with("<!DOCTYPE html>") && page.contains("id=\"known\""));
         assert!(v.local(&body, 89.0, 0.0).unwrap_err().to_string().contains("equator"));
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// A generated world tells its past and lists its deposits, and names only the overlays it
+    /// can draw; a body not made names none.
+    #[test]
+    #[cfg_attr(any(), bloomery("VIEWER-SCENES-SERVER-030"))]
+    fn lists_and_overlays_are_told() {
+        let (dir, v, body) = generated("lists");
+        let overlays = |a: &geoforge_core::address::Address| match v.scene(a, false).unwrap() {
+            crate::scene::Scene::Body(b) => (b.overlays, b.past),
+            _ => panic!("body"),
+        };
+        let (has, past) = overlays(&body);
+        assert!(past && has.starts_with(&["coast", "rivers", "plates"]) && has.contains(&"deposits"), "{has:?}");
+        for name in has.iter().filter(|n| geoforge_render::overlay::OVERLAYS.contains(n)) {
+            assert!(v.overlay(&body, name).is_ok(), "{name}");
+        }
+        assert!(v.past(&body).unwrap().iter().all(|t| !t.events.is_empty()));
+        let l = v.loaded(&body).unwrap().unwrap();
+        assert_eq!(v.places(&body, "deposits").unwrap().len(), l.products.deposits().unwrap().rows.len());
+        assert!(v.places(&body, "nonsense").is_err());
+        let other = body.up_to(geoforge_core::address::Level::System).body(geoforge_core::key::Key(3));
+        assert_eq!(overlays(&other), (Vec::new(), false));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

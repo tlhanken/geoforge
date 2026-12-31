@@ -6,13 +6,13 @@ use geoforge_core::grid::Grid;
 use geoforge_core::product::{Hash, LayerId, ProductId, Source};
 use geoforge_files::write_whole;
 use geoforge_marks::{self as marks, Asked, Said};
-use std::collections::BTreeSet;
 use geoforge_people::homelands::Homeland;
 use geoforge_pipeline::{Implementation, PipelineError, Result, bases_dir, filler, load_patch, registry, reset};
 use geoforge_products::surface::Category;
 use geoforge_products::{ProductData, Products};
 use geoforge_store::edit::{self, View};
 use geoforge_store::{World, codec};
+use std::collections::BTreeSet;
 
 /// What there is to paint a world with.
 #[derive(Debug, Clone, serde::Serialize)]

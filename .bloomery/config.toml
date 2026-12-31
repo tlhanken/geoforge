@@ -199,6 +199,9 @@ features = ["LOCAL/TERRAIN"] # Feature identifiers owned by this crate.
 [checks.specifications.crates."packages/rust/libs/names/names/Cargo.toml"]
 features = ["NAMES/GENERATOR"] # Feature identifiers owned by this crate.
 
+[checks.specifications.crates."packages/rust/libs/pipeline/lists/Cargo.toml"]
+features = ["PIPELINE/LISTS"] # Feature identifiers owned by this crate.
+
 [checks.specifications.crates."packages/rust/libs/pipeline/marks/Cargo.toml"]
 features = ["PIPELINE/MARKS"] # Feature identifiers owned by this crate.
 
@@ -216,6 +219,9 @@ features = ["STORE/CLEARING"] # Feature identifiers owned by this crate.
 
 [checks.specifications.crates."packages/rust/libs/store/files/Cargo.toml"]
 features = ["STORE/FILES"] # Feature identifiers owned by this crate.
+
+[checks.specifications.crates."packages/rust/libs/store/raster/Cargo.toml"]
+features = ["STORE/RASTER"] # Feature identifiers owned by this crate.
 
 [checks.specifications.crates."packages/rust/libs/store/render/Cargo.toml"]
 features = ["STORE/RENDER"] # Feature identifiers owned by this crate.

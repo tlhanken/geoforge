@@ -33,9 +33,3 @@ pipeline's order, with any derived maps given read there too.
 Maps to choose from are listed by what a person looks for, not by what makes them: an overview of the
 most looked at, then land and rivers, climate, oceans, soils and plants, people, resources, dangers,
 rocks and the deep Earth, each map once, by a short name.
-
-## Lists
-
-What maps do not show is told in lists: the world's past as each layer keeps it (the plates' journey,
-the edges they have now, how the continents were put together, how the ground was shaped), the
-oldest first, and its forts, holy places and giant deposits, each in words with its place.

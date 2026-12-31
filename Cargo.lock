@@ -579,6 +579,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "geoforge-lists"
+version = "0.2.0"
+dependencies = [
+ "geoforge-core",
+ "geoforge-products",
+ "serde",
+]
+
+[[package]]
 name = "geoforge-lithology"
 version = "0.2.0"
 dependencies = [
@@ -746,6 +755,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "geoforge-raster"
+version = "0.2.0"
+dependencies = [
+ "image",
+]
+
+[[package]]
 name = "geoforge-render"
 version = "0.2.0"
 dependencies = [
@@ -766,6 +782,7 @@ dependencies = [
  "geoforge-core",
  "geoforge-deposits",
  "geoforge-ephemeris",
+ "geoforge-lists",
  "geoforge-people",
  "geoforge-pipeline",
  "geoforge-products",
@@ -834,6 +851,7 @@ dependencies = [
  "geoforge-files",
  "geoforge-physics",
  "geoforge-products",
+ "geoforge-raster",
  "image",
  "serde",
  "serde_json",
@@ -943,6 +961,7 @@ dependencies = [
  "geoforge-ephemeris",
  "geoforge-galaxy",
  "geoforge-http",
+ "geoforge-lists",
  "geoforge-local-map",
  "geoforge-pipeline",
  "geoforge-products",

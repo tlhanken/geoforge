@@ -63,7 +63,6 @@ impl Canvas<'_> {
             self.painted.insert(data);
         }
     }
-
 }
 
 /// Give the cells under a stroke back to the regions `made` has there, as they were.

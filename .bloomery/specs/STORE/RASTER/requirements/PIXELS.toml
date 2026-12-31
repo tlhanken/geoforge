@@ -1,0 +1,24 @@
+schema_version = 1
+group = "PIXELS"
+
+[[requirements]]
+id = "STORE-RASTER-PIXELS-001"
+title = "Enlarging then shrinking is exact"
+manual = false
+design = "design/pixels.md#sizes"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-raster"
+action = "return the original exactly after enlarging a view by repetition and shrinking it back"
+
+[[requirements]]
+id = "STORE-RASTER-PIXELS-002"
+title = "Shrinking averages and keeps colours"
+manual = false
+design = "design/pixels.md#sizes"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-raster"
+action = "average continuous values and keep the commonest colour when shrinking a view"

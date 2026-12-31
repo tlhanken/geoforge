@@ -7,8 +7,8 @@ use geoforge_core::address::Address;
 use geoforge_core::product::ProductId;
 use geoforge_http::held::held;
 use geoforge_store::World;
-use geoforge_strokes::{Plates, Said};
 use geoforge_strokes::world::{self as paint, Brushes, Painting};
+use geoforge_strokes::{Plates, Said};
 use std::sync::Arc;
 
 impl Viewer {
@@ -100,6 +100,7 @@ impl Viewer {
 mod tests {
     use super::*;
     use crate::testing::generated;
+    use geoforge_core::grid::Grid;
 
     /// Strokes sent by the page change the world, once it is generated again, and show on the
     /// overlay; taken off, the ground is as it was.
@@ -122,6 +123,25 @@ mod tests {
         // The ground is the world's own at once; what is made from it waits in line.
         assert!(v.loaded(&body).unwrap().unwrap().products.provinces() == before.products.provinces() && marked(&v) == 0);
         assert!(!v.queue(&body).unwrap(), "lined up to be generated");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// What is said of a region is told where it lies, with the edits; nothing where there is
+    /// none, and no such map says so.
+    #[test]
+    #[cfg_attr(any(), bloomery("VIEWER-SCENES-SERVER-029"))]
+    fn what_a_region_is_is_told() {
+        let (dir, v, body) = generated("told");
+        let l = v.loaded(&body).unwrap().unwrap();
+        let blocks = l.products.blocks().unwrap();
+        let cell = l.grid.cells().find(|&c| blocks.owner.values[c as usize] != 0).unwrap();
+        let at = l.grid.center(cell).to_lat_lon();
+        let age = |v: &Viewer| v.told(&body, "blocks", at.lat_deg, at.lon_deg).unwrap().unwrap()["age_ma"].as_f64().unwrap();
+        assert!((age(&v) - blocks.row_at(cell).unwrap().age_ma).abs() < 1e-9);
+        let change = format!(r#"{{"strokes":[{{"tool":"change","map":"blocks","said":{{"age_ma":1234}},"radius_km":100,"path":[[{},{}]]}}]}}"#, at.lat_deg, at.lon_deg);
+        v.paint(&body, change.as_bytes()).unwrap();
+        assert!((age(&v) - 1234.0).abs() < 1e-9);
+        assert!(v.told(&body, "elevation", 0.0, 0.0).unwrap().is_none() && v.told(&body, "nonsense", 0.0, 0.0).is_err());
         let _ = std::fs::remove_dir_all(&dir);
     }
 

@@ -137,10 +137,32 @@ pub fn places(products: &Products, map: ProductId) -> Vec<Listed> {
 }
 
 fn deposit(d: &geoforge_products::surface::GiantDeposit) -> Listed {
-    let depth = if d.depth_m < 1.0 { "at the surface".into() } else { format!("{} m down", crate::num(d.depth_m)) };
+    let depth = if d.depth_m < 1.0 { "at the surface".into() } else { format!("{} m down", num(d.depth_m)) };
     let mut kind = d.kind.replace('_', " ");
     kind[..1].make_ascii_uppercase();
-    Listed { lat: d.lat_deg, lon: d.lon_deg, told: format!("{kind}, {}: {} Mt of ore, {depth}", d.setting, crate::num(d.ore_mt)), kind: d.kind.clone() }
+    Listed { lat: d.lat_deg, lon: d.lon_deg, told: format!("{kind}, {}: {} Mt of ore, {depth}", d.setting, num(d.ore_mt)), kind: d.kind.clone() }
+}
+
+/// A number to read: thousands apart, and no more places than it needs.
+#[must_use]
+pub fn num(x: f64) -> String {
+    if x.abs() >= 1000.0 {
+        let s = format!("{:.0}", x.abs());
+        let mut out = String::new();
+        for (i, ch) in s.chars().enumerate() {
+            if i > 0 && (s.len() - i) % 3 == 0 {
+                out.push(',');
+            }
+            out.push(ch);
+        }
+        format!("{}{out}", if x < 0.0 { "−" } else { "" })
+    } else if x.abs() >= 10.0 || x == x.round() {
+        format!("{x:.0}").replace('-', "−")
+    } else if x.abs() >= 1.0 {
+        format!("{x:.1}").replace('-', "−")
+    } else {
+        format!("{x:.2}").replace('-', "−")
+    }
 }
 
 #[cfg(test)]
@@ -162,7 +184,7 @@ mod tests {
     /// Each layer's events are told oldest first, in words, at the middle of where they lie; a
     /// layer that tells nothing is left out.
     #[test]
-    #[cfg_attr(any(), bloomery("PIPELINE-REPORT-REPORT-007"))]
+    #[cfg_attr(any(), bloomery("PIPELINE-LISTS-TOLD-001"))]
     fn the_past_is_told_in_words() {
         let event = |kind, coordinates| PastEvent { geometry: Geometry::MultiPoint { coordinates }, properties: EventProperties { name: String::new(), kind } };
         let across = vec![[170.0, 0.0], [-170.0, 0.0]];
@@ -184,7 +206,7 @@ mod tests {
 
     /// Forts, holy places and giant deposits are listed in words where they lie; no other map is.
     #[test]
-    #[cfg_attr(any(), bloomery("PIPELINE-REPORT-REPORT-008"))]
+    #[cfg_attr(any(), bloomery("PIPELINE-LISTS-TOLD-002"))]
     fn places_are_listed_in_words() {
         let mut p = Products::new();
         let fort = Landmark { name: "Hold".into(), kind: "fort".into(), lat_deg: 1.0, lon_deg: 2.0, stands: "a pass".into(), state: None, faith: None, serves: 0.0 };

@@ -1,0 +1,24 @@
+schema_version = 1
+group = "TOLD"
+
+[[requirements]]
+id = "PIPELINE-LISTS-TOLD-001"
+title = "The past is told"
+manual = false
+design = "design/lists.md#the-past"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-lists"
+action = "tell each layer's record of the world's past in words, the oldest first, with when and where"
+
+[[requirements]]
+id = "PIPELINE-LISTS-TOLD-002"
+title = "Places are listed"
+manual = false
+design = "design/lists.md#places"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-lists"
+action = "list a world's forts, holy places and giant deposits in words, with where they are"

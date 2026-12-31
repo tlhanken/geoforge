@@ -1,3 +1,6 @@
+schema_version = 1
+group = "LINES"
+
 [[requirements]]
 id = "PIPELINE-MARKS-LINES-001"
 title = "A river runs to still water or another river"

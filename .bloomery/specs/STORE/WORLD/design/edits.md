@@ -13,13 +13,13 @@ document. Every raster has an edit sidecar, a `.pgw` world file and a `.prj`.
 Import diffs an edited view against the baseline saved at export: only the changed cells
 become a patch, which rebases onto a regenerated layer. An untouched export imports as an
 empty patch. Painting a new key in a partition, or a new kind from an added catalogue row,
-adds it; unused rows are kept.
+adds it; unused rows are kept. Towns, roads, deposits, forts and holy places, and rivers place by
+place, are patched row by row.
 
 ## Sizes
 
-Views export larger than the grid by repetition and import at any 2:1 size: shrinking
-averages continuous values and keeps the commonest colour; other shapes are refused.
-Enlarging then shrinking returns the original exactly.
+Views export larger than the grid by repetition and import at any 2:1 size: other
+shapes are refused.
 
 ## Eight-bit images
 

@@ -59,28 +59,6 @@ system = "geoforge-store"
 action = "import views exported larger than the grid or resized to any 2:1 size and refuse other shapes"
 
 [[requirements]]
-id = "STORE-WORLD-EDITS-006"
-title = "Enlarging then shrinking is exact"
-manual = false
-design = "design/edits.md#sizes"
-
-[requirements.ears]
-type = "ubiquitous"
-system = "geoforge-store"
-action = "return the original exactly after enlarging a view by repetition and shrinking it back"
-
-[[requirements]]
-id = "STORE-WORLD-EDITS-007"
-title = "Shrinking averages and keeps colours"
-manual = false
-design = "design/edits.md#sizes"
-
-[requirements.ears]
-type = "ubiquitous"
-system = "geoforge-store"
-action = "average continuous values and keep the commonest colour when shrinking a view"
-
-[[requirements]]
 id = "STORE-WORLD-EDITS-008"
 title = "Cap projections round-trip"
 manual = false
@@ -109,3 +87,10 @@ title = "Eight-bit images change only what was painted"
 manual = false
 design = "design/edits.md#eight-bit-images"
 ears = { type = "event", trigger = "a 16-bit view comes back with 8 bits a channel", system = "geoforge-store", action = "keep the exported values where nobody painted and tell the step the painted ones lie in" }
+
+[[requirements]]
+id = "STORE-WORLD-EDITS-011"
+title = "Rivers and lists are edited row by row"
+manual = false
+design = "design/edits.md#patches"
+ears = { type = "event", trigger = "a river, a road or a place on a list is changed", system = "geoforge-store", action = "patch that row alone, leaving no stretch of river that goes nowhere" }

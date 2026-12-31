@@ -3,7 +3,7 @@
 use crate::exotics::in_nebula;
 use crate::resolve::GalaxyAt;
 use geoforge_body::exotics::Exotics;
-use geoforge_core::address::Address;
+use geoforge_core::address::{Address, GalaxyRef};
 use geoforge_deep_sky::nebulae::Nebula;
 use serde::Serialize;
 
@@ -68,4 +68,57 @@ pub fn globulars(galaxy: &GalaxyAt, centre: [f64; 3]) -> Vec<DeepSkyDot> {
             materials: Vec::new(),
         })
         .collect()
+}
+
+/// A galaxy to draw.
+#[derive(Debug, Clone, Serialize)]
+pub struct GalaxyDot {
+    pub address: Option<String>,
+    pub name: String,
+    pub kind: String,
+    /// From the home galaxy, Mpc.
+    pub position_mpc: [f32; 3],
+    pub stellar_msun: f64,
+    pub radius_kpc: f64,
+    pub colour: [u8; 3],
+    pub home: bool,
+    /// What its active nucleus is, if it is active ("Seyfert nucleus", "quasar").
+    pub active: Option<String>,
+}
+
+/// The real universe's galaxies: the Milky Way and those its sky lists, placed from the
+/// Sun's sky (distance and direction).
+pub fn real_galaxies(universe: &Address) -> Vec<GalaxyDot> {
+    let mut out = vec![GalaxyDot {
+        address: Some(universe.galaxy(GalaxyRef::MilkyWay).to_string()),
+        name: "Milky Way".into(),
+        kind: "SBbc".into(),
+        position_mpc: [0.0; 3],
+        stellar_msun: geoforge_galaxy::Galaxy::milky_way().mass_msun(),
+        radius_kpc: 15.0,
+        colour: geoforge_galaxy::Galaxy::milky_way().morphology.colour(),
+        home: true,
+        active: None,
+    }];
+    let sol = geoforge_bodies::sol::archetype(crate::resolve::REAL_SEED, geoforge_body::Archetype::Earth).0;
+    let observer = geoforge_starfield::sky::Observer::of_system(&sol, 8.2);
+    if let Some(site) = &sol.root.site {
+        for g in crate::sky::seen(site, None, sol.root.seed, &geoforge_galaxy::Galaxy::milky_way(), &observer, 12.0) {
+            let p = [0, 1, 2].map(|k| ((observer.position_pc[k] + g.direction[k] * g.distance_pc) / 1e6) as f32);
+            let luminosity = 10f64.powf(-0.4 * (g.absolute_v - 4.83));
+            out.push(GalaxyDot {
+                address: None,
+                name: g.name,
+                kind: g.kind,
+                position_mpc: p,
+                stellar_msun: 2.0 * luminosity,
+                radius_kpc: g.scale_deg.to_radians() * g.distance_pc * 7.0 / 1000.0,
+                colour: [200, 210, 230],
+                home: false,
+                // The real galaxies' nuclei are not modelled.
+                active: None,
+            });
+        }
+    }
+    out
 }

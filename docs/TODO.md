@@ -12,14 +12,14 @@ Done since the review, with their measurements in `DONE.md`: painted provinces, 
 relief, a faster climate, painting ground, heights and plates in the viewer, resources, the
 technology dial and density, cultures, towns, naming styles, painting any map, peoples, homelands
 and towns, plateaus that froze over, the climate as far as its form goes, local maps and trade, heights
-and their noise, dates, weather and places in the viewer, the gate on GitHub, states and faiths.
+and their noise, dates, weather and places in the viewer, the gate on GitHub, states and faiths, every layer edited
+and shown in the viewer.
 
-1. **The viewer edits every layer** and shows everything, clean, fast and polished (Trevor, 30 December 2026).
-2. **Names** for rivers, seas, ranges and continents, given by the peoples beside them.
-3. **Local maps** (proposal 0014): editing one and keeping the edits; lanes that turn more freely than by
+1. **Names** for rivers, seas, ranges and continents, given by the peoples beside them.
+2. **Local maps** (proposal 0014): editing one and keeping the edits; lanes that turn more freely than by
    eighths; overlapping maps that agree. Their warmth is the climate's own, for the rough heights, where biomes and
    rivers take it on the final ones (`climate::on_ground`), and their lapse is Earth's on every world.
-4. **Speed**: erosion and geology on more cores; later a fast way of generating, tested against the full
+3. **Speed**: erosion and geology on more cores; later a fast way of generating, tested against the full
    one (Trevor, 23 December 2026). A whole world at 2048×1024 takes 3 min 17 s on two cores.
 
 Geoforge places towns and the roads between them; how a town or a village is laid out is left to what

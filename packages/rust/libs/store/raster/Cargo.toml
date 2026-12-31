@@ -1,0 +1,10 @@
+[dependencies]
+image = { workspace = true }
+
+[package]
+description = "Geoforge rasters: the pixels of an edit view, read and written at any size"
+edition.workspace = true
+license.workspace = true
+name = "geoforge-raster"
+rust-version.workspace = true
+version.workspace = true

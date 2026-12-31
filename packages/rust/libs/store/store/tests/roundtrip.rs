@@ -362,3 +362,37 @@ fn eight_bit_images_change_only_what_was_painted() {
     assert!((step - 24000.0 / 255.0).abs() < 0.1 && unit == "m", "{step} {unit}");
     assert_eq!(edit::diff(&base, &view).unwrap().cell_count(), 40);
 }
+
+/// Rivers, roads and deposits changed row by row become a patch of those rows alone, and it
+/// brings the change back on what was made; a stretch going where no river is left goes too.
+#[test]
+#[cfg_attr(any(), bloomery("STORE-WORLD-EDITS-011"))]
+fn rows_changed_one_by_one_are_a_patch() {
+    use geoforge_core::shapes::{Edge, Network};
+    use geoforge_products::surface::{GiantDeposit, RiverNode, RiverReach, Road};
+    use geoforge_store::edit::View;
+    fn table<T>(rows: impl IntoIterator<Item = T>) -> Table<T> {
+        let mut out = Table::new();
+        rows.into_iter().zip(1..).for_each(|(r, k)| out.insert(Key(k), r));
+        out
+    }
+    let reach = |from, to| Edge { from: Key(from), to: Key(to), attrs: RiverReach { strahler_order: 1, discharge_m3_s: 5.0 } };
+    let rivers = |edges| Network { nodes: table((0..4).map(|cell| RiverNode { cell, discharge_m3_s: 5.0 })), edges };
+    let road = |trade| Road { from: Key(1), to: Key(2), by: "road".into(), trade, carries: Vec::new(), path: vec![[0.0, 0.0], [1.0, 1.0]] };
+    let ore = |ore_mt| GiantDeposit { kind: "gold".into(), setting: "veins".into(), lat_deg: 1.0, lon_deg: 2.0, ore_mt, depth_m: 0.0, age_ma: 9.0 };
+    // The second place dries up, and the third runs on to the fourth's place instead of ending.
+    let mut dried = rivers(vec![reach(3, 4)]);
+    dried.nodes.rows.remove(&Key(2));
+    for (made, edited, rows) in [
+        (ProductData::Rivers(rivers(vec![reach(1, 2), reach(2, 3)])), ProductData::Rivers(dried), 3),
+        (ProductData::Roads(table([road(0.1), road(0.2)])), ProductData::Roads(table([road(0.1), road(0.9)])), 1),
+        (ProductData::Deposits(table([ore(1.0), ore(2.0)])), ProductData::Deposits(table([ore(1.0)])), 1),
+    ] {
+        let patch = edit::diff(&made, &View::of(&edited).unwrap()).unwrap();
+        assert_eq!((patch.rows.len(), patch.cell_count()), (rows, 0), "{}", made.id());
+        let mut again = made.clone();
+        edit::apply(&mut again, &patch, &edit::no_fill()).unwrap();
+        assert_eq!(again, edited);
+        assert!(edit::diff(&made, &View::of(&made).unwrap()).unwrap().rows.is_empty());
+    }
+}

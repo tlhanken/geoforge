@@ -78,6 +78,11 @@ in the panel): the panel then tells every layer there, and leads to a map of tha
 sky from there and its weather. The sky and the weather have a date box: a year and a day, in the
 world's own days or in Earth's, with buttons to step it. While Paint is open a click paints instead.
 
+Paint edits every layer: it opens with the tools of the map shown. Raise or set numbers, brush kinds and
+regions, comb winds and currents, draw rivers and roads, and set down towns, forts, holy places and deposits.
+Apply keeps the strokes as edits and makes again what depends on them. The boxes over the map lay borders,
+roads, rivers, plates and places on any map, and Past lists what happened to the world.
+
 ## Your setting's own materials
 
 A universe directory holds `exotics.toml`, a commented list of fictional materials. Each

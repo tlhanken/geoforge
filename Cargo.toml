@@ -52,6 +52,7 @@ geoforge-history = { default-features = false, path = "packages/rust/libs/surfac
 geoforge-http = { default-features = false, path = "packages/rust/libs/viewer/http" }
 geoforge-hydrology = { default-features = false, path = "packages/rust/libs/surface/hydrology" }
 geoforge-lid = { default-features = false, path = "packages/rust/libs/surface/lid" }
+geoforge-lists = { default-features = false, path = "packages/rust/libs/pipeline/lists" }
 geoforge-lithology = { default-features = false, path = "packages/rust/libs/surface/lithology" }
 geoforge-local-country = { default-features = false, path = "packages/rust/libs/local/country" }
 geoforge-local-map = { default-features = false, path = "packages/rust/libs/local/map" }
@@ -63,6 +64,7 @@ geoforge-physics = { default-features = false, path = "packages/rust/libs/core/p
 geoforge-pipeline = { default-features = false, path = "packages/rust/libs/pipeline/pipeline" }
 geoforge-products = { default-features = false, path = "packages/rust/libs/core/products" }
 geoforge-rain = { default-features = false, path = "packages/rust/libs/surface/rain" }
+geoforge-raster = { default-features = false, path = "packages/rust/libs/store/raster" }
 geoforge-render = { default-features = false, path = "packages/rust/libs/store/render" }
 geoforge-report = { default-features = false, path = "packages/rust/libs/pipeline/report" }
 geoforge-silt = { default-features = false, path = "packages/rust/libs/analysis/silt" }

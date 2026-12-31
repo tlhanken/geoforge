@@ -24,17 +24,17 @@ pub use peoples::{Folk, LONGEST_NAME};
 pub use plates::{Arrow, KM_PER_CM_YR, MOST_CM_YR, NewPlate, Plates};
 pub use towns::PEOPLE;
 
-use geoforge_marks as marks;
-pub use geoforge_marks::Said;
-use geoforge_store::edit::Fill;
 use geoforge_core::UnitVec3;
 use geoforge_core::grid::{Cell, Grid};
 use geoforge_core::key::Key;
 use geoforge_core::product::ProductId;
 use geoforge_core::seed::Seed;
 use geoforge_core::shapes::Partition;
+use geoforge_marks as marks;
+pub use geoforge_marks::Said;
 use geoforge_products::surface::{GeologicProvince, Province};
 use geoforge_products::{ProductData, Products};
+use geoforge_store::edit::Fill;
 use geoforge_surface_common::blur::Blur;
 use geoforge_surface_common::easing::smoothstep;
 use geoforge_surface_common::noise::TerrainNoise;
@@ -186,10 +186,7 @@ pub enum Tool {
     /// Take away the town nearest to where the stroke begins.
     Raze,
     /// Make a map of kinds of one of them.
-    Kind {
-        map: ProductId,
-        kind: u32,
-    },
+    Kind { map: ProductId, kind: u32 },
     /// Give land to a region of a map of them, or to the one the stroke begins in; to none, if it
     /// begins in none. One of a new key is made, with what is said of it.
     Region {
@@ -200,15 +197,9 @@ pub enum Tool {
         said: Said,
     },
     /// Say something else of the region the stroke begins in, or of the place nearest to it.
-    Change {
-        map: ProductId,
-        said: Said,
-    },
+    Change { map: ProductId, said: Said },
     /// Turn winds or currents the way the stroke goes, at so many m/s.
-    Comb {
-        map: ProductId,
-        speed: f64,
-    },
+    Comb { map: ProductId, speed: f64 },
     /// Set down a place where the stroke begins.
     Put {
         map: ProductId,
@@ -216,19 +207,13 @@ pub enum Tool {
         said: Said,
     },
     /// Move the place nearest to the path's first place to its last.
-    Move {
-        map: ProductId,
-    },
+    Move { map: ProductId },
     /// Take away the place, or the road, nearest to where the stroke begins.
-    Remove {
-        map: ProductId,
-    },
+    Remove { map: ProductId },
     /// Lay a road along the path, between the towns nearest to its ends.
     Road,
     /// Let a river of so many m³/s run along the path, from its spring down.
-    River {
-        flow: f64,
-    },
+    River { flow: f64 },
     /// Dry up the rivers under the stroke.
     Dry,
     /// Take the paint off, of every kind.

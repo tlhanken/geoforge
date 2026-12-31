@@ -9,10 +9,10 @@
 
 pub mod compare;
 pub mod menu;
-pub mod past;
 pub mod readings;
 pub mod stats;
 
+use geoforge_lists::num;
 use geoforge_pipeline::{PipelineError, Result, views};
 
 use geoforge_pipeline::views::View;
@@ -405,26 +405,6 @@ pub(crate) fn key_html(key: &Legend) -> String {
             let units = if chance { "chance" } else { units };
             format!(r#"<div class="ramp">{cells}</div><div class="units">{}</div>"#, esc(units))
         }
-    }
-}
-
-pub(crate) fn num(x: f64) -> String {
-    if x.abs() >= 1000.0 {
-        let s = format!("{:.0}", x.abs());
-        let mut out = String::new();
-        for (i, ch) in s.chars().enumerate() {
-            if i > 0 && (s.len() - i) % 3 == 0 {
-                out.push(',');
-            }
-            out.push(ch);
-        }
-        format!("{}{out}", if x < 0.0 { "−" } else { "" })
-    } else if x.abs() >= 10.0 || x == x.round() {
-        format!("{x:.0}").replace('-', "−")
-    } else if x.abs() >= 1.0 {
-        format!("{x:.1}").replace('-', "−")
-    } else {
-        format!("{x:.2}").replace('-', "−")
     }
 }
 
