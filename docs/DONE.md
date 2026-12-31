@@ -5,6 +5,15 @@ change measured and what it left open. Kept for its numbers and reasons; nothing
 scheduled. What comes next is in `TODO.md`, which carries over the open items still wanted.
 "Item N" in the realism notes and proposals means the numbers below.
 
+## 31 December 2026: low ground as rough as Earth's
+
+- **Ground below 2 km was a quarter to two fifths smoother than Earth's** and now matches it within about a quarter in every
+  band (`V2_REALISM.md`). Elevation 36.
+- Trenches are no fault of depth: averaged over half a degree the model's are deeper than Earth's. They lie elsewhere.
+- Seed 42 made again has other rivers and lakes (471 lakes, 286 before; its largest basin 7.5 million km², 12.1) and 5% more people.
+
+![Low ground before and after, and Earth's](images/rougher-low-ground.png)
+
 ## 31 December 2026: local maps changed by hand
 
 - **A local map opened from the viewer can be changed**: places, castles and abbeys added, renamed, moved, changed in kind

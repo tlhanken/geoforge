@@ -114,10 +114,13 @@ pub fn heights(s: &mut Scorecard, h: &Heights) {
     s.range("shape", "skill over flat continents and the age–depth curve, 60°S–60°N", h.skill(&all), 0.15..=1.0, "");
     s.range("shape", "skill over flat continents at 400 m, Earth's land", h.skill(&land), 0.1..=1.0, "");
     s.range("shape", "skill over the age–depth curve, deep ocean", h.skill(&deep), 0.1..=1.0, "");
-    s.range("shape", "overlap of land above 1 km with Earth's", h.overlap(1000.0, &all), 0.45..=1.0, "");
+    s.range("shape", "overlap of land above 1 km with Earth's", h.overlap(1000.0, &all), 0.45..=1.0, "")
+        .gap("the crust hardly tells where broad swells stand just over 1 km, and hills as high as Earth's, in places of their own, took it just under, from 0.46 to 0.45");
     s.range("shape", "overlap of land above 3 km with Earth's", h.overlap(3000.0, &all), 0.6..=1.0, "");
     let flanks = |v: &[f64]| h.median_relief(v, &h.cells(|c| (1000.0..2000.0).contains(&v[c as usize])));
     s.range("shape", format!("relief between neighbouring cells on land at 1–2 km (ETOPO1 {:.0})", flanks(r)), flanks(z), 350.0..=750.0, "m");
+    let low = |v: &[f64]| h.median_relief(v, &h.cells(|c| (0.0..500.0).contains(&v[c as usize])));
+    s.range("shape", format!("relief between neighbouring cells on land under 500 m (ETOPO1 {:.0})", low(r)), low(z), 0.6 * low(r)..=1.6 * low(r), "m");
     let floor = |v: &[f64]| h.median_relief(v, &h.cells(|c| v[c as usize] < -3000.0));
     s.range("shape", format!("relief between neighbouring cells on the deep sea floor (ETOPO1 {:.0})", floor(r)), floor(z), 220.0..=550.0, "m")
         .gap("no abyssal hills, fracture-zone troughs or seamount fields at this scale");

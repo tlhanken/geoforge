@@ -7,7 +7,7 @@ gas_giant giant_bands 2 113fd94ea78a4996 e1f7fa934bab0a6f
 habitable biomes 5 876055af68f8bf8d fdc1b1c8e8c4cce8
 habitable circulation 20 0726256896637911 3e57c67f4da1107e
 habitable climate 23 88e0572c67290095 a7e45b015d545a53
-habitable elevation 35 bd0b37aa1ccea502 d401e87bc2f066f8
+habitable elevation 36 bd0b37aa1ccea502 d401e87bc2f066f8
 habitable erosion 15 a9d759899d0c8106 4fdec9eda9986ae3
 habitable features 1 092a73456da94310 b26a2a5db912fe77
 habitable geology 45 089d76dea2301d37 4d87a0483689d259
@@ -27,7 +27,7 @@ moon erosion 15 d92c337bf1a31eb9 7d3f984f4b588a06
 moon lid_elevation 2 f6325b1803e4c10f 9295e70b292677f7
 moon lid_geology 2 27c61bea1cd2d7ed 4dac735c4e0107ce
 moon lid_tectonics 2 2967bad0c67a33b6 9cf2dfb7a1b546c8
-partition elevation 35 f54c41713292ba08 59519ac777207b61
+partition elevation 36 f54c41713292ba08 59519ac777207b61
 partition geology 45 ec58956e9f6163a0 9e3a2e6462b64c0f
 partition tectonics 16 4e13ee6dd612f9f9 af1fdd2d35c28745
 titan circulation 20 3f9bdf34552eda74 c7e085b419eb07d8
