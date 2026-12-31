@@ -241,6 +241,8 @@ pub fn raster(data: &ProductData) -> Result<Option<Raster>> {
         ProductData::Provinces(pt) => partition_raster(p, &pt.owner, &pt.table.rows, |_| None).map(Some),
         ProductData::Lakes(pt) => partition_raster(p, &pt.owner, &pt.table.rows, |_| None).map(Some),
         ProductData::Cultures(pt) => partition_raster(p, &pt.owner, &pt.table.rows, |r| Some(r.color)).map(Some),
+        ProductData::States(pt) => partition_raster(p, &pt.owner, &pt.table.rows, |r| Some(r.color)).map(Some),
+        ProductData::Faiths(pt) => partition_raster(p, &pt.owner, &pt.table.rows, |r| Some(r.color)).map(Some),
         ProductData::Watersheds(pt) => partition_raster(p, &pt.owner, &pt.table.rows, |_| None).map(Some),
         _ => Ok(None),
     }

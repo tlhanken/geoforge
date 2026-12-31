@@ -99,12 +99,12 @@ pub const GROUPS: [(&str, &str, &[&str]); 12] = [
             "potash",
         ],
     ),
-    ("people", "People", &["cultures", "settlements", "roads", "population", "settled_years", "technology"]),
+    ("people", "People", &["cultures", "states", "faiths", "landmarks", "settlements", "roads", "population", "settled_years", "technology"]),
     ("space", "Space weather", &["auroras"]),
 ];
 
 /// Each map's caption, by name.
-const CAPTIONS: [(&str, &str); 61] = [
+const CAPTIONS: [(&str, &str); 64] = [
     ("appearance", "True colour from space, without clouds: seas by depth, sea ice, land by what covers it, snow"),
     ("rough_elevation", "Elevation from the plates, before erosion"),
     ("elevation", "Elevation after erosion"),
@@ -142,6 +142,9 @@ const CAPTIONS: [(&str, &str); 61] = [
     ("settlements", "Cities and towns"),
     ("roads", "Trade by road, river and sea"),
     ("cultures", "Cultures and their families"),
+    ("states", "States, their borders and capitals"),
+    ("faiths", "What people believe, and their holy places"),
+    ("landmarks", "Forts and holy places"),
     ("settled_years", "Years since people came"),
     ("population", "People on a square kilometre"),
     ("technology", "What the people can do"),

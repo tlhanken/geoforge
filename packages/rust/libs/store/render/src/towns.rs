@@ -1,9 +1,12 @@
 //! Cities, towns and the ways between them, drawn over a map.
 
+use geoforge_core::product::ProductId;
 use geoforge_products::Products;
 use image::{Rgb, RgbImage};
 
-const CITY: [u8; 3] = [150, 20, 30];
+pub(crate) const CITY: [u8; 3] = [150, 20, 30];
+pub(crate) const FORT: [u8; 3] = [196, 52, 40];
+pub(crate) const HOLY: [u8; 3] = [250, 214, 70];
 const TOWN: [u8; 3] = [60, 50, 50];
 const ROAD: [u8; 3] = [176, 120, 62];
 const RIVER_WAY: [u8; 3] = [44, 120, 180];
@@ -13,8 +16,12 @@ pub(crate) const LEGEND: [(&str, [u8; 3]); 5] = [("City (10,000 and more)", CITY
 /// From this many people a town is a city.
 const CITY_PEOPLE: f64 = 10_000.0;
 
-/// The ways between towns by how much passes on them, and the towns by their size, if wanted.
-pub(crate) fn draw(img: &mut RgbImage, ctx: &Products, with_towns: bool) {
+/// The ways between towns by how much passes on them, and on the towns' own map the towns by their
+/// size. A map of landmarks has neither.
+pub(crate) fn draw(img: &mut RgbImage, ctx: &Products, map: ProductId) {
+    if map == ProductId::Landmarks {
+        return;
+    }
     let (w, h) = (f64::from(img.width()), f64::from(img.height()));
     let at = |lat: f64, lon: f64| ((lon + 180.0) / 360.0 * w, (90.0 - lat) / 180.0 * h);
     let mut roads: Vec<_> = ctx.roads().map(|t| t.rows.values().collect()).unwrap_or_default();
@@ -33,13 +40,40 @@ pub(crate) fn draw(img: &mut RgbImage, ctx: &Products, with_towns: bool) {
             }
         }
     }
-    if with_towns {
+    if map == ProductId::Settlements {
         for t in ctx.towns().into_iter().rev() {
             let (x, y) = at(t.lat_deg, t.lon_deg);
             let city = t.people >= CITY_PEOPLE;
             // Area by people, so the eye adds them up.
             let radius = (t.people / CITY_PEOPLE).sqrt().clamp(0.5, 7.0) * w / 2000.0;
             disc(img, (x, y), radius, if city { CITY } else { TOWN });
+        }
+    }
+}
+
+/// The capitals on a map of states, the holy places on one of faiths, and on their own map those
+/// and the forts.
+pub(crate) fn landmarks(img: &mut RgbImage, ctx: &Products, map: ProductId) {
+    let (w, h) = (f64::from(img.width()), f64::from(img.height()));
+    let at = |lat: f64, lon: f64| ((lon + 180.0) / 360.0 * w, (90.0 - lat) / 180.0 * h);
+    let mut mark = |place: (f64, f64), size: f64, colour| {
+        // Dark about the edge, so it shows on any colour.
+        disc(img, at(place.0, place.1), size * w / 2000.0 + 1.0, [30, 28, 34]);
+        disc(img, at(place.0, place.1), size * w / 2000.0, colour);
+    };
+    if map == ProductId::States {
+        for s in ctx.states().into_iter().flat_map(|p| p.table.rows.values()) {
+            if let Some(t) = s.capital.and_then(|k| ctx.settlements()?.get(k)) {
+                mark((t.lat_deg, t.lon_deg), (t.people / 50_000.0).sqrt().clamp(0.6, 3.0), CITY);
+            }
+        }
+        return;
+    }
+    for l in ctx.landmarks().into_iter().flat_map(|t| t.rows.values()) {
+        match (l.kind.as_str(), map) {
+            ("fort", ProductId::Landmarks) => mark((l.lat_deg, l.lon_deg), 0.8, FORT),
+            ("fort", _) => {}
+            _ => mark((l.lat_deg, l.lon_deg), (l.serves / 1e6).cbrt().clamp(0.8, 4.0), HOLY),
         }
     }
 }

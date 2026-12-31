@@ -145,6 +145,9 @@ features = ["ANALYSIS/PEOPLE"] # Feature identifiers owned by this crate.
 [checks.specifications.crates."packages/rust/libs/analysis/silt/Cargo.toml"]
 features = ["ANALYSIS/SILT"] # Feature identifiers owned by this crate.
 
+[checks.specifications.crates."packages/rust/libs/analysis/states/Cargo.toml"]
+features = ["ANALYSIS/STATES"] # Feature identifiers owned by this crate.
+
 [checks.specifications.crates."packages/rust/libs/analysis/towns/Cargo.toml"]
 features = ["ANALYSIS/TOWNS"] # Feature identifiers owned by this crate.
 

@@ -156,6 +156,13 @@ pub fn legend(p: ProductId, ctx: &Products, sea: bool) -> Option<Legend> {
         ProductData::Biome(pt) => classes(pt.table.rows.values().map(|r| (r.name.clone(), r.color)).collect()),
         // A colour a family; its cultures are shades of it.
         ProductData::Cultures(pt) => classes(pt.table.rows.values().filter(|r| r.name == r.family).map(|r| (r.family.clone(), r.color)).collect()),
+        ProductData::States(_) => classes(vec![("Capital".into(), towns::CITY)]),
+        // The faiths that spread, by name; the old ways are as many as the peoples.
+        ProductData::Faiths(pt) => {
+            let spread = pt.table.rows.values().filter(|r| r.spreads).map(|r| (r.name.clone(), r.color));
+            classes(spread.chain([("Holy place".into(), towns::HOLY)]).collect())
+        }
+        ProductData::Landmarks(_) => classes(vec![("Fort".into(), towns::FORT), ("Holy place".into(), towns::HOLY)]),
         ProductData::Provinces(pt) => classes(pt.table.rows.values().map(|r| (r.kind.name().to_string(), r.kind.color())).collect()),
         ProductData::Blocks(pt) => classes(pt.table.rows.values().map(|r| (r.kind.name().to_string(), r.kind.color())).collect()),
         ProductData::Lakes(_) | ProductData::Rivers(_) => {

@@ -1,0 +1,16 @@
+[dependencies]
+geoforge-body = { workspace = true }
+geoforge-core = { workspace = true }
+geoforge-names = { workspace = true }
+geoforge-people = { workspace = true }
+geoforge-products = { workspace = true }
+geoforge-towns = { workspace = true }
+serde = { workspace = true }
+
+[package]
+description = "Geoforge: states and their borders, faiths, forts and holy places"
+edition.workspace = true
+license.workspace = true
+name = "geoforge-states"
+rust-version.workspace = true
+version.workspace = true

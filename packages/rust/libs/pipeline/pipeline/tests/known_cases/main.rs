@@ -11,6 +11,7 @@ mod earth_people;
 mod earth_relief;
 mod earth_shape;
 mod earth_soils;
+mod earth_states;
 mod earth_tectonics;
 mod earth_towns;
 mod known;

@@ -11,7 +11,7 @@ use geoforge_core::geom::UnitVec3;
 use geoforge_core::grid::{Cell, Grid};
 use geoforge_core::seed::Seed;
 use geoforge_products::surface::Settlement;
-use geoforge_products::{Generator, RunContext};
+use geoforge_products::{Generator, Products, RunContext};
 use geoforge_towns::{Towns, TownsParams};
 use std::collections::BTreeSet;
 use std::sync::OnceLock;
@@ -28,17 +28,27 @@ const GAPS: &[(&str, &str)] = &[
     ("Those of 40,000 by such a river (0.7)", "the greatest cities stand on great rivers too often: real ones as often lived by the sea, a small river or a court"),
 ];
 
-fn scorecard() -> &'static Scorecard {
-    static S: OnceLock<Scorecard> = OnceLock::new();
-    S.get_or_init(|| {
+/// Earth with its peoples of 1500 and their towns.
+pub fn peopled() -> &'static Products {
+    static P: OnceLock<Products> = OnceLock::new();
+    P.get_or_init(|| {
         let e = earth();
         let mut p = e.p.clone();
         p.extend(crate::earth_cultures::peoples().clone());
-        let people = p.population().unwrap();
-        let everyone: f64 = e.grid.cells().map(|c| f64::from(people.values[c as usize]) * e.grid.area_sr(c) * 6371.0f64.powi(2)).sum();
         let ctx = RunContext { root_seed: Seed(1), body: &e.body, grid: &e.grid };
         let made = Towns::run(&ctx, &p, &TownsParams::default()).unwrap();
-        let towns: Vec<&Settlement> = made.towns();
+        p.extend(made);
+        p
+    })
+}
+
+fn scorecard() -> &'static Scorecard {
+    static S: OnceLock<Scorecard> = OnceLock::new();
+    S.get_or_init(|| {
+        let (e, p) = (earth(), peopled());
+        let people = p.population().unwrap();
+        let everyone: f64 = e.grid.cells().map(|c| f64::from(people.values[c as usize]) * e.grid.area_sr(c) * 6371.0f64.powi(2)).sum();
+        let towns: Vec<&Settlement> = p.towns();
         let within = |[south, north, west, east]: [f64; 4], least: f64| -> Vec<&Settlement> {
             towns.iter().copied().filter(|t| (south..north).contains(&t.lat_deg) && (west..east).contains(&t.lon_deg) && t.people >= least).collect()
         };

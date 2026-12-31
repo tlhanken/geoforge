@@ -1,0 +1,15 @@
+group = "FAITHS"
+
+[[requirements]]
+id = "ANALYSIS-STATES-FAITHS-001"
+title = "Faiths that win other peoples"
+manual = false
+design = "design/faiths.md#faiths-that-spread"
+ears = { type = "state", state = "many people live among cities", system = "geoforge-states", action = "spread faiths from their towns to other peoples" }
+
+[[requirements]]
+id = "ANALYSIS-STATES-FAITHS-002"
+title = "Old ways"
+manual = false
+design = "design/faiths.md#old-ways"
+ears = { type = "ubiquitous", system = "geoforge-states", action = "keep each family of cultures to its own old ways where no faith has won it" }

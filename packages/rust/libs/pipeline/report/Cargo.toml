@@ -8,6 +8,7 @@ geoforge-people = { workspace = true }
 geoforge-pipeline = { workspace = true }
 geoforge-products = { workspace = true }
 geoforge-render = { workspace = true }
+geoforge-states = { workspace = true }
 geoforge-store = { workspace = true }
 geoforge-towns = { workspace = true }
 geoforge-weather = { workspace = true }

@@ -1,0 +1,50 @@
+group = "REALMS"
+
+[[requirements]]
+id = "ANALYSIS-STATES-REALMS-001"
+title = "Great towns rule those within reach"
+manual = false
+design = "design/realms.md#rule"
+ears = { type = "ubiquitous", system = "geoforge-states", action = "put each town under the strongest claim that reaches it through countries already held, the same each time" }
+
+[[requirements]]
+id = "ANALYSIS-STATES-REALMS-002"
+title = "No state without towns"
+manual = false
+design = "design/realms.md#countries"
+ears = { type = "state", state = "land lies out of every town's reach", system = "geoforge-states", action = "leave it without a state" }
+
+[[requirements]]
+id = "ANALYSIS-STATES-REALMS-003"
+title = "Borders settle on rivers and heights"
+manual = false
+design = "design/realms.md#borders"
+ears = { type = "ubiquitous", system = "geoforge-states", action = "move borders to the great rivers and heights near them" }
+
+[[requirements]]
+id = "ANALYSIS-STATES-REALMS-004"
+title = "States as great as those of 1500"
+manual = false
+design = "design/realms.md#rule"
+ears = { type = "ubiquitous", system = "geoforge-states", action = "give Earth's peoples of 1500 states and faiths about as great as there were, with borders on rivers and heights as often as real ones" }
+
+[[requirements]]
+id = "ANALYSIS-STATES-REALMS-005"
+title = "States have names and a kind of rule"
+manual = false
+design = "design/realms.md#names"
+ears = { type = "ubiquitous", system = "geoforge-states", action = "name each state for its people or its capital, tell its kind of rule and colour it unlike its neighbours" }
+
+[[requirements]]
+id = "ANALYSIS-STATES-REALMS-006"
+title = "States set by hand"
+manual = false
+design = "design/realms.md#painting"
+ears = { type = "event", trigger = "states are painted", system = "geoforge-states", action = "keep them and make faiths and landmarks follow" }
+
+[[requirements]]
+id = "ANALYSIS-STATES-REALMS-007"
+title = "A state drawn from nothing"
+manual = false
+design = "design/realms.md#painting"
+ears = { type = "event", trigger = "a state is painted that has no row", system = "geoforge-states", action = "rule it from the greatest town in it" }
