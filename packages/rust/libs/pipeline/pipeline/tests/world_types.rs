@@ -269,6 +269,32 @@ fn a_seed_is_the_same_world_at_any_resolution() {
     assert!(corr > 0.85, "heights correlate {corr:.2}");
 }
 
+/// A quick world's climate, on its coarse grid, is the full one's: as warm and as wet in the same places.
+#[test]
+#[cfg_attr(any(), bloomery("PIPELINE-GENERATION-RUNS-011"))]
+fn a_quick_climate_is_the_full_ones() {
+    let dir = std::env::temp_dir().join(format!("geoforge-quick-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let new = NewWorld { recipe: geoforge_systems::Recipe::Habitable, seed: Seed(12345), grid: GridSpec::Equirect { width: 128, height: 64 }, body: None, system: None, focus: None };
+    let mut world = pipe::create_world(&dir, &new).unwrap();
+    let mut climate = || {
+        let (p, _) = pipe::generate(&mut world, &GenerateOptions { until: Some(LayerId::Climate), ..GenerateOptions::default() }, |_| {}).unwrap();
+        pipe::quicken(&mut world).unwrap();
+        let read = |v: &[f32]| v.iter().map(|&v| f64::from(v)).collect::<Vec<f64>>();
+        (read(&p.temperature().unwrap().values), read(&p.precipitation().unwrap().values).iter().map(|mm| mm.sqrt()).collect::<Vec<f64>>())
+    };
+    let (full, quick) = (climate(), climate());
+    let _ = std::fs::remove_dir_all(&dir);
+    let n = full.0.len() as f64;
+    let off = full.0.iter().zip(&quick.0).map(|(a, b)| (a - b).abs()).sum::<f64>() / n;
+    let (ma, mb) = (full.1.iter().sum::<f64>() / n, quick.1.iter().sum::<f64>() / n);
+    let spread = |v: &[f64], m: f64| v.iter().map(|x| (x - m).powi(2)).sum::<f64>().sqrt();
+    let alike = full.1.iter().zip(&quick.1).map(|(a, b)| (a - ma) * (b - mb)).sum::<f64>() / (spread(&full.1, ma) * spread(&quick.1, mb));
+    println!("temperatures {off:.2} °C apart, rain alike {alike:.3}, its root's mean {ma:.1} and {mb:.1}");
+    assert!(full.1 != quick.1, "the quick climate is worked out anew");
+    assert!(off < 1.0 && alike > 0.9 && (ma / mb - 1.0).abs() < 0.05, "{off:.2} °C apart, rain alike {alike:.3}, {ma:.1} and {mb:.1}");
+}
+
 /// A pulsar's planet, lit only by its neutron star's glow (PSR B1257+12's are): every layer
 /// either runs or is skipped with a reason, and the world comes out frozen and airless or
 /// nearly so; the neutron star is a radio pulsar or quiet, and recycled by holding planets.

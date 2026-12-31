@@ -239,6 +239,21 @@ fn edit_hash(world: &World, p: ProductId, src: &Source) -> Result<Option<Hash>> 
     })
 }
 
+/// The grid a quick world's climate is worked out on, degrees: a fifth of the full one's time.
+pub const QUICK_CLIMATE_DEG: f64 = 3.0;
+
+/// Set a world just made to be generated for a quick look: its climate, which takes as long on a
+/// small grid as on a large one, on a coarse grid of its own. A body without that climate keeps
+/// its settings.
+pub fn quicken(world: &mut World) -> Result<()> {
+    if let Some(climate) = world.manifest.params.get_mut("climate") {
+        climate["resolution_deg"] = QUICK_CLIMATE_DEG.into();
+        world.manifest.made_with = Some(world.manifest.settings_hash());
+        world.save_manifest()?;
+    }
+    Ok(())
+}
+
 /// Parameters of an implementation, as the world sets them (defaults filled in).
 ///
 /// # Errors

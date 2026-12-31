@@ -47,7 +47,7 @@ Other starting points:
 
 | Command | What it does |
 |---|---|
-| `new <dir> [--seed N] [--at ADDRESS] [--focus BODY] [--width 2048] [--archetype NAME \| --body file]` | Create a universe's body (or a world on its own) |
+| `new <dir> [--seed N] [--at ADDRESS] [--focus BODY] [--width 2048] [--quick] [--archetype NAME \| --body file]` | Create a universe's body (or a world on its own) |
 | `focus <dir> [ADDRESS]` | List a universe directory's bodies, or switch its focus |
 | `view <dir> [--host 127.0.0.1] [--port 8137]` | The viewer in a browser: universe → galaxy → stars → system → body, search, layers |
 | `generate <dir> [--render] [--from LAYER] [--until LAYER] [--force]` | Build what is missing or stale |

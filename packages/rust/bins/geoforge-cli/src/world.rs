@@ -2,6 +2,7 @@
 //! `seed`, and the names commands take.
 
 use crate::R;
+use crate::args::New;
 use crate::system::show;
 use geoforge_body::BodyContext;
 use geoforge_core::address::Address;
@@ -16,7 +17,7 @@ use geoforge_systems::Recipe;
 use std::path::{Path, PathBuf};
 
 /// Clear away what `dir` holds, if it is a universe or world without work of your own.
-pub fn make_way(dir: &Path) -> R<()> {
+fn make_way(dir: &Path) -> R<()> {
     if geoforge_clear::make_way(dir)? {
         println!("cleared {}", dir.display());
     }
@@ -29,47 +30,54 @@ pub fn clear(dirs: &[PathBuf], edits: bool) -> R<()> {
     if kept > 0 { Err(format!("{kept} of {} not cleared", dirs.len()).into()) } else { Ok(()) }
 }
 
-pub fn new_world(dir: &Path, seed: u64, at: Option<&str>, width: u32, body: Option<PathBuf>, archetype: Option<geoforge_body::Archetype>, focus: Option<&str>) -> R<()> {
-    let grid = GridSpec::Equirect { width, height: width / 2 };
-    if body.is_some() || archetype.is_some() {
-        // A world on its own: a real body with the real Solar System at its present, or a
-        // hand-made body.
-        let mut body = body.as_deref().map(read_body).transpose()?;
-        let mut system = None;
-        if let Some(a) = archetype {
-            let (sys, b) = geoforge_bodies::sol::archetype(Seed(seed), a);
-            (system, body) = (Some(sys), Some(b));
-        }
-        let w = pipe::create_world(dir, &NewWorld { seed: Seed(seed), recipe: Recipe::Habitable, grid, body, system, focus: None })?;
-        show(&w)?;
-        println!("\ncreated {} — next: geoforge generate {}", dir.display(), dir.display());
-        return Ok(());
+/// Make the world `new` asks for, clearing the way first if it is to be made afresh.
+pub fn new_world(new: New) -> R<()> {
+    if new.fresh {
+        make_way(&new.dir)?;
     }
+    let grid = GridSpec::Equirect { width: new.width, height: new.width / 2 };
+    let mut w = if new.body.is_some() || new.archetype.is_some() { on_its_own(&new, grid)? } else { in_a_universe(&new, grid)? };
+    if new.quick {
+        pipe::quicken(&mut w)?;
+    }
+    show(&w)?;
+    let at = w.manifest.address.map(|a| format!(" at {a}")).unwrap_or_default();
+    println!("\n{}{at} in {dir} — next: geoforge generate {dir}", w.manifest.focus_name, dir = new.dir.display());
+    Ok(())
+}
+
+/// A world on its own: a real body with the real Solar System at its present, or a hand-made body.
+fn on_its_own(new: &New, grid: GridSpec) -> R<World> {
+    let mut body = new.body.as_deref().map(read_body).transpose()?;
+    let mut system = None;
+    if let Some(a) = new.archetype {
+        let (sys, b) = geoforge_bodies::sol::archetype(Seed(new.seed), a);
+        (system, body) = (Some(sys), Some(b));
+    }
+    Ok(pipe::create_world(&new.dir, &NewWorld { seed: Seed(new.seed), recipe: Recipe::Habitable, grid, body, system, focus: None })?)
+}
+
+/// A body of the universe in the directory, or of a new one there.
+fn in_a_universe(new: &New, grid: GridSpec) -> R<World> {
+    let dir = &new.dir;
     let existing = UniverseDir::is_at(dir).then(|| UniverseDir::open(dir)).transpose()?;
-    let address = match at {
+    let address = match &new.at {
         Some(text) => parse_address(text, existing.as_ref())?,
-        None => existing.as_ref().map_or(Address::universe(Seed(seed)), |u| u.doc.universe),
+        None => existing.as_ref().map_or(Address::universe(Seed(new.seed)), |u| u.doc.universe),
     };
     let made = existing.is_none();
     let mut u = match existing {
         Some(u) => u,
         None => UniverseDir::create(dir, address)?,
     };
-    let w = match pipe::create_at(&mut u, &address, focus, grid) {
-        Ok(w) => w,
-        Err(e) => {
-            if made {
-                // Leave no empty universe behind.
-                std::fs::remove_file(dir.join("universe.json"))?;
-                let _ = std::fs::remove_dir(dir);
-            }
-            return Err(e.into());
+    pipe::create_at(&mut u, &address, new.focus.as_deref(), grid).map_err(|e| {
+        if made {
+            // Leave no empty universe behind.
+            let _ = std::fs::remove_file(dir.join("universe.json"));
+            let _ = std::fs::remove_dir(dir);
         }
-    };
-    show(&w)?;
-    let at = w.manifest.address.map(|a| a.to_string()).unwrap_or_default();
-    println!("\n{} at {at} in {} — next: geoforge generate {}", w.manifest.focus_name, dir.display(), dir.display());
-    Ok(())
+        e.into()
+    })
 }
 
 /// The bodies made in universe `dir`, or focus it on the one `at`.

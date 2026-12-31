@@ -19,7 +19,7 @@ cargo build --release -p geoforge-cli
 With [`just`](https://github.com/casey/just) (`just` lists every task):
 
 ```bash
-just quick 7                      # a 1024×512 world from seed 7, every layer, with previews
+just quick 7                      # a quick look at seed 7's world, every layer, with previews
 just report quick-7        # one page: every map with its key, places, weather, the sky
 just view quick-7          # look around its universe in a browser (127.0.0.1:8137)
 just place quick-7 45 10   # what is at a place

@@ -62,3 +62,10 @@ title = "A world is made afresh"
 manual = false
 design = "design/commands.md#starting-over"
 ears = { type = "event", trigger = "a world is made with `--fresh` where one is", system = "geoforge new", action = "clear the old one away first, or make nothing and say how to go on if it holds the user's own work" }
+
+[[requirements]]
+id = "CLI-COMMANDS-COMMANDS-007"
+title = "A quick world"
+manual = false
+design = "design/commands.md#quick-worlds"
+ears = { type = "event", trigger = "a world is made with `--quick`", system = "geoforge new", action = "make it on a small grid, its climate on a coarse one" }

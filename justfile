@@ -35,9 +35,9 @@ sync:
 fmt:
     nix fmt
 
-# A quick world (1024×512, about a minute): just quick 7
+# A quick look at a seed's world (512×256, its climate coarse, under half a minute): just quick 7
 quick seed="42": build
-    ./target/release/geoforge new {{world_dir}}/quick-{{seed}} --fresh --seed {{seed}} --width 1024
+    ./target/release/geoforge new {{world_dir}}/quick-{{seed}} --fresh --seed {{seed}} --quick
     ./target/release/geoforge generate {{world_dir}}/quick-{{seed}} --render
 
 # A world from a real body (earth, mars, venus, mercury, moon, titan, europa, gas_giant, ice_giant): just body mars

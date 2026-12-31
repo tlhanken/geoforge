@@ -67,7 +67,8 @@ level.
 ## Determinism
 
 The same seed makes the same products every time, for every kind of world, and the same
-world at any resolution: a coarse grid agrees with a fine one averaged down to it.
+world at any resolution: a coarse grid agrees with a fine one averaged down to it. A quick
+world's climate, on a coarse grid of its own, is the full one's.
 
 ## Worlds and universes
 

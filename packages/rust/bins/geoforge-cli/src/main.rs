@@ -33,12 +33,7 @@ type R<T> = Result<T, Box<dyn std::error::Error>>;
 fn run(cli: Cli) -> R<()> {
     use geoforge_store::World;
     match cli.cmd {
-        Cmd::New { dir, seed, at, width, body, archetype, focus, fresh } => {
-            if fresh {
-                world::make_way(&dir)?;
-            }
-            world::new_world(&dir, seed, at.as_deref(), width, body, archetype, focus.as_deref())
-        }
+        Cmd::New(new) => world::new_world(new),
         Cmd::Clear { dirs, edits } => world::clear(&dirs, edits),
         Cmd::Focus { dir, at } => world::focus(&dir, at.as_deref()),
         Cmd::Star { action } => action.run(),
@@ -105,11 +100,29 @@ mod tests {
     #[cfg_attr(any(), bloomery("CLI-COMMANDS-COMMANDS-003"))]
     #[cfg_attr(any(), bloomery("CLI-COMMANDS-COMMANDS-004"))]
     fn a_new_world_has_defaults_and_refuses_conflicts() {
-        let Cmd::New { seed, width, at, .. } = Cli::parse_from(["geoforge", "new", "w"]).cmd else { panic!("not new") };
+        let Cmd::New(crate::args::New { seed, width, at, .. }) = Cli::parse_from(["geoforge", "new", "w"]).cmd else { panic!("not new") };
         assert_eq!((seed, width, at), (42, 2048, None));
         assert!(Cli::try_parse_from(["geoforge", "clear"]).is_err(), "clear names what it clears");
         let Err(err) = Cli::try_parse_from(["geoforge", "new", "w", "--body", "b.toml", "--archetype", "mars"]) else { panic!("accepted") };
         assert_eq!((err.kind(), err.exit_code()), (ErrorKind::ArgumentConflict, 2));
+    }
+
+    /// A quick world is small, its climate coarse, and it still makes way for the next: its settings
+    /// are the ones it was made with, not the user's work.
+    #[test]
+    #[cfg_attr(any(), bloomery("CLI-COMMANDS-COMMANDS-007"))]
+    fn a_quick_world_is_small_and_coarse() {
+        let Cmd::New(crate::args::New { width, quick, .. }) = Cli::parse_from(["geoforge", "new", "w", "--quick"]).cmd else { panic!("not new") };
+        assert_eq!((width, quick), (512, true));
+        let dir = std::env::temp_dir().join(format!("geoforge-quick-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        for _ in 0..2 {
+            super::run(Cli::parse_from(["geoforge", "new", dir.to_str().unwrap(), "--fresh", "--quick", "--width", "64"])).unwrap();
+        }
+        let w = geoforge_store::World::open(&dir).unwrap();
+        assert_eq!(w.manifest.grid, geoforge_core::grid::GridSpec::Equirect { width: 64, height: 32 });
+        assert_eq!(w.manifest.params["climate"]["resolution_deg"], geoforge_pipeline::QUICK_CLIMATE_DEG);
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     /// Made afresh, a world's old directory makes way, unless your own work is in it: then

@@ -96,6 +96,18 @@ scheduled. What comes next is in `TODO.md`, which carries over the open items st
 
 ![Two maps that overlap, before and after](images/overlapping-maps.png)
 
+## 31 December 2026: a quick look at a world
+
+- **`geoforge new --quick`** makes a world 512 cells wide with its climate on a 3° grid (1°): seed 42 in 15 to 25 s, the full one
+  in 3 min 23 s. The climate took 39 s however small the world was; now 8 s.
+- **It is the same land and climate.** Averaged down to 512 cells, seed 42's full world has the same land and sea on 98% of cells and the same biome
+  on 84%; temperatures are 1.0 °C apart and rain correlates at 0.97. With the climate at 1° the small world has 98%, 85%, 0.9 °C and 0.98.
+- **Its peoples and towns are its own.** They grow from chances drawn cell by cell: near only 5 of the full world's 20 greatest cities
+  is one of the quick world's 60 greatest.
+- At 1024 cells, 2° (38 s, 86 before) gives 99%, 86%, 0.7 °C and 0.98.
+
+![Seed 42, quick and full](images/quick-and-full.png)
+
 ## 31 December 2026: quicker worlds and local maps
 
 - **A local map in the snow took 399 seconds** and now takes 18: each river cell searched the whole world for every
