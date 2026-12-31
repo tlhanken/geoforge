@@ -464,6 +464,10 @@ pub enum FeatureKind {
     Island,
     River,
     Lake,
+    Gulf,
+    Desert,
+    Plains,
+    Forest,
 }
 
 impl FeatureKind {
@@ -477,11 +481,15 @@ impl FeatureKind {
             FeatureKind::Island => "island",
             FeatureKind::River => "river",
             FeatureKind::Lake => "lake",
+            FeatureKind::Gulf => "gulf",
+            FeatureKind::Desert => "desert",
+            FeatureKind::Plains => "plains",
+            FeatureKind::Forest => "forest",
         }
     }
 }
 
-/// A sea, a land, mountains, a lake or a river, as those who live by it call it.
+/// A sea, a land, mountains, a lake, a river or open country, as those who live by it call it.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Feature {
     pub name: String,
@@ -515,6 +523,10 @@ impl Feature {
             FeatureKind::Island => format!("{name} Island"),
             FeatureKind::River => format!("River {name}"),
             FeatureKind::Lake => format!("Lake {name}"),
+            FeatureKind::Gulf => format!("Gulf of {name}"),
+            FeatureKind::Desert => format!("{name} Desert"),
+            FeatureKind::Plains => format!("{name} Plains"),
+            FeatureKind::Forest => format!("{name} Forest"),
         }
     }
 

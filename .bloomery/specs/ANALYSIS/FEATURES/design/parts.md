@@ -17,6 +17,18 @@ is an island. Water under 100,000 km² and land under 10,000 km² have no entry.
 Mountains are ground whose relief, evened out over some 50 km of land, is over 400 m. Ranges are split at their narrows,
 and those under 20,000 km² have no entry.
 
+## Gulfs
+
+A gulf is ocean from where land shuts off at least 62% of the horizon within 1,200 km. Gulfs are split at their narrows
+as seas are, and those under 100,000 km² have no entry. The ocean they open to keeps their cells too.
+
+## Open country
+
+What covers most of the land within some 50 km decides it. Deserts are where the biome is a desert, and forests where it
+is a forest with fewer than 10 people a km². Plains are any other land with relief under 120 m, but for ice and tundra.
+They are split where the way between is under 0.7 of the lesser's breadth. Deserts under 100,000 km², and plains and
+forests under 200,000 km², have no entry.
+
 ## Lakes
 
 A lake of 1,000 km² and more has an entry.

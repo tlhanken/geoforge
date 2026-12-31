@@ -497,6 +497,7 @@ dependencies = [
  "geoforge-products",
  "geoforge-states",
  "geoforge-surface-common",
+ "rayon",
  "serde",
 ]
 

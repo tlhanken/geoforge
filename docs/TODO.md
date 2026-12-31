@@ -28,8 +28,7 @@ layer works.
 
 Wanted, not scheduled. Each is described in `DONE.md` or `V2_ROADMAP.md`.
 
-- **Names**: gulfs open to an ocean, such as Bengal's, and deserts, plains and forests; towns that say which river or
-  sea they stand by; a great river's name in each country it runs through.
+- **Names**: towns that say which river or sea they stand by; a great river's name in each country it runs through.
 - **Deposits**: sulfur made from gypsum; tin and gold no better than chance on the second list
   (`earth_deposits_aside.csv`): granites that rose in no belt (Jos, Rondonia), arcs on small islands.
 - **Earth's own blocks**: southern England, Belgium, Missouri and northern Alaska are drawn as

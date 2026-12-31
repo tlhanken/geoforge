@@ -14,12 +14,26 @@ pub(crate) fn colour(kind: FeatureKind) -> [u8; 3] {
         FeatureKind::Mountains => [166, 134, 108],
         FeatureKind::Lake => [70, 130, 190],
         FeatureKind::River => [44, 104, 176],
+        FeatureKind::Gulf => [104, 146, 190],
+        FeatureKind::Desert => [232, 208, 146],
+        FeatureKind::Plains => [194, 206, 134],
+        FeatureKind::Forest => [112, 152, 104],
     }
 }
 
 /// The kinds, as the map's key tells them.
 pub(crate) fn kinds() -> Vec<(String, [u8; 3])> {
-    let kinds = [("Seas", FeatureKind::Sea), ("Lands", FeatureKind::Continent), ("Mountains", FeatureKind::Mountains), ("Lakes", FeatureKind::Lake), ("Great rivers", FeatureKind::River)];
+    let kinds = [
+        ("Seas", FeatureKind::Sea),
+        ("Lands", FeatureKind::Continent),
+        ("Gulfs", FeatureKind::Gulf),
+        ("Mountains", FeatureKind::Mountains),
+        ("Deserts", FeatureKind::Desert),
+        ("Plains", FeatureKind::Plains),
+        ("Forests", FeatureKind::Forest),
+        ("Lakes", FeatureKind::Lake),
+        ("Great rivers", FeatureKind::River),
+    ];
     kinds.map(|(name, k)| (name.into(), colour(k))).into()
 }
 
@@ -29,11 +43,12 @@ const APART: f64 = 26.0;
 /// Each cell's colour on a map of `n`; `None` where nothing is named.
 pub(crate) fn colours(t: &Table<Feature>, n: usize) -> Vec<Option<[u8; 3]>> {
     let mut out = vec![None; n];
-    // Mountains over the land they stand on, and rivers over all.
+    // Country and mountains over the land they are in, gulfs over their ocean, and rivers over all.
     let order = |k: FeatureKind| match k {
-        FeatureKind::Mountains => 1,
-        FeatureKind::Lake => 2,
-        FeatureKind::River => 3,
+        FeatureKind::Gulf | FeatureKind::Desert | FeatureKind::Plains | FeatureKind::Forest => 1,
+        FeatureKind::Mountains => 2,
+        FeatureKind::Lake => 3,
+        FeatureKind::River => 4,
         _ => 0,
     };
     let mut rows: Vec<(Key, &Feature)> = t.iter().collect();
