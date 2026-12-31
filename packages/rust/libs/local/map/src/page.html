@@ -53,12 +53,12 @@
   <p id="lead" class="quiet"></p>
   <div id="shown"></div>
   <section id="told" aria-live="polite"></section>
-  <input type="search" placeholder="Find a place, a trade or a deposit" aria-label="Find a place, a trade or a deposit">
+  <input type="search" placeholder="Find a place, a castle, a trade or a deposit" aria-label="Find a place, a castle, a trade or a deposit">
   <ul id="found"></ul>
   <details>
     <summary>What the colours mean</summary>
     <p class="key" id="key"></p>
-    <p class="quiet">Dark ground is woods; its shade follows the climate. Marks: a square is a deposit, filled where it is worked.</p>
+    <p class="quiet">Dark ground is woods; its shade follows the climate. Marks: a diamond is a deposit, filled where it is worked; a tower is a castle or fort, hollow where it is ruined; a gabled house is an abbey; a star is a great holy place.</p>
   </details>
 </aside>
 <img id="ground" alt="" hidden src="data:image/png;base64,@PICTURE@">
@@ -70,7 +70,7 @@ const canvas = document.querySelector("canvas"), pen = canvas.getContext("2d"), 
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
 const count = n => n.toLocaleString("en");
 const RANKS = { "city": 0, "town": 1, "market town": 2, "village": 3, "hamlet": 4, "camp": 4 };
-const shown = { "Places": true, "Roads": true, "Lanes": true, "Deposits": true };
+const shown = { "Places": true, "Roads": true, "Lanes": true, "Castles and abbeys": true, "Deposits": true };
 // The view: the kilometre at its middle, and points to a kilometre.
 const view = { x: known.km / 2, y: known.km / 2, k: 1 };
 let picked = null, waiting = false;
@@ -103,6 +103,20 @@ function lines(all, colour, width, dash) {
   for (const line of all) line.forEach((p, i) => { const [x, y] = screen(p); i ? pen.lineTo(x, y) : pen.moveTo(x, y); });
   pen.stroke(); pen.setLineDash([]);
 }
+// The outline of each kind of sign, about its middle, 1 to its half width.
+const SIGNS = {
+  tower: [[-1, 1], [-1, -1], [-.5, -1], [-.5, -.5], [-.25, -.5], [-.25, -1], [.25, -1], [.25, -.5], [.5, -.5], [.5, -1], [1, -1], [1, 1]],
+  abbey: [[-1, 1], [-1, 0], [0, -1.2], [1, 0], [1, 1]],
+  star: Array.from({ length: 10 }, (_, k) => [(k % 2 ? .5 : 1.2) * Math.sin(k * Math.PI / 5), -(k % 2 ? .5 : 1.2) * Math.cos(k * Math.PI / 5)]),
+};
+function sign(kind, x, y, r, ringed) {
+  const line = SIGNS[{ "abbey": "abbey", "holy place": "star" }[kind] || "tower"], ruined = kind === "ruined castle";
+  pen.beginPath(); line.forEach(([a, b], i) => i ? pen.lineTo(x + a * r, y + b * r) : pen.moveTo(x + a * r, y + b * r)); pen.closePath();
+  pen.lineWidth = 3.4; pen.strokeStyle = "#f8f3e6"; pen.stroke();
+  pen.fillStyle = ruined ? "#f8f3e6" : "#6b2f5c"; pen.fill();
+  pen.lineWidth = 1.4; pen.strokeStyle = "#6b2f5c"; pen.stroke();
+  if (ringed) { pen.beginPath(); pen.arc(x, y, r + 6, 0, 7); pen.lineWidth = 2.5; pen.stroke(); }
+}
 function draw() {
   const ratio = devicePixelRatio || 1, wide = canvas.clientWidth, high = canvas.clientHeight;
   if (canvas.width !== Math.round(wide * ratio) || canvas.height !== Math.round(high * ratio)) { canvas.width = Math.round(wide * ratio); canvas.height = Math.round(high * ratio); }
@@ -134,6 +148,12 @@ function draw() {
     pen.save(); pen.translate(x, y); pen.rotate(Math.PI / 4); pen.lineWidth = 1.6; pen.strokeStyle = "#22303c"; pen.fillStyle = m.worked ? "#22303c" : "#f8f3e6"; pen.fillRect(-r, -r, 2 * r, 2 * r); pen.strokeRect(-r, -r, 2 * r, 2 * r); pen.restore();
     free(x - r, y - r, 2 * r, 2 * r);
   }
+  if (shown["Castles and abbeys"]) for (const s of known.sites) {
+    const [x, y] = screen(s.at);
+    if (!seen(x, y)) continue;
+    sign(s.stands.kind, x, y, Math.min(7.5, 4 + .25 * view.k), s === picked);
+    free(x - 7, y - 8, 14, 16);
+  }
   if (shown.Places) {
     for (const p of known.places) {
       const [x, y] = screen(p.at), rank = RANKS[p.told.kind];
@@ -148,6 +168,10 @@ function draw() {
       if (p !== picked && ((rank === 3 && view.k < 16) || (rank === 4 && view.k < 32))) continue;
       if (seen(x, y)) label(p.told.name, x + 8, y + 5, [21, 18, 15.5, 13.5, 12.5][rank], rank < 2 ? "600" : "", "#2f2a22");
     }
+  }
+  if (shown["Castles and abbeys"]) for (const s of known.sites) {
+    const [x, y] = screen(s.at);
+    if (seen(x, y) && (s === picked || view.k >= 13)) label(s.stands.name, x + 10, y + 5, 13, "italic", "#4a2440");
   }
   for (const river of known.rivers) {
     const run = river.runs.find(r => r.some(p => { const [x, y] = screen(p); return x > 40 && y > 30 && x < wide - 90 && y < high - 30; }));
@@ -182,6 +206,9 @@ function tell(p) {
     table.append(el("caption", "Households by what they live by", "quiet"));
     for (const [what, n] of t.households) { const row = el("tr"); row.append(el("th", what), el("td", count(n))); table.append(row); }
     box.append(table);
+  } else if (p.stands) {
+    const { name, kind, why } = p.stands;
+    box.append(el("h2", name), el("p", `${kind[0].toUpperCase()}${kind.slice(1)}: ${why}.`));
   } else {
     box.append(el("h2", p.kind), el("p", `${p.setting}${p.size === "middling" ? "" : `, a ${p.size} deposit`}; ${p.depth ? `${p.depth} m down` : "at the surface"}.`), el("p", p.by ? `Worked from ${p.by}.` : `${p.state[0].toUpperCase()}${p.state.slice(1)}.`));
   }
@@ -192,11 +219,11 @@ function go(p) { [view.x, view.y] = p.at; view.k = Math.max(view.k, 24); tell(p)
 const find = document.querySelector("input[type=search]"), found = document.getElementById("found");
 function search() {
   const q = find.value.trim().toLowerCase();
-  const says = p => p.told ? [p.told.name, p.told.kind, ...p.told.has, ...p.told.sells, ...p.told.households.map(h => h[0])] : [p.kind, p.setting, p.state];
-  const hits = [...known.places, ...known.mines].filter(p => q ? says(p).some(s => s.toLowerCase().includes(q)) : p.told && RANKS[p.told.kind] < 3).slice(0, 40);
+  const says = p => p.told ? [p.told.name, p.told.kind, ...p.told.has, ...p.told.sells, ...p.told.households.map(h => h[0])] : p.stands ? [p.stands.name, p.stands.kind, p.stands.why] : [p.kind, p.setting, p.state];
+  const hits = [...known.places, ...known.sites, ...known.mines].filter(p => q ? says(p).some(s => s.toLowerCase().includes(q)) : p.told && RANKS[p.told.kind] < 3).slice(0, 40);
   found.replaceChildren(...hits.map(p => {
     const item = el("li"), b = el("button"); b.type = "button";
-    b.append(el("span", p.told ? p.told.name : p.kind), el("span", p.told ? `${p.told.kind}, ${count(p.told.people)}` : p.state, "quiet")); b.onclick = () => go(p); item.append(b); return item;
+    b.append(el("span", (p.told || p.stands || { name: p.kind }).name), el("span", p.told ? `${p.told.kind}, ${count(p.told.people)}` : p.stands ? p.stands.kind : p.state, "quiet")); b.onclick = () => go(p); item.append(b); return item;
   }));
   if (!hits.length) found.append(el("li", q ? "Nothing here by that name." : "No towns here: search for a village.", "quiet"));
 }
@@ -220,6 +247,7 @@ canvas.onpointerup = canvas.onpointercancel = e => {
   let best = null, far = 14;
   const near = (p, bias) => { const [x, y] = screen(p.at), d = Math.hypot(x - e.offsetX, y - e.offsetY) - bias; if (d < far) { far = d; best = p; } };
   if (shown.Places) known.places.filter(p => RANKS[p.told.kind] < 4 || view.k >= 13).forEach(p => near(p, 4 - RANKS[p.told.kind]));
+  if (shown["Castles and abbeys"]) known.sites.forEach(p => near(p, 0));
   if (shown.Deposits) known.mines.forEach(p => near(p, 0));
   tell(best);
 };

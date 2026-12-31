@@ -52,6 +52,7 @@ fn known(m: &LocalMap) -> Value {
         "lanes": ways(Rank::Lane),
         "paths": ways(Rank::Path),
         "rivers": rivers.collect::<Vec<_>>(),
+        "sites": m.country.sites.iter().filter(|s| w.shown(s.cell)).map(|s| json!({ "at": at(s.cell), "stands": geo::standing(s) })).collect::<Vec<_>>(),
         "mines": mines.collect::<Vec<_>>(),
     })
 }

@@ -56,6 +56,7 @@ fn read(name: &str) -> Value {
 #[test]
 #[cfg_attr(any(), bloomery("LOCAL-MAP-PAGE-001"))]
 #[cfg_attr(any(), bloomery("LOCAL-MAP-PAGE-002"))]
+#[cfg_attr(any(), bloomery("LOCAL-MAP-PAGE-004"))]
 fn the_page_stands_alone_and_tells_every_place() {
     let (map, files) = mapped();
     let page = std::str::from_utf8(&files["map.html"]).unwrap();
@@ -68,6 +69,9 @@ fn the_page_stands_alone_and_tells_every_place() {
     let places = known["places"].as_array().unwrap();
     assert!(shown > 20 && places.len() == shown, "{shown}");
     assert!(places.iter().all(|p| !p["told"]["name"].as_str().unwrap().is_empty() && !p["told"]["households"].as_array().unwrap().is_empty()));
+    let sites = known["sites"].as_array().unwrap();
+    assert!(!sites.is_empty() && sites.len() == map.country.sites.iter().filter(|s| map.terrain.window.shown(s.cell)).count());
+    assert!(sites.iter().all(|s| ["name", "kind", "why"].iter().all(|k| !s["stands"][k].as_str().unwrap().is_empty())));
     assert!((known["people"].as_f64().unwrap() - map.people()).abs() <= 0.5);
 }
 
@@ -78,7 +82,7 @@ fn other_programs_can_place_the_files_on_the_globe() {
     let (map, files) = mapped();
     let (lat, lon) = map.centre;
     let near = |p: &Value| (p[1].as_f64().unwrap() - lat).abs() < 0.4 && ((p[0].as_f64().unwrap() - lon + 540.0).rem_euclid(360.0) - 180.0).abs() < 0.7 / lat.to_radians().cos();
-    for name in ["places.geojson", "ways.geojson", "waters.geojson", "deposits.geojson"] {
+    for name in ["places.geojson", "ways.geojson", "waters.geojson", "deposits.geojson", "sites.geojson"] {
         let all = read(name);
         assert_eq!(all["type"], "FeatureCollection", "{name}");
         for f in all["features"].as_array().unwrap() {

@@ -1,0 +1,67 @@
+group = "SITES"
+
+[[requirements]]
+id = "LOCAL-COUNTRY-SITES-001"
+title = "Castles"
+manual = false
+design = "design/sites.md#castles"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-local-country"
+action = "stand as many castles and ruins, alone and in towns, on a square kilometre as England had, more where more people live"
+
+[[requirements]]
+id = "LOCAL-COUNTRY-SITES-002"
+title = "Castles hold the country"
+manual = false
+design = "design/sites.md#castles"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-local-country"
+action = "stand castles over crossings, roads, passes and villages, and more of them where states meet"
+
+[[requirements]]
+id = "LOCAL-COUNTRY-SITES-003"
+title = "Abbeys"
+manual = false
+design = "design/sites.md#abbeys"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-local-country"
+action = "stand abbeys in quiet valleys by water, as many as England had, where people hold a faith that has monks"
+
+[[requirements]]
+id = "LOCAL-COUNTRY-SITES-004"
+title = "Who builds"
+manual = false
+design = "design/sites.md#castles"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-local-country"
+action = "stand castles and abbeys only where people farm and know how to build them"
+
+[[requirements]]
+id = "LOCAL-COUNTRY-SITES-005"
+title = "The same on every map"
+manual = false
+design = "design/sites.md#castles"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-local-country"
+action = "give each castle, abbey and ruin the same name and place on every map that shows it"
+
+[[requirements]]
+id = "LOCAL-COUNTRY-SITES-006"
+title = "The world's landmarks"
+manual = false
+design = "design/sites.md#forts-and-holy-places"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-local-country"
+action = "stand the world's forts by the roads they hold, and its holy places on their peaks, springs and towns"

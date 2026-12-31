@@ -21,16 +21,19 @@ Owned by `packages/rust/libs/local/country`.
 - Tell what each place's people do, what it has and what it sells.
 - Put down deposits, and tell which are worked and by whom.
 - Lay roads and lanes.
+- Stand castles, abbeys, ruins, forts and holy places.
 
 ## Design documents
 
 - [Places](design/places.md)
 - [Land and work](design/work.md)
+- [Castles, abbeys and ruins](design/sites.md)
 
 ## Requirement groups
 
 - `LAND`
 - `MINES`
 - `PLACES`
+- `SITES`
 - `WAYS`
 - `WORK`
