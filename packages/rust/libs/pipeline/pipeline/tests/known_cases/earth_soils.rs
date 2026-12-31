@@ -25,6 +25,14 @@ const LANDS: &[Land] = &[
     ("The Amazon: river silt", [-7.0, -2.0, -70.0, -58.0], Soil::Fluvisol, 0.05..=0.3),
     ("The Alps: thin mountain soil", [45.5, 47.5, 6.5, 12.0], Soil::Leptosol, 0.4..=0.9),
     ("The Ganges plain: thin mountain soil", [25.0, 27.0, 80.0, 86.0], Soil::Leptosol, 0.0..=0.1),
+    ("Western Siberia: peat", [57.0, 64.0, 66.0, 86.0], Soil::Histosol, 0.4..=0.9),
+    ("The Hudson Bay lowlands: peat", [51.0, 56.0, -92.0, -80.0], Soil::Histosol, 0.6..=1.0),
+    ("Southern Borneo: peat", [-3.0, -1.3, 111.0, 115.0], Soil::Histosol, 0.2..=0.7),
+    ("Karelia and Finland: peat", [61.0, 66.0, 24.0, 35.0], Soil::Histosol, 0.15..=0.5),
+    ("The middle Congo: peat", [-2.0, 2.0, 16.5, 18.5], Soil::Histosol, 0.3..=0.9),
+    ("The Amazon: peat", [-7.0, -1.0, -68.0, -52.0], Soil::Histosol, 0.0..=0.15),
+    ("Germany: peat", [49.0, 54.0, 8.0, 14.0], Soil::Histosol, 0.0..=0.15),
+    ("All land but Antarctica: peat", [-60.0, 84.0, -180.0, 180.0], Soil::Histosol, 0.02..=0.045),
     ("The Philippines: bare rock", [6.0, 18.5, 120.0, 126.5], Soil::BareRockAndIce, 0.0..=0.1),
 ];
 
@@ -32,6 +40,8 @@ const GAPS: &[(&str, &str)] = &[
     ("Lower Mesopotamia: river silt", "the modelled Tigris and Euphrates carry too little water to lay a plain (half of it silt on the observed climate)"),
     ("The Deccan: soils of a dry season", "the modelled Deccan is cooler than 18 °C in its coldest month (0.89 on the observed climate)"),
     ("The Congo basin: leached soils", "the modelled Congo has a dry season (0.49 on the observed climate)"),
+    ("Karelia and Finland: peat", "a third of it is bog, in patches between low hills that seldom fill most of a cell"),
+    ("The middle Congo: peat", "its swamps lie 300 m up, and are too dry in the model (peat needs the sea's level in the tropics here)"),
     ("The Ukrainian steppe: black soils", "the steppe is given forest, on the observed climate too (720 mm of rain there, stations have 500)"),
 ];
 
@@ -56,6 +66,7 @@ fn scorecard() -> &'static Scorecard {
 #[test]
 #[cfg_attr(any(), bloomery("ANALYSIS-VIEWS-RESOURCES-004"))]
 #[cfg_attr(any(), bloomery("ANALYSIS-VIEWS-RESOURCES-005"))]
+#[cfg_attr(any(), bloomery("ANALYSIS-VIEWS-RESOURCES-006"))]
 fn soils_known_cases() {
     let s = scorecard();
     println!("{}", s.report());

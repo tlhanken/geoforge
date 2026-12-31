@@ -290,6 +290,20 @@ United States stays 5 °C cold on either.
 judged by the summer alone (Siberia 4 °C warm); storms mixing by the local gradient; snow's whiteness hidden by moist
 air; a rain threshold that follows the latitude's mean warmth outside the tropics.
 
+### What was tried for the Ganges and winter's winds (31 December 2026)
+
+**The Ganges plain's rain** (562 mm, observed 1,285) was looked for in the rain layer and not found. Thirteen settings of six rules were
+run on Earth against observed rain (correlation over land 0.773 as it stands): eddies along the monsoon's trough, more
+rising there, easterlies north of it, and mixing over hot land, in the tropics and outside. All but one lower the
+Ganges' rain; that one, rain falling sooner over hot land, brings 663 mm and wets the Sahara (159 mm for 38) and the
+Deccan more. None raises the correlation.
+
+**Winter's winds** were set against observed ones: January's wind is from the south over China (+2.6 m/s, observed
+−2.2) and the Great Plains (+2.8, −1.7), and the Chaco's summer wind from the north is missing (+1.0, −2.5). A
+wave in the lee of mountains (Charney and Eliassen) made the fit worse at every strength tried, and highs and lows
+over land and over high ground, summer and winter, with the mean drift, fitted together, take away under 4% of the
+error.
+
 ### Follow-up: temperature from a heat budget (22 December 2026)
 
 Seasons come from a budget of heat stepped through the year (`geoforge-heat`, proposal 0011, with
@@ -1104,6 +1118,12 @@ people (Ming China had some 24%), the ten greatest with 58% (63%) and the thirty
 (23%), desert soil in the Sahara, thin soil in the Alps (59%), no bare rock on the Philippines; four gaps, all the
 modelled climate's. River silt covers 2.2% of land as a cell's main soil and 3.1% by the shares of cells (2.6% by the
 FAO), thin mountain soil 10.5%, 12.1% with bare rock (12.3%). The silt's width was fitted to that share.
+
+**Peat** is ground so wet and flat that dead plants pile up unrotted: within 50 m of relief, colder than 7 °C and with
+150 mm more rain than the air can take; or in the tropics within 40 m of the sea's level, 40 m of relief and 200 mm.
+It covers 3.1% of Earth's land outside Antarctica (0.1% before; about 3% as mapped): western Siberia 68%, the Hudson
+Bay lowlands 82%, southern Borneo 54%, the Amazon 2%, Germany 7%. Two gaps: Karelia (4% for a third), whose bogs are
+patches smaller than a cell, and the middle Congo, 300 m up and too dry in the model. Seed 42 has 1.0%.
 
 ### Magnetic fields
 
