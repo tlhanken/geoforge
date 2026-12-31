@@ -847,3 +847,17 @@ All flat ground within 100 km of a great river counted as its silt, 12.6% of Ear
   23% silt, the Nile delta 60 → 70%, Bengal 69 → 89%; 533 → 444 million people in 1500 (some 460).
 - **Generated worlds.** Silt on seed 7 16.9 → 0.5%, 42 7.6 → 1.7%, 1066 10.8 → 1.1%; their people change by 0, -8 and -6%.
 - **Any size of map.** The rock is counted by a river's length: by its cells' areas a finer map had narrower silt.
+
+## 31 December 2026: states, faiths, forts and holy places (proposal 0018)
+
+![States, faiths, forts and holy places on Earth and seed 42](images/0018-states.png)
+
+Trevor: "Consider where natural borders would sit, no limit to one holy site per religion", with a realistic model where
+there is one.
+- **A new layer, states**, after the towns: `states`, `faiths` and `landmarks`. `States::VERSION` 1. Other layers stand.
+- **States** gather the countries of towns within a great town's reach. On Earth the ten greatest hold 55% of people
+  (some 63% in 1500), and their borders lie on great rivers 1.15 and among heights 1.22 times as often as other land
+  (today's: 1.05 and 1.27).
+- **Faiths** go from town to town out of great states; elsewhere every family of cultures keeps its old ways.
+- **Forts** stand where roads cross borders, and holy places, one to a million people, at mountains, springs and towns.
+- **Generated worlds.** Seeds 42, 7 and 1066 at 512×256: 160, 293 and 269 states. The layer takes 4 s at 2048×1024.

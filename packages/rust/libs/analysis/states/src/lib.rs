@@ -1,9 +1,9 @@
 //! States and their borders, what people believe, and the forts and holy places that come of both.
 //!
-//! Every town has the ground nearest it by land for its country ([`land`]). Great towns' rule
-//! reaches far, and the countries it holds are a state ([`realms`]). Faiths go from town to town
-//! ([`faiths`]). Forts stand where roads cross borders, and holy places among the faithful
-//! ([`landmarks`]).
+//! Every town has the ground nearest it by land for its country (`land`). Great towns' rule
+//! reaches far, and the countries it holds are a state (`realms`). Faiths go from town to town
+//! (`faiths`). Forts stand where roads cross borders, and holy places among the faithful
+//! (`landmarks`).
 
 mod faiths;
 mod land;
@@ -96,12 +96,12 @@ impl Names {
     }
 
     /// A word of `culture`'s that is not `used` yet once `told`.
-    fn new(&self, culture: Option<Key>, seed: Seed, used: &mut BTreeSet<String>, told: impl Fn(&str) -> String) -> String {
-        let word = |k: u64| {
+    fn word(&self, culture: Option<Key>, seed: Seed, used: &mut BTreeSet<String>, told: impl Fn(&str) -> String) -> String {
+        let another = |k: u64| {
             let seed = seed.child_u64(b"name", k).0;
             told(&culture.and_then(|c| self.0.get(&c)).map_or_else(|| geoforge_names::name(seed), |s| s.name(Naming::Word, seed)))
         };
-        (0..50).map(word).find(|n| used.insert(n.clone())).unwrap_or_else(|| word(0))
+        (0..50).map(another).find(|n| used.insert(n.clone())).unwrap_or_else(|| another(0))
     }
 }
 
@@ -139,7 +139,7 @@ fn states(land: &Land, p: &StatesParams, seed: Seed, names: &Names) -> Partition
         let about: Vec<[u8; 3]> = next.get(&r).into_iter().flatten().filter_map(|o| colours.get(o).copied()).collect();
         let color = unlike(&about, own);
         colours.insert(r, color);
-        let name = if name.is_empty() { names.new(town.culture, own, &mut BTreeSet::new(), str::to_owned) } else { name };
+        let name = if name.is_empty() { names.word(town.culture, own, &mut BTreeSet::new(), str::to_owned) } else { name };
         table.rows.insert(town.key, State { name, color, rule: realms::kind(&realm, own).into(), capital: Some(town.key) });
     }
     let owner = whose.iter().map(|w| w.map_or(0, |w| land.towns[w as usize].key.0 as u32)).collect();
@@ -208,7 +208,7 @@ fn believed(land: &Land, p: &Products, seed: Seed, names: &Names) -> Partition<F
         let (t, own) = (&land.towns[f as usize], seed.child_u64(b"faith", land.towns[f as usize].key.0));
         let color = unlike(&about, own);
         about.push(color);
-        let name = names.new(t.culture, own, &mut used, |w| format!("Way of {w}"));
+        let name = names.word(t.culture, own, &mut used, |w| format!("Way of {w}"));
         // The great ones of 1500 were some 900 to 2000 years old.
         let years = (900.0 + 1600.0 * unit(own.child(b"years"))).round();
         table.rows.insert(Key(after + i as u64), Faith { name, color, spreads: true, hearth: UnitVec3::from_lat_lon(t.row.lat_deg, t.row.lon_deg), years });
@@ -236,7 +236,7 @@ fn landmarks(land: &Land, p: &Products, seed: Seed, names: &Names) -> Result<Tab
     let rows = forts.chain(holy).enumerate().map(|(i, (kind, s, serves))| {
         let at = s.at.to_lat_lon();
         let own = seed.child(kind.as_bytes()).child_u64(b"landmark", u64::from(s.cell));
-        let name = names.new(land.cultures.owner_of(s.cell), own, &mut used, |w| match (kind, s.stands) {
+        let name = names.word(land.cultures.owner_of(s.cell), own, &mut used, |w| match (kind, s.stands) {
             ("fort", _) => format!("Fort {w}"),
             (_, "mountain") => format!("Mount {w}"),
             (_, "spring") => format!("{w} Spring"),

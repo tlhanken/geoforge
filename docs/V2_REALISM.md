@@ -1025,6 +1025,11 @@ sort of place, and luck and history pick among them. Three cases are gaps: Engla
 market's reach (33 at a third of a degree); nearly every cell of Europe has water beside it at that size; and the
 greatest cities stand on great rivers 1.2 times as often as people do (0.7 were).
 
+`earth_states` divides those towns into states, four times with other luck: 259 of them, the greatest with 15% of all
+people (Ming China had some 24%), the ten greatest with 55% (63%) and the thirty with 74% (81%). Their borders lie by rivers of
+300 m³/s 1.15 times as often as ruled land does, and among heights of 600 m 1.22 times; today's borders, by the same cells,
+1.05 and 1.27 times. Three or four faiths spread, and win 55% of people. Which places have the great states is not foretold.
+
 `earth_soils` checks ten lands' soils and the Amazon's: silt in the Nile delta (70%), Bengal (89%) and the Amazon
 (23%), desert soil in the Sahara, thin soil in the Alps (59%), no bare rock on the Philippines; four gaps, all the
 modelled climate's. River silt covers 2.2% of land as a cell's main soil and 3.1% by the shares of cells (2.6% by the
