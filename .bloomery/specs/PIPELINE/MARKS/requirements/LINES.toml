@@ -1,0 +1,30 @@
+schema_version = 1
+group = "LINES"
+
+[[requirements]]
+id = "PIPELINE-MARKS-LINES-001"
+title = "A river runs to still water or another river"
+manual = false
+design = "design/marks.md#rivers"
+ears = { type = "ubiquitous", system = "geoforge-marks", action = "run a river from its spring to the sea, a lake or another river, which carries its water on" }
+
+[[requirements]]
+id = "PIPELINE-MARKS-LINES-002"
+title = "Rivers dry up and come back"
+manual = false
+design = "design/marks.md#rivers"
+ears = { type = "ubiquitous", system = "geoforge-marks", action = "dry up rivers and give them back, leaving no stretch that goes nowhere" }
+
+[[requirements]]
+id = "PIPELINE-MARKS-LINES-003"
+title = "A road joins two towns"
+manual = false
+design = "design/marks.md#roads"
+ears = { type = "ubiquitous", system = "geoforge-marks", action = "lay a road along its path between the towns nearest to its ends" }
+
+[[requirements]]
+id = "PIPELINE-MARKS-LINES-004"
+title = "A road is taken up"
+manual = false
+design = "design/marks.md#roads"
+ears = { type = "event", trigger = "a road is removed", system = "geoforge-marks", action = "take up the one passing nearest, if near enough" }

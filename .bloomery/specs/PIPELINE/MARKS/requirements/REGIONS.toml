@@ -1,0 +1,37 @@
+schema_version = 1
+group = "REGIONS"
+
+[[requirements]]
+id = "PIPELINE-MARKS-REGIONS-001"
+title = "Land goes to the region first touched"
+manual = false
+design = "design/marks.md#regions"
+ears = { type = "event", trigger = "cells are given to no region by name", system = "geoforge-marks", action = "give them to the region the brush begins in, or to none where there is none" }
+
+[[requirements]]
+id = "PIPELINE-MARKS-REGIONS-002"
+title = "A new region is made"
+manual = false
+design = "design/marks.md#regions"
+ears = { type = "event", trigger = "cells are given to a region there is not yet", system = "geoforge-marks", action = "make it as its layer would, but for what is said of it, on land alone if it is a state, a faith or a lake" }
+
+[[requirements]]
+id = "PIPELINE-MARKS-REGIONS-003"
+title = "A region is read and changed"
+manual = false
+design = "design/marks.md#what-is-said"
+ears = { type = "ubiquitous", system = "geoforge-marks", action = "tell what may be said of a region and change it" }
+
+[[requirements]]
+id = "PIPELINE-MARKS-REGIONS-004"
+title = "Kinds a map has"
+manual = false
+design = "design/marks.md#kinds"
+ears = { type = "ubiquitous", system = "geoforge-marks", action = "make cells of a map of kinds any kind it has, and no other" }
+
+[[requirements]]
+id = "PIPELINE-MARKS-REGIONS-005"
+title = "Only what may be said is taken"
+manual = false
+design = "design/marks.md#what-is-said"
+ears = { type = "unwanted_behavior", trigger = "something is said that a region or a place does not have, or outside its ends", system = "geoforge-marks", action = "refuse it, saying what is wrong" }

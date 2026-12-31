@@ -1,5 +1,5 @@
 import { test, type Page } from '@playwright/test';
-import { api, climateBody, expect, open, q, scene } from './helpers';
+import { api, climateBody, expect, onScreen, open, q, scene } from './helpers';
 
 /** The map of the world with a climate, laid flat, in paint mode. */
 async function studio(page: Page) {
@@ -9,14 +9,6 @@ async function studio(page: Page) {
   await expect(page.locator('#paint h3')).toHaveText('Paint');
   return body;
 }
-
-/** Where a latitude and longitude lie on the screen, the map laid flat. */
-const onScreen = (page: Page, lat: number, lon: number) =>
-  page.evaluate(([lat, lon]) => {
-    const g = (window as any).geoforge;
-    const v = g.camera.position.clone().set(lon / 90, lat / 90, 0).project(g.camera);
-    return { x: ((v.x + 1) / 2) * window.innerWidth, y: ((1 - v.y) / 2) * window.innerHeight };
-  }, [lat, lon]);
 
 /** Brush from one place to another. */
 async function brush(page: Page, from: [number, number], to: [number, number]) {
@@ -206,7 +198,7 @@ test('ground goes to a new plate, and to the one brushed from', {
 const pins = (page: Page) =>
   page.evaluate(() => {
     const out: [number, number][] = [];
-    (window as any).geoforge.scene.traverse((o: any) => { if (o.name === 'pins') for (const p of o.children) out.push([p.position.y * 90, p.position.x * 90]); });
+    (window as any).geoforge.scene.traverse((o: any) => { if (o.name === 'pins') for (let i = 0, p = o.geometry.attributes.position; i < p.count; i++) out.push([p.getY(i) * 90, p.getX(i) * 90]); });
     return out;
   });
 
@@ -307,4 +299,114 @@ test('homelands are pins to drag, set down and take away', {
   expect(Math.abs(list[i].lat - h.lat - 10) + Math.abs(list[i].lon - h.lon - 10)).toBeLessThan(1);
   expect(list[i].namer).toBe(h.namer);
   expect(list.at(-1)).toMatchObject({ name: 'Firstfolk', namer: 'silvan', living: 'farming' });
+});
+
+/** Apply what is painted, the server left out, and return what it is sent. */
+async function applied(page: Page) {
+  const [sent] = await Promise.all([page.waitForRequest((r) => r.url().includes('/api/paint')), page.route('**/api/paint*', (r) => r.fulfill({ json: {} })), page.locator('#apply').click()]);
+  return sent.postDataJSON().strokes;
+}
+
+test('kinds, winds, rivers and roads are drawn', {
+  tag: ['@bloomery:VIEWER-PAGE-PAINTING-012', '@bloomery:VIEWER-PAGE-PAINTING-013'],
+}, async ({ page }) => {
+  const body = await studio(page);
+  const offered = await api(page, `/api/brushes?at=${q(body.address)}`);
+  await page.locator('[data-tool="kind"]').click();
+  await expect(page.locator('#markmap option')).toHaveCount(offered.kinds.length);
+  await page.locator('#markmap').selectOption('biome');
+  await expect(page.locator('#layer')).toHaveValue('biome');
+  const biomes = offered.kinds.find((k: any) => k.map === 'biome').kinds;
+  await page.locator('#markkind').selectOption(String(biomes.at(-1).kind));
+  await brush(page, [10, -60], [10, -20]);
+  expect(await tinted(page)).toBeGreaterThan(1000);
+  await page.locator('[data-tool="comb"]').click();
+  await page.locator('#speed').fill('8');
+  await brush(page, [-20, -60], [-20, -20]);
+  await page.locator('[data-tool="river"]').click();
+  await expect(page.locator('#layer')).toHaveValue('rivers');
+  await expect(page.locator('#radius')).toHaveCount(0);
+  await page.locator('#flow').fill('500');
+  await brush(page, [30, 10], [20, 30]);
+  await page.locator('[data-mode="dry"]').click();
+  await expect(page.locator('#radius')).toBeVisible();
+  await brush(page, [30, 10], [30, 20]);
+  await page.locator('[data-tool="road"]').click();
+  await brush(page, [0, 10], [0, 30]);
+  await page.locator('[data-mode="remove"]').click();
+  const at = await onScreen(page, 5, 5);
+  await page.mouse.click(at.x, at.y);
+  await expect(page.locator('#paint')).toContainText('6 strokes not applied yet');
+  const strokes = await applied(page);
+  expect(strokes.map((x: any) => x.tool)).toEqual(['kind', 'comb', 'river', 'dry', 'road', 'remove']);
+  expect(strokes[0]).toMatchObject({ map: 'biome', kind: biomes.at(-1).kind });
+  expect(strokes[1].speed).toBe(8);
+  expect(strokes[2].flow).toBe(500);
+  expect(strokes[2].path.length).toBeGreaterThan(1);
+  expect(strokes[5].map).toBe('roads');
+});
+
+test('a region is made, given ground and changed', {
+  tag: ['@bloomery:VIEWER-PAGE-PAINTING-014'],
+}, async ({ page }) => {
+  const body = await climateBody(page);
+  await open(page, `/#at=${q(body.address)}&map=states&flat=1`, body.name);
+  await page.locator('#painting').click();
+  // Opened over a map, Paint takes up the tool for it.
+  await expect(page.locator('[data-tool="region"]')).toHaveClass(/on/);
+  await expect(page.locator('#markmap')).toHaveValue('states');
+  const { regions } = await api(page, `/api/brushes?at=${q(body.address)}`);
+  const first = regions.find((r: any) => r.map === 'states').new;
+  await page.locator('[data-mode="new"]').click();
+  await page.locator('#said-name').fill('Moonrealm');
+  await page.locator('#said-rule').selectOption('republic');
+  await brush(page, [-60, -100], [-60, -80]);
+  await expect(page.locator('#said-name')).toHaveCount(0);
+  await page.locator('[data-mode="new"]').click();
+  await brush(page, [60, -100], [60, -80]);
+  // A city's state, as the server tells it, is changed in one thing alone.
+  const city = body.cities.filter((c: any) => Math.abs(c.lat_deg) < 60 && Math.abs(c.lon_deg) < 150)[0];
+  const said = await api(page, `/api/told?at=${q(body.address)}&map=states&lat=${city.lat_deg}&lon=${city.lon_deg}`);
+  await page.locator('[data-mode="change"]').click();
+  const at = await onScreen(page, city.lat_deg, city.lon_deg);
+  await page.mouse.click(at.x, at.y);
+  await expect(page.locator('#said-name')).toHaveValue(said.name);
+  await page.locator('#said-name').fill('Alland');
+  await page.locator('#marksave').click();
+  await expect(page.locator('#paint')).toContainText('3 strokes not applied yet');
+  const strokes = await applied(page);
+  expect(strokes[0]).toMatchObject({ tool: 'region', map: 'states', region: first, said: { name: 'Moonrealm', rule: 'republic' } });
+  expect(strokes[1]).toMatchObject({ region: first + 1, said: {} });
+  expect(strokes[2]).toMatchObject({ tool: 'change', map: 'states', said: { name: 'Alland' } });
+});
+
+test('a holy place is set down, moved, changed and taken away', {
+  tag: ['@bloomery:VIEWER-PAGE-PAINTING-015'],
+}, async ({ page }) => {
+  const body = await studio(page);
+  const { places } = await api(page, `/api/brushes?at=${q(body.address)}`);
+  const { list } = places.find((p: any) => p.map === 'landmarks');
+  await page.locator('[data-tool="place"]').click();
+  await page.locator('#markmap').selectOption('landmarks');
+  await expect(page.locator('#layer')).toHaveValue('landmarks');
+  await expect.poll(async () => (await pins(page)).length).toBe(list.length);
+  await page.locator('#adding').click();
+  await page.locator('#said-name').fill('Farstone');
+  await page.locator('#said-kind').selectOption('holy place');
+  const at = await onScreen(page, -70, -120);
+  await page.mouse.click(at.x, at.y);
+  await expect.poll(async () => (await pins(page)).length).toBe(list.length + 1);
+  await brush(page, [-70, -120], [-60, -100]);
+  const to = await onScreen(page, -60, -100);
+  await page.mouse.click(to.x, to.y);
+  await expect(page.locator('#said-name')).toHaveValue('Farstone');
+  await page.locator('#said-kind').selectOption('fort');
+  await page.locator('#pinsave').click();
+  await expect(page.locator('#paint')).toContainText('3 strokes not applied yet');
+  await page.locator('#pinraze').click();
+  await expect.poll(async () => (await pins(page)).length).toBe(list.length);
+  const strokes = await applied(page);
+  expect(strokes.map((x: any) => x.tool)).toEqual(['put', 'move', 'change', 'remove']);
+  expect(strokes[0]).toMatchObject({ map: 'landmarks', said: { name: 'Farstone', kind: 'holy place' } });
+  expect(strokes[2].said).toEqual({ kind: 'fort' });
 });

@@ -17,9 +17,12 @@ use geoforge_bodies::worlds::{Habitability, habitability};
 use geoforge_body::{NodeKind, SolarSystem};
 use geoforge_core::address::{Address, GalaxyRef, Level, StarRef};
 use geoforge_core::galactic::UniverseSite;
+use geoforge_core::product::ProductId;
 use geoforge_http::held::held;
+use geoforge_render::overlay::{self, OVERLAYS};
 use geoforge_stars::remnants::notes;
 use geoforge_universe::Universe;
+use geoforge_universe::dots::{self, DeepSkyDot, GalaxyDot};
 use serde::Serialize;
 
 /// The universe around its home galaxy, out to this far, Mpc.
@@ -55,21 +58,6 @@ pub struct UniverseScene {
 }
 
 #[derive(Debug, Serialize)]
-pub struct GalaxyDot {
-    pub address: Option<String>,
-    pub name: String,
-    pub kind: String,
-    /// From the home galaxy, Mpc.
-    pub position_mpc: [f32; 3],
-    pub stellar_msun: f64,
-    pub radius_kpc: f64,
-    pub colour: [u8; 3],
-    pub home: bool,
-    /// What its active nucleus is, if it is active ("Seyfert nucleus", "quasar").
-    pub active: Option<String>,
-}
-
-#[derive(Debug, Serialize)]
 pub struct GalaxyScene {
     pub address: String,
     pub name: String,
@@ -85,7 +73,7 @@ pub struct GalaxyScene {
     pub systems: Vec<SystemDot>,
     /// What sits at its centre ([`geoforge_deep_sky::nuclei::Nucleus::line`]).
     pub centre: String,
-    pub globulars: Vec<geoforge_universe::dots::DeepSkyDot>,
+    pub globulars: Vec<DeepSkyDot>,
 }
 
 #[derive(Debug, Serialize)]
@@ -144,6 +132,8 @@ pub struct ExoticFind {
 
 /// At most this many cities are pinned, the greatest.
 const PINNED: usize = 150;
+/// What is pinned over a map, and the lists it is pinned from.
+const PINS: [(&str, ProductId); 3] = [("cities", ProductId::Settlements), ("landmarks", ProductId::Landmarks), ("deposits", ProductId::Deposits)];
 
 /// A fictional material's deposit on a body's surface.
 #[derive(Debug, Serialize)]
@@ -209,6 +199,11 @@ pub struct BodyScene {
     /// The longitude to face to show the most land ([`geoforge_report::landward`]), once
     /// generated.
     pub facing: Option<f64>,
+    /// What may be laid over its maps ([`geoforge_render::overlay`], and pins of its `cities`,
+    /// `landmarks` and `deposits`).
+    pub overlays: Vec<&'static str>,
+    /// Whether its layers tell of its past.
+    pub past: bool,
     /// Its stored layers' stamp ([`geoforge_store::World::stamp`]), empty if it is not made: maps
     /// asked for with it may be kept by the browser.
     pub stamp: String,
@@ -280,7 +275,7 @@ impl Viewer {
         let (universe, _) = self.start();
         let home = self.home();
         let galaxies = match universe.universe {
-            UniverseSite::Real => real_galaxies(&universe),
+            UniverseSite::Real => dots::real_galaxies(&universe),
             UniverseSite::Seeded(seed) => {
                 let u = Universe::new(seed);
                 let Some(GalaxyRef::Generated(id)) = home.galaxy else { return Err(ViewError("no home galaxy".into())) };
@@ -492,6 +487,9 @@ impl Viewer {
         let maps: Vec<MapInfo> =
             geoforge_report::menu::menu(&names).iter().map(|i| MapInfo { name: i.name.into(), label: i.label.into(), title: geoforge_report::caption(i.name), group: i.group }).collect();
         let layers = maps.iter().map(|m| m.name.clone()).collect();
+        let has = |p: &ProductId| world.as_ref().is_some_and(|w| w.has_product(*p));
+        let mut overlays: Vec<&str> = OVERLAYS.into_iter().filter(|o| overlay::drawn_from(o).iter().any(has)).collect();
+        overlays.extend(PINS.into_iter().filter(|(_, p)| has(p)).map(|(name, _)| name));
         let mut facts = geoforge_bodies::worlds::facts(&body);
         if let Some(a) = geoforge_bodies::asteroids::of(&sys, body.key) {
             facts.extend(a.facts(body.exterior.mass_kg).into_iter().map(|(k, v)| [k.to_string(), v]));
@@ -512,6 +510,8 @@ impl Viewer {
             made: world.is_some(),
             layers,
             maps,
+            overlays,
+            past: geoforge_lists::TOLD.iter().any(|(p, _)| has(p)),
             stamp: world.as_ref().map_or_else(String::new, geoforge_store::World::stamp),
             facing: self
                 .loaded(address)?
@@ -537,41 +537,4 @@ fn habitable_name(h: Habitability) -> Option<&'static str> {
 
 pub(crate) fn body_of(address: &Address, system: &SolarSystem) -> Result<geoforge_body::BodyContext> {
     Ok(geoforge_universe::resolve::body(address, system)?)
-}
-
-/// The real universe's galaxies: the Milky Way and those its sky lists, placed from the
-/// Sun's sky (distance and direction).
-fn real_galaxies(universe: &Address) -> Vec<GalaxyDot> {
-    let mut out = vec![GalaxyDot {
-        address: Some(universe.galaxy(GalaxyRef::MilkyWay).to_string()),
-        name: "Milky Way".into(),
-        kind: "SBbc".into(),
-        position_mpc: [0.0; 3],
-        stellar_msun: geoforge_galaxy::Galaxy::milky_way().mass_msun(),
-        radius_kpc: 15.0,
-        colour: geoforge_galaxy::Galaxy::milky_way().morphology.colour(),
-        home: true,
-        active: None,
-    }];
-    let sol = geoforge_bodies::sol::archetype(geoforge_universe::resolve::REAL_SEED, geoforge_body::Archetype::Earth).0;
-    let observer = geoforge_starfield::sky::Observer::of_system(&sol, 8.2);
-    if let Some(site) = &sol.root.site {
-        for g in geoforge_universe::sky::seen(site, None, sol.root.seed, &geoforge_galaxy::Galaxy::milky_way(), &observer, 12.0) {
-            let p = [0, 1, 2].map(|k| ((observer.position_pc[k] + g.direction[k] * g.distance_pc) / 1e6) as f32);
-            let luminosity = 10f64.powf(-0.4 * (g.absolute_v - 4.83));
-            out.push(GalaxyDot {
-                address: None,
-                name: g.name,
-                kind: g.kind,
-                position_mpc: p,
-                stellar_msun: 2.0 * luminosity,
-                radius_kpc: g.scale_deg.to_radians() * g.distance_pc * 7.0 / 1000.0,
-                colour: [200, 210, 230],
-                home: false,
-                // The real galaxies' nuclei are not modelled.
-                active: None,
-            });
-        }
-    }
-    out
 }

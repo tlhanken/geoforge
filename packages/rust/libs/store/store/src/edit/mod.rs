@@ -20,13 +20,14 @@
 
 mod import;
 mod patch;
+mod rows;
 
 pub use import::{Fill, View, ViewValues, default_encoding, read_view, view_to_product};
 pub use patch::{Applied, Patch, PatchValues, apply, diff, merge, no_fill};
+pub use rows::by_row;
 
 use crate::codec::{self, decode_cat};
 use crate::polar::Cap;
-use crate::raster::{self, Depth, Loaded, Pixels};
 use crate::{Result, StoreError, hash_parts};
 use geoforge_core::grid::{Cell, GridSpec};
 use geoforge_core::key::Key;
@@ -34,6 +35,7 @@ use geoforge_core::product::{Hash, ProductId, Shape};
 use geoforge_core::shapes::Field;
 use geoforge_products::surface::{Category, CrustType, hex_color, key_color};
 use geoforge_products::{ProductData, with_partition};
+use geoforge_raster::{BYTE_STEP, Depth, Loaded, Pixels};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;

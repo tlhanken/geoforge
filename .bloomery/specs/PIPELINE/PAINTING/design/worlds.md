@@ -5,7 +5,9 @@ A made world being painted.
 ## What is offered
 
 A world offers what it has: kinds of ground and plates if it is shaped by them, its maps, its
-peoples and the naming styles there are for them, its homelands, and its towns.
+peoples and the naming styles there are for them, its homelands, and its towns; its kinds of rock
+and biome, its regions, its winds and currents, its rivers and roads, and its places, with what
+may be said of each. What is said of a region or a place now is told on its own.
 
 ## Edits
 

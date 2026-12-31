@@ -203,23 +203,23 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
-    /// A made world's overlays are transparent pictures as wide as its grid (the coast twice
-    /// as wide), kept; one it has no such overlay for is refused.
+    /// A made world's overlays are transparent pictures as wide as its grid (the coast and
+    /// the roads twice as wide), kept; one it has no such overlay for is refused.
     #[test]
     #[cfg_attr(any(), bloomery("VIEWER-SCENES-SERVER-016"))]
     fn overlays_are_served() {
         let (dir, v, body) = generated("overlays");
-        for name in geoforge_render::overlay::OVERLAYS {
+        for name in ["coast", "rivers", "plates", "roads"] {
             let d = v.overlay(&body, name).unwrap();
             let img = image::load_from_memory(&d.png).unwrap().to_rgba8();
-            let k = if name == "coast" { 2 } else { 1 };
+            let k = if matches!(name, "coast" | "roads") { 2 } else { 1 };
             assert_eq!((img.width(), img.height()), (64 * k, 32 * k), "{name}");
             let clear = img.pixels().filter(|p| p[3] == 0).count();
-            // A 64-cell world's rivers may all be too small to draw.
-            assert!(clear > 0 && (name == "rivers" || clear < (64 * 32 * k * k) as usize), "{name}: drawn here and there");
+            // A 64-cell world's rivers may all be too small to draw, and its towns too few to trade.
+            assert!(clear > 0 && (matches!(name, "rivers" | "roads") || clear < (64 * 32 * k * k) as usize), "{name}: drawn here and there");
             assert!(Arc::ptr_eq(&d, &v.overlay(&body, name).unwrap()), "kept");
         }
-        assert!(v.overlay(&body, "roads").is_err());
+        assert!(v.overlay(&body, "winds").is_err());
         let _ = std::fs::remove_dir_all(&dir);
     }
 

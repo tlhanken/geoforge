@@ -77,3 +77,31 @@ title = "Homelands are moved and set down"
 manual = false
 design = "design/page.md#painting"
 ears = { type = "ubiquitous", system = "the viewer page", action = "move homelands by dragging their pins, set new ones down and send them all" }
+
+[[requirements]]
+id = "VIEWER-PAGE-PAINTING-012"
+title = "Kinds and flows are brushed"
+manual = false
+design = "design/page.md#painting"
+ears = { type = "ubiquitous", system = "the viewer page", action = "brush any map of kinds with one of its kinds, and winds and currents the way a stroke goes" }
+
+[[requirements]]
+id = "VIEWER-PAGE-PAINTING-013"
+title = "Rivers and roads are drawn"
+manual = false
+design = "design/page.md#painting"
+ears = { type = "ubiquitous", system = "the viewer page", action = "draw rivers and roads as lines, dry rivers up and take roads away" }
+
+[[requirements]]
+id = "VIEWER-PAGE-PAINTING-014"
+title = "Regions are made and changed"
+manual = false
+design = "design/page.md#painting"
+ears = { type = "ubiquitous", system = "the viewer page", action = "give ground to the regions of any map of them, make new ones, and change what is said of one" }
+
+[[requirements]]
+id = "VIEWER-PAGE-PAINTING-015"
+title = "Places are set down"
+manual = false
+design = "design/page.md#painting"
+ears = { type = "ubiquitous", system = "the viewer page", action = "set down, move, change and take away forts, holy places and giant deposits as pins" }

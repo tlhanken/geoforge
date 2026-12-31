@@ -4,10 +4,11 @@
 use crate::cache::Drawn;
 use crate::{Result, ViewError, Viewer};
 use geoforge_core::address::Address;
+use geoforge_core::product::ProductId;
 use geoforge_http::held::held;
 use geoforge_store::World;
-use geoforge_strokes::Plates;
 use geoforge_strokes::world::{self as paint, Brushes, Painting};
+use geoforge_strokes::{Plates, Said};
 use std::sync::Arc;
 
 impl Viewer {
@@ -17,6 +18,16 @@ impl Viewer {
     /// If it is not made, or on unreadable files.
     pub fn brushes(&self, address: &Address) -> Result<Brushes> {
         Ok(paint::brushes(&self.made(address)?)?)
+    }
+
+    /// What is said of the region of the map called `map`, or of the place on it, at (`lat`,
+    /// `lon`) on body `address`, with its edits; `None` where there is none.
+    ///
+    /// # Errors
+    /// If it is not made, there is no such map, or on unreadable files.
+    pub fn told(&self, address: &Address, map: &str, lat: f64, lon: f64) -> Result<Option<Said>> {
+        let map = ProductId::from_name(map).ok_or_else(|| ViewError(format!("there is no map {map}")))?;
+        Ok(paint::told(&self.made(address)?, map, (lat.clamp(-90.0, 90.0), lon))?)
     }
 
     /// Which way the plates of body `address` go under the strokes in `body` (JSON), which are
@@ -73,11 +84,14 @@ impl Viewer {
         Ok(Drawn { png: geoforge_render::png(&image::DynamicImage::ImageRgba8(img))?, legend: None })
     }
 
-    /// Generate the world of body `address` on a thread of its own.
+    /// Generate the world of body `address` on a thread of its own, ready to be read at its places.
     pub fn begin(self: &Arc<Self>, address: Address, width: u32) {
         let viewer = Arc::clone(self);
         std::thread::spawn(move || {
             let _ = viewer.generate(&address, width);
+            if let Ok(Some(l)) = viewer.loaded(&address) {
+                crate::here::ready(&l);
+            }
         });
     }
 }
@@ -86,6 +100,7 @@ impl Viewer {
 mod tests {
     use super::*;
     use crate::testing::generated;
+    use geoforge_core::grid::Grid;
 
     /// Strokes sent by the page change the world, once it is generated again, and show on the
     /// overlay; taken off, the ground is as it was.
@@ -108,6 +123,25 @@ mod tests {
         // The ground is the world's own at once; what is made from it waits in line.
         assert!(v.loaded(&body).unwrap().unwrap().products.provinces() == before.products.provinces() && marked(&v) == 0);
         assert!(!v.queue(&body).unwrap(), "lined up to be generated");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// What is said of a region is told where it lies, with the edits; nothing where there is
+    /// none, and no such map says so.
+    #[test]
+    #[cfg_attr(any(), bloomery("VIEWER-SCENES-SERVER-029"))]
+    fn what_a_region_is_is_told() {
+        let (dir, v, body) = generated("told");
+        let l = v.loaded(&body).unwrap().unwrap();
+        let blocks = l.products.blocks().unwrap();
+        let cell = l.grid.cells().find(|&c| blocks.owner.values[c as usize] != 0).unwrap();
+        let at = l.grid.center(cell).to_lat_lon();
+        let age = |v: &Viewer| v.told(&body, "blocks", at.lat_deg, at.lon_deg).unwrap().unwrap()["age_ma"].as_f64().unwrap();
+        assert!((age(&v) - blocks.row_at(cell).unwrap().age_ma).abs() < 1e-9);
+        let change = format!(r#"{{"strokes":[{{"tool":"change","map":"blocks","said":{{"age_ma":1234}},"radius_km":100,"path":[[{},{}]]}}]}}"#, at.lat_deg, at.lon_deg);
+        v.paint(&body, change.as_bytes()).unwrap();
+        assert!((age(&v) - 1234.0).abs() < 1e-9);
+        assert!(v.told(&body, "elevation", 0.0, 0.0).unwrap().is_none() && v.told(&body, "nonsense", 0.0, 0.0).is_err());
         let _ = std::fs::remove_dir_all(&dir);
     }
 

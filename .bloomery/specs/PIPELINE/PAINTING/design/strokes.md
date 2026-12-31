@@ -21,8 +21,9 @@ stands, and has a slider only where the setting shows.
 
 ## Maps
 
-Eight maps of one number a place are painted: crust thickness, heights, relief, temperature,
-seasons, rain, technology and people. Raise and lower add so much at the brush's middle, fading
+Every map of one number a place is painted: the crust's age, thickness and stretching, mantle
+plumes, heights before and after the rivers, relief, climate, technology, people and the rest, and
+the winds and bands of a world of cloud. Raise and lower add so much at the brush's middle, fading
 to none at its edge, and set brings it to a number. Level brings the map to what it was where the
 stroke began. Smooth takes out bumps smaller than about half the brush. Each map keeps
 within its ends, heights within 12 km of the sea, up and down.
@@ -51,10 +52,17 @@ a new name.
 A town is founded on land, named by the people there if not by the painter. The town nearest to
 where a stroke begins, within 300 km, is moved, renamed, resized or razed. None stands at sea.
 
+## What is set down by hand
+
+Kinds, regions, winds, rivers, roads and places are [marks](../../MARKS/design/marks.md), each a
+tool of its own. Painted kinds and regions end in the ragged edge painted ground has. Biomes are
+painted on land alone.
+
 ## Erasing
 
 Erasing gives the cells under the brush back what the world made there, exactly. A plate whose middle is
-erased goes its own way again, a changed people under the brush is as it was, and so are the towns.
+erased goes its own way again, a changed people under the brush is as it was, and so are the
+towns and all that was set down by hand. Only maps that are painted are read.
 
 ## Sound strokes
 

@@ -16,5 +16,6 @@ lit from one side, its corners background.
 
 A world's coastlines (the land's edge, at twice the grid's width, traced on the heights
 smoothed between cells so it does not step), its rivers and lakes (rivers from the second
-order up, stronger as they grow) and its plate boundaries (one pixel a cell) are drawn as
+order up, stronger as they grow), its plate boundaries and its states' borders (one pixel a cell) and
+the ways between its towns (at twice the grid's width, the busier the stronger) are drawn as
 transparent pictures to lay over any of its maps.

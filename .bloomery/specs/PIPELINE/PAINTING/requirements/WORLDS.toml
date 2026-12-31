@@ -42,3 +42,24 @@ title = "Unsound homelands are refused"
 manual = false
 design = "design/worlds.md#homelands"
 ears = { type = "unwanted_behavior", trigger = "a homeland lies off the globe, has no age or no such naming style", system = "geoforge-strokes", action = "refuse them all and leave the world as it was" }
+
+[[requirements]]
+id = "PIPELINE-PAINTING-WORLDS-007"
+title = "What is set down by hand stands"
+manual = false
+design = "design/worlds.md#edits"
+ears = { type = "ubiquitous", system = "geoforge-strokes", action = "keep kinds, regions, winds, roads and places set down by hand when the world is made again" }
+
+[[requirements]]
+id = "PIPELINE-PAINTING-WORLDS-008"
+title = "What is offered to set down"
+manual = false
+design = "design/worlds.md#what-is-offered"
+ears = { type = "ubiquitous", system = "geoforge-strokes", action = "tell the kinds, regions, flows and places a world has, and what may be said of each" }
+
+[[requirements]]
+id = "PIPELINE-PAINTING-WORLDS-009"
+title = "What is set down is erased"
+manual = false
+design = "design/strokes.md#erasing"
+ears = { type = "event", trigger = "what was set down by hand is erased", system = "geoforge-strokes", action = "give back what the world made there" }

@@ -48,6 +48,7 @@ export async function open(page: Page, path: string, title: string) {
 
 export type Drawn = {
   points: number[];
+  pins: number[];
   sprites: { rgb: number[]; fixed: boolean }[];
   loops: number;
   ringGroups: number;
@@ -56,14 +57,15 @@ export type Drawn = {
   maps: string[];
 };
 
-/** What the page has drawn: point clouds (their sizes), sprites (colour; fixed size on screen
+/** What the page has drawn: point clouds and lists of pins (their sizes), sprites (colour; fixed size on screen
  * or not), line loops, ring groups, textured globes and flat maps (their textures' links). */
 export function drawn(page: Page): Promise<Drawn> {
   return page.evaluate(() => {
-    const out = { points: [] as number[], sprites: [] as { rgb: number[]; fixed: boolean }[], loops: 0, ringGroups: 0, globes: [] as string[], plainGlobes: 0, maps: [] as string[] };
+    const out = { points: [] as number[], pins: [] as number[], sprites: [] as { rgb: number[]; fixed: boolean }[], loops: 0, ringGroups: 0, globes: [] as string[], plainGlobes: 0, maps: [] as string[] };
     const image = (m: any) => decodeURIComponent(m.map?.image?.src ?? '');
     (window as any).geoforge.scene.traverse((o: any) => {
-      if (o.isPoints) out.points.push(o.geometry.attributes.position.count);
+      if (o.isPoints && o.name === 'pins') out.pins.push(o.geometry.attributes.position.count);
+      else if (o.isPoints) out.points.push(o.geometry.attributes.position.count);
       else if (o.isSprite) out.sprites.push({ rgb: [o.material.color.r, o.material.color.g, o.material.color.b].map((c: number) => Math.round(c * 255)), fixed: o.material.sizeAttenuation === false });
       else if (o.isLineLoop) out.loops += 1;
       else if (o.isGroup && o.children.length && o.children.every((c: any) => c.geometry?.type === 'RingGeometry')) out.ringGroups += 1;
@@ -96,3 +98,11 @@ export async function anchor(page: Page, text: string) {
     .toBe(true);
   return at!;
 }
+
+/** Where a latitude and longitude lie on the screen, the map laid flat. */
+export const onScreen = (page: Page, lat: number, lon: number) =>
+  page.evaluate(([lat, lon]) => {
+    const g = (window as any).geoforge;
+    const v = g.camera.position.clone().set(lon / 90, lat / 90, 0).project(g.camera);
+    return { x: ((v.x + 1) / 2) * window.innerWidth, y: ((1 - v.y) / 2) * window.innerHeight };
+  }, [lat, lon]);

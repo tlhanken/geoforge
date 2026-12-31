@@ -4,7 +4,7 @@
 //! back exactly) and imported at any 2:1 size: shrinking averages continuous values and
 //! takes the commonest colour of palette views; enlarging takes the nearest pixel.
 
-use crate::{Result, StoreError};
+use image::error::{ImageError, ImageResult, ParameterError, ParameterErrorKind};
 use image::{ImageBuffer, Luma, Rgb};
 use std::path::Path;
 
@@ -40,16 +40,16 @@ pub enum Depth {
 }
 
 /// Apply a generic expression to whichever pixel vector `$p` holds, keeping its kind.
+#[macro_export]
 macro_rules! each {
     ($p:expr, |$v:ident| $e:expr) => {
         match $p {
-            Pixels::Gray16($v) => Pixels::Gray16($e),
-            Pixels::Rgb16($v) => Pixels::Rgb16($e),
-            Pixels::Rgb8($v) => Pixels::Rgb8($e),
+            $crate::Pixels::Gray16($v) => $crate::Pixels::Gray16($e),
+            $crate::Pixels::Rgb16($v) => $crate::Pixels::Rgb16($e),
+            $crate::Pixels::Rgb8($v) => $crate::Pixels::Rgb8($e),
         }
     };
 }
-pub(crate) use each;
 
 impl Pixels {
     #[must_use]
@@ -79,7 +79,7 @@ impl Pixels {
     ///
     /// # Errors
     /// If the file cannot be read as an image.
-    pub fn load(path: &Path, depth: Depth) -> Result<Loaded> {
+    pub fn load(path: &Path, depth: Depth) -> ImageResult<Loaded> {
         let img = image::open(path)?;
         let (width, height) = (img.width(), img.height());
         let bits = img.color().bits_per_pixel() / u16::from(img.color().channel_count());
@@ -106,8 +106,8 @@ impl Pixels {
     ///
     /// # Errors
     /// On IO errors.
-    pub fn save(&self, width: u32, height: u32, path: &Path) -> Result<()> {
-        let size = || StoreError::Invalid(format!("{} pixels do not make a {width}x{height} image", self.len()));
+    pub fn save(&self, width: u32, height: u32, path: &Path) -> ImageResult<()> {
+        let size = || ImageError::Parameter(ParameterError::from_kind(ParameterErrorKind::Generic(format!("{} pixels do not make a {width}x{height} image", self.len()))));
         match self {
             Self::Gray16(v) => ImageBuffer::<Luma<u16>, Vec<u16>>::from_raw(width, height, v.clone()).ok_or_else(size)?.save(path)?,
             Self::Rgb16(v) => ImageBuffer::<Rgb<u16>, Vec<u16>>::from_raw(width, height, v.iter().flatten().copied().collect()).ok_or_else(size)?.save(path)?,
@@ -186,7 +186,7 @@ mod tests {
 
     /// Enlarging by repetition and shrinking back returns the original exactly.
     #[test]
-    #[cfg_attr(any(), bloomery("STORE-WORLD-EDITS-006"))]
+    #[cfg_attr(any(), bloomery("STORE-RASTER-PIXELS-001"))]
     fn enlarge_then_shrink_is_exact() {
         let g = Pixels::Gray16((0..32).map(|i| i * 997 % 65_535).collect());
         let c = Pixels::Rgb8((0..32u8).map(|i| [i, 255 - i, i / 2]).collect());
@@ -199,7 +199,7 @@ mod tests {
 
     /// Shrinking averages continuous values and keeps the commonest colour.
     #[test]
-    #[cfg_attr(any(), bloomery("STORE-WORLD-EDITS-007"))]
+    #[cfg_attr(any(), bloomery("STORE-RASTER-PIXELS-002"))]
     fn shrinking() {
         let g = Pixels::Gray16(vec![0, 10, 20, 30, 100, 110, 120, 130]);
         assert_eq!(g.resample((4, 2), (2, 1)), Pixels::Gray16(vec![55, 75]));

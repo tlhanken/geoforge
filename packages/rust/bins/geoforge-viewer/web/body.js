@@ -1,10 +1,12 @@
 // A body: a turning globe or a flat map of any of its layers with the map's key, its
 // fictional deposits pinned, what every layer holds at a place picked on it, and making and
 // generating it.
-import { THREE, $, api, aim, camera, controls, drawn, esc, fresh, go, panel, q, relink, renderer, side, sprite, state, texture, tip, views, citySize, DIAMOND, DOT, PIN } from '/core.js';
+import { THREE, $, api, aim, camera, controls, drawn, esc, fresh, go, panel, q, redraw, relink, renderer, side, sprite, state, texture, tip, views, citySize, dots, DIAMOND, DOT } from '/core.js';
 import { degrees, fromGlobe, fromMap, mapUrl, onGlobe, onMap } from '/geo.js';
 import { addRing, facts, head } from '/levels.js';
 import { begin, close, drawsTowns, isPainting, paintButtons, paintOver, paintPanel } from '/paint.js';
+import { pastButtons, pastOpen, pastPanel } from '/past.js';
+import { placeColour } from '/pins.js';
 
 export { degrees, mapUrl, onGlobe, onMap };
 
@@ -50,8 +52,8 @@ function drawBody(s, reframe) {
   for (const d of s.deposits) sprite(DIAMOND, d.colour, 0.03, state.flat ? onMap(d.lat, d.lon) : onGlobe(d.lat, d.lon, 1.01), { parent: state.flat ? null : surface });
   if (!state.flat && s.ring) addRing(s.ring, 1, new THREE.Vector3());
   // A place on the surface: named under the pointer, read when picked.
-  drawn.pickables.push({ object: surface, pick: (i, found) => pickPlace(s, place(found)), label: (i, found) => { const p = place(found); return `${degrees(p.lat, p.lon)}${readable(s) ? ' · click to read every layer here' : ' · click to mark it'}`; } });
-  if (s.made && s.layers.length > 1) for (const name of state.overlays) overlay(s, name, surface);
+  drawn.pickables.push({ object: surface, pick: (i, found) => pickPlace(s, place(found)), label: (i, found) => { const p = place(found); return `${degrees(p.lat, p.lon)}${readable(s) ? isPainting(s) ? '' : ' · click to read every layer here' : ' · click to mark it'}`; } });
+  for (const name of state.overlays) if (name === 'painted' || name === 'grid' || s.overlays.includes(name)) overlay(s, name, surface);
   if (s.here) pin(s.here, surface);
   paintOver(s, surface);
   showKey(s);
@@ -59,19 +61,29 @@ function drawBody(s, reframe) {
 
 // ---------------------------------------------------------------- overlays
 
-export const OVERLAYS = [['coast', 'Coasts'], ['rivers', 'Rivers'], ['plates', 'Plates'], ['cities', 'Cities'], ['grid', 'Grid']];
+const OVERLAYS = [['coast', 'Coasts'], ['rivers', 'Rivers'], ['plates', 'Plates'], ['borders', 'Borders'], ['roads', 'Roads'], ['cities', 'Cities'], ['landmarks', 'Forts and holy places'], ['deposits', 'Giant deposits'], ['grid', 'Grid']];
+const overlaysOf = (s) => (s.overlays.length ? OVERLAYS.filter(([n]) => n === 'grid' || s.overlays.includes(n)) : []);
+// The places on lists last fetched, by map, and whose they are.
+const lists = {};
 
 // Lay overlay `name` over the map: a transparent picture from the server, or the grid of
 // latitude and longitude every 30°.
 function overlay(s, name, surface) {
+  // Pinned, and named under the pointer.
+  const pinned = (list, up) => dots(list.map((c) => ({ ...c, at: state.flat ? onMap(c.lat, c.lon, 6 * up) : onGlobe(c.lat, c.lon, 1 + up) })), { parent: state.flat ? drawn.scene : surface, pick: (i) => pickPlace(s, list[i]), label: (i) => list[i].label });
   if (name === 'cities') {
-    if (drawsTowns(s)) return;
-    // By area for their people, and named under the pointer.
-    for (const c of s.cities) {
-      const at = state.flat ? onMap(c.lat_deg, c.lon_deg, 0.008) : onGlobe(c.lat_deg, c.lon_deg, 1.008);
-      const dot = sprite(PIN, [200, 30, 40], citySize(c.people), at, { parent: state.flat ? null : surface });
-      drawn.pickables.push({ object: dot, pick: () => pickPlace(s, { lat: c.lat_deg, lon: c.lon_deg }), label: () => `${c.name}: ${c.people.toLocaleString('en')} people` });
-    }
+    // By area for their people.
+    if (!drawsTowns(s)) pinned(s.cities.map((c) => ({ lat: c.lat_deg, lon: c.lon_deg, colour: [200, 30, 40], size: citySize(c.people), label: `${c.name}: ${c.people.toLocaleString('en')} people` })), 0.008);
+    return;
+  }
+  if (name === 'landmarks' || name === 'deposits') {
+    const key = s.address + s.stamp;
+    if (lists[name]?.key === key) { pinned(lists[name].list, 0.007); return; }
+    const scene = drawn.scene;
+    api(`/api/places?at=${q(s.address)}&map=${name}`).then((list) => {
+      lists[name] = { key, list: list.map((p) => ({ lat: p.lat, lon: p.lon, label: p.told, colour: placeColour(p.kind), size: 0.008 })) };
+      if (drawn.scene === scene) { pinned(lists[name].list, 0.007); redraw(); }
+    }, (e) => tip(e.message));
     return;
   }
   if (name === 'grid') {
@@ -206,10 +218,11 @@ function bodyPanel(s) {
   const painting = isPainting(s);
   const note = s.job && s.job !== 'done' ? `Generating: ${esc(s.job)}` : s.made ? (s.layers.length > 1 ? 'Generated here: every layer can be shown.' : 'Made, not generated yet: true colour is drawn from what it is.') : 'Not made: true colour is drawn from what it is.';
   p.innerHTML = head(s.name, s.address) +
-    `<div class="row">${layerPicker(s)}<button id="sphere" class="${state.flat ? '' : 'on'}" title="Globe (G)">Globe</button><button id="flat" class="${state.flat ? 'on' : ''}" title="Map (M)">Map</button>${state.flat ? '' : `<button id="spin" class="${state.spin ? 'on' : ''}" title="Turn the globe (space)">Turn</button>`}${s.made && !s.here ? '<button id="sky" title="The night sky from 30°N, 0°E: pick a place for its own">Sky</button>' : ''}${hasWeather(s) && !s.here ? '<button id="weather" title="Its weather, on any date">Weather</button>' : ''}${s.made && s.layers.length > 1 && !painting ? '<button id="painting" title="Paint ground, plates, any map, peoples and towns (P)">Paint</button>' : ''}</div>` +
-    (s.made && s.layers.length > 1 ? `<div class="row" id="overlays">${OVERLAYS.map(([n, label]) => `<button data-overlay="${n}" class="${state.overlays.has(n) ? 'on' : ''}">${label}</button>`).join('')}</div>` : '') +
+    `<div class="row">${layerPicker(s)}<button id="sphere" class="${state.flat ? '' : 'on'}" title="Globe (G)">Globe</button><button id="flat" class="${state.flat ? 'on' : ''}" title="Map (M)">Map</button>${state.flat ? '' : `<button id="spin" class="${state.spin ? 'on' : ''}" title="Turn the globe (space)">Turn</button>`}${s.made && !s.here && !painting ? '<button id="sky" title="The night sky from 30°N, 0°E: pick a place for its own">Sky</button>' : ''}${hasWeather(s) && !s.here && !painting ? '<button id="weather" title="Its weather, on any date">Weather</button>' : ''}${readable(s) && !painting ? '<button id="painting" title="Paint any of its maps, its rivers, roads and places (P)">Paint</button>' : ''}${s.past && !painting ? `<button id="pastbutton" class="${pastOpen() ? 'on' : ''}" title="What happened on it, and where">Past</button>` : ''}</div>` +
+    (overlaysOf(s).length ? `<details id="over" ${state.over ?? !painting ? 'open' : ''}><summary>Laid over it</summary><div class="row" id="overlays">${overlaysOf(s).map(([n, label]) => `<button data-overlay="${n}" class="${state.overlays.has(n) ? 'on' : ''}">${label}</button>`).join('')}</div></details>` : '') +
     (painting ? `${paintPanel(s)}<div class="note">While Paint is open a click paints: close it to pick places.</div>` : readable(s) ? placeBox(s, 'to read every layer there') : '') +
     (s.here ? herePanel(s) : '') +
+    (painting ? '' : pastPanel(s)) +
     `<details id="facts" ${s.here || painting || window.innerWidth <= 640 ? '' : 'open'}><summary>About ${esc(s.name)}</summary>${facts(s.facts)}</details>` +
     (make ? `<div class="row">${make}</div>` : '') +
     `<div class="note">${note}</div>` +
@@ -217,10 +230,13 @@ function bodyPanel(s) {
   const redrawn = () => { views.body.draw(s, false); panel(s); };
   paintButtons(s, redrawn, async () => { await go(s.address, { keepLayer: true, keepView: true }); poll(s.address); });
   if ($('painting')) $('painting').onclick = () => begin(s, redrawn);
+  pastButtons(s, () => panel(s), (place) => pickPlace(s, findPlace(place)));
   $('layer').onchange = (e) => show(s, e.target.value);
   $('sphere').onclick = () => lay(s, false);
   $('flat').onclick = () => lay(s, true);
   if ($('spin')) $('spin').onclick = () => { state.spin = !state.spin; panel(s); };
+  // Folded or not by hand, it stays so until Paint is opened or closed.
+  if ($('over')) $('over').querySelector('summary').onclick = () => { state.over = !$('over').open; };
   for (const b of p.querySelectorAll('[data-overlay]')) {
     b.onclick = () => {
       const n = b.dataset.overlay;

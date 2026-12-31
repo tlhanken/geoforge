@@ -1,13 +1,28 @@
-//! Overlays: transparent pictures of a world's coastlines, its rivers and lakes, and its plate
-//! boundaries, to lay over any of its maps: rivers, lakes and plates one pixel a cell, the
-//! coast at twice that, traced on the heights smoothed between cells so it does not step.
+//! Overlays: transparent pictures of a world's coastlines, its rivers and lakes, its plate
+//! boundaries, its states' borders and the ways between its towns, to lay over any of its maps:
+//! one pixel a cell, but the coast and the ways at twice that, the coast traced on the heights
+//! smoothed between cells so it does not step.
 
 use geoforge_core::grid::{AnyGrid, Grid, GridSpec};
+use geoforge_core::product::ProductId;
 use geoforge_products::Products;
 use image::{Rgba, RgbaImage};
 
 /// The overlays a world can have, by name.
-pub const OVERLAYS: [&str; 3] = ["coast", "rivers", "plates"];
+pub const OVERLAYS: [&str; 5] = ["coast", "rivers", "plates", "borders", "roads"];
+
+/// What the overlay `name` is drawn from, any of them; nothing, if there is no such overlay.
+#[must_use]
+pub fn drawn_from(name: &str) -> &'static [ProductId] {
+    match name {
+        "coast" => &[ProductId::Elevation, ProductId::RoughElevation],
+        "rivers" => &[ProductId::Rivers],
+        "plates" => &[ProductId::Plates],
+        "borders" => &[ProductId::States],
+        "roads" => &[ProductId::Roads],
+        _ => &[],
+    }
+}
 
 /// The overlay `name` of a world's `products` on its equirectangular `grid`; `None` if the
 /// world lacks what it is drawn from (or the grid is not equirectangular).
@@ -28,6 +43,11 @@ pub fn overlay(name: &str, products: &Products, grid: &AnyGrid) -> Option<RgbaIm
             let p = products.plates()?;
             edges(&|c: u32| p.owner.values[c as usize]).into_iter().for_each(|c| put(c, [255, 90, 60, 235]));
         }
+        "borders" => {
+            let p = products.states()?;
+            edges(&|c: u32| p.owner.values[c as usize]).into_iter().filter(|&c| p.owner.values[c as usize] != 0).for_each(|c| put(c, [255, 236, 150, 235]));
+        }
+        "roads" => return products.roads().map(|_| ways(products, 2 * width, 2 * height)),
         "rivers" => {
             let rivers = products.rivers()?;
             if let Some(lakes) = products.lakes() {
@@ -54,6 +74,17 @@ pub fn marked(on: &[bool], grid: GridSpec) -> Option<RgbaImage> {
     Some(RgbaImage::from_fn(width, height, tint))
 }
 
+/// The ways between towns, the busier the stronger.
+fn ways(products: &Products, w: u32, h: u32) -> RgbaImage {
+    let mut img = RgbaImage::new(w, h);
+    crate::towns::ways(products, (f64::from(w), f64::from(h)), |x, y, [r, g, b], strength| {
+        if (0..i64::from(h)).contains(&y) {
+            img.put_pixel(x.rem_euclid(i64::from(w)) as u32, y as u32, Rgba([r, g, b, (255.0 * strength.clamp(0.0, 1.0)) as u8]));
+        }
+    });
+    img
+}
+
 /// The coast of heights `h` on a `w` by `h` equirectangular grid, at twice its width: the land
 /// pixels, heights taken bilinearly between cells' centres, with sea beside them.
 fn coast(heights: &[f32], w: u32, h: u32) -> RgbaImage {
@@ -78,13 +109,15 @@ fn coast(heights: &[f32], w: u32, h: u32) -> RgbaImage {
 
 #[cfg(test)]
 mod tests {
-    use super::overlay;
+    use super::{OVERLAYS, drawn_from, overlay};
     use geoforge_core::grid::{Grid, GridSpec};
+    use geoforge_core::key::Key;
     use geoforge_core::shapes::{Field, Partition, Table};
+    use geoforge_products::surface::Road;
     use geoforge_products::{ProductData, Products};
 
     /// A coast is drawn on the land's edge and nothing else; plate boundaries on both sides of
-    /// a plate's edge; a world without rivers has no river overlay; an unknown name none.
+    /// a plate's edge; what a world lacks it has no overlay of; an unknown name none.
     #[test]
     #[cfg_attr(any(), bloomery("STORE-RENDER-OVERLAYS-001"))]
     fn overlays_draw_edges_only() {
@@ -104,6 +137,30 @@ mod tests {
         let plates = overlay("plates", &p, &grid).unwrap();
         assert!(plates.enumerate_pixels().filter(|(_, _, px)| px[3] > 0).all(|(_, y, _)| y == 3 || y == 4));
         assert_eq!(plates.enumerate_pixels().filter(|(_, _, px)| px[3] > 0).count(), 32);
-        assert!(overlay("rivers", &p, &grid).is_none() && overlay("roads", &p, &grid).is_none());
+        assert!(OVERLAYS.iter().all(|o| !drawn_from(o).is_empty() && overlay(o, &p, &grid).is_some() == drawn_from(o).iter().any(|&from| p.get(from).is_some())));
+        assert!(overlay("winds", &p, &grid).is_none() && drawn_from("winds").is_empty());
+    }
+
+    /// Borders are drawn within the states on both sides (over the pole too), and none about land no one rules; a
+    /// road along its path, over the date line, the busier the stronger.
+    #[test]
+    #[cfg_attr(any(), bloomery("STORE-RENDER-OVERLAYS-002"))]
+    fn borders_and_roads_are_drawn() {
+        let spec = GridSpec::Equirect { width: 16, height: 8 };
+        let grid = spec.build().unwrap();
+        let mut p = Products::new();
+        // State 1 west of the meridian, 2 east of it, no one's north of 45.
+        let owner = grid.cells().map(|c| grid.center(c).to_lat_lon()).map(|at| if at.lat_deg > 45.0 { 0 } else { 1 + u32::from(at.lon_deg > 0.0) }).collect();
+        p.insert(ProductData::States(Partition { owner: Field::from_values(spec, owner), table: Table::new() }));
+        let borders = overlay("borders", &p, &grid).unwrap();
+        assert!(borders.enumerate_pixels().filter(|p| p.1 < 7).all(|(x, y, px)| (px[3] > 0) == (y >= 2 && (y == 2 || matches!(x, 0 | 7 | 8 | 15)))));
+        let road = |lat: f64, trade| Road { from: Key(1), to: Key(2), carries: Vec::new(), trade, by: "land".into(), path: vec![[lat, 170.0], [lat, 180.0], [lat, -180.0], [lat, -170.0]] };
+        let mut ways = Table::new();
+        ways.insert(Key(1), road(40.0, 1.0));
+        ways.insert(Key(2), road(-40.0, 0.0));
+        p.insert(ProductData::Roads(ways));
+        let roads = overlay("roads", &p, &grid).unwrap();
+        let on: Vec<(u32, u8)> = roads.enumerate_pixels().filter(|(_, _, px)| px[3] > 0).map(|(_, y, px)| (y, px[3])).collect();
+        assert!(on.iter().all(|&(y, a)| (y < 8) == (a == 255)) && on.iter().any(|o| o.0 < 8) && on.iter().any(|o| o.0 > 8), "{on:?}");
     }
 }

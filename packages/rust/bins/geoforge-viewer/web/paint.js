@@ -1,15 +1,23 @@
 // Painting a made world: a round brush on its globe or map that lays kinds of ground and
 // changes any map of one number a place, gives ground to plates and drives them by their
-// arrows, gives land to peoples and changes them, and sets towns and homelands down.
+// arrows, gives land to peoples and changes them, sets towns, homelands and other places down
+// (pins.js), and draws kinds, regions, winds, rivers and roads (marks.js).
 // Strokes show at once as a tint and can be undone; Apply
 // sends them to the server, which keeps them as edits and generates the world again.
 import { THREE, $, api, canvas, controls, drawn, esc, ndc, panel, q, redraw, state, tip, views } from '/core.js';
 import { mapUrl, onGlobe, onMap, RAD } from '/geo.js';
-import { drawPins, homelands, isPinned, letGo, livings, namers, pinButtons, pinPanel, press, release, number, select, text } from '/pins.js';
+import { canMark, isLine, isMark, markButtons, markMap, markPanel, markStroke, number, onto, pick, picks, reset, select, text } from '/marks.js';
+import { drawPins, homelands, isPinned, letGo, livings, namers, pinButtons, pinPanel, press, release } from '/pins.js';
 import { apart, arrowAt, ask, cross, drawArrows, place, plates, vec } from '/plates.js';
 
 const TINTS = { raise: [255, 240, 210], lower: [90, 150, 255], set: [150, 235, 160], level: [255, 225, 90], smooth: [190, 195, 205], erase: [255, 90, 110] };
-const TOOLS = [['move', 'Move'], ['ground', 'Ground'], ['plate', 'Plates'], ['raise', 'Raise'], ['lower', 'Lower'], ['set', 'Set'], ['level', 'Level'], ['smooth', 'Smooth'], ['people', 'Peoples'], ['homeland', 'Homelands'], ['town', 'Towns'], ['erase', 'Erase']];
+// The tools, by what they are for.
+const TOOLS = [
+  ['', [['move', 'Move'], ['erase', 'Erase']]],
+  ['Any map', [['raise', 'Raise'], ['lower', 'Lower'], ['set', 'Set'], ['level', 'Level'], ['smooth', 'Smooth'], ['kind', 'Kinds'], ['region', 'Regions']]],
+  ['Land and sea', [['ground', 'Ground'], ['plate', 'Plates'], ['river', 'Rivers'], ['comb', 'Winds and currents']]],
+  ['People', [['people', 'Peoples'], ['homeland', 'Homelands'], ['town', 'Towns'], ['road', 'Roads'], ['place', 'Places']]],
+];
 // Those that change a map of one number a place, and the heights, the one they start on.
 const NUMBERS = ['raise', 'lower', 'set', 'level', 'smooth'];
 const HEIGHTS = 'rough_elevation';
@@ -30,9 +38,9 @@ const chosen = { kind: null, rate: {}, age: {} };
 let making = false;
 let changing = false;
 const folk = { name: '', namer: '', living: '', technology: '', family: false };
-// The map shown before a tool brought its own, and the plates' and the peoples' maps.
+// The map shown before a tool brought its own, and the pictures of maps of regions, by map.
 let before = null;
-const owners = { plate: null, culture: null };
+const owners = {};
 // The stroke being drawn, the tint and the brush's ring on the scene drawn now.
 let going = null;
 let tint = null;
@@ -86,8 +94,10 @@ function way(path, r) {
 
 const sheet = () => Object.assign(document.createElement('canvas'), { width: 2048, height: 1024 });
 const board = sheet();
-// The ground given to plates alone, and the land to peoples, in their colours, to tell whose it is.
-const hands = { plate: sheet(), culture: sheet() };
+// The ground given to regions alone, by map, in their colours, to tell whose it is.
+const hands = {};
+const REGIONS = { plate: 'plates', culture: 'cultures' };
+const handed = (stroke) => (stroke.tool === 'region' ? stroke.map : REGIONS[stroke.tool]);
 const colour = (stroke) => stroke.tint || TINTS[stroke.tool === 'raise' && stroke.by < 0 ? 'lower' : stroke.tool];
 
 // Draw strokes from the `from`th on.
@@ -96,28 +106,30 @@ function lay(s, strokes) {
   // What changes no ground leaves none.
   for (const stroke of strokes.filter(colour)) {
     const r = stroke.radius_km / brushes(s).radius_km;
-    const pens = [board, ...Object.keys(hands).filter((k) => stroke.tool === k || stroke.tool === 'erase').map((k) => hands[k])].map(pen);
+    const map = handed(stroke);
+    if (map) hands[map] ??= sheet();
+    const pens = [board, ...Object.keys(hands).filter((k) => map === k || stroke.tool === 'erase').map((k) => hands[k])].map(pen);
     pens.forEach((g, k) => { g.fillStyle = `rgb(${colour(stroke).join(',')})`; g.globalCompositeOperation = k && stroke.tool === 'erase' ? 'destination-out' : 'source-over'; });
     for (const p of way(stroke.path, r)) for (const g of pens) cap(g, p, r);
   }
   if (tint) { tint.needsUpdate = true; redraw(); }
 }
 function relay(s) {
-  for (const c of [board, hands.plate, hands.culture]) c.getContext('2d').clearRect(0, 0, c.width, c.height);
+  for (const c of [board, ...Object.values(hands)]) c.getContext('2d').clearRect(0, 0, c.width, c.height);
   lay(s, painting(s).strokes);
 }
 
-// The colour of the plate or the culture at `at`: as painted, or on their own map.
-function ownColour(kind, at) {
+// The colour of the region of `map` at `at`: as painted, or as on the map.
+function ownColour(map, at) {
   const read = (img) => {
     const g = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d');
     g.drawImage(img, Math.min(img.width - 1, Math.floor((at[1] + 180) / 360 * img.width)), Math.min(img.height - 1, Math.floor((90 - at[0]) / 180 * img.height)), 1, 1, 0, 0, 1, 1);
     return [...g.getImageData(0, 0, 1, 1).data];
   };
-  const painted = read(hands[kind]);
+  const painted = hands[map] ? read(hands[map]) : [];
   if (painted[3]) return painted.slice(0, 3);
-  const map = owners[kind];
-  return map?.complete && map.width ? read(map).slice(0, 3) : [230, 230, 230];
+  const img = owners[map];
+  return img?.complete && img.width ? read(img).slice(0, 3) : [230, 230, 230];
 }
 
 // What the server is sent of a stroke, and which of them move plates.
@@ -136,7 +148,7 @@ export function paintOver(s, surface) {
   if (!isPainting(s)) return;
   tint = new THREE.CanvasTexture(board);
   tint.colorSpace = THREE.SRGBColorSpace;
-  const material = new THREE.MeshBasicMaterial({ map: tint, transparent: true, opacity: tool === 'plate' || tool === 'people' ? 0.95 : 0.6, depthWrite: false });
+  const material = new THREE.MeshBasicMaterial({ map: tint, transparent: true, opacity: ['plate', 'people', 'region', 'kind', 'river', 'road'].includes(tool) ? 0.95 : 0.6, depthWrite: false });
   const m = state.flat ? new THREE.Mesh(new THREE.PlaneGeometry(4, 2), material) : new THREE.Mesh(new THREE.SphereGeometry(1.004, 128, 64), material);
   m.name = 'paint';
   if (state.flat) { m.position.z = 0.008; drawn.scene.add(m); } else surface.add(m);
@@ -152,10 +164,13 @@ const showPins = (s, held) => drawPins(s, ground, tool, brushes(s), painting(s).
 // Whether the towns are drawn by their own tool, and need no overlay.
 export const drawsTowns = (s) => isPainting(s) && tool === 'town';
 
+// Whether a drag paints, rather than turns, moves or picks.
+const brushing = () => tool !== 'move' && !isPinned(tool) && !changing && !picks(tool);
+
 // The brush's edge about `at`, or none.
 function aimAt(s, at) {
   if (!ring) return;
-  ring.visible = !!at && tool !== 'move' && !isPinned(tool) && !changing;
+  ring.visible = !!at && brushing() && !isLine(tool);
   if (ring.visible) {
     const r = radius / brushes(s).radius_km;
     const [x, y, z] = vec(at);
@@ -203,11 +218,12 @@ function stroke(s, at) {
     const g = kindOf(s);
     return { tool, kind: g.kind, rate_cm_yr: g.rate ? setting(g.kind, 'rate', g.rate) : 0, age_ma: g.age ? setting(g.kind, 'age', g.age) : g.age_ma, tint: g.colour, ...base };
   }
-  if (tool === 'plate') return making && plates(s) ? { tool, plate: plates(s).new.plate, tint: plates(s).new.colour, ...base } : { tool, tint: ownColour('plate', at), ...base };
+  if (tool === 'plate') return making && plates(s) ? { tool, plate: plates(s).new.plate, tint: plates(s).new.colour, ...base } : { tool, tint: ownColour('plates', at), ...base };
   if (tool === 'people') {
     if (changing) return { tool, family: folk.family, ...said(), ...base, radius_km: 100 };
-    return making ? { tool: 'culture', culture: nextPeople(s), tint: NEW_PEOPLE, ...said(), ...base } : { tool: 'culture', tint: ownColour('culture', at), ...base };
+    return making ? { tool: 'culture', culture: nextPeople(s), tint: NEW_PEOPLE, ...said(), ...base } : { tool: 'culture', tint: ownColour('cultures', at), ...base };
   }
+  if (isMark(tool)) return markStroke(tool, brushes(s), painting(s).strokes, base, (map) => ownColour(map, at));
   if (tool === 'raise' || tool === 'lower') return { tool: 'raise', map: shade, by: tool === 'raise' ? amount(s, 'by') : -amount(s, 'by'), ...base };
   if (tool === 'set') return { tool, map: shade, to: amount(s, 'to'), ...base };
   return NUMBERS.includes(tool) ? { tool, map: shade, ...base } : { tool, ...base };
@@ -242,14 +258,17 @@ window.addEventListener('pointerdown', (e) => {
   }
   e.stopPropagation();
   state.spin = false;
+  if (picks(tool)) { pick(s, tool, brushes(s), at).then((done) => done && add(s, done)); return; }
   const arrow = tool === 'plate' && !making && arrowAt(s, e, ground);
   if (arrow) {
     going = { s, id: e.pointerId, stroke: { tool: 'drive', plate: arrow.plate, radius_km: radius, path: [arrow.from, at] } };
     drive(s, going.stroke, at);
     return;
   }
-  going = { s, id: e.pointerId, stroke: stroke(s, at) };
-  lay(s, [going.stroke]);
+  const begun = stroke(s, at);
+  if (!begun) return;
+  going = { s, id: e.pointerId, stroke: begun };
+  lay(s, [begun]);
 }, true);
 window.addEventListener('pointermove', (e) => {
   const s = here();
@@ -288,8 +307,9 @@ function add(s, done) {
   const p = painting(s);
   p.strokes.push(done);
   p.undone = [];
-  making = false;
-  if (done.tool === 'people') tip('That people is changed once you apply.');
+  // One that is made is given its name once.
+  if (making || done.tool === 'region') { making = false; reset(); }
+  if (['people', 'change', 'remove'].includes(done.tool)) tip('It is changed once you apply.');
   follow(s);
   showPins(s);
   panel(s);
@@ -317,14 +337,16 @@ window.addEventListener('beforeunload', (e) => { if ([...paintings.values()].som
 
 // ---------------------------------------------------------------- the panel
 
+// Whether `offer` has something to paint with tool `t`.
+const can = (offer, t) => ({ move: true, erase: true, ground: offer.grounds.length > 0, plate: offer.plates, people: !!offer.new_culture, homeland: !!offer.new_culture, town: offer.towns })[t] ?? (NUMBERS.includes(t) ? offer.maps.length > 0 : canMark(offer, t));
+
 // The paint mode's part of the side panel.
 export function paintPanel(s) {
   const p = painting(s);
   const busy = underWay(s);
   const offer = brushes(s);
   const { grounds } = offer;
-  const can = (t) => ({ move: true, erase: true, ground: grounds.length > 0, plate: offer.plates, people: offer.new_culture, homeland: offer.new_culture, town: offer.towns })[t] ?? shades(s).length > 0;
-  if (!can(tool)) tool = 'raise';
+  if (!can(offer, tool)) tool = 'move';
   const slider = (id, label, { low, high }, value, stepBy, unit) => `<label class="slider" for="${id}">${label}<input id="${id}" type="range" min="${low}" max="${high}" step="${stepBy}" value="${value}"><output>${value} ${unit}</output></label>`;
   let settings = '';
   if (tool === 'ground') {
@@ -347,16 +369,17 @@ export function paintPanel(s) {
       `<div class="row"><button id="making" class="${making ? 'on' : ''}" ${busy ? 'disabled' : ''}>New people</button><button id="changing" class="${changing ? 'on' : ''}" ${busy ? 'disabled' : ''}>Change a people</button></div>` +
       (making || changing ? text('folkname', 'Name', folk.name, making ? 'drawn in its style' : 'as it is, or in its new style') + namers('folknamer', folk.namer, offer, making ? 'drawn' : 'as they are') + livings('folkliving', folk.living, making ? 'Farmers' : 'as it is') + number('folktechnology', 'Technology', folk.technology, 1, 6, 0.1) : '') +
       (changing ? `<label class="check"><input id="folkfamily" type="checkbox" ${folk.family ? 'checked' : ''}> and all its family, in kindred styles</label>` : '');
-  } else if (isPinned(tool)) settings = pinPanel(s, tool, offer, p.strokes, busy);
+  } else if (isMark(tool)) settings = markPanel(s, tool, offer, busy, slider);
+  else if (isPinned(tool)) settings = pinPanel(s, tool, offer, p.strokes, busy);
   else if (tool === 'erase') settings = '<div class="note">Takes paint off, back to what the world made. Yellow shows where it is painted.</div>';
   else if (tool === 'move') settings = '<div class="note">Drag to turn the globe. With any other tool, hold Shift or use the right button.</div>';
   return `<div id="paint"><h3>Paint</h3>` +
-    `<div class="row" id="tools">${TOOLS.filter(([t]) => can(t)).map(([t, label]) => `<button data-tool="${t}" class="${t === tool ? 'on' : ''}" ${busy ? 'disabled' : ''}>${label}</button>`).join('')}</div>` +
-    settings + (tool === 'move' || isPinned(tool) || changing ? '' : slider('radius', 'Brush', { low: 50, high: 2000 }, radius, 50, 'km')) +
-    `<div class="row"><button id="undo" ${p.strokes.length && !busy ? '' : 'disabled'}>Undo</button><button id="redo" ${p.undone.length && !busy ? '' : 'disabled'}>Redo</button>` +
+    `<div id="tools">${TOOLS.map(([group, tools]) => [group, tools.filter(([t]) => can(offer, t))]).filter(([, tools]) => tools.length).map(([group, tools]) => `<div class="row">${group ? `<h4>${group}</h4>` : ''}${tools.map(([t, label]) => `<button data-tool="${t}" class="${t === tool ? 'on' : ''}" ${busy ? 'disabled' : ''}>${label}</button>`).join('')}</div>`).join('')}</div>` +
+    `<div id="settings">${settings}` + (!brushing() || isLine(tool) ? '' : slider('radius', 'Brush', { low: 50, high: 2000 }, radius, 50, 'km')) + '</div>' +
+    `<div id="actions"><div class="row"><button id="undo" ${p.strokes.length && !busy ? '' : 'disabled'}>Undo</button><button id="redo" ${p.undone.length && !busy ? '' : 'disabled'}>Redo</button>` +
     `<button id="discard" ${p.strokes.length && !busy ? '' : 'disabled'}>Discard</button><button id="apply" class="on" ${p.strokes.length && !busy ? '' : 'disabled'}>Apply</button></div>` +
     `<div class="row"><button id="unpaint" ${busy ? 'disabled' : ''}>Remove all paint</button><button id="unpainting">Close</button></div>` +
-    `<div class="note">${busy ? 'What was painted comes first, then all that follows from it.' : p.strokes.length ? `${p.strokes.length} stroke${p.strokes.length === 1 ? '' : 's'} not applied yet.` : ''}</div></div>`;
+    `<div class="note">${busy ? 'What was painted comes first, then all that follows from it.' : p.strokes.length ? `${p.strokes.length} stroke${p.strokes.length === 1 ? '' : 's'} not applied yet.` : ''}</div></div></div>`;
 }
 
 // What the panel's buttons do; `redrawn` draws the body and its panel again and `watch`
@@ -376,6 +399,7 @@ export function paintButtons(s, redrawn, watch) {
     const el = $(id);
     if (el) el.oninput = () => { set(+el.value); el.nextElementSibling.textContent = `${el.value} ${el.nextElementSibling.textContent.split(' ').at(-1)}`; };
   };
+  if (isMark(tool) || tool === 'place') markButtons(s, tool, brushes(s), slide, () => { letGo(); choose(s, tool, redrawn); }, (done) => add(s, done));
   slide('radius', (v) => { radius = v; });
   slide('by', (v) => { amounts.by[shade] = v; });
   slide('to', (v) => { amounts.to[shade] = v; });
@@ -406,12 +430,15 @@ export function paintButtons(s, redrawn, watch) {
   $('unpaint').onclick = (e) => { if (e.target.dataset.sure) send('unpaint'); else { e.target.dataset.sure = 1; e.target.textContent = 'Remove it all? Press again'; } };
 }
 
-// The map a tool is best used over, if not whichever is shown.
-const mapOf = (t) => ({ plate: 'plates', people: 'cultures', homeland: 'cultures', town: 'settlements' })[t] ?? (NUMBERS.includes(t) && shade !== HEIGHTS ? shade : null);
+// The map a tool is best used over, if not whichever is shown; giant deposits have none.
+const mapOf = (s, t) => {
+  const map = ({ plate: 'plates', people: 'cultures', homeland: 'cultures', town: 'settlements' })[t] ?? (NUMBERS.includes(t) ? (shadeOf(s).map === HEIGHTS ? null : shadeOf(s).map) : isMark(t) || t === 'place' ? markMap(brushes(s), t) : null);
+  return s.layers.includes(map) ? map : null;
+};
 
 // Take up a tool, over its own map if it has one; the one before comes back after.
 function choose(s, t, redrawn) {
-  const map = mapOf(t);
+  const map = mapOf(s, t);
   before = before || { layer: state.layer, own: null };
   // Another map picked by hand meanwhile stays.
   if (before.own && state.layer !== before.own) before.layer = state.layer;
@@ -419,10 +446,10 @@ function choose(s, t, redrawn) {
   if (map) before.own = map; else before = null;
   tool = t;
   making = changing = false;
+  reset();
   letGo();
   overlay(s);
-  if (t === 'plate') Object.assign(owners.plate = new Image(), { src: mapUrl(s, 'plates') });
-  if (t === 'people') Object.assign(owners.culture = new Image(), { src: mapUrl(s, 'cultures') });
+  if (['plate', 'people', 'region'].includes(t)) (owners[map] = new Image()).src = mapUrl(s, map);
   redrawn();
   follow(s);
 }
@@ -438,19 +465,31 @@ function overlay(s) {
 export async function begin(s, redrawn) {
   let offer;
   try { offer = await api(`/api/brushes?at=${q(s.address)}`); } catch (e) { tip(e.message); return; }
-  if (!offer.heights) { tip('Generate this world to paint it.'); return; }
+  if (!TOOLS.slice(1).some(([, tools]) => tools.some(([t]) => can(offer, t)))) { tip('Generate this world to paint it.'); return; }
   offers.set(s.address, offer);
   open = true;
+  state.over = null;
   state.spin = false;
   s.here = null;
-  if (mapOf(tool)) tool = 'ground';
-  redrawn();
+  // The map shown is what is likely meant.
+  choose(s, toolFor(s, offer), redrawn);
+}
+
+// The tool for the map shown.
+function toolFor(s, offer) {
+  const own = { plates: 'plate', cultures: 'people', settlements: 'town', rivers: 'river', roads: 'road' }[state.layer];
+  if (own && can(offer, own)) return own;
+  for (const [t, list] of [['kind', offer.kinds], ['region', offer.regions], ['place', offer.places]]) if (list.some((x) => x.map === state.layer)) { onto(t, state.layer); return t; }
+  if (offer.flows.some(([map]) => map === state.layer)) { onto('comb', state.layer); return 'comb'; }
+  if (state.layer !== HEIGHTS && offer.maps.some((m) => m.map === state.layer)) { shade = state.layer; return 'raise'; }
+  return offer.grounds.length ? 'ground' : 'raise';
 }
 
 export function close(s, redrawn) {
   open = false;
+  state.over = null;
   going = null;
-  if (mapOf(tool)) choose(s, 'ground', () => {});
+  if (mapOf(s, tool)) choose(s, 'move', () => {});
   overlay(s);
   redrawn();
 }

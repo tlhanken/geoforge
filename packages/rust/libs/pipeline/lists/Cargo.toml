@@ -1,0 +1,12 @@
+[dependencies]
+geoforge-core = { workspace = true }
+geoforge-products = { workspace = true }
+serde = { workspace = true }
+
+[package]
+description = "Geoforge lists: a world's past and its places, told in words"
+edition.workspace = true
+license.workspace = true
+name = "geoforge-lists"
+rust-version.workspace = true
+version.workspace = true

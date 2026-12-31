@@ -11,8 +11,8 @@
 //! cap pixel was painted takes that pixel, over whatever the main view says there.
 
 use crate::edit::BodyRef;
-use crate::raster::{Pixels, each};
 use crate::{Result, StoreError};
+use geoforge_raster::{Pixels, each};
 use std::path::Path;
 
 /// Caps reach from the pole to this latitude, degrees.
