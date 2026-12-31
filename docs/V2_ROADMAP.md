@@ -303,7 +303,7 @@ stars are still drawn from the galaxy model, not a catalogue.
 
 Open: constellations (named asterisms from the brightest stars); sunrise, sunset and day
 length by place; tides by date; the Moon's periodic terms (evection, variation) for
-eclipses to the minute; drawn moons' precession; seasonal phenomena on a date (cyclone season, monsoon onset, meteor showers); a check
+eclipses to the minute; drawn moons' precession; seasonal phenomena on a date (cyclone season, monsoon onset); a check
 that no supernova progenitor lies within ~10 pc; the Gould Belt (the Sun's sky has 9,110
 naked-eye stars, a smooth disk gives ~6,500: its young B and A stars are a local
 excess); proper motions.
@@ -421,8 +421,7 @@ day, `place` and the almanac give the soil's water and the snow lying. Time has 
 lunar, the world's own `calendar.json`; OpenSpec change `time-and-calendars`), and the
 almanac dates its days in any of them (`--calendar`).
 
-Open: SPI-6 and -12, onset and end of each drought, eclipses and meteor showers in the
-almanac, a printable month page, the far teleconnections from the circulation, and the
+Open: SPI-6 and -12, onset and end of each drought, a printable month page, the far teleconnections from the circulation, and the
 internals (weather, storms, sky) on `Instant`.
 
 ## 8e. Mountains, gyres and the weak climates — mostly done; the rest open

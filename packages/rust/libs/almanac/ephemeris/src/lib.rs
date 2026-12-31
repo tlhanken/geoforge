@@ -208,6 +208,13 @@ impl Equatorial {
         (b.atan2(a).to_degrees().rem_euclid(360.0), c.atan2(a.hypot(b)).to_degrees())
     }
 
+    /// The direction of a right ascension and declination, degrees: [`Self::ra_dec`] back.
+    #[must_use]
+    pub fn direction(&self, ra_deg: f64, dec_deg: f64) -> [f64; 3] {
+        let (ra, dec) = (ra_deg.to_radians(), dec_deg.to_radians());
+        add(add(scale(self.x, dec.cos() * ra.cos()), scale(self.y, dec.cos() * ra.sin())), scale(self.z, dec.sin()))
+    }
+
     /// The star's declination `t` days after the present, degrees: what drives the seasons
     /// (positive in northern summer).
     #[must_use]
@@ -271,7 +278,7 @@ pub fn eclipses(system: &SolarSystem, world: Key, from_day: f64, days: f64) -> V
     };
     let radius_au = |k: Key| match system.node(k).map(|n| &n.node) {
         Some(NodeKind::Body(b)) => b.radius_km / geoforge_body::AU_KM,
-        Some(NodeKind::Star(s)) => s.radius_solar * SOLAR_RADIUS_AU,
+        Some(NodeKind::Star(s)) => star_radius_au(s),
         _ => 0.0,
     };
     let stars: Vec<&geoforge_body::OrbitalNode> = system.nodes.iter().filter(|n| matches!(n.node, NodeKind::Star(_))).collect();
@@ -399,6 +406,20 @@ fn dot(a: [f64; 3], b: [f64; 3]) -> f64 {
 
 /// The Sun's radius, AU.
 const SOLAR_RADIUS_AU: f64 = 0.004_650_47;
+
+/// How big `star` is.
+#[must_use]
+pub fn star_radius_au(star: &geoforge_body::Star) -> f64 {
+    star.radius_solar * SOLAR_RADIUS_AU
+}
+
+/// Each of `world`'s moons and its lit share `t` days after the present, as seen from there.
+#[must_use]
+pub fn moons_lit(system: &SolarSystem, world: Key, t: f64) -> Vec<(String, f64)> {
+    let here = position_of(system, world, t);
+    system.children(world).iter().map(|m| (m.name.clone(), lit_fraction(position_of(system, m.key, t), here, [0.0; 3]))).collect()
+}
+
 /// Share of a moon's face lit as seen from its planet, with the star at `star`.
 #[must_use]
 pub fn lit_fraction(moon: [f64; 3], planet: [f64; 3], star: [f64; 3]) -> f64 {

@@ -40,6 +40,9 @@ fn a_year_at_a_place_day_by_day() {
     let lengths: Vec<f64> = a.days.iter().filter_map(|d| d.sun.map(|(r, s)| s - r)).collect();
     let (short, long) = lengths.iter().fold((f64::MAX, f64::MIN), |(lo, hi), &l| (lo.min(l), hi.max(l)));
     assert!(long - short > 0.1 * a.day_h.unwrap(), "{short} to {long} h");
+    // What the sky does stands on its own day.
+    assert!(a.days.iter().all(|d| d.sky_events.iter().all(|e| e.day >= d.weather.day && e.day < d.weather.day + a.day_h.unwrap() / 24.0)));
+    assert!(a.days.iter().any(|d| !d.sky_events.is_empty()), "a year with nothing to look up for");
     assert_eq!(a.months.len(), 12);
     // The months' rain is the days' rain.
     let days_rain: f64 = a.days.iter().map(|d| d.weather.precipitation_mm).sum();

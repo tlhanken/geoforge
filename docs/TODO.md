@@ -59,7 +59,7 @@ Wanted, not scheduled. Each is described in `DONE.md` or `V2_ROADMAP.md`.
 - **Other worlds**: giants' storms that drift by date; Titan's dunes and seasons; Mars's relief;
   dunes on Mars and Venus.
 - **Weather and almanac**: far teleconnections; SPI-6 and -12; weather, storms and sky taking
-  `Instant`; eclipses and meteor showers in the almanac.
+  `Instant`.
 - **Universe and viewer**: a "next habitable system" jump; a body told as icy, ocean or rocky;
   nebulae on the star view's backdrop; clouds over true colour; proper motions.
 - **Names**: constellations named by the

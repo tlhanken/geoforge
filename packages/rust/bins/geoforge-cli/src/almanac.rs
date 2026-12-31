@@ -75,10 +75,8 @@ pub fn almanac(dir: &Path, lat: f64, lon: f64, year: i64, calendar: &geoforge_ep
         };
         let precip = if w.precipitation_mm > 0.0 { format!("{:.1}", w.precipitation_mm) } else { "—".into() };
         let lit: String = d.moons.iter().map(|m| format!("{:>6.0}% ", 100.0 * m.1)).collect();
-        let mut sky = w.storm.as_ref().map_or_else(|| w.sky.to_string(), |name| format!("{} ({name})", w.sky));
-        for e in w.events.iter().filter(|e| e.kind != "thunderstorm" || w.sky != "thunderstorm") {
-            sky += &format!("; {}", e.what);
-        }
+        let mut sky = w.storm.as_ref().map_or_else(|| w.sky.to_string(), |name| format!("{} ({name})", w.sky)) + &events_told(w);
+        d.sky_events.iter().for_each(|e| sky += &format!("; {e}"));
         let snow = if w.snowpack_mm >= 1.0 { format!("{:.0}", w.snowpack_mm) } else { "—".into() };
         println!("  {:>6} {rise:>5} {set:>5} {:>6.1} {:>6.1} {precip:>8} {:>4.0}% {snow:>5}  {lit}{sky}", d.date.day + 1, w.low_c, w.high_c, 100.0 * w.soil);
     }
@@ -213,14 +211,16 @@ fn print_weather(f: &geoforge_weather::weather::Forecast) {
             if f.at_sea { String::new() } else { format!("{:.0}%", 100.0 * d.soil) },
             if d.snowpack_mm >= 1.0 { format!("{:.0}", d.snowpack_mm) } else { "—".into() },
             {
-                let mut sky = d.storm.as_ref().map_or_else(|| d.sky.to_string(), |name| format!("{} ({name}, {:.0} hPa)", d.sky, d.pressure_hpa));
-                for e in d.events.iter().filter(|e| e.kind != "thunderstorm" || d.sky != "thunderstorm") {
-                    sky += &format!("; {}", e.what);
-                }
-                sky
+                let sky = d.storm.as_ref().map_or_else(|| d.sky.to_string(), |name| format!("{} ({name}, {:.0} hPa)", d.sky, d.pressure_hpa));
+                sky + &events_told(d)
             }
         );
     }
+}
+
+/// What else `day` brings, each after a semicolon; a sky already told as a thunderstorm isn't told twice.
+fn events_told(day: &geoforge_weather::weather::Day) -> String {
+    day.events.iter().filter(|e| e.kind != "thunderstorm" || day.sky != "thunderstorm").map(|e| format!("; {}", e.what)).collect()
 }
 
 use geoforge_report::readings::compass;

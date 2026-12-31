@@ -13,10 +13,10 @@ rdeps = 5
 rdeps = 10
 
 [crates."geoforge-bodies"]
-rdeps = 9
+rdeps = 10
 
 [crates."geoforge-body"]
-rdeps = 49
+rdeps = 50
 
 [crates."geoforge-clear"]
 rdeps = 1
@@ -28,19 +28,19 @@ rdeps = 0
 rdeps = 12
 
 [crates."geoforge-core"]
-rdeps = 52
+rdeps = 53
 
 [crates."geoforge-crust"]
 rdeps = 15
 
 [crates."geoforge-deep-sky"]
-rdeps = 8
+rdeps = 9
 
 [crates."geoforge-deposits"]
 rdeps = 12
 
 [crates."geoforge-draw"]
-rdeps = 14
+rdeps = 15
 
 [crates."geoforge-drift"]
 rdeps = 24
@@ -49,16 +49,16 @@ rdeps = 24
 rdeps = 13
 
 [crates."geoforge-ephemeris"]
-rdeps = 6
+rdeps = 7
 
 [crates."geoforge-features"]
 rdeps = 5
 
 [crates."geoforge-files"]
-rdeps = 12
+rdeps = 13
 
 [crates."geoforge-galaxy"]
-rdeps = 11
+rdeps = 12
 
 [crates."geoforge-geology"]
 rdeps = 14
@@ -103,25 +103,28 @@ rdeps = 6
 rdeps = 2
 
 [crates."geoforge-names"]
-rdeps = 20
+rdeps = 21
+
+[crates."geoforge-nights"]
+rdeps = 6
 
 [crates."geoforge-people"]
 rdeps = 11
 
 [crates."geoforge-physics"]
-rdeps = 31
+rdeps = 32
 
 [crates."geoforge-pipeline"]
 rdeps = 4
 
 [crates."geoforge-products"]
-rdeps = 36
+rdeps = 37
 
 [crates."geoforge-rain"]
 rdeps = 13
 
 [crates."geoforge-raster"]
-rdeps = 12
+rdeps = 13
 
 [crates."geoforge-render"]
 rdeps = 7
@@ -133,16 +136,16 @@ rdeps = 2
 rdeps = 16
 
 [crates."geoforge-starfield"]
-rdeps = 10
+rdeps = 11
 
 [crates."geoforge-stars"]
-rdeps = 11
+rdeps = 12
 
 [crates."geoforge-states"]
 rdeps = 6
 
 [crates."geoforge-store"]
-rdeps = 11
+rdeps = 12
 
 [crates."geoforge-strokes"]
 rdeps = 1
@@ -151,7 +154,7 @@ rdeps = 1
 rdeps = 33
 
 [crates."geoforge-systems"]
-rdeps = 8
+rdeps = 9
 
 [crates."geoforge-tectonics"]
 rdeps = 23
@@ -163,7 +166,7 @@ rdeps = 5
 rdeps = 10
 
 [crates."geoforge-universe"]
-rdeps = 7
+rdeps = 8
 
 [crates."geoforge-viewer"]
 rdeps = 0
