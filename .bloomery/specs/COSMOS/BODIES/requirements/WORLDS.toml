@@ -67,3 +67,10 @@ design = "design/worlds.md#habitability"
 type = "ubiquitous"
 system = "geoforge-bodies"
 action = "grade a solid world temperate, habitable or not from its latitude energy balance before any surface is made"
+
+[[requirements]]
+id = "COSMOS-BODIES-WORLDS-007"
+title = "What a body is, in words"
+manual = false
+design = "design/worlds.md#kinds-in-words"
+ears = { type = "ubiquitous", system = "geoforge-bodies", action = "tell whether a solid body is rocky or icy, and whether it has seas or an ocean under its ice" }

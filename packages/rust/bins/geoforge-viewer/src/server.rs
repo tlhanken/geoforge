@@ -48,7 +48,6 @@
 //! what is slow the first time ([`Viewer::warm`]).
 
 use crate::{Result, ViewError, Viewer, scene};
-use geoforge_bodies::worlds::Habitability;
 use geoforge_core::address::Address;
 use geoforge_ephemeris::date::On;
 use geoforge_http::{Answer, Request, json, refusal, text};
@@ -98,12 +97,8 @@ fn serve_on(listener: &TcpListener, viewer: Viewer) {
 /// The systems round an address with a habitable or temperate body.
 fn habitable(viewer: &Viewer, a: &Address) -> Result<Answer> {
     let systems = systems(viewer, a)?;
-    let found: Vec<serde_json::Value> = systems
-        .iter()
-        .zip(viewer.habitability(&systems))
-        .filter(|(_, h)| *h != Habitability::None)
-        .map(|(a, h)| serde_json::json!({ "address": a.to_string(), "habitability": if h == Habitability::Temperate { "temperate" } else { "habitable" } }))
-        .collect();
+    let found: Vec<serde_json::Value> =
+        systems.iter().zip(viewer.habitability(&systems)).filter_map(|(a, h)| Some(serde_json::json!({ "address": a.to_string(), "habitability": h.name()? }))).collect();
     Ok(json(&found))
 }
 

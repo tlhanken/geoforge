@@ -58,10 +58,9 @@ Wanted, not scheduled. Each is described in `DONE.md` or `V2_ROADMAP.md`.
   dunes on Mars and Venus.
 - **Weather and almanac**: far teleconnections; SPI-6 and -12; weather, storms and sky taking
   `Instant`.
-- **Universe and viewer**: a "next habitable system" jump; a body told as icy, ocean or rocky;
-  nebulae on the star view's backdrop; clouds over true colour; proper motions.
+- **Universe and viewer**: nebulae on the star view's backdrop; clouds over true colour; proper motions.
 - **Names**: constellations named by the
-  people who look at them; cultures' names on their map.
+  people who look at them.
 - **Peoples**: each step of technology fitted to its own date (proposal 0013); farmers take steppe and good land that herders and hunters held (Kazakhstan, Mongolia, eastern
   Australia, the pampas), as the modelled steppe is too wet and farmers cross to Australia; technology that lags with loneliness and not only youth.
 - **States**: nomads who share land with towns; vassals and leagues; wars and falls over time.

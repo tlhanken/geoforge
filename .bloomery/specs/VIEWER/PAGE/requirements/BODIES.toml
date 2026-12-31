@@ -202,3 +202,10 @@ title = "The country is changed on its map"
 manual = false
 design = "design/page.md#bodies"
 ears = { type = "event", trigger = "places, castles, ground or ways are changed on a local map and saved", system = "geoforge-viewer", action = "show them at once, undo them until they are saved, and draw the map again with them" }
+
+[[requirements]]
+id = "VIEWER-PAGE-BODIES-026"
+title = "Owners are named on their maps"
+manual = false
+design = "design/page.md#bodies"
+ears = { type = "state", state = "names lie over a map of cultures, states or faiths", system = "the viewer page", action = "write the names of who holds each land in place of those of the seas and lands" }

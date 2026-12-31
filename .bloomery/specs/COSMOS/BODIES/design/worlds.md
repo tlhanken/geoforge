@@ -20,3 +20,8 @@ cooler at the poles, a locked world builds far more CO₂.
 Before any surface is made, a solid world's climate is estimated from the latitude energy
 balance and graded temperate, habitable or not. Earth is temperate; Mars and Venus have no
 open water.
+
+## Kinds in words
+
+A solid body is told by its ground and its water: rocky, rocky with seas, icy, or icy with an ocean
+under its ice. A small body is rocky or icy by what it formed of, and giants are gas or ice giants.

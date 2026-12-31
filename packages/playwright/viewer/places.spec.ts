@@ -254,6 +254,20 @@ test('names are written over the map, more of them from near by', {
   await expect(page.locator('#labels div:visible')).toHaveCount(0);
 });
 
+test('over a map of whose land is where the names are the owners', {
+  tag: ['@bloomery:VIEWER-PAGE-BODIES-026'],
+}, async ({ page }) => {
+  const body = await climateBody(page);
+  const [peoples, states] = await Promise.all(['cultures', 'states'].map((map) => api(page, `/api/places?at=${q(body.address)}&map=${map}`)));
+  await open(page, `${link(body.address)}&map=cultures&flat=1`, body.name);
+  await page.locator('[data-overlay=names]').click();
+  const written = () => page.locator('#labels div:visible').allTextContents();
+  await expect.poll(written).toContain(peoples[0].told);
+  expect((await written()).every((t) => peoples.some((p: any) => p.told === t))).toBe(true);
+  await page.locator('#layer').selectOption('states');
+  await expect.poll(written).toContain(states[0].told);
+});
+
 test('a sea is found by its name', {
   tag: ['@bloomery:VIEWER-PAGE-BODIES-024'],
 }, async ({ page }) => {
