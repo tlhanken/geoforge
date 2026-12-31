@@ -2,7 +2,7 @@
 
 - Proposal #: 0020
 - Start Date: 2026-12-31
-- Status: draft
+- Status: deferred (Trevor, 31 December 2026)
 - Origin: `docs/TODO.md` (wars and falls over time), and the alternatives of proposal 0018
 
 ![Four dates of a trial on seed 42: one empire holds the west, is swallowed by a sea kingdom, and rises again](../images/0020-states-past-trial.png)
