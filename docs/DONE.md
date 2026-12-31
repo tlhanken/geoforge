@@ -5,6 +5,19 @@ change measured and what it left open. Kept for its numbers and reasons; nothing
 scheduled. What comes next is in `TODO.md`, which carries over the open items still wanted.
 "Item N" in the realism notes and proposals means the numbers below.
 
+## 31 December 2026: names for rivers, seas and ranges (proposal 0019)
+
+- **A layer of its own after the states**, `features`: oceans, seas, continents, islands, mountains, lakes and great
+  rivers, each named by the people with the most living by it. Nothing else in a world changes.
+- **On Earth's map** 17 of 31 well-known seas, 11 of 15 lands and 23 of 30 ranges stand alone (known cases). Water runs together where
+  the way out is broad: the Arabian Sea and Bengal's with the Indian Ocean, Okhotsk to the Philippines in one, the Black Sea with the
+  Caspian. Asia keeps Europe, India and Arabia; the Himalaya its neighbours to the north; the Western Ghats are not found.
+- **Seed 42** gets 4 oceans, 29 seas, 7 continents, 35 islands, 71 ranges, 167 lakes and 503 rivers in 5 seconds. Nobody lives by six.
+- **In the viewer** they are written over any map, more of them from nearer, and the place box finds them. They are renamed, moved and
+  set down in Paint. Local maps call a great river by its name on the world's map.
+- Not done, as planned at first: styles with parts of their own for seas and ranges, since a people's kept style would change and make
+  every world's peoples out of date.
+
 ## 30 December 2026: castles, abbeys and ruins
 
 - **On local maps**, chosen by Trevor from a list of points of interest. England had some 400 castles in 1216 (one to 325 km²), 500 to 600

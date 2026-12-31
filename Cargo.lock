@@ -487,6 +487,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "geoforge-features"
+version = "0.2.0"
+dependencies = [
+ "geoforge-body",
+ "geoforge-core",
+ "geoforge-people",
+ "geoforge-products",
+ "geoforge-states",
+ "geoforge-surface-common",
+ "serde",
+]
+
+[[package]]
 name = "geoforge-files"
 version = "0.2.0"
 
@@ -724,6 +737,7 @@ dependencies = [
  "geoforge-deposits",
  "geoforge-elevation",
  "geoforge-ephemeris",
+ "geoforge-features",
  "geoforge-files",
  "geoforge-galaxy",
  "geoforge-geology",

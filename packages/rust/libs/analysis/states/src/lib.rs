@@ -86,17 +86,19 @@ impl Generator for States {
 }
 
 /// How each culture's names sound.
-struct Names(BTreeMap<Key, Style>);
+pub struct Names(BTreeMap<Key, Style>);
 
 impl Names {
-    fn read(ctx: &RunContext<'_>, p: &Products) -> Result<Self, Error> {
+    /// # Errors
+    /// If a culture's namer is no namer.
+    pub fn read(ctx: &RunContext<'_>, p: &Products) -> Result<Self, Error> {
         let seed = ctx.seed(ProductId::Settlements);
         let named = p.cultures().map(|p| p.table.iter()).into_iter().flatten().filter(|(_, r)| !r.namer.is_empty());
         named.map(|(k, r)| Ok((k, Style::of(&r.namer, seed.0).map_err(|e| Error::Invalid(format!("the namer of {}: {e}", r.name)))?))).collect::<Result<_, _>>().map(Self)
     }
 
     /// A word of `culture`'s that is not `used` yet once `told`.
-    fn word(&self, culture: Option<Key>, seed: Seed, used: &mut BTreeSet<String>, told: impl Fn(&str) -> String) -> String {
+    pub fn word(&self, culture: Option<Key>, seed: Seed, used: &mut BTreeSet<String>, told: impl Fn(&str) -> String) -> String {
         let another = |k: u64| {
             let seed = seed.child_u64(b"name", k).0;
             told(&culture.and_then(|c| self.0.get(&c)).map_or_else(|| geoforge_names::name(seed), |s| s.name(Naming::Word, seed)))

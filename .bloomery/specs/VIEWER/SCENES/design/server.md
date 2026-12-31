@@ -62,7 +62,8 @@ under. The country about a place is served as a local map, a page of its own.
 
 A made world's coastlines, rivers and lakes, plate boundaries, states' borders and the ways between
 its towns are served as transparent pictures to lay over any of its maps, kept as its maps are; its
-forts, holy places and giant deposits as lists to pin. A body names the overlays it has, and tells
+forts, holy places and giant deposits as lists to pin, and the names of its seas, lands, mountains, lakes and rivers as
+one to write, the greatest first. A body names the overlays it has, and tells
 what its layers keep of its past. A generated world tells the
 longitude to face to show the most land.
 

@@ -181,3 +181,17 @@ title = "The past is listed"
 manual = false
 design = "design/page.md#bodies"
 ears = { type = "event", trigger = "a generated body's past is asked for", system = "the viewer page", action = "list what each of its layers tells of the past, each event leading to where it was" }
+
+[[requirements]]
+id = "VIEWER-PAGE-BODIES-023"
+title = "Names are written over the map"
+manual = false
+design = "design/page.md#bodies"
+ears = { type = "event", trigger = "a body's names are asked for", system = "the viewer page", action = "write what is large enough to see, the greatest first and none over another, and more of them from nearer" }
+
+[[requirements]]
+id = "VIEWER-PAGE-BODIES-024"
+title = "Seas and lands are found by name"
+manual = false
+design = "design/page.md#bodies"
+ears = { type = "event", trigger = "the name of a sea, a land, mountains, a lake or a river is entered in the panel's place box", system = "geoforge-viewer", action = "pick that place and turn the globe to it" }

@@ -112,6 +112,7 @@ exactly that layer and everything after it stale.
 | people | `people` | `people` | — | liquid water on the surface and oxygen to breathe (0.11 bar, the highest towns') |
 | towns | `towns` | `towns` | — | as people |
 | states | `states` | `states` | — | as people |
+| names | `features` | `features` | — | as people |
 | bands | — | — | — | no solid surface, an atmosphere: `giant_bands` |
 
 So Earth runs everything; Mars and Venus get a surface, winds and a climate but no rivers
@@ -136,6 +137,7 @@ new kind of body is a new `Generator` registered in `packages/rust/libs/pipeline
 | people | `cultures`: who lives where, each with a name, family, mother culture, living (farming, herding or hunting), hearth, age and step of technology (0: nobody, wilderness); `settled_years`: years since people came; `technology`: what the people of each place can do, 1 tribal, 2 ancient, 3 medieval (a new world's, everywhere), 4 industrial, 5 modern, 6 beyond, as their culture's row says; `population` (people/km²). Each follows a painted one before it. A culture's key is where it began, plus one | partition, field, field, field |
 | towns | `settlements`: cities and towns of 2000 people and more, each with a name, people, culture, why it stands there (harbour, river port, a mine, a market, a crossroads of trade…), up to three goods its country makes most outstandingly, what it sells and buys and from whom, and how many it serves; `roads`: the ways that carry most trade between them, by road, river or sea, how much and of what. Both edited as JSON; roads follow settlements set by hand | table, table |
 | states | `states`: whose each cell is, and each state's name, kind of rule (`kingdom`, `empire`, `city-state`…) and capital; `faiths`: what each place believes, the old ways of a family of cultures or a faith that spread from the town where it began; `landmarks`: forts (whose, and whether at a pass, a river crossing or a road) and holy places (of which faith, at a mountain, a spring or a town, and how many look to each), edited as JSON. Each follows a painted one before it | partition, partition, table |
+| names | `features`: oceans, seas, continents, islands, mountains, lakes and great rivers, each with its name, who gave it, its size, where its label goes, and its cells (runs of first cell and length) or, for a river, its course from the mouth up; edited as JSON | table |
 | bands | `zonal_wind` (m/s, eastward), `cloud_bands` (cloud-top brightness, 0 darkest belt – 1 brightest zone or oval) | fields |
 
 Derived values (plate boundaries, slope, sea level, flow directions) are recomputed, not stored.
@@ -421,6 +423,10 @@ product's randomness. `seed <dir> <product>` prints it.
   Faiths go from town to town out of crowded lands. Forts stand where roads cross borders, and holy places, one to a
   million people, at mountains, springs and towns. `[params.states]` holds `reach_km` (1200, of a town of 50,000),
   `reach_by_size` (0.5) and `strangers_km` (300, how much further those of another culture are).
+- **Seas, lands and ranges by name** (`geoforge_features`, a stored layer; proposal 0019). Water and land are split at
+  their narrows and rough ground likewise, rivers followed up from the mouth by the greater branch, and each named by the people
+  with the most living by it. `[params.features]` holds how narrow a neck parts two (`sea_narrows` 0.8,
+  `land_narrows` 0.2, `range_narrows` 0.7), what is mountains (`mountain_relief_m` 400) and the least of each kind named.
 - **Names** (`geoforge_names`, no dependencies). Two namers. The **plain** one names whatever no
   people named: galaxies, stars and their systems, worlds, nebulae, constellations, asteroid families
   and storms. **Styles** name peoples and places: 33 come with it, 29 that sound like languages of

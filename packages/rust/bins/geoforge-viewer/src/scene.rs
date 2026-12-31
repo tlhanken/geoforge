@@ -133,7 +133,7 @@ pub struct ExoticFind {
 /// At most this many cities are pinned, the greatest.
 const PINNED: usize = 150;
 /// What is pinned over a map, and the lists it is pinned from.
-const PINS: [(&str, ProductId); 3] = [("cities", ProductId::Settlements), ("landmarks", ProductId::Landmarks), ("deposits", ProductId::Deposits)];
+const PINS: [(&str, ProductId); 4] = [("names", ProductId::Features), ("cities", ProductId::Settlements), ("landmarks", ProductId::Landmarks), ("deposits", ProductId::Deposits)];
 
 /// A fictional material's deposit on a body's surface.
 #[derive(Debug, Serialize)]
@@ -190,6 +190,7 @@ pub struct BodyScene {
     pub address: String,
     pub name: String,
     pub class: String,
+    pub radius_km: f64,
     pub system: String,
     pub made: bool,
     /// The maps it can show now (true colour for every body).
@@ -506,6 +507,7 @@ impl Viewer {
             address: address.to_string(),
             name: body.name.clone(),
             class: body.exterior.class.label().into(),
+            radius_km: body.exterior.radius_km,
             system: address.up_to(Level::System).to_string(),
             made: world.is_some(),
             layers,

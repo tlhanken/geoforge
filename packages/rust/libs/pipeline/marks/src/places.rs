@@ -1,10 +1,10 @@
-//! Lists of places: forts and holy places, and giant deposits.
+//! Lists of places: forts and holy places, giant deposits, and what is named.
 
 use crate::{FIRST_KEY, Ground, NEAR_KM, Said, told};
 use geoforge_core::key::Key;
 use geoforge_core::product::ProductId;
 use geoforge_core::shapes::Table;
-use geoforge_products::surface::{GiantDeposit, Landmark};
+use geoforge_products::surface::{Feature, FeatureKind, GiantDeposit, Landmark};
 use geoforge_products::{ProductData, Products};
 
 /// Something that stands at a place.
@@ -25,7 +25,7 @@ macro_rules! placed {
         }
     )+};
 }
-placed!(Landmark, GiantDeposit);
+placed!(Landmark, GiantDeposit, Feature);
 
 /// Do the same with a list of places, whatever they are; `else` for data that is none.
 macro_rules! with_places {
@@ -33,6 +33,7 @@ macro_rules! with_places {
         match $data {
             ProductData::Landmarks($t) => $do,
             ProductData::Deposits($t) => $do,
+            ProductData::Features($t) => $do,
             _ => $other,
         }
     };
@@ -49,10 +50,15 @@ pub fn places(data: &ProductData) -> Vec<((f64, f64), Said)> {
     with_places!(data, t => t.rows.values().map(|e| (e.at(), crate::said(map, e))).collect(), else Vec::new())
 }
 
-/// Set down a place at `at`, on land: `said` of it, and for the rest as the world `about` it is.
+/// Whether a place of `map` may stand on `cell`: seas have names too, but all else is on land.
+fn may_stand(ground: Ground<'_>, map: ProductId, cell: u32) -> bool {
+    map == ProductId::Features || ground.land[cell as usize]
+}
+
+/// Set down a place at `at`, on land unless it is a name: `said` of it, and for the rest as the world `about` it is.
 pub fn put(ground: Ground<'_>, data: &mut ProductData, about: &Products, at: (f64, f64), said: &Said) {
     let cell = ground.cell(at);
-    if !ground.land[cell as usize] {
+    if !may_stand(ground, data.id(), cell) {
         return;
     }
     let key = Key(u64::from(FIRST_KEY) + u64::from(cell));
@@ -81,13 +87,27 @@ pub fn put(ground: Ground<'_>, data: &mut ProductData, about: &Products, at: (f6
             let plain = GiantDeposit { kind: "gold".into(), setting: "set by hand".into(), lat_deg: at.0, lon_deg: at.1, ore_mt: 100.0, depth_m: 0.0, age_ma };
             t.insert(key, told(&plain, said));
         }
+        // A name for the one cell it is set on.
+        ProductData::Features(t) => {
+            let plain = Feature {
+                name: geoforge_names::name(ground.seed.for_product(ProductId::Features, key).0),
+                kind: if ground.land[cell as usize] { FeatureKind::Mountains } else { FeatureKind::Sea },
+                culture: about.cultures().and_then(|p| p.owner_of(cell)),
+                size: ground.grid.area_sr(cell) * ground.radius_km.powi(2),
+                lat_deg: at.0,
+                lon_deg: at.1,
+                cells: vec![[cell, 1]],
+                course: Vec::new(),
+            };
+            t.insert(key, told(&plain, said));
+        }
         _ => {}
     }
 }
 
-/// Move the place nearest to `from` to `to`, if that is land.
+/// Move the place nearest to `from` to `to`, if it may stand there.
 pub fn move_place(ground: Ground<'_>, data: &mut ProductData, from: (f64, f64), to: (f64, f64)) {
-    if ground.land[ground.cell(to) as usize] {
+    if may_stand(ground, data.id(), ground.cell(to)) {
         with_places!(data, t => if let Some(e) = nearest(ground, t, from).and_then(|k| t.get_mut(k)) { e.stand(to) }, else ());
     }
 }
@@ -124,7 +144,7 @@ pub fn give_back_places(ground: Ground<'_>, data: &mut ProductData, made: &Produ
             }
         };
     }
-    back!(Landmarks, Deposits);
+    back!(Landmarks, Deposits, Features);
 }
 
 /// Whether `data` is a list of places; the one nearest to `at`, if any, then has `said` of it.

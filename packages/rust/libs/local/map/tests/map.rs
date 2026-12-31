@@ -76,6 +76,19 @@ fn the_page_stands_alone_and_tells_every_place() {
 }
 
 #[test]
+#[cfg_attr(any(), bloomery("LOCAL-MAP-PAGE-005"))]
+fn great_rivers_are_called_as_on_the_worlds_map() {
+    let (world, ..) = world();
+    let w = world.snapshot().unwrap();
+    let greatest = w.products.features().unwrap().rows.values().filter(|f| !f.course.is_empty() && f.lat_deg.abs() < 60.0).max_by(|a, b| a.size.total_cmp(&b.size)).unwrap();
+    // A cell of so small a world is wide, and the river bends within it.
+    let map = make(&world, greatest.lat_deg, greatest.lon_deg, Options { km: 200.0, cell_km: 2.0 }).unwrap();
+    let _ = std::fs::remove_dir_all(&world.root);
+    let called: Vec<&str> = map.rivers.iter().map(|r| r.name.as_str()).collect();
+    assert!(called.contains(&greatest.name.as_str()), "{} is not among {called:?}", greatest.name);
+}
+
+#[test]
 #[cfg_attr(any(), bloomery("LOCAL-MAP-FILES-001"))]
 #[cfg_attr(any(), bloomery("LOCAL-MAP-FILES-002"))]
 fn other_programs_can_place_the_files_on_the_globe() {

@@ -43,3 +43,10 @@ design = "design/map.md#page"
 type = "ubiquitous"
 system = "geoforge-local-map"
 action = "show every castle, abbey, ruin, fort and holy place by a sign of its kind, and tell its name and why it stands there"
+
+[[requirements]]
+id = "LOCAL-MAP-PAGE-005"
+title = "Great rivers keep their names"
+manual = false
+design = "design/map.md#page"
+ears = { type = "ubiquitous", system = "geoforge-local-map", action = "call a river that has a name on the world's map by that name" }

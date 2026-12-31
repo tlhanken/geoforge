@@ -13,13 +13,12 @@ relief, a faster climate, painting ground, heights and plates in the viewer, res
 technology dial and density, cultures, towns, naming styles, painting any map, peoples, homelands
 and towns, plateaus that froze over, the climate as far as its form goes, local maps and trade, heights
 and their noise, dates, weather and places in the viewer, the gate on GitHub, states and faiths, every layer edited
-and shown in the viewer, castles and abbeys.
+and shown in the viewer, castles and abbeys, names for rivers, seas and ranges.
 
-1. **Names** for rivers, seas, ranges and continents, given by the peoples beside them.
-2. **Local maps** (proposal 0014): editing one and keeping the edits; lanes that turn more freely than by
+1. **Local maps** (proposal 0014): editing one and keeping the edits; lanes that turn more freely than by
    eighths; overlapping maps that agree. Their warmth is the climate's own, for the rough heights, where biomes and
    rivers take it on the final ones (`climate::on_ground`), and their lapse is Earth's on every world.
-3. **Speed**: erosion and geology on more cores; later a fast way of generating, tested against the full
+2. **Speed**: erosion and geology on more cores; later a fast way of generating, tested against the full
    one (Trevor, 23 December 2026). A whole world at 2048×1024 takes 3 min 17 s on two cores.
 
 Geoforge places towns and the roads between them; how a town or a village is laid out is left to what
@@ -32,6 +31,8 @@ layer works.
 
 Wanted, not scheduled. Each is described in `DONE.md` or `V2_ROADMAP.md`.
 
+- **Names**: gulfs open to an ocean, such as Bengal's, and deserts, plains and forests; towns that say which river or
+  sea they stand by; a great river's name in each country it runs through.
 - **Deposits**: sulfur made from gypsum; tin and gold no better than chance on the second list
   (`earth_deposits_aside.csv`): granites that rose in no belt (Jos, Rondonia), arcs on small islands.
 - **Earth's own blocks**: southern England, Belgium, Missouri and northern Alaska are drawn as

@@ -61,10 +61,28 @@ function drawBody(s, reframe) {
 
 // ---------------------------------------------------------------- overlays
 
-const OVERLAYS = [['coast', 'Coasts'], ['rivers', 'Rivers'], ['plates', 'Plates'], ['borders', 'Borders'], ['roads', 'Roads'], ['cities', 'Cities'], ['landmarks', 'Forts and holy places'], ['deposits', 'Giant deposits'], ['grid', 'Grid']];
+const OVERLAYS = [['coast', 'Coasts'], ['rivers', 'Rivers'], ['plates', 'Plates'], ['borders', 'Borders'], ['roads', 'Roads'], ['names', 'Names'], ['cities', 'Cities'], ['landmarks', 'Forts and holy places'], ['deposits', 'Giant deposits'], ['grid', 'Grid']];
 const overlaysOf = (s) => (s.overlays.length ? OVERLAYS.filter(([n]) => n === 'grid' || s.overlays.includes(n)) : []);
 // The places on lists last fetched, by map, and whose they are.
 const lists = {};
+
+// What the seas, lands, mountains, lakes and rivers are called, the greatest first.
+async function named(s) {
+  const key = s.address + s.stamp;
+  if (lists.names?.key !== key) lists.names = { key, list: s.overlays.includes('names') ? await api(`/api/places?at=${q(s.address)}&map=features`) : [] };
+  return lists.names.list;
+}
+// From how many pixels across a name is written: a river's bed is narrow however long it is.
+const LEAST = { river: 60, lake: 26 };
+const LOOK = { ocean: 'water', sea: 'water', lake: 'water', river: 'water', mountains: 'height' };
+// Write the names over the map, more of them the nearer it is seen.
+function nameIt(s, list, surface) {
+  // A globe is 1 in radius, and a flat map 4 about.
+  const perKm = (state.flat ? 4 / (2 * Math.PI) : 1) / s.radius_km;
+  for (const f of list) {
+    drawn.labels.push({ position: state.flat ? onMap(f.lat, f.lon, 0.01) : onGlobe(f.lat, f.lon, 1.004), on: state.flat ? null : surface, text: f.told, cls: LOOK[f.kind] || 'land', across: f.across_km * perKm, least: LEAST[f.kind] || 44 });
+  }
+}
 
 // Lay overlay `name` over the map: a transparent picture from the server, or the grid of
 // latitude and longitude every 30°.
@@ -74,6 +92,11 @@ function overlay(s, name, surface) {
   if (name === 'cities') {
     // By area for their people.
     if (!drawsTowns(s)) pinned(s.cities.map((c) => ({ lat: c.lat_deg, lon: c.lon_deg, colour: [200, 30, 40], size: citySize(c.people), label: `${c.name}: ${c.people.toLocaleString('en')} people` })), 0.008);
+    return;
+  }
+  if (name === 'names') {
+    const scene = drawn.scene;
+    named(s).then((list) => { if (drawn.scene === scene && state.overlays.has('names')) { nameIt(s, list, surface); redraw(); } }, (e) => tip(e.message));
     return;
   }
   if (name === 'landmarks' || name === 'deposits') {
@@ -119,7 +142,7 @@ export function placeBox(s, why) {
   return `<div class="ask">Click the ${state.flat ? 'map' : 'globe'} to pick a place ${why}, or name one:</div><form id="find" class="row"><input id="place" list="towns" autocomplete="off" aria-label="Place" placeholder="12.5N 30E${s.cities.length ? ', or a city' : ''}"><button>Go</button></form><datalist id="towns">${s.cities.map((c) => `<option value="${esc(c.name)}">`).join('')}</datalist>`;
 }
 
-// The place `text` names: a city, or a latitude and longitude; null if it is neither.
+// The place `text` names: one of `cities`, or a latitude and longitude; null if it is neither.
 export function readPlace(text, cities) {
   const town = cities.find((c) => c.name.toLowerCase() === text.trim().toLowerCase());
   if (town) return { lat: town.lat_deg, lon: town.lon_deg };
@@ -137,10 +160,19 @@ export function findPlace(place) {
 }
 
 export function wirePlaceBox(s, picked) {
+  // Seas, lands and the like are known by their names too, once one is typed.
+  let known = [];
+  $('place').onfocus = () => {
+    $('place').onfocus = null;
+    named(s).then((list) => {
+      known = list.map((f) => ({ name: f.told, lat_deg: f.lat, lon_deg: f.lon }));
+      if ($('towns')) $('towns').insertAdjacentHTML('beforeend', known.map((f) => `<option value="${esc(f.name)}">`).join(''));
+    }, () => {});
+  };
   $('find').onsubmit = (e) => {
     e.preventDefault();
-    const place = readPlace($('place').value, s.cities);
-    if (place) { document.activeElement.blur(); picked(findPlace(place)); } else { $('place').setCustomValidity('A latitude and longitude, such as 12.5N 30E, or a city on this world'); $('place').reportValidity(); }
+    const place = readPlace($('place').value, [...s.cities, ...known]);
+    if (place) { document.activeElement.blur(); picked(findPlace(place)); } else { $('place').setCustomValidity('A latitude and longitude, such as 12.5N 30E, or a city or sea on this world'); $('place').reportValidity(); }
   };
   $('place').oninput = () => $('place').setCustomValidity('');
 }

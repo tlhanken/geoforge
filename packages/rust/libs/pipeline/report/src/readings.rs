@@ -112,6 +112,12 @@ fn peopled(data: &ProductData, at: UnitVec3, cell: Cell) -> Option<(String, Stri
             let l = t.rows.values().filter(|l| off(l.lat_deg, l.lon_deg) < BESIDE).min_by(|a, b| off(a.lat_deg, a.lon_deg).total_cmp(&off(b.lat_deg, b.lon_deg)))?;
             ("Landmark".into(), format!("{}, a {}: {}", l.name, l.kind, l.stands))
         }
+        ProductData::Features(t) => {
+            let mut here: Vec<_> = t.rows.values().filter(|f| f.covers(cell)).collect();
+            // What is within another comes before it.
+            here.sort_by_key(|f| std::cmp::Reverse(f.kind));
+            (!here.is_empty()).then(|| ("Named".into(), here.iter().map(|f| f.titled()).collect::<Vec<_>>().join(", ")))?
+        }
         ProductData::SettledYears(f) if f.values[c] > 0.0 => ("Settled".into(), format!("{} years ago", num(f64::from(f.values[c])))),
         ProductData::Technology(f) => (caption(), format!("{} ({:.1})", geoforge_people::technology::name(f64::from(f.values[c])), f.values[c])),
         ProductData::Population(f) => (caption(), people(f.values[c])),

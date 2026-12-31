@@ -2,7 +2,7 @@
 
 - Proposal #: 0019
 - Start Date: 2026-12-31
-- Status: draft
+- Status: implemented (31 December 2026)
 - Origin: the first item of `docs/TODO.md`
 
 ![Seed 42 with its continents, seas, ranges and great rivers named by the peoples beside them, a trial](../images/0019-names-trial.png)
@@ -27,17 +27,17 @@ and a map has nothing to call the sea its harbours trade across.
    300 m³/s and 200 km get a name, one from spring to mouth. Lakes of 1,000 km² do too.
 4. **Who names it**: the people with the most of its own living along it, within 100 km for seas and ranges. What
    nobody lives by gets the plain namer's name.
-5. **How it sounds**: naming styles learn parts for a river, a sea and a range. Today's part for a river is for
-   the towns on it: the Welsh style's *Rhyd-* is a ford. A label adds the plain kind: Pudas Sea, Kearden Mountains.
-6. **Product.** `places`, a list in a layer of its own after `states`: kind, name, who gave it, size, where its label
+5. **How it sounds**: a word in that people's language, with the plain kind added: Pudas Sea, Kearden Mountains. Naming
+   styles get no parts for seas and ranges: a culture keeps its style with it, so every world's peoples would be out of date.
+6. **Product.** `features`, a list in a layer of its own after `states`: kind, name, who gave it, size, where its label
    goes, and its cells or course. Names and kinds are edited like those of towns; a name set by hand stays.
-7. **Shown** as labels in the viewer that thin out from afar, in search, in what is told at a place, in the report,
-   and in what towns say they stand by. Exported as GeoJSON with the rest.
+7. **Shown** as labels in the viewer that thin out from afar, in the place box, in what is told at a place, in the
+   report and on local maps' rivers. Towns are made before names are, and do not say which river they stand by.
 
 ## Measured in a trial
 
 The rules above were set on Earth's own map at half a degree, looking at places whose names everybody knows. They have
-not been tried on another map of Earth.
+not been tried on another map of Earth. The numbers are the trial's; those of the layer are in the `earth_features` known case.
 
 | Earth | On their own | Taken together |
 |---|---|---|

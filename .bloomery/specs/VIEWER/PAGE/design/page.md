@@ -49,14 +49,16 @@ report's menu), an overview first, the arrow keys stepping through them in that 
 globe or laid flat as a map (G and M), with the map's key beside it; its coastlines, rivers and lakes,
 plate boundaries, states' borders, roads and a grid of latitude and longitude can be laid over any
 map, on globe or map, and stay as maps change; its greatest cities, its forts and holy places and its
-giant deposits are pinned and named under the pointer, larger from near by. Only what the body has is
+giant deposits are pinned and named under the pointer, larger from near by. The names of its seas, lands, mountains,
+lakes and great rivers are written over it, waters in slanted letters, the greatest first and none over another, more
+of them the nearer it is seen. Only what the body has is
 offered.
 
 A generated body's past is a list, one for each layer that tells of it, the oldest first; an event
 pressed leads to where it was.
 
 A click on the globe or map, though the hand slips a little, picks the place there; so does naming
-one in the panel's box, which says so: a latitude and longitude or a city. The place is pinned and the
+one in the panel's box, which says so: a latitude and longitude, a city, or a sea, land, mountains, lake or river. The place is pinned and the
 panel tells what every layer holds there, the map shown marked; what cannot be read says why, such
 as layers not generated yet. The place stays pinned as maps change, until cleared. Fictional deposits are pinned where they are, on globe
 and map. A body not made can be made, and a made body generated in the background, the panel

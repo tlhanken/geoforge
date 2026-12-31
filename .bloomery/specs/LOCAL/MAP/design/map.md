@@ -7,7 +7,7 @@ north-west, with ways, places, rivers' names and deposits drawn over it. It pans
 touch and keys, shows more as it comes closer, finds a place, a trade or a deposit by name, and tells of
 each place who lives there, what they do, what the place has and where it sells. Castles, abbeys, ruins, forts and
 holy places have a sign each. Nothing a name
-holds is taken for markup.
+holds is taken for markup. A river named on the world's map goes by that name, and any other by one of its own.
 
 ## Files
 

@@ -1,0 +1,29 @@
+group = "PARTS"
+
+[[requirements]]
+id = "ANALYSIS-FEATURES-PARTS-001"
+title = "Parted at the narrows"
+manual = false
+design = "design/parts.md#narrows"
+ears = { type = "ubiquitous", system = "geoforge-features", action = "split water and land where the way between two parts is narrow against the lesser's breadth" }
+
+[[requirements]]
+id = "ANALYSIS-FEATURES-PARTS-002"
+title = "Mountains are rough ground"
+manual = false
+design = "design/parts.md#mountains"
+ears = { type = "ubiquitous", system = "geoforge-features", action = "take broad ground of over 400 m of relief for mountains" }
+
+[[requirements]]
+id = "ANALYSIS-FEATURES-PARTS-003"
+title = "A river is its greatest branch"
+manual = false
+design = "design/parts.md#rivers"
+ears = { type = "ubiquitous", system = "geoforge-features", action = "follow each river up from its mouth by the branch with the most water" }
+
+[[requirements]]
+id = "ANALYSIS-FEATURES-PARTS-004"
+title = "Earth's own seas and ranges"
+manual = false
+design = "design/parts.md#narrows"
+ears = { type = "ubiquitous", system = "geoforge-features", action = "tell most of Earth's well-known seas, lands and ranges apart, with known gaps listed" }

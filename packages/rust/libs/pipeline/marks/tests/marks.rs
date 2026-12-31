@@ -207,6 +207,25 @@ fn places_are_put_moved_changed_and_removed() {
 }
 
 #[test]
+#[cfg_attr(any(), bloomery("PIPELINE-MARKS-PLACES-003"))]
+fn a_name_is_set_down_at_sea_too() {
+    let g = grid();
+    let land = land(&g);
+    let ground = ground(&g, &land);
+    let mut data = ProductData::Features(Table::new());
+    for (lon, name) in [(120.0, "Lonely"), (20.0, "Bare")] {
+        geoforge_marks::put(ground, &mut data, &Products::new(), (10.0, lon), &said(json!({"name": name})));
+    }
+    let ProductData::Features(t) = &data else { panic!("names") };
+    let mut told: Vec<_> = t.rows.values().map(|f| f.titled()).collect();
+    told.sort();
+    assert_eq!(told, ["Bare Mountains", "Lonely Sea"]);
+    assert!(t.rows.values().all(|f| f.covers(at(&g, f.lat_deg, f.lon_deg) as u32)));
+    geoforge_marks::change(ground, &mut data, (10.0, 120.0), &said(json!({"kind": "ocean"})));
+    assert_eq!(geoforge_marks::read(ground, &data, (10.0, 120.0)).unwrap()["kind"], "ocean");
+}
+
+#[test]
 #[cfg_attr(any(), bloomery("PIPELINE-MARKS-REGIONS-005"))]
 fn only_what_may_be_said_is_taken() {
     assert!(check(ProductId::States, &said(json!({"name": "Alland", "rule": "duchy"}))).is_ok());

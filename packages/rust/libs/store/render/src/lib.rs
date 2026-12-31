@@ -10,6 +10,7 @@
 //! | [`sky`] | star charts |
 //! | [`weather`] | weather maps |
 
+mod features;
 mod globe;
 pub mod maps;
 pub mod overlay;
@@ -182,17 +183,7 @@ impl Canvas<'_> {
             | ProductData::Plumes(_)
             | ProductData::Upwellings(_)
             | ProductData::BoundaryAge(_) => return self.plain(data),
-            ProductData::Population(f) => image_of(spec, |i| if self.is_sea(i) { PEOPLED_SEA } else { ramp(&POPULATION, f64::from(f.values[i])) })?,
-            ProductData::SettledYears(f) => image_of(spec, |i| if self.is_sea(i) { PEOPLED_SEA } else { ramp(&SETTLED, f64::from(f.values[i])) })?,
-            ProductData::Technology(f) => image_of(spec, |i| {
-                if self.is_sea(i) {
-                    PEOPLED_SEA
-                } else if ctx.settled_years().is_some_and(|y| y.values[i] <= 0.0) {
-                    EMPTY
-                } else {
-                    ramp(&TECHNOLOGY, f64::from(f.values[i]))
-                }
-            })?,
+            ProductData::Population(_) | ProductData::SettledYears(_) | ProductData::Technology(_) | ProductData::Features(_) => return self.peopled(data, ctx),
             ProductData::Relief(f) => image_of(spec, |i| if self.is_sea(i) { [40, 50, 75] } else { ramp(&RELIEF, f64::from(f.values[i])) })?,
             ProductData::SstAnomaly(f) => image_of(spec, |i| if self.is_sea(i) { ramp(&SST_ANOMALY, f64::from(f.values[i])) } else { [215, 210, 200] })?,
             ProductData::PrecipitationWarmShare(f) => image_of(spec, |i| if self.is_sea(i) { [40, 50, 75] } else { self.lit(i, ramp(&WARM_SHARE, f64::from(f.values[i]))) })?,
@@ -215,6 +206,29 @@ impl Canvas<'_> {
                 img
             }
             ProductData::TectonicEvents(_) | ProductData::GeologyEvents(_) | ProductData::PastEvents(_) | ProductData::DriftPast(_) => return Ok(None),
+        };
+        Ok(Some(img))
+    }
+
+    /// Where people live, what they can do and what they call the land and the sea.
+    fn peopled(&self, data: &ProductData, ctx: &Products) -> Result<Option<RgbImage>> {
+        let img = match data {
+            ProductData::Population(f) => image_of(self.grid.spec(), |i| if self.is_sea(i) { PEOPLED_SEA } else { ramp(&POPULATION, f64::from(f.values[i])) })?,
+            ProductData::SettledYears(f) => image_of(self.grid.spec(), |i| if self.is_sea(i) { PEOPLED_SEA } else { ramp(&SETTLED, f64::from(f.values[i])) })?,
+            ProductData::Technology(f) => image_of(self.grid.spec(), |i| {
+                if self.is_sea(i) {
+                    PEOPLED_SEA
+                } else if ctx.settled_years().is_some_and(|y| y.values[i] <= 0.0) {
+                    EMPTY
+                } else {
+                    ramp(&TECHNOLOGY, f64::from(f.values[i]))
+                }
+            })?,
+            ProductData::Features(t) => {
+                let named = features::colours(t, self.grid.len());
+                image_of(self.grid.spec(), |i| self.lit(i, named[i].unwrap_or(if self.is_sea(i) { [198, 212, 224] } else { [236, 233, 222] })))?
+            }
+            _ => return Ok(None),
         };
         Ok(Some(img))
     }
