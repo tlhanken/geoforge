@@ -12,8 +12,7 @@ pub mod window;
 use geoforge_biomes::{BiomesParams, CellClimate, Earth, classify};
 use geoforge_core::grid::Cell;
 use geoforge_core::product::ProductId;
-use geoforge_hydrology::{HydrologyParams, runoff_mm};
-use geoforge_physics::evaporation::pet_mm;
+use geoforge_physics::runoff::{Year, runoff_mm};
 use guide::Guide;
 use rayon::prelude::*;
 use window::Window;
@@ -92,11 +91,7 @@ impl Terrain {
         let rivers = run(guide, &w, &mut height, &mut water);
         let climate = Climate::read(guide, &at, &height);
         let area_m2 = (w.cell_km * 1000.0).powi(2);
-        let budyko = HydrologyParams::default().budyko_w;
-        let runs_off: Vec<f32> = (0..n)
-            .into_par_iter()
-            .map(|i| if water[i] == Water::Dry { (runoff_mm(climate.rain[i], pet_mm(climate.warmth[i]), budyko) / 1000.0 * area_m2 / SECONDS_A_YEAR) as f32 } else { 0.0 })
-            .collect();
+        let runs_off: Vec<f32> = (0..n).into_par_iter().map(|i| if water[i] == Water::Dry { (climate.runs_off(i) / 1000.0 * area_m2 / SECONDS_A_YEAR) as f32 } else { 0.0 }).collect();
         let ends: std::collections::HashSet<usize> = guide.ends.iter().filter_map(|&p| w.cell(p)).collect();
         let mouth = |i: usize| water[i] != Water::Dry || ends.contains(&i);
         let drained = flow::wear(&w, &mut height, &mouth, &runs_off, &softness(guide, &at));
@@ -223,6 +218,11 @@ impl Climate {
             rain[i] *= (1.0 + RAIN_PER_KM * above(i)).clamp(RAIN_RANGE.0, RAIN_RANGE.1);
         }
         Self { warmth, rain, range: on(ProductId::TemperatureRange, 0.0), warm_share: on(ProductId::PrecipitationWarmShare, 0.5) }
+    }
+
+    /// What a year runs off at `i`, mm.
+    fn runs_off(&self, i: usize) -> f64 {
+        runoff_mm(&Year { mean_c: self.warmth[i], range_c: self.range[i], rain_mm: self.rain[i], warm_share: self.warm_share[i] })
     }
 
     fn grows(&self, i: usize, water: Water, height: f32, at: &[geoforge_core::geom::UnitVec3]) -> Earth {

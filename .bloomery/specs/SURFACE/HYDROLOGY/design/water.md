@@ -4,8 +4,10 @@ Runoff, drainage and erosion.
 
 ## Runoff
 
-Actual evaporation follows Budyko's curve in Fu's form, so arid land yields almost nothing
-and wet land most of its rain.
+Water runs off by the month's balance of rain, snow, soil and air (`geoforge-physics`), at the
+warmth, rain and seasons of each cell. Methane worlds, whose seasons are not told apart, yield by
+the year's totals on Budyko's curve in Fu's form. Either way arid land yields almost nothing and
+wet land much of its rain.
 
 ## Basins
 

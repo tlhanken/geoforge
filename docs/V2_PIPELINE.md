@@ -547,7 +547,7 @@ product's randomness. `seed <dir> <product>` prints it.
   ocean's volume. This is the rough heightmap.
 - **Erosion** (after the climate): stream-power erosion (Braun & Willett implicit scheme)
   with erodibility from lithology and uplift in active belts, each cell's drainage area
-  weighted by its runoff (rain minus evaporation, Budyko) to the power 0.5. Wet ranges are
+  weighted by its runoff (by the month, as hydrology's) to the power 0.5. Wet ranges are
   cut deep, deserts barely, so dry basins stay closed. Valley floors cut below the rough
   surface are warmer by the lapse rate when hydrology and biomes read the temperature.
 - **Rigid lids** (`lid_*`): one plate; crust split into old highlands and younger lowlands
@@ -587,7 +587,7 @@ product's randomness. `seed <dir> <product>` prints it.
   air's heat carried by the winds and storms, with snow, sea ice and warm currents; water vapour carried by each season's winds, raining out where air
   rises or cools (storm tracks follow the seasons), recycled over land; global
   precipitation from a water budget; lapse rate and relief on the fine grid.
-- **Hydrology**: Budyko (Fu) runoff; priority-flood drainage with jittered routing across
+- **Hydrology**: runoff from each month's rain, snow, soil and drying air; priority-flood drainage with jittered routing across
   flats; lakes from each depression's water balance (open where overflowing and kept open by
   rifting, depth or glaciation; endorheic and shrunk to balance where not); arid channel
   losses; Strahler-ordered rivers; watersheds by terminal outlet. On a methane world

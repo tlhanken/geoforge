@@ -1,7 +1,7 @@
 //! Hydrology layer: river network, lakes and drainage basins.
 //!
-//! 1. **Runoff** from the climate's water balance: actual evaporation follows Budyko's curve
-//!    (Fu's form), so arid land yields almost nothing and wet land most of its rain.
+//! 1. **Runoff** from the climate's water balance by the month (`geoforge_physics::runoff`):
+//!    snow waits for the thaw, the air dries the soil, and wet soil sheds what falls on it.
 //! 2. **Drainage**: priority-flood from the sea (Barnes et al. 2014), then from the floors of
 //!    the basins whose lakes would dry before they spill (Chad, the Great Basin) and of seas
 //!    shut in from the ocean (the Caspian): see `basins`. Every land cell gets a downstream
@@ -34,8 +34,10 @@ use geoforge_core::grid::{Cell, Grid};
 use geoforge_core::key::Key;
 use geoforge_core::product::{LayerId, Precondition, ProductId};
 use geoforge_core::shapes::{Edge, Field, Network, Partition, Table};
+use geoforge_physics::runoff::{Year, runoff_mm};
 use geoforge_products::surface::{Lake, RiverNode, RiverReach, Watershed};
 use geoforge_products::{Generator, ProductData, Products, RunContext};
+use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 use std::cmp::Ordering;
 use std::collections::BinaryHeap;
@@ -58,8 +60,6 @@ pub struct HydrologyParams {
     pub min_river_m3_s: f64,
     /// Smallest drainage basin given its own watershed key, km².
     pub min_basin_km2: f64,
-    /// Fu's Budyko parameter (higher = more evaporation for the same aridity).
-    pub budyko_w: f64,
     /// Open-water evaporation relative to land potential evapotranspiration.
     pub lake_evaporation_factor: f64,
     /// Fraction of a river's flow lost per 1000 km through fully arid land (seepage and
@@ -84,7 +84,6 @@ impl Default for HydrologyParams {
             ice_c: -10.0,
             min_river_m3_s: 50.0,
             min_basin_km2: 20_000.0,
-            budyko_w: 3.0,
             lake_evaporation_factor: 1.4,
             arid_channel_loss_per_1000km: 0.35,
             max_open_lake_km2: 80_000.0,
@@ -93,15 +92,12 @@ impl Default for HydrologyParams {
     }
 }
 
-/// Mean annual runoff (mm/yr) from precipitation and potential evaporation (Fu 1981).
-#[must_use]
-pub fn runoff_mm(p: f64, pet: f64, w: f64) -> f64 {
-    if p <= 0.0 {
-        return 0.0;
-    }
-    let phi = pet / p;
-    let aet = p * (1.0 + phi - (1.0 + phi.powf(w)).powf(1.0 / w));
-    (p - aet).max(0.0)
+/// What each cell runs off in a year, mm, given the rain (mm) and warmth (°C) of its ground and
+/// their seasons, where the world holds them.
+pub(crate) fn runoff(inputs: &Products, rain: &[f64], temp: &[f32]) -> Vec<f64> {
+    let of = |f: Option<&Field<f32>>, c: usize, else_: f64| f.map_or(else_, |f| f64::from(f.values[c]));
+    let (range, share) = (inputs.temperature_range(), inputs.precipitation_warm_share());
+    (0..rain.len()).into_par_iter().map(|c| runoff_mm(&Year { mean_c: f64::from(temp[c]), range_c: of(range, c, 0.0), rain_mm: rain[c], warm_share: of(share, c, 0.5) })).collect()
 }
 
 use geoforge_surface_common::heap::MinItem;
@@ -186,14 +182,14 @@ pub struct Hydrology;
 impl Generator for Hydrology {
     type Params = HydrologyParams;
     const NAME: &'static str = "hydrology";
-    const VERSION: u32 = 7;
+    const VERSION: u32 = 8;
     const LAYER: LayerId = LayerId::Hydrology;
 
     fn needs() -> &'static [ProductId] {
         &[ProductId::Elevation, ProductId::Precipitation, ProductId::Temperature]
     }
     fn wants() -> &'static [ProductId] {
-        &[ProductId::Provinces, ProductId::RoughElevation]
+        &[ProductId::Provinces, ProductId::RoughElevation, ProductId::TemperatureRange, ProductId::PrecipitationWarmShare]
     }
     fn applies(body: &BodyContext) -> Result<(), Precondition> {
         geoforge_surface_common::preconditions::surface_water(body)
@@ -209,18 +205,20 @@ impl Generator for Hydrology {
         let temp = geoforge_climate::on_ground(temp, inputs.rough_elevation().map(|f| f.values.as_slice()), elev, ctx.body);
         let pet: Vec<f64> = temp.iter().map(|&t| pet_mm(f64::from(t))).collect();
         let precip: Vec<f64> = precip.iter().map(|&v| f64::from(v)).collect();
-        let water = Water { elev, precip: &precip, pet: &pet, lake_temp: Some(&temp), sea: true, inventory_km3: None };
+        let runoff = runoff(inputs, &precip, &temp);
+        let water = Water { elev, runoff, precip: &precip, pet: &pet, lake_temp: Some(&temp), sea: true, inventory_km3: None };
         Ok(drain(ctx, inputs, &water, p))
     }
 }
 
-/// What a world's liquid does on its ground: the heights, the rain and the evaporative demand
-/// (mm/yr of the liquid), and the mean temperature that freezes or keeps lakes (`None`: a
+/// What a world's liquid does on its ground: the heights, what runs off, the rain and the
+/// evaporative demand (mm/yr of the liquid), and the mean temperature that freezes or keeps lakes (`None`: a
 /// liquid whose lakes neither freeze nor fill, every closed depression keeps its lake). `sea`:
 /// ground below datum is sea; without one the world drains to its lowest point. A world with
 /// little liquid fills only as many lakes as its `inventory_km3` holds.
 pub(crate) struct Water<'a> {
     pub elev: &'a [f32],
+    pub runoff: Vec<f64>,
     pub precip: &'a [f64],
     pub pet: &'a [f64],
     pub lake_temp: Option<&'a [f32]>,
@@ -261,9 +259,8 @@ pub(crate) struct Budget {
 }
 
 impl Budget {
-    fn new(grid: &dyn Grid, radius_km: f64, (precip, pet): (&[f64], &[f64]), p: &HydrologyParams) -> Self {
+    fn new(grid: &dyn Grid, radius_km: f64, runoff: Vec<f64>, (precip, pet): (&[f64], &[f64]), p: &HydrologyParams) -> Self {
         let area_km2: Vec<f64> = grid.cells().map(|c| grid.area_sr(c) * radius_km * radius_km).collect();
-        let runoff = precip.iter().zip(pet).map(|(&r, &e)| runoff_mm(r, e, p.budyko_w)).collect();
         let lake = precip.iter().zip(pet).map(|(r, e)| r - e * p.lake_evaporation_factor).collect();
         let kept = (1.0 - p.arid_channel_loss_per_1000km).max(1e-6);
         let keep = area_km2
@@ -307,7 +304,7 @@ impl<'a> Ground<'a> {
         // Without a sea, keep all cells as land above the datum so the deepest basin can hold a lake.
         let datum = if w.sea { 0.0 } else { w.elev.iter().copied().fold(f32::INFINITY, f32::min) - 1.0 };
         let elev: Vec<f32> = if w.sea { w.elev.to_vec() } else { w.elev.iter().map(|&e| e - datum).collect() };
-        let water = Budget::new(grid, ctx.radius_km(), (w.precip, w.pet), p);
+        let water = Budget::new(grid, ctx.radius_km(), w.runoff.clone(), (w.precip, w.pet), p);
         let jitter = flat_jitter(grid, ctx.seed(ProductId::Rivers).value());
         let Settled { drainage: d, floors, open, shut } = water.settle(grid, &elev, &jitter, w.lake_temp, p);
         Self { grid, elev, datum, pet: w.pet, water, d, floors, open, shut }
@@ -558,20 +555,4 @@ fn outlets(g: &Ground<'_>) -> (Vec<u32>, Vec<(u32, bool)>) {
         root[c as usize] = (roots.len() - 1) as u32;
     }
     (root, roots)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    #[cfg_attr(any(), bloomery("SURFACE-HYDROLOGY-WATER-001"))]
-    fn budyko_limits() {
-        // Energy-limited (wet, cold): most rain runs off. Water-limited (hot, dry): almost none.
-        assert!(runoff_mm(2000.0, 300.0, 2.6) > 1650.0);
-        assert!(runoff_mm(200.0, 2000.0, 2.6) < 5.0);
-        // Earth-like humid temperate: ~30–45% runoff.
-        let r = runoff_mm(900.0, 750.0, 2.6) / 900.0;
-        assert!((0.25..0.5).contains(&r), "{r}");
-    }
 }

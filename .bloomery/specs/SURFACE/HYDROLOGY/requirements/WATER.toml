@@ -2,14 +2,14 @@ group = "WATER"
 
 [[requirements]]
 id = "SURFACE-HYDROLOGY-WATER-001"
-title = "Runoff by Budyko"
+title = "Methane runoff"
 manual = false
 design = "design/water.md#runoff"
 
 [requirements.ears]
 type = "ubiquitous"
 system = "geoforge-hydrology"
-action = "yield nearly all rain as runoff on wet land and almost none on arid land"
+action = "yield nearly all methane rain as runoff on wet ground and almost none on arid ground"
 
 [[requirements]]
 id = "SURFACE-HYDROLOGY-WATER-002"
@@ -154,3 +154,10 @@ title = "Silt fills a hollow from its floor"
 manual = false
 design = "design/water.md#erosion"
 ears = { type = "state", state = "eroded rock settles in a hollow that spills", system = "geoforge-hydrology", action = "raise the lowest ground of the hollow first, to one level" }
+
+[[requirements]]
+id = "SURFACE-HYDROLOGY-WATER-019"
+title = "Great rivers carry what real ones do"
+manual = false
+design = "design/water.md#runoff"
+ears = { type = "state", state = "a basin of Earth's gets about its real rain", system = "geoforge-hydrology", action = "give its river between half and twice the real one's water for its size" }

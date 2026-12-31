@@ -14,6 +14,14 @@ reach their observed temperatures. More CO₂ is warmer.
 Warm air takes more water from wet ground: about 1650 mm a year at 25 °C, 720 at 10 °C, none
 below −5 °C.
 
+## Runoff
+
+What a year's rain leaves for the rivers is a balance of soil, snow and air, month by month.
+Snow lies until it thaws; rain and melt wet the soil, and the fuller the soil the more of them
+runs off at once; the air takes what it can from the rest. So winter rain and a monsoon run where
+the same rain spread over a warm year would dry, and Siberia's warm summers take half its rain
+though its year averages below freezing. Snow no summer melts goes with the ice.
+
 ## Energy balance
 
 Absorbed starlight by latitude balances outgoing longwave and poleward transport, carried by
