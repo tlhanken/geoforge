@@ -8,13 +8,19 @@ Every peopled country has market towns, none within a market's reach (30 km of l
 another, at the places most people can come to. Some serve the towns about them too (110 km), some
 of those a region (400 km), and a few a realm (1500 km), each tier's chosen among the last's. Each
 tier shares a part of all the people it serves, so sizes fall away by rank and a crowded country's
-cities are bigger than an empty one's. The share of all who live in towns, and how far a city can
+cities are bigger than an empty one's. Which town a wider country looks to, and how a town fares, are
+part luck: a court, a bishop's see or a fair goes where it will. The share of all who live in towns, and how far a city can
 be fed, go by technology.
 
 ## Waters
 
 Towns stand by harbours, river mouths, meetings of rivers, river ports and lakes oftener than
 their people do, and grow more there. What a place has is told as why it stands there.
+
+## Passes
+
+A busy road over mountains makes the towns at its feet grow: the carts are loaded onto mules there.
+A pass is told as why such a town stands.
 
 ## Mines
 

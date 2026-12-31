@@ -1032,17 +1032,17 @@ in the Alps and over 7.5 by sea.
   its own), Arizona late; the Pacific's islands are smaller than a cell.
 
 `earth_towns` puts towns among those people, on the same half-degree Earth, and holds them against
-Europe's cities in 1500 (de Vries 1984): 88 of 10,000 and more (95 were), 37 of 20,000 (43), 13 of
-40,000 (18), 4 of 100,000 (4); 9.5% of all people in towns (some 10%); the greatest city 700,000. Its cities lie by the sea
-1.8 times as often as its people do (1.6). The shares of people in each tier of town were set from England about 1300 and
-these counts, so the counts check that the rule can fit. Which places have the cities is not foretold: it says what
-sort of place, and luck and history pick among them. Three cases are gaps: England has 16 towns of 2000 (about 50 were), as a cell at half a degree is wider than a
-market's reach (33 at a third of a degree); nearly every cell of Europe has water beside it at that size; and the
-greatest cities stand on great rivers 1.2 times as often as people do (0.7 were).
+Europe's cities in 1500 (de Vries 1984): 98 of 10,000 and more (95 were), 34 of 20,000 (43), 10 of
+40,000 (18), 2 of 100,000 (4); 11.3% of all people in towns (some 10%); the greatest city 510,000 (Beijing, 670,000). Its
+cities lie by the sea twice as often as its people do (1.6). The shares of people in each tier of town were set from England
+about 1300 and these counts, and so was the luck in which town a region looks to and how each fares: the counts check that the
+rule can fit. Which places have the cities is not foretold: it says what sort of place, and luck and history pick among them.
+Gaps: England has 16 towns of 2000 (about 50 were), as a cell at half a degree is wider than a market's reach (33 at a third
+of a degree); and on some seeds the greatest cities stand on great rivers too often.
 
-`earth_states` divides those towns into states, four times with other luck: 259 of them, the greatest with 15% of all
-people (Ming China had some 24%), the ten greatest with 55% (63%) and the thirty with 74% (81%). Their borders lie by rivers of
-300 m³/s 1.15 times as often as ruled land does, and among heights of 600 m 1.22 times; today's borders, by the same cells,
+`earth_states` divides those towns into states, four times with other luck: 327 of them, the greatest with 18% of all
+people (Ming China had some 24%), the ten greatest with 58% (63%) and the thirty with 73% (81%). Their borders lie by rivers of
+300 m³/s 1.26 times as often as ruled land does, and among heights of 600 m 1.32 times; today's borders, by the same cells,
 1.05 and 1.27 times. Three or four faiths spread, and win 55% of people. Which places have the great states is not foretold.
 
 `earth_soils` checks ten lands' soils and the Amazon's: silt in the Nile delta (70%), Bengal (89%) and the Amazon

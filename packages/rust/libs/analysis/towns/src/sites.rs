@@ -102,7 +102,7 @@ impl Sites {
         match self.draw[c] {
             Some(Draw::RiverMouth) => 2.0,
             Some(Draw::Harbour) => 1.7,
-            Some(Draw::Confluence | Draw::RiverPort) => 1.1,
+            Some(Draw::Confluence | Draw::RiverPort) => 1.0,
             Some(Draw::Lake) => 1.1,
             None => 0.75,
         }
