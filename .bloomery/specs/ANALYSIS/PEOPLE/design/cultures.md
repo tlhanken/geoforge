@@ -19,7 +19,8 @@ Farmers, herders and hunters are peoples alike, each with ground it can live on.
 first, before the world began to learn, need little and go fast. Herders come later, on grass, and
 go faster than farmers. Any people takes land where its living feeds half as many more than the
 one there, tries again as it learns more, and leaves the rest, so farmland, steppe, forest and cold
-come to border one another. Land too poor for any living, or that nobody could cross to, is
+come to border one another. Farmers go through country where the harvest is under a quarter of good
+ground's, and leave it to those who hold it. Land too poor for any living, or that nobody could cross to, is
 wilderness.
 
 ## Seas
@@ -27,7 +28,7 @@ wilderness.
 Boats are faster than feet and get faster with technology. Water is crossed once boats can cross
 it: a hundred kilometres for the tribal, four times as far for each step. The world learns steadily
 from the tribal step to what it can do today, over the age of its oldest people. Hunters give
-way at sea to settled peoples, and of two alike the less able to the abler.
+way at sea to settled peoples, and of two alike the less able to the abler. Herds go by land.
 
 ## Later peoples
 

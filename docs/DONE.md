@@ -5,6 +5,19 @@ change measured and what it left open. Kept for its numbers and reasons; nothing
 scheduled. What comes next is in `TODO.md`, which carries over the open items still wanted.
 "Item N" in the realism notes and proposals means the numbers below.
 
+## 31 December 2026: herders and hunters keep their lands
+
+- **Farmers took ground where crops hardly grow**, since grazing and wild food counted towards what they need. They now pass through
+  country with under a quarter of good ground's harvest and leave it to those who hold it. The quarter was fitted to 64 places.
+- **Herds do not cross the sea**: Asia's herders had Alaska.
+- **On Earth** 42 of 64 places are lived in as they were in 1500 (37 before): herders 7 of 13 (1), hunters 7 of 17 (3), farmers 28 of 34
+  (33). Farmers hold half the peopled land (80%). Farming comes to places when it did before; 414 million people (444).
+- **Seed 42**: farmers hold 45% of peopled land (80%), herders 42% (19%), hunters 13% (1%).
+- Tried and left out: counting mounted herders for more than their number, which lost as many farmed places as it won steppe.
+- `earth_towns` is now the mean of four draws of luck, as `earth_states` is: one draw has 8 to 14 cities of 40,000.
+
+![Who farms, herds and hunts, before and after](images/farmers-herders-hunters.png)
+
 ## 31 December 2026: cities by luck, and towns at passes
 
 - **Europe gets 98 cities** of 10,000 people and more (95 in 1500; 57 before), 34 of 20,000 (43; 23) and 10 of 40,000 (18; 10). Towns alike in

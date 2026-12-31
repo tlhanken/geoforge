@@ -66,8 +66,8 @@ Wanted, not scheduled. Each is described in `DONE.md` or `V2_ROADMAP.md`.
   nebulae on the star view's backdrop; clouds over true colour; proper motions.
 - **Names**: constellations named by the
   people who look at them; cultures' names on their map.
-- **Peoples**: each step of technology fitted to its own date (proposal 0013); farmers take steppe and outback that herders and hunters held (Australia, the Great Plains,
-  Kazakhstan); technology that lags with loneliness and not only youth.
+- **Peoples**: each step of technology fitted to its own date (proposal 0013); farmers take steppe and good land that herders and hunters held (Kazakhstan, Mongolia, eastern
+  Australia, the pampas), as the modelled steppe is too wet and farmers cross to Australia; technology that lags with loneliness and not only youth.
 - **States**: nomads who share land with towns; vassals and leagues; wars and falls over time.
 - **Towns**: half as many in England as it had, on coarse grids; few at passes in made worlds, whose people keep to gentle ground.
 - **Local maps** (proposal 0014): seas and lakes named;
