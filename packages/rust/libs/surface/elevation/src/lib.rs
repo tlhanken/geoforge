@@ -212,7 +212,7 @@ pub struct Elevation;
 impl Generator for Elevation {
     type Params = ElevationParams;
     const NAME: &'static str = "elevation";
-    const VERSION: u32 = 36;
+    const VERSION: u32 = 37;
     const LAYER: LayerId = LayerId::Elevation;
 
     fn needs() -> &'static [ProductId] {
@@ -604,6 +604,49 @@ mod tests {
         let sunk = grid.cells().filter(|&c| in_sag(c) && bare[c as usize] < 0.0).count();
         assert!(sunk > 0, "the sag sank below the sea: {} m, {} m on the rest", mean(&bare, &in_sag), mean(&bare, &|c| land(c) && !in_sag(c)));
         assert!(grid.cells().filter(|&c| in_sag(c)).all(|c| past[c as usize] >= 0.99 * SAG_FLOOR_M), "filled to the sea");
+    }
+
+    /// Round continents: some hills of the drowned shelf stand out of the sea as islands, and a world with no roughness has none.
+    #[test]
+    #[cfg_attr(any(), bloomery("SURFACE-ELEVATION-HEIGHTS-028"))]
+    fn drowned_hills_are_islands() {
+        use geoforge_body::Archetype;
+        use geoforge_core::geom::UnitVec3;
+        use geoforge_core::grid::GridSpec;
+        use geoforge_core::key::Key;
+        use geoforge_core::seed::Seed;
+        use geoforge_core::shapes::{Field, Table};
+        use geoforge_products::surface::CrustType;
+        let (body, grid) = (Archetype::Earth.context(Key(1), "Earth"), GridSpec::Equirect { width: 1440, height: 720 }.build().unwrap());
+        let ctx = RunContext { root_seed: Seed(3), body: &body, grid: &grid };
+        let inland_deg = |c: Cell| 50.0 - grid.center(c).angle_to(UnitVec3::from_lat_lon(0.0, 0.0)).to_degrees();
+        let of = |f: &dyn Fn(bool) -> f32| Field::from_values(grid.spec(), grid.cells().map(|c| f(inland_deg(c) > 0.0)).collect());
+        let mut inputs = Products::new();
+        inputs.insert(ProductData::CrustType(Field::from_values(grid.spec(), grid.cells().map(|c| if inland_deg(c) > 0.0 { CrustType::Continental } else { CrustType::Oceanic }).collect())));
+        let mut table = Table::new();
+        table.insert(Key(1), geoforge_geology::provinces::platform(1e7));
+        table.insert(Key(2), geoforge_geology::provinces::abyssal_plain(1e8));
+        inputs.insert(ProductData::Provinces(Partition { owner: Field::from_values(grid.spec(), grid.cells().map(|c| if inland_deg(c) > 0.0 { 1 } else { 2 }).collect()), table }));
+        inputs.insert(ProductData::CrustThickness(of(&|land| if land { 36.0 } else { 7.0 })));
+        // Dry cells that no dry ground joins to the continent's middle.
+        let islands = |roughness_scale: f64| {
+            let z = Elevation::run(&ctx, &inputs, &ElevationParams { roughness_scale, ..ElevationParams::default() }).unwrap().rough_elevation().unwrap().values.clone();
+            let middle = grid.cells().find(|&c| inland_deg(c) > 49.0 && z[c as usize] > 0.0).unwrap();
+            let (mut joined, mut from) = (vec![false; z.len()], vec![middle]);
+            joined[middle as usize] = true;
+            while let Some(c) = from.pop() {
+                for n in grid.neighbors(c).as_slice().iter().copied() {
+                    if z[n as usize] > 0.0 && !std::mem::replace(&mut joined[n as usize], true) {
+                        from.push(n);
+                    }
+                }
+            }
+            grid.cells().filter(|&c| z[c as usize] > 0.0 && !joined[c as usize]).map(inland_deg).collect::<Vec<_>>()
+        };
+        let (rough, smooth) = (islands(1.0), islands(0.0));
+        assert!(rough.len() >= 20, "{} cells of islands", rough.len());
+        assert!(rough.iter().all(|&d| (0.0..12.0).contains(&d)), "on the shelf");
+        assert!(smooth.is_empty(), "{} cells of islands with no hills", smooth.len());
     }
 
     /// A continent of three countries on ever thicker crust, each one block: hills are higher the

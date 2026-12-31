@@ -5,6 +5,13 @@ change measured and what it left open. Kept for its numbers and reasons; nothing
 scheduled. What comes next is in `TODO.md`, which carries over the open items still wanted.
 "Item N" in the realism notes and proposals means the numbers below.
 
+## 31 December 2026: islands off hilly coasts
+
+- **Shelves keep the hills of the country they drowned**, so hilly coasts have islands off them. Seed 42 has 150 islands of
+  2,000 km² or more, 85 before; Earth 162. Elevation 37.
+
+![A coast of seed 42 before and after, and Britain](images/islands-off-hilly-coasts.png)
+
 ## 31 December 2026: low ground as rough as Earth's
 
 - **Ground below 2 km was a quarter to two fifths smoother than Earth's** and now matches it within about a quarter in every

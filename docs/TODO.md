@@ -41,8 +41,8 @@ Wanted, not scheduled. Each is described in `DONE.md` or `V2_ROADMAP.md`.
   tell of its volcanoes, faults and floods.
 - **Native life** (`ideas/native-life.md`): a biosphere of a world's own, and how much of it people
   can eat.
-- **Heights and plates**: trenches not just where Earth's lie; islands and land in active settings are short on generated worlds
-  (17.8% of land, Earth 32.3%); ground at 2–3 km two thirds as rough as Earth's; on Earth's plates the Sunda shelf at the
+- **Heights and plates**: trenches not just where Earth's lie; land in active settings is short on generated worlds
+  (16.9%, Earth 32.3%), and so are drowned blocks (sea of 200–1000 m, 1.2% of seed 42 against 3.2%); ground at 2–3 km two thirds as rough as Earth's; on Earth's plates the Sunda shelf at the
   sea's level, not under it; the Altiplano,
   Mongolia, the Tarim, plateaus over hot mantle and the width of plate edges (the Rockies).
 - **Soils**: peat, 0.2% of land; silt in Mesopotamia, on the Indus and the North China plain, whose rivers are too
