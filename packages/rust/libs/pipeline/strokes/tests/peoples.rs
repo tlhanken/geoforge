@@ -70,42 +70,71 @@ fn what_is_made_from_a_painted_map_follows() {
     let mut s = Studio::new("maps");
     let solid = SHADES.into_iter().filter(|m| !matches!(m.map, P::ZonalWind | P::CloudBands));
     assert_eq!(paint::brushes(&s.world).unwrap().maps, solid.collect::<Vec<_>>());
-    // Three crowded places far from each other, the first cool and wet enough
-    // for hard winters to tell in what grows.
-    let (rain, warmth) = (&s.first.precipitation().unwrap().values, &s.first.temperature().unwrap().values);
-    let cool = |c: Cell| rain[c as usize] > 700.0 && (3.0..11.0).contains(&warmth[c as usize]);
-    let n = &s.first.population().unwrap().values;
-    let mut cells: Vec<Cell> = s.grid.cells().filter(|&c| s.at(c).0.abs() < 60.0).collect();
-    cells.sort_by(|&a, &b| n[b as usize].total_cmp(&n[a as usize]));
-    let mut places: Vec<Cell> = Vec::new();
-    for c in cells.iter().copied().find(|&c| cool(c)).into_iter().chain(cells.iter().copied()) {
-        if places.iter().all(|&p| s.grid.center(p).angle_to(s.grid.center(c)) > 0.5) {
-            places.push(c);
-        }
-    }
     // The last made first, so each run makes no more than follows from it; what each map leads to.
     let runs: [&[(P, f64, P)]; 4] = [
         &[(P::Population, 100.0, P::Settlements)],
-        &[(P::Technology, -1.5, P::Population)],
-        &[(P::TemperatureRange, 40.0, P::Biome), (P::Precipitation, -2000.0, P::Biome), (P::Temperature, -15.0, P::Biome)],
-        &[(P::CrustThickness, 15.0, P::RoughElevation), (P::RoughElevation, 2000.0, P::Elevation), (P::Relief, 2000.0, P::Population)],
+        &[(P::RockAge, -3000.0, P::Population), (P::Technology, -1.5, P::Population), (P::SettledYears, -30_000.0, P::Population)],
+        &[
+            (P::TemperatureRange, 40.0, P::Biome),
+            (P::SstAnomaly, 10.0, P::Temperature),
+            (P::Precipitation, -2000.0, P::Biome),
+            (P::Temperature, -15.0, P::Biome),
+            (P::PrecipitationWarmShare, 0.6, P::Biome),
+        ],
+        &[
+            (P::CrustAge, 150.0, P::RoughElevation),
+            (P::BoundaryAge, 100.0, P::RoughElevation),
+            (P::CrustThickness, 15.0, P::RoughElevation),
+            (P::Stretching, 2.0, P::RoughElevation),
+            (P::ThermotectonicAge, 1500.0, P::RoughElevation),
+            (P::Plumes, 1.5, P::RoughElevation),
+            (P::Upwellings, 1.5, P::RoughElevation),
+            (P::RoughElevation, 2000.0, P::Elevation),
+            (P::Elevation, 2000.0, P::Population),
+            (P::Relief, 2000.0, P::Population),
+        ],
     ];
-    assert!(SHADES.iter().all(|m| runs.concat().iter().any(|r| r.0 == m.map)), "every map there is to paint");
+    assert!(paint::brushes(&s.world).unwrap().maps.iter().all(|m| runs.concat().iter().any(|r| r.0 == m.map)), "every map there is to paint");
+    // Where each map tells: seasons where it is cool and wet, the sea's maps at sea, the edges'
+    // age by an edge, and the rock's on old lava; the others wherever the most people live.
+    let first = s.first.clone();
+    let value = |m: P, c: Cell| f64::from(first.get(m).unwrap().scalar().unwrap().values[c as usize]);
+    let (plates, rocks) = (&first.plates().unwrap().owner.values, first.lithology().unwrap());
+    let tells = |m: P, c: Cell| match m {
+        P::TemperatureRange => value(P::Precipitation, c) > 700.0 && (3.0..11.0).contains(&value(P::Temperature, c)),
+        P::CrustAge | P::SstAnomaly => value(P::Elevation, c) < -2000.0,
+        P::BoundaryAge => value(P::Elevation, c) > 0.0 && s.grid.neighbors(c).iter().any(|n| plates[n as usize] != plates[c as usize]),
+        P::RockAge => value(m, c) > 10.0 && value(P::Population, c) > 0.0 && rocks.row_at(c).is_some_and(|r| matches!(r.slug.as_str(), "arc_volcanic" | "flood_basalt")),
+        _ => value(P::Elevation, c) > 0.0,
+    };
+    let mut cells: Vec<Cell> = s.grid.cells().filter(|&c| s.at(c).0.abs() < 60.0).collect();
+    cells.sort_by(|&a, &b| value(P::Population, b).total_cmp(&value(P::Population, a)));
+    let places = runs.map(|run| {
+        run.iter().fold(Vec::<Cell>::new(), |mut had, r| {
+            let far = |c: Cell| had.iter().all(|&p| s.grid.center(p).angle_to(s.grid.center(c)) > 0.5);
+            had.push(*cells.iter().find(|&&c| tells(r.0, c) && far(c)).unwrap_or_else(|| panic!("nowhere for {}", r.0)));
+            had
+        })
+    });
+    let mut stays = Vec::new();
     let mut before = s.first.clone();
-    for run in runs {
-        let strokes: Vec<Stroke> = run.iter().zip(&places).map(|(&(map, by, _), &at)| Stroke { tool: Tool::Raise { by, map }, radius_km: 1500.0, path: vec![s.at(at)] }).collect();
+    for (run, places) in runs.into_iter().zip(&places) {
+        let strokes: Vec<Stroke> = run.iter().zip(places).map(|(&(map, by, _), &at)| Stroke { tool: Tool::Raise { by, map }, radius_km: 1500.0, path: vec![s.at(at)] }).collect();
         paint::paint(&mut s.world, &strokes).unwrap();
         let now = s.made();
-        for (&(map, _, follower), &at) in run.iter().zip(&places) {
+        for (&(map, _, follower), &at) in run.iter().zip(places) {
             let here: Vec<usize> = s.grid.cells().filter(|&c| s.grid.center(c).angle_to(s.grid.center(at)) < 0.2).map(|c| c as usize).collect();
             let of = |p: &Products, m: P| match p.get(m).unwrap() {
                 geoforge_products::ProductData::Settlements(_) => p.towns().iter().map(|t| format!("{t:?}")).collect::<Vec<_>>(),
                 d => here.iter().map(|&c| d.scalar().map_or_else(|| d.owners().unwrap()[c].to_string(), |f| f.values[c].to_string())).collect(),
             };
-            assert!(of(&now, map) != of(&before, map) && of(&now, follower) != of(&before, follower), "{map} is painted, and {follower} stays");
+            if !(of(&now, map) != of(&before, map) && of(&now, follower) != of(&before, follower)) {
+                stays.push(format!("{map} is painted, and {follower} stays"));
+            }
         }
         before = now;
     }
+    assert!(stays.is_empty(), "{stays:?}");
     paint::unpaint(&mut s.world).unwrap();
     assert!(s.made() == s.first);
 }

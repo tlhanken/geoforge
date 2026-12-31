@@ -28,7 +28,7 @@ pub const SHADES: [Shade; 21] = [
     Shade { map: P::Plumes, name: "Mantle plumes", note: "Volcanoes and swells rise over them", unit: "", low: 0.0, high: 2.0, by: 0.5, step: 0.1 },
     Shade { map: P::Upwellings, name: "Mantle upwellings", note: "Where plumes may rise from", unit: "", low: 0.0, high: 2.0, by: 0.5, step: 0.1 },
     Shade { map: P::BoundaryAge, name: "Age of the plate edges", note: "Ranges grow along an edge for as long as it has run", unit: "Myr", low: 0.0, high: 200.0, by: 20.0, step: 5.0 },
-    Shade { map: P::RockAge, name: "Age of the rock", note: "Ores lie by the age of the rock", unit: "Myr", low: 0.0, high: 4500.0, by: 200.0, step: 50.0 },
+    Shade { map: P::RockAge, name: "Age of the rock", note: "Young volcanic rock makes rich soil", unit: "Myr", low: 0.0, high: 4500.0, by: 200.0, step: 50.0 },
     Shade { map: P::RoughElevation, name: "Heights", note: "Climate, rivers and all else follow", unit: "m", low: -12_000.0, high: 12_000.0, by: 500.0, step: 100.0 },
     Shade {
         map: P::Elevation,
