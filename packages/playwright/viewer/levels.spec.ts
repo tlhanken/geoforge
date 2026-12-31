@@ -95,6 +95,29 @@ test('habitable systems are circled', {
   expect(coloured(d, OPEN_WATER)).toBe(n('habitable'));
 });
 
+test('habitable worlds are listed and gone to one after another', {
+  tag: ['@bloomery:VIEWER-PAGE-SKY-008', '@bloomery:VIEWER-PAGE-SKY-009'],
+}, async ({ page }) => {
+  const s = await start(page);
+  const near = async (at: string) => {
+    const [st, found] = await Promise.all([scene(page, at, true), api(page, `/api/habitable?at=${q(at)}`)]);
+    const kind = new Map(found.map((h: any) => [h.address, h.habitability]));
+    const rank = (x: any) => (kind.get(x.address) === 'temperate' ? 0 : 1000) + Math.hypot(...x.position_pc);
+    return st.stars.filter((x: any) => kind.has(x.address) && !x.centre).sort((a: any, b: any) => rank(a) - rank(b));
+  };
+  const home = systemOf(s.focus);
+  const first = await near(home);
+  await open(page, link(home, true), 'Neighbourhood');
+  await expect(page.locator('#panel [data-near]')).toHaveText(first.slice(0, 5).map((x: any) => x.name));
+  await page.locator('#next').click();
+  await expect(page.locator('#panel h2')).toHaveText(first[0].name);
+  // From there on, but not back.
+  const been = [home, first[0].address];
+  const second = (await near(first[0].address)).find((x: any) => !been.includes(x.address));
+  await page.locator('#next').click();
+  await expect(page.locator('#panel h2')).toHaveText(second.name);
+});
+
 test('a nebula tells about itself', {
   tag: ['@bloomery:VIEWER-PAGE-SKY-006'],
 }, async ({ page }) => {

@@ -13,7 +13,7 @@
 use crate::{Result, ViewError, Viewer, star_id};
 use geoforge_analysis::appearance::star_colour;
 use geoforge_bodies::rings::{self, Ring};
-use geoforge_bodies::worlds::{Habitability, habitability};
+use geoforge_bodies::worlds::habitability;
 use geoforge_body::{NodeKind, SolarSystem};
 use geoforge_core::address::{Address, GalaxyRef, Level, StarRef};
 use geoforge_core::galactic::UniverseSite;
@@ -435,19 +435,19 @@ impl Viewer {
                 }),
                 NodeKind::Body(b) => {
                     let a = at.body(n.key);
-                    let habitable = body_of(&a, sys).ok().and_then(|c| habitable_name(habitability(&c)));
+                    let context = body_of(&a, sys).ok();
                     bodies.push(BodyDot {
                         key: n.key.0,
                         address: a.to_string(),
                         name: n.name.clone(),
-                        class: b.class.label().into(),
+                        class: context.as_ref().map_or(b.class.label(), geoforge_bodies::worlds::kind).into(),
                         parent: n.parent.map(|p| p.0),
                         radius_km: b.radius_km,
                         position_au: where_is(n.key),
                         orbit_au: n.elements.map(|e| (0..ORBIT_POINTS).map(|k| e.position_at(360.0 * k as f64 / ORBIT_POINTS as f64).map(|v| v as f32)).collect()).unwrap_or_default(),
                         made: made.contains(&a),
                         focus: Some(n.key) == generated.focus,
-                        habitable,
+                        habitable: context.and_then(|c| habitability(&c).name()),
                     });
                 }
                 NodeKind::Belt(p) => {
@@ -506,7 +506,7 @@ impl Viewer {
         Ok(BodyScene {
             address: address.to_string(),
             name: body.name.clone(),
-            class: body.exterior.class.label().into(),
+            class: geoforge_bodies::worlds::kind(&body).into(),
             radius_km: body.exterior.radius_km,
             system: address.up_to(Level::System).to_string(),
             made: world.is_some(),
@@ -525,15 +525,6 @@ impl Viewer {
             deposits,
             cities: self.loaded(address)?.map_or_else(Vec::new, |l| l.products.towns().into_iter().take(PINNED).cloned().collect()),
         })
-    }
-}
-
-/// A habitability as the page names it, `None` for none.
-fn habitable_name(h: Habitability) -> Option<&'static str> {
-    match h {
-        Habitability::Temperate => Some("temperate"),
-        Habitability::Habitable => Some("habitable"),
-        Habitability::None => None,
     }
 }
 

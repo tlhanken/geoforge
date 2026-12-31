@@ -22,3 +22,10 @@ design = "design/lists.md#places"
 type = "ubiquitous"
 system = "geoforge-lists"
 action = "list a world's forts, holy places and giant deposits in words, with where they are"
+
+[[requirements]]
+id = "PIPELINE-LISTS-TOLD-003"
+title = "Whose land is where"
+manual = false
+design = "design/lists.md#places"
+ears = { type = "ubiquitous", system = "geoforge-lists", action = "list the holders of a map of cultures, states or faiths, the greatest first, each on its own land with how far across it is" }

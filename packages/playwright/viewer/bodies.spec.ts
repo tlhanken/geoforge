@@ -99,7 +99,7 @@ test('a body can be made and generated', {
   test.setTimeout(240000);
   const s = await start(page);
   const sys = await scene(page, systemOf(s.focus));
-  const small = sys.bodies.find((b: any) => !b.made && b.class === 'small body');
+  const small = sys.bodies.find((b: any) => !b.made && /^small/.test(b.class));
   await open(page, link(small.address), small.name);
   await page.locator('#make').click();
   await expect(page.locator('#panel .note')).toHaveText('Made, not generated yet: true colour is drawn from what it is.');

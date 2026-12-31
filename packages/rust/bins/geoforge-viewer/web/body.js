@@ -66,14 +66,18 @@ const overlaysOf = (s) => (s.overlays.length ? OVERLAYS.filter(([n]) => n === 'g
 // The places on lists last fetched, by map, and whose they are.
 const lists = {};
 
-// What the seas, lands, mountains, lakes and rivers are called, the greatest first.
-async function named(s) {
-  const key = s.address + s.stamp;
-  if (lists.names?.key !== key) lists.names = { key, list: s.overlays.includes('names') ? await api(`/api/places?at=${q(s.address)}&map=features`) : [] };
+// Maps of whose land is where: over them the names are the owners'.
+const OWNED = ['cultures', 'states', 'faiths'];
+// What the seas, lands, mountains, lakes and rivers are called, or on a map of whose land is where
+// who holds it, the greatest first.
+async function named(s, map = 'features') {
+  const key = s.address + s.stamp + map;
+  if (lists.names?.key !== key) lists.names = { key, list: s.overlays.includes('names') ? await api(`/api/places?at=${q(s.address)}&map=${map}`) : [] };
   return lists.names.list;
 }
-// From how many pixels across a name is written: a river's bed is narrow however long it is.
-const LEAST = { river: 60, lake: 26 };
+// From how many pixels across a name is written: a river's bed is narrow however long
+// it is, and whose land it is matters though it is small.
+const LEAST = { river: 60, lake: 26, cultures: 16, states: 16, faiths: 16 };
 const LOOK = { ocean: 'water', sea: 'water', lake: 'water', river: 'water', mountains: 'height' };
 // Write the names over the map, more of them the nearer it is seen.
 function nameIt(s, list, surface) {
@@ -96,7 +100,7 @@ function overlay(s, name, surface) {
   }
   if (name === 'names') {
     const scene = drawn.scene;
-    named(s).then((list) => { if (drawn.scene === scene && state.overlays.has('names')) { nameIt(s, list, surface); redraw(); } }, (e) => tip(e.message));
+    named(s, OWNED.includes(state.layer) ? state.layer : undefined).then((list) => { if (drawn.scene === scene && state.overlays.has('names')) { nameIt(s, list, surface); redraw(); } }, (e) => tip(e.message));
     return;
   }
   if (name === 'landmarks' || name === 'deposits') {

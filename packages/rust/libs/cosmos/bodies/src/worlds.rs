@@ -237,6 +237,18 @@ pub enum Habitability {
     Temperate,
 }
 
+impl Habitability {
+    /// Its name, none for none.
+    #[must_use]
+    pub fn name(self) -> Option<&'static str> {
+        match self {
+            Self::Temperate => Some("temperate"),
+            Self::Habitable => Some("habitable"),
+            Self::None => None,
+        }
+    }
+}
+
 /// The climate estimate of a body with a surface and air, `None` otherwise.
 #[must_use]
 pub fn climate_estimate(body: &BodyContext) -> Option<ClimateEstimate> {
@@ -267,13 +279,28 @@ pub fn habitability(body: &BodyContext) -> Habitability {
     }
 }
 
+/// What a body is in a few words: a giant, or what its ground is made of and where its water lies.
+#[must_use]
+pub fn kind(body: &BodyContext) -> &'static str {
+    let i = &body.interior;
+    let icy = i.surface_shell().is_some_and(|s| s.composition.fraction(Species::Ice) > 0.5);
+    match body.exterior.class {
+        BodyClass::SmallBody if icy => "small icy body",
+        BodyClass::SmallBody => "small rocky body",
+        BodyClass::Terrestrial if i.regime == TectonicRegime::IceShell => "icy, with an ocean under its ice",
+        BodyClass::Terrestrial if icy => "icy",
+        BodyClass::Terrestrial if i.has_surface_liquid_water() => "rocky, with seas",
+        giant_or_dry => giant_or_dry.label(),
+    }
+}
+
 /// A body's facts at a glance, as named lines: its kind, size, gravity, day and year, the
 /// starlight on it, its air and seas, and (for one with a surface and air) its climate.
 #[must_use]
 pub fn facts(body: &BodyContext) -> Vec<[String; 2]> {
     let i = &body.interior;
     let mut out: Vec<[String; 2]> = [
-        ("Kind", body.exterior.class.label().to_string()),
+        ("Kind", kind(body).to_string()),
         ("Radius", format!("{:.0} km", body.exterior.radius_km)),
         ("Gravity", format!("{:.2} g", body.gravity_m_s2() / 9.80665)),
         ("Day", format!("{:.1} h", body.exterior.rotation_h)),
@@ -285,11 +312,7 @@ pub fn facts(body: &BodyContext) -> Vec<[String; 2]> {
     .map(|(k, v)| [k.to_string(), v])
     .to_vec();
     if let Some(c) = climate_estimate(body) {
-        let h = match habitability(body) {
-            Habitability::Temperate => "temperate",
-            Habitability::Habitable => "habitable",
-            Habitability::None => "no open water",
-        };
+        let h = habitability(body).name().unwrap_or("no open water");
         out.push(["Climate".into(), format!("~{:.0} °C, {:.0}% thawed: {h}", c.mean_c, (100.0 * c.thawed_share).max(0.0))]);
     }
     out
@@ -357,6 +380,24 @@ mod tests {
         let c = climate_estimate(&cold).unwrap();
         assert!(c.mean_c < TEMPERATE_MEAN_C.0 && c.thawed_share > 0.0, "{c:?}");
         assert_eq!(habitability(&cold), Habitability::Habitable);
+    }
+
+    /// Worlds we know are told as what they are, and small bodies by what they formed of.
+    #[test]
+    #[cfg_attr(any(), bloomery("COSMOS-BODIES-WORLDS-007"))]
+    fn known_worlds_are_told_by_what_they_are() {
+        let of = |a: Archetype| kind(&a.context(Key(1), a.name()));
+        assert_eq!((of(Archetype::Earth), of(Archetype::Mars), of(Archetype::Moon)), ("rocky, with seas", "rocky", "rocky"));
+        assert_eq!((of(Archetype::Europa), of(Archetype::GasGiant)), ("icy, with an ocean under its ice", "gas giant"));
+        let mut small = Archetype::Moon.context(Key(1), "x");
+        small.exterior = BodyExterior { class: BodyClass::SmallBody, ..ext(1e-5) };
+        for (icy, told) in [(true, "small icy body"), (false, "small rocky body")] {
+            small.interior = interior_for(Seed(1), &small.exterior, &Setting { flux_w_m2: 50.0, icy, tidally_heated: false });
+            assert_eq!(kind(&small), told);
+        }
+        small.exterior = ext(0.003);
+        small.interior = interior_for(Seed(1), &small.exterior, &Setting { flux_w_m2: 15.0, icy: true, tidally_heated: false });
+        assert_eq!(kind(&small), "icy", "Callisto");
     }
 
     #[test]

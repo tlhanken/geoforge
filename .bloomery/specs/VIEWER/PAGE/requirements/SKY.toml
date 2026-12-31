@@ -77,3 +77,17 @@ design = "design/page.md#the-sky"
 type = "ubiquitous"
 system = "the viewer page"
 action = "mark the systems around a system that hold a fictional material, in its colour, and count them"
+
+[[requirements]]
+id = "VIEWER-PAGE-SKY-008"
+title = "Habitable worlds near are listed"
+manual = false
+design = "design/page.md#the-sky"
+ears = { type = "ubiquitous", system = "the viewer page", action = "list the systems with open water nearest to a system, temperate ones first, with how far each is" }
+
+[[requirements]]
+id = "VIEWER-PAGE-SKY-009"
+title = "On to the next habitable world"
+manual = false
+design = "design/page.md#the-sky"
+ears = { type = "event", trigger = "the next habitable world is asked for", system = "the viewer page", action = "open the first of the systems with open water near that has not been opened that way before, or say there is none near" }

@@ -57,13 +57,15 @@ impl Viewer {
         Ok(geoforge_lists::past(&self.layers(address)?.products))
     }
 
-    /// The places the map called `map` lists on body `address`: its landmarks or its deposits.
+    /// The places the map called `map` lists on body `address`: its landmarks, its deposits, or
+    /// whose land is where.
     ///
     /// # Errors
     /// If the body is not made, or there is no such map.
     pub fn places(&self, address: &Address, map: &str) -> Result<Vec<Listed>> {
         let map = ProductId::from_name(map).ok_or_else(|| ViewError(format!("there is no map {map}")))?;
-        Ok(geoforge_lists::places(&self.layers(address)?.products, map))
+        let l = self.layers(address)?;
+        Ok(geoforge_lists::places(&l.products, (&l.grid, l.body.exterior.radius_km), map))
     }
 
     /// A map of the country about (`lat`, `lon`) on body `address`, as a page ([`geoforge_local_map`]).

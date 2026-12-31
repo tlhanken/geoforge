@@ -1,8 +1,9 @@
 //! What a world holds in lists, in words: its past as its layers tell it, and the places on it.
 
 use geoforge_core::geom::UnitVec3;
+use geoforge_core::grid::Grid;
 use geoforge_core::product::ProductId;
-use geoforge_core::shapes::{Event, EventKind, Place};
+use geoforge_core::shapes::{Event, EventKind, Partition, Place};
 use geoforge_products::history::{self, Geometry, TerraneOrigin};
 use geoforge_products::{ProductData, Products};
 use serde::Serialize;
@@ -123,10 +124,10 @@ pub struct Listed {
     pub across_km: f64,
 }
 
-/// The places `map` lists, each in words: forts and holy places, giant deposits, or what is named,
-/// the greatest first.
+/// The places `map` lists on a grid and a body's radius in km, each in words: forts and holy places, giant
+/// deposits, what is named, or whose land is where, the greatest first.
 #[must_use]
-pub fn places(products: &Products, map: ProductId) -> Vec<Listed> {
+pub fn places(products: &Products, (grid, radius_km): (&dyn Grid, f64), map: ProductId) -> Vec<Listed> {
     match map {
         ProductId::Landmarks => products
             .landmarks()
@@ -140,8 +141,28 @@ pub fn places(products: &Products, map: ProductId) -> Vec<Listed> {
             out.sort_by(|a, b| b.across_km.total_cmp(&a.across_km));
             out
         }
+        ProductId::Cultures => products.cultures().map_or_else(Vec::new, |p| held(p, grid, radius_km, map, |c| &c.name)),
+        ProductId::States => products.states().map_or_else(Vec::new, |p| held(p, grid, radius_km, map, |s| &s.name)),
+        ProductId::Faiths => products.faiths().map_or_else(Vec::new, |p| held(p, grid, radius_km, map, |f| &f.name)),
         _ => Vec::new(),
     }
+}
+
+/// Whose land is where: each owner by name at the middle of its land.
+fn held<E>(of: &Partition<E>, grid: &dyn Grid, radius_km: f64, map: ProductId, name: impl Fn(&E) -> &String) -> Vec<Listed> {
+    let mut out: Vec<Listed> = of
+        .cells_by_owner()
+        .into_iter()
+        .filter_map(|(k, cells)| {
+            let middle = UnitVec3::centroid(cells.iter().map(|&c| grid.center(c)))?;
+            // On its own land, though it lies round another's or round a sea.
+            let at = cells.iter().map(|&c| grid.center(c)).max_by(|a, b| a.dot(middle).total_cmp(&b.dot(middle)))?.to_lat_lon();
+            let across_km = radius_km * cells.iter().map(|&c| grid.area_sr(c)).sum::<f64>().sqrt();
+            Some(Listed { lat: at.lat_deg, lon: at.lon_deg, kind: map.name().into(), told: name(of.table.get(k)?).clone(), across_km })
+        })
+        .collect();
+    out.sort_by(|a, b| b.across_km.total_cmp(&a.across_km));
+    out
 }
 
 /// Its name with what it is; its size is for its label.
@@ -184,9 +205,13 @@ pub fn num(x: f64) -> String {
 mod tests {
     use super::*;
     use geoforge_core::key::Key;
-    use geoforge_core::shapes::{Table, Timeline};
+    use geoforge_core::shapes::{Field, Table, Timeline};
     use geoforge_products::history::{EventProperties, PastEvent, PastEvents};
     use geoforge_products::surface::{GiantDeposit, Landmark};
+
+    fn grid() -> geoforge_core::grid::EquirectGrid {
+        geoforge_core::grid::EquirectGrid::new(72, 36).unwrap()
+    }
 
     fn table<T>(rows: impl IntoIterator<Item = T>) -> Table<T> {
         let mut out = Table::new();
@@ -219,6 +244,28 @@ mod tests {
         assert_eq!(told[1].events.iter().map(|e| e.what.as_str()).collect::<Vec<_>>(), ["a crack", "a rift opens"]);
     }
 
+    /// Who holds land is named on it, the greatest first, though the middle of its land is another's.
+    #[test]
+    #[cfg_attr(any(), bloomery("PIPELINE-LISTS-TOLD-003"))]
+    fn holders_are_named_on_their_land() {
+        let grid = grid();
+        let state = |name: &str| geoforge_products::surface::State { name: name.into(), color: [0; 3], rule: String::new(), capital: None };
+        // One round about the other.
+        let ring = |c| {
+            let away = grid.center(c).angle_to(UnitVec3::from_lat_lon(0.0, 0.0)).to_degrees();
+            if away < 15.0 { 2 } else { u32::from(away < 50.0) }
+        };
+        let owner = Field::from_values(grid.spec(), grid.cells().map(ring).collect());
+        let mut p = Products::new();
+        p.insert(ProductData::States(Partition { owner, table: table([state("Round"), state("Within")]) }));
+        let told = places(&p, (&grid, 6371.0), ProductId::States);
+        assert_eq!(told.iter().map(|l| l.told.as_str()).collect::<Vec<_>>(), ["Round", "Within"]);
+        let states = p.states().unwrap();
+        assert!(told.iter().zip(1..).all(|(l, k)| states.owner_of(grid.locate(UnitVec3::from_lat_lon(l.lat, l.lon))) == Some(Key(k))), "{told:?}");
+        assert!((told[1].across_km - 2947.0).abs() < 300.0, "{told:?}");
+        assert!(places(&p, (&grid, 6371.0), ProductId::Biome).is_empty());
+    }
+
     /// Forts, holy places and giant deposits are listed in words where they lie; no other map is.
     #[test]
     #[cfg_attr(any(), bloomery("PIPELINE-LISTS-TOLD-002"))]
@@ -228,8 +275,8 @@ mod tests {
         let ore = GiantDeposit { kind: "rare_earths".into(), setting: "carbonatite".into(), lat_deg: 3.0, lon_deg: 4.0, ore_mt: 1200.0, depth_m: 0.0, age_ma: 90.0 };
         p.insert(ProductData::Landmarks(table([fort])));
         p.insert(ProductData::Deposits(table([ore])));
-        assert_eq!(places(&p, ProductId::Landmarks), [Listed { lat: 1.0, lon: 2.0, kind: "fort".into(), told: "Hold, a fort: a pass".into(), across_km: 0.0 }]);
-        assert_eq!(places(&p, ProductId::Deposits)[0].told, "Rare earths, carbonatite: 1,200 Mt of ore, at the surface");
-        assert!(places(&p, ProductId::Biome).is_empty());
+        assert_eq!(places(&p, (&grid(), 6371.0), ProductId::Landmarks), [Listed { lat: 1.0, lon: 2.0, kind: "fort".into(), told: "Hold, a fort: a pass".into(), across_km: 0.0 }]);
+        assert_eq!(places(&p, (&grid(), 6371.0), ProductId::Deposits)[0].told, "Rare earths, carbonatite: 1,200 Mt of ore, at the surface");
+        assert!(places(&p, (&grid(), 6371.0), ProductId::Biome).is_empty());
     }
 }

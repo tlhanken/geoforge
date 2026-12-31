@@ -25,7 +25,8 @@ stars with gold marks on its made systems, its globular clusters, its centre and
 round its home star. The stars around a system are drawn by kind and brightness: systems
 with open water circled, green where temperate and blue elsewhere; systems with a fictional
 material marked in its colour; the nearest nebulae listed, each telling its facts until
-Back. The side panel counts what is shown.
+Back. The nearest systems with open water, any temperate ones first, are listed with how far they are, and a
+button, here and in a system, leads on to the first not yet been to. The side panel counts what is shown.
 
 ## Picking
 
@@ -51,7 +52,7 @@ plate boundaries, states' borders, roads and a grid of latitude and longitude ca
 map, on globe or map, and stay as maps change; its greatest cities, its forts and holy places and its
 giant deposits are pinned and named under the pointer, larger from near by. The names of its seas, lands, mountains,
 lakes and great rivers are written over it, waters in slanted letters, the greatest first and none over another, more
-of them the nearer it is seen. Only what the body has is
+of them the nearer it is seen; over a map of cultures, states or faiths the names are of who holds the land. Only what the body has is
 offered.
 
 A generated body's past is a list, one for each layer that tells of it, the oldest first; an event

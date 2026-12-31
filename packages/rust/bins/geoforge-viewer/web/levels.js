@@ -1,6 +1,6 @@
 // The levels above a body: the universe's galaxies, a galaxy's stars, the stars around a
 // system and a system's bodies, each with its side panel.
-import { THREE, $, api, aim, circle, drawn, esc, fresh, go, marker, panel, points, q, redraw, rgb, sprite, state, texture, views, DIAMOND, DOT, RING } from '/core.js';
+import { THREE, $, api, aim, circle, drawn, esc, fresh, go, marker, panel, points, q, redraw, rgb, sprite, state, texture, tip, views, DIAMOND, DOT, RING } from '/core.js';
 
 const HABITABLE = { temperate: [110, 230, 140], habitable: [90, 170, 220] };
 const KIND_NAME = { star: 'star', white_dwarf: 'white dwarf', brown_dwarf: 'brown dwarf', neutron_star: 'neutron star', black_hole: 'black hole' };
@@ -190,6 +190,33 @@ async function markExotics(s) {
   panel(s);
 }
 
+// The systems with open water round a stars scene, each with how far it is: any temperate ones, which
+// are few, before the rest, and the nearest first.
+function habitable(s, found) {
+  const stars = new Map(s.stars.map((st) => [st.address, st]));
+  return found
+    .map((h) => ({ ...stars.get(h.address), temperate: h.habitability === 'temperate' }))
+    .filter((st) => st.position_pc && !st.centre)
+    .map((st) => ({ ...st, ly: Math.hypot(...st.position_pc) * 3.2616 }))
+    .sort((a, b) => b.temperate - a.temperate || a.ly - b.ly);
+}
+
+// Go to the first such system not yet been to, so that asking again leads on.
+const been = new Set();
+async function nextHabitable(address) {
+  tip('Looking for the next habitable world…');
+  try {
+    const [s, found] = await Promise.all([api(`/api/scene?at=${q(address)}&stars=1`), api(`/api/habitable?at=${q(address)}`)]);
+    if (state.address !== address) return;
+    been.add(s.stars.find((st) => st.centre)?.address);
+    const next = habitable(s, found).find((st) => !been.has(st.address));
+    if (!next) { tip(`No other habitable world within ${(s.radius_pc * 3.2616).toFixed(0)} ly that you have not been to`); return; }
+    await go(next.address);
+    tip(`${next.name}, ${next.ly.toFixed(1)} ly on: ${next.temperate ? 'temperate, like Earth' : 'open water, but colder or hotter than Earth'}`);
+  } catch (e) { tip(e.message); }
+}
+const NEXT = '<button id="next" title="A temperate world near here, or else the nearest with open water, that you have not been to">Next habitable world</button>';
+
 // Circle the systems with a world of open water (green: temperate, like Earth; blue: water
 // open somewhere), once the server has worked them out.
 async function markHabitable(s) {
@@ -221,11 +248,15 @@ function exoticRows(s) {
 function starsPanel(s) {
   const n = (k) => (s.habitable ? String(s.habitable.filter((h) => h.habitability === k).length) : '…');
   const count = (k) => s.stars.filter((st) => st.kind === k).length;
+  const near = habitable(s, s.habitable || []).slice(0, 5);
   const p = $('panel');
   p.innerHTML = head('Neighbourhood', s.address) + facts([['Systems', `${s.stars.length} within ${(s.radius_pc * 3.2616).toFixed(0)} ly`], ['Of them', `${count('brown_dwarf')} brown dwarfs, ${count('white_dwarf')} white dwarfs, ${count('neutron_star')} neutron stars, ${count('black_hole')} black holes`], ['Temperate', n('temperate')], ['Open water', n('habitable')], ...exoticRows(s), ['Ring', '10 light-years']]) +
+    (near.length ? `<h3>Habitable worlds near</h3><ul class="finds">${near.map((st, i) => `<li><a href="#" data-near="${i}">${esc(st.name)}</a>: ${st.temperate ? 'temperate' : 'open water'}, ${st.ly.toFixed(1)} ly</li>`).join('')}</ul>` : '') +
     nebulaList(s) +
-    `<div class="row"><button id="tosys">Open this system</button></div><div class="note">Pick any star to open its system: it is generated as you look. Circled: systems with a world of open water, <span style="color:#6ee68c">green</span> temperate like Earth, <span style="color:#5aaadc">blue</span> colder or hotter.</div>`;
+    `<div class="row"><button id="tosys">Open this system</button>${NEXT}</div><div class="note">Pick any star to open its system: it is generated as you look. Circled: systems with a world of open water, <span style="color:#6ee68c">green</span> temperate like Earth, <span style="color:#5aaadc">blue</span> colder or hotter.</div>`;
   $('tosys').onclick = () => go(s.address);
+  $('next').onclick = () => nextHabitable(s.address);
+  for (const a of p.querySelectorAll('[data-near]')) a.onclick = (e) => { e.preventDefault(); go(near[Number(a.dataset.near)].address); };
   for (const a of p.querySelectorAll('[data-neb]')) a.onclick = (e) => { e.preventDefault(); showNebula(s, listed(s)[Number(a.dataset.neb)]); };
 }
 
@@ -344,8 +375,9 @@ function systemPanel(s) {
   const p = $('panel');
   p.innerHTML = head(s.name, s.address) + facts([['Star', star ? what(star) : '—'], ...s.stars.slice(1).map((st) => [st.name, what(st)]), ...notes, ...s.belts.filter((b) => b.mix).map((b) => [b.name, `${b.inner_au.toFixed(1)}–${b.outer_au.toFixed(1)} AU: ${b.mix}`]), ['Age', `${s.age_gyr.toFixed(2)} Gyr`], ['Bodies', String(s.bodies.length)]]) +
     (s.exotics.length ? `<h3>Fictional materials</h3><ul class="finds">${s.exotics.map((f, i) => `<li>${f.address ? `<a href="#" data-find="${i}">` : ''}${esc(f.material)}: ${esc(f.place)}${f.address ? '</a>' : ''}</li>`).join('')}</ul>` : '') +
-    `<div class="row"><button id="near">Stars around</button></div><div class="note">Distances are squeezed (√ of AU); moons on rings by their planet. ★ is the system's most Earth-like body; ✓ a temperate world, ~ one with open water but colder or hotter.</div>`;
+    `<div class="row"><button id="near">Stars around</button>${NEXT}</div><div class="note">Distances are squeezed (√ of AU); moons on rings by their planet. ★ is the system's most Earth-like body; ✓ a temperate world, ~ one with open water but colder or hotter.</div>`;
   $('near').onclick = () => go(s.address, { stars: true });
+  $('next').onclick = () => nextHabitable(s.address);
   for (const a of p.querySelectorAll('[data-find]')) a.onclick = (e) => { e.preventDefault(); go(s.exotics[Number(a.dataset.find)].address); };
 }
 
