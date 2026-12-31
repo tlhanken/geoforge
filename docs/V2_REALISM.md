@@ -167,7 +167,7 @@ stand out where they pass the sea. Islands by size at 2048×1024 (corners joined
 
 | Islands, km² | Earth | seed 42 before | now |
 |---|---|---|---|
-| 2,000–10,000 | 108 | 45 | 98 |
+| 2,000–10,000 | 108 | 45 | 99 |
 | 10,000–25,000 | 17 | 25 | 33 |
 | 25,000–2.5 million | 37 | 15 | 18 |
 

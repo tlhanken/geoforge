@@ -663,8 +663,8 @@ const SEED_ROUGHNESS_M: f64 = 150.0;
 const FABRIC_M: (f64, f64) = (60.0, 0.45);
 const FABRIC_TOP_M: (f64, f64) = (1500.0, 3000.0);
 const FABRIC_KM: f64 = 260.0;
-/// How far under the sea the waves and the mud have planed the ground, m.
-const PLANED_M: f64 = 60.0;
+/// How far under the sea the waves and the mud have planed the ground, m: as far as ice ages draw it down.
+const PLANED_M: f64 = 120.0;
 /// A shelf's hills are those of ground this high, m, before the sea came in.
 const DROWNED_COUNTRY_M: f64 = 250.0;
 /// How much of a shelf's hill the waves have planed away, m.
