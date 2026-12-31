@@ -112,3 +112,10 @@ type = "event"
 trigger = "a road among the busiest climbs from a town over steep ground"
 system = "geoforge-towns"
 action = "make the town grow, and tell the mountain pass as why it stands there"
+
+[[requirements]]
+id = "ANALYSIS-TOWNS-TOWNS-011"
+title = "Towns told by their waters"
+manual = false
+design = "design/towns.md#waters"
+ears = { type = "ubiquitous", system = "geoforge-towns", action = "tell a town with the named waters it stands on" }

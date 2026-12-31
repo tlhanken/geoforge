@@ -33,7 +33,7 @@ use geoforge_deposits::Deposit;
 use geoforge_names::{Naming, Style};
 use geoforge_people::land::Gives;
 use geoforge_people::{People, land, technology};
-use geoforge_products::surface::{Purchase, Road, Settlement};
+use geoforge_products::surface::{Feature, Purchase, Road, Settlement, waters_by};
 use geoforge_products::{Generator, ProductData, Products, RunContext};
 use goods::{Country, Goods};
 use haul::{HAULAGE, Haulage, Nearest, Terrain, Ways};
@@ -545,14 +545,15 @@ fn two_figures(n: f64) -> f64 {
     (n / unit).round() * unit
 }
 
-/// A town in a line: why it stands there, what its country makes, and its trade.
+/// A town in a line: the waters it stands `by`, why it stands there, what its country makes, and its trade.
 #[must_use]
-pub fn told(t: &Settlement) -> String {
+pub fn told(t: &Settlement, by: &[String]) -> String {
     let goods = |of: Vec<&str>| of.join(", ").replace('_', " ");
     let trade = |does: &str, of: Vec<&str>| if of.is_empty() { String::new() } else { format!("; {does} {}", goods(of)) };
     let sells = trade("sells", t.sells.iter().map(String::as_str).collect());
     let buys = trade("buys", t.buys.iter().map(|b| b.good.as_str()).collect());
-    format!("{}; known for {}{sells}{buys}", t.stands.join(", "), goods(t.makes.iter().map(String::as_str).collect()))
+    let by = by.iter().map(|w| format!("on {w}; ")).collect::<String>().replace("; on ", " and ");
+    format!("{by}{}; known for {}{sells}{buys}", t.stands.join(", "), goods(t.makes.iter().map(String::as_str).collect()))
 }
 
 /// How the people of a country outside its towns live.
@@ -570,14 +571,23 @@ pub struct Countryside {
 #[derive(Debug, Clone, Serialize)]
 pub struct TownHere {
     pub town: Settlement,
+    /// The named waters it stands by, as they are spoken of.
+    pub by: Vec<String>,
     pub km: f64,
+}
+
+/// The named waters a town stands by, as they are spoken of.
+#[must_use]
+pub fn waters(p: &Products, grid: &dyn Grid, t: &Settlement) -> Vec<String> {
+    let Some(named) = p.features() else { return Vec::new() };
+    waters_by(named, grid, grid.locate(UnitVec3::from_lat_lon(t.lat_deg, t.lon_deg))).into_iter().map(Feature::spoken).collect()
 }
 
 /// The towns within `radius_km` of a place on a world of `world_km`, the greatest first.
 #[must_use]
-pub fn within(p: &Products, here: UnitVec3, radius_km: f64, world_km: f64) -> Vec<TownHere> {
+pub fn within(p: &Products, grid: &dyn Grid, here: UnitVec3, (radius_km, world_km): (f64, f64)) -> Vec<TownHere> {
     let off = |t: &Settlement| here.angle_to(UnitVec3::from_lat_lon(t.lat_deg, t.lon_deg)) * world_km;
-    p.towns().into_iter().map(|t| TownHere { town: t.clone(), km: off(t) }).filter(|t| t.km <= radius_km).collect()
+    p.towns().into_iter().filter(|t| off(t) <= radius_km).map(|t| TownHere { town: t.clone(), by: waters(p, grid, t), km: off(t) }).collect()
 }
 
 /// The small towns, villages and hamlets of `people` who live outside towns of 2000 on `area_km2`,
@@ -616,5 +626,25 @@ mod tests {
         // England in 1300: some 4.5 million, 13,000 vills, 600 boroughs and more small markets.
         let england = countryside(4.05e6, 1.3e5, 120.0);
         assert!((6000.0..14_000.0).contains(&england.villages) && (200.0..600.0).contains(&england.small_towns), "{england:?}");
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("ANALYSIS-TOWNS-TOWNS-011"))]
+    fn a_town_is_told_with_its_waters() {
+        let words = |all: &[&str]| all.iter().map(ToString::to_string).collect::<Vec<_>>();
+        let t = Settlement {
+            name: "Orm".into(),
+            people: 3000.0,
+            lat_deg: 0.0,
+            lon_deg: 0.0,
+            culture: None,
+            stands: words(&["harbour"]),
+            makes: words(&["fish"]),
+            sells: Vec::new(),
+            buys: Vec::new(),
+            serves: 0.0,
+        };
+        assert_eq!(told(&t, &[]), "harbour; known for fish");
+        assert_eq!(told(&t, &words(&["the River Tey", "the Pudas Sea"])), "on the River Tey and the Pudas Sea; harbour; known for fish");
     }
 }

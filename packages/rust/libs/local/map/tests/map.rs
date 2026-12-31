@@ -1,10 +1,13 @@
 //! A map of a place on a small generated world: what its page and files hold.
 
+use geoforge_core::geom::UnitVec3;
 use geoforge_core::grid::{Grid, GridSpec};
 use geoforge_core::key::Key;
 use geoforge_core::seed::Seed;
 use geoforge_local_map::{LocalMap, Marks, Options, make, mark, take_back};
+use geoforge_local_terrain::Water;
 use geoforge_pipeline::{self as pipe, GenerateOptions, NewWorld};
+use geoforge_products::surface::{FeatureKind, Settlement, waters_by};
 use geoforge_store::World;
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -86,6 +89,27 @@ fn great_rivers_are_called_as_on_the_worlds_map() {
     let _ = std::fs::remove_dir_all(&world.root);
     let called: Vec<&str> = map.rivers.iter().map(|r| r.name.as_str()).collect();
     assert!(called.contains(&greatest.name.as_str()), "{} is not among {called:?}", greatest.name);
+}
+
+#[test]
+#[cfg_attr(any(), bloomery("LOCAL-MAP-PAGE-006"))]
+#[cfg_attr(any(), bloomery("LOCAL-MAP-PAGE-007"))]
+fn seas_are_named_and_places_told_by_them() {
+    let (world, ..) = world();
+    let w = world.snapshot().unwrap();
+    let named = w.products.features().unwrap();
+    let sea = |s: &Settlement| waters_by(named, &w.grid, w.grid.locate(UnitVec3::from_lat_lon(s.lat_deg, s.lon_deg))).into_iter().find(|f| f.kind != FeatureKind::River && f.kind != FeatureKind::Lake);
+    let (port, sea) = w.products.towns().into_iter().filter(|s| s.lat_deg.abs() < 60.0).find_map(|s| Some((s, sea(s)?))).unwrap();
+    let map = make(&world, port.lat_deg, port.lon_deg, Options { km: 400.0, cell_km: 4.0 }).unwrap();
+    assert!(map.sheets.iter().any(|s| s.name == sea.titled()), "{} is not on its map", sea.titled());
+    let _ = std::fs::remove_dir_all(&world.root);
+    let waters: Value = serde_json::from_slice(&map.files().unwrap().into_iter().find(|f| f.0 == "waters.geojson").unwrap().1).unwrap();
+    assert_eq!(waters["features"].as_array().unwrap().iter().filter(|f| f["geometry"]["type"] == "Point").count(), map.sheets.len());
+    assert!(map.sheets.iter().all(|s| matches!(map.terrain.water[s.middle], Water::Sea | Water::Lake)), "each name lies on its water");
+    assert_eq!(map.by.len(), map.country.places.len());
+    let river = |b: &String| map.rivers.iter().any(|r| *b == format!("the River {}", r.name));
+    let told: Vec<&String> = map.by.iter().flatten().collect();
+    assert!(told.iter().any(|b| river(b)) && told.iter().all(|b| river(b) || map.sheets.iter().any(|s| s.spoken == **b)));
 }
 
 #[test]

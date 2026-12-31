@@ -7,7 +7,7 @@ use geoforge_core::key::Key;
 use geoforge_core::seed::Seed;
 use geoforge_core::shapes::{Edge, Field, Network, Partition, Table};
 use geoforge_features::{Features, FeaturesParams};
-use geoforge_products::surface::{BiomeClass, Culture, Feature, FeatureKind, Lake, Living, RiverNode, RiverReach};
+use geoforge_products::surface::{BiomeClass, Culture, Feature, FeatureKind, Lake, Living, RiverNode, RiverReach, waters_by};
 use geoforge_products::{Generator, ProductData, Products, RunContext};
 use std::collections::BTreeSet;
 
@@ -103,6 +103,45 @@ fn rough_ground_is_mountains_and_great_lakes_have_names() {
     let lakes = of(&all, &[FeatureKind::Lake]);
     assert_eq!(lakes.len(), 1, "the least is too small");
     assert!(lakes[0].titled().starts_with("Lake "));
+}
+
+#[test]
+#[cfg_attr(any(), bloomery("ANALYSIS-FEATURES-PARTS-007"))]
+fn a_bay_is_its_seas_and_a_closed_sea_its_own() {
+    let g = grid();
+    let mut p = world(&g, 3.0);
+    let mut b = p.biome().unwrap().clone();
+    for c in g.cells() {
+        let at = g.center(c).to_lat_lon();
+        let within = |lat: f64, lon: f64, half: f64| (at.lat_deg - lat).abs() < half && (at.lon_deg - lon).abs() < half;
+        // A bay broad within and a cell wide at its mouth in the north, and a sea shut in.
+        let mouth = (at.lon_deg - 20.5).abs() < 0.5 && (14.0..20.0).contains(&at.lat_deg);
+        if within(12.5, 20.5, 2.5) || mouth || within(-12.5, 40.5, 2.5) {
+            b.owner.values[c as usize] = 1;
+        }
+    }
+    p.insert(ProductData::Biome(b));
+    let body = Archetype::Earth.context(Key(1), "Earth");
+    let params = FeaturesParams { sea_km2: 1e6, ..FeaturesParams::default() };
+    let made = Features::run(&RunContext { root_seed: Seed(3), body: &body, grid: &g }, &p, &params).unwrap();
+    let seas: Vec<&Feature> = made.features().unwrap().rows.values().filter(|f| matches!(f.kind, FeatureKind::Ocean | FeatureKind::Sea)).collect();
+    let of = |lat, lon| seas.iter().find(|f| f.covers(cell(&g, lat, lon))).map(|f| (f.kind, &f.name));
+    assert!(of(12.5, 20.5).is_some() && of(12.5, 20.5) == of(60.5, 0.5), "the bay is the ocean's");
+    assert!(of(-12.5, 40.5).is_some_and(|f| f.0 == FeatureKind::Sea), "the closed sea has its own name");
+}
+
+#[test]
+#[cfg_attr(any(), bloomery("ANALYSIS-FEATURES-NAMES-004"))]
+fn a_place_stands_by_its_river_lake_and_sea() {
+    let g = grid();
+    let made = made(&world(&g, 3.0));
+    let by = |lat, lon| waters_by(made.features().unwrap(), &g, cell(&g, lat, lon)).iter().map(|f| f.kind).collect::<Vec<_>>();
+    assert_eq!(by(-19.5, 24.5), [FeatureKind::River, FeatureKind::Ocean], "at the river's mouth");
+    assert_eq!(by(-11.5, 27.5), [FeatureKind::River]);
+    assert_eq!(by(10.5, 27.5), [FeatureKind::Lake], "beside the lake");
+    assert_eq!(by(0.5, 35.5), []);
+    let spoken: Vec<String> = waters_by(made.features().unwrap(), &g, cell(&g, -19.5, 24.5)).iter().map(|f| f.spoken()).collect();
+    assert!(spoken[0].starts_with("the River ") && spoken[1].starts_with("the ") && spoken[1].ends_with(" Ocean"), "{spoken:?}");
 }
 
 /// `p` with what grows and lives at each latitude and longitude, where it is land.

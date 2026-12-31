@@ -27,7 +27,7 @@ layer works.
 
 Wanted, not scheduled. Each is described in `DONE.md` or `V2_ROADMAP.md`.
 
-- **Names**: towns that say which river or sea they stand by; a great river's name in each country it runs through.
+- **Names**: a great river's name in each country it runs through.
 - **Deposits**: sulfur made from gypsum; tin and gold no better than chance on the second list
   (`earth_deposits_aside.csv`): granites that rose in no belt (Jos, Rondonia), arcs on small islands.
 - **Earth's own blocks**: southern England, Belgium, Missouri and northern Alaska are drawn as
@@ -65,7 +65,7 @@ Wanted, not scheduled. Each is described in `DONE.md` or `V2_ROADMAP.md`.
   Australia, the pampas), as the modelled steppe is too wet and farmers cross to Australia; technology that lags with loneliness and not only youth.
 - **States**: nomads who share land with towns; vassals and leagues; wars and falls over time.
 - **Towns**: half as many in England as it had, on coarse grids; few at passes in made worlds, whose people keep to gentle ground.
-- **Local maps** (proposal 0014): seas and lakes named;
+- **Local maps** (proposal 0014):
   what industry and later steps do to the land; rivers' courses cross where world cells crowd them, and long straight ones have ruled gullies; standing (free, bound) by culture; prices, and years of dearth.
 - **How much water a world has**, set for a made world: land painted at sea raises the sea a
   little, and stays so (Trevor, 23 December 2026); less water, or more, is how to move the

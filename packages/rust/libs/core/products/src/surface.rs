@@ -2,8 +2,9 @@
 //! `geoforge-surface`).
 
 use geoforge_core::geom::UnitVec3;
-use geoforge_core::grid::Cell;
+use geoforge_core::grid::{Cell, Grid};
 use geoforge_core::key::Key;
+use geoforge_core::shapes::Table;
 use serde::{Deserialize, Serialize};
 
 /// Categorical cell values stored as `u8` in fields.
@@ -530,12 +531,31 @@ impl Feature {
         }
     }
 
+    /// As it is spoken of within a line: `the Pudas Sea`, `Lake Orm`.
+    #[must_use]
+    pub fn spoken(&self) -> String {
+        let the = !matches!(self.kind, FeatureKind::Continent | FeatureKind::Island | FeatureKind::Lake);
+        format!("{}{}", if the { "the " } else { "" }, self.titled())
+    }
+
     /// Whether cell `c` is part of it.
     #[must_use]
     pub fn covers(&self, c: Cell) -> bool {
         let run = self.cells.partition_point(|r| r[0] <= c).checked_sub(1).map(|i| self.cells[i]);
         run.is_some_and(|[from, len]| c - from < len) || self.course.contains(&c)
     }
+}
+
+/// The waters of `named` that a place in cell `c` stands by: the river through it, the lake it is on or
+/// beside, and the sea most of its shore is on, a gulf before the ocean it opens to.
+#[must_use]
+pub fn waters_by<'a>(named: &'a Table<Feature>, grid: &dyn Grid, c: Cell) -> Vec<&'a Feature> {
+    let mut about = vec![c];
+    about.extend(grid.neighbors(c).iter());
+    let shore = |f: &Feature| about.iter().filter(|&&n| f.covers(n)).count();
+    let most = |kinds: &[FeatureKind]| named.rows.values().filter(|f| kinds.contains(&f.kind)).map(|f| (shore(f), f)).filter(|s| s.0 > 0).max_by_key(|s| (s.0, s.1.kind)).map(|s| s.1);
+    let river = named.rows.values().filter(|f| f.kind == FeatureKind::River && f.course.contains(&c)).max_by(|a, b| a.size.total_cmp(&b.size));
+    [river, most(&[FeatureKind::Lake]), most(&[FeatureKind::Ocean, FeatureKind::Sea, FeatureKind::Gulf])].into_iter().flatten().collect()
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

@@ -50,3 +50,17 @@ title = "Great rivers keep their names"
 manual = false
 design = "design/map.md#page"
 ears = { type = "ubiquitous", system = "geoforge-local-map", action = "call a river that has a name on the world's map by that name" }
+
+[[requirements]]
+id = "LOCAL-MAP-PAGE-006"
+title = "Seas and lakes are named"
+manual = false
+design = "design/map.md#page"
+ears = { type = "ubiquitous", system = "geoforge-local-map", action = "write each lake's name, and that of each sea named on the world's map, on its water" }
+
+[[requirements]]
+id = "LOCAL-MAP-PAGE-007"
+title = "Places are told by their waters"
+manual = false
+design = "design/map.md#page"
+ears = { type = "ubiquitous", system = "geoforge-local-map", action = "tell the river, lakes and seas within a kilometre of each place" }

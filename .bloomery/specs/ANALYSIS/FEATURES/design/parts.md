@@ -10,7 +10,8 @@ deepest point: 0.8 for water, 0.2 for land, 0.7 for mountains. A basin no deeper
 never its own.
 
 Water of 14 million km² and more is an ocean, and less is a sea. Land of 3 million km² and more is a continent, and less
-is an island. Water under 100,000 km² and land under 10,000 km² have no entry.
+is an island. Water under 100,000 km² and land under 10,000 km² belong to the part they share most of their edge with.
+Where they open to none, land has no entry, and water has one from 1,000 km² on, as a lake does.
 
 ## Mountains
 

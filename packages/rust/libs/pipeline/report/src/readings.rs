@@ -24,8 +24,7 @@ pub struct Reading {
 /// What `products` hold at `cell`, and what the derived `views` read there.
 #[must_use]
 pub fn readings(products: &Products, grid: &AnyGrid, body: &BodyContext, cell: Cell, views: &[(View, &Map)]) -> Vec<Reading> {
-    let at = grid.center(cell);
-    let mut out: Vec<Reading> = products.iter().filter_map(|(p, d)| read(d, at, cell, body.exterior.radius_km).map(|(name, value)| reading(p.name(), name, value))).collect();
+    let mut out: Vec<Reading> = products.iter().filter_map(|(p, d)| read(d, (products, grid), cell, body.exterior.radius_km).map(|(name, value)| reading(p.name(), name, value))).collect();
     for (v, map) in views {
         if let Some(value) = view_value(map, cell as usize) {
             out.push(reading(v.name(), crate::caption(v.name()), value));
@@ -41,8 +40,9 @@ fn reading(map: &'static str, name: String, value: String) -> Reading {
 }
 
 /// A product's name and value at `cell`, `None` where it holds nothing to tell there.
-fn read(data: &ProductData, at: UnitVec3, cell: Cell, radius_km: f64) -> Option<(String, String)> {
-    solid(data, at, cell, radius_km).or_else(|| fluid(data, at, cell)).or_else(|| peopled(data, at, cell))
+fn read(data: &ProductData, (products, grid): (&Products, &AnyGrid), cell: Cell, radius_km: f64) -> Option<(String, String)> {
+    let at = grid.center(cell);
+    solid(data, at, cell, radius_km).or_else(|| fluid(data, at, cell)).or_else(|| peopled(data, (products, grid), cell))
 }
 
 /// The plates', crust's and rocks' layers at `cell`.
@@ -91,7 +91,8 @@ fn people(on_a_km2: f32) -> String {
 }
 
 /// The people's layers at `cell`.
-fn peopled(data: &ProductData, at: UnitVec3, cell: Cell) -> Option<(String, String)> {
+fn peopled(data: &ProductData, (products, grid): (&Products, &AnyGrid), cell: Cell) -> Option<(String, String)> {
+    let at = grid.center(cell);
     let c = cell as usize;
     let caption = || crate::caption(data.id().name());
     Some(match data {
@@ -103,7 +104,7 @@ fn peopled(data: &ProductData, at: UnitVec3, cell: Cell) -> Option<(String, Stri
         }
         ProductData::Settlements(t) => {
             let s = t.rows.values().filter(|s| at.angle_to(UnitVec3::from_lat_lon(s.lat_deg, s.lon_deg)) < BESIDE).max_by(|a, b| a.people.total_cmp(&b.people))?;
-            ("Town".into(), format!("{}, {} people; {}", s.name, num(s.people), geoforge_towns::told(s)))
+            ("Town".into(), format!("{}, {} people; {}", s.name, num(s.people), geoforge_towns::told(s, &geoforge_towns::waters(products, grid, s))))
         }
         ProductData::States(p) => ("State".into(), geoforge_states::titled(p.row_at(cell)?)),
         ProductData::Faiths(p) => ("Faith".into(), p.row_at(cell)?.name.clone()),

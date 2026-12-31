@@ -16,3 +16,8 @@ world is made again.
 ## Set by hand
 
 Names set by hand stand. A name can be set down where nothing is found, for that one place.
+
+## Waters by a place
+
+A place stands by the named river that runs through its cell, the lake it is on or beside, and the sea or gulf that
+most of the cells about it are part of. They are told in that order.

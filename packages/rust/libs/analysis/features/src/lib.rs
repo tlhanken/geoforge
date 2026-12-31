@@ -50,10 +50,11 @@ pub struct FeaturesParams {
     pub ocean_km2: f64,
     /// Land from this size on is a continent, km².
     pub continent_km2: f64,
-    /// The least that is named, km².
+    /// The least that is named, km². What is less belongs to the sea or land it opens to.
     pub sea_km2: f64,
     pub island_km2: f64,
     pub range_km2: f64,
+    /// For a sea that opens to no other too.
     pub lake_km2: f64,
     pub gulf_km2: f64,
     pub desert_km2: f64,
@@ -106,7 +107,7 @@ pub struct Features;
 impl Generator for Features {
     type Params = FeaturesParams;
     const NAME: &'static str = "features";
-    const VERSION: u32 = 2;
+    const VERSION: u32 = 3;
     const LAYER: LayerId = LayerId::Names;
 
     fn needs() -> &'static [ProductId] {
@@ -167,10 +168,10 @@ fn found(ctx: &RunContext<'_>, p: &Products, params: &FeaturesParams) -> Result<
     let high: Vec<bool> = rough.iter().map(|&r| r > params.mountain_relief_m).collect();
 
     let country = Country::of(ctx, p, params, &land, &rough)?;
-    let plain = |inside, narrows, least, kind| Sort { inside, narrows, shallow_km: SHALLOW_KM, least, kind, great: None };
+    let plain = |inside, narrows, least, kind| Sort { inside, narrows, shallow_km: SHALLOW_KM, least, alone: least, joins: false, kind, great: None };
     let sorts = [
-        Sort { great: Some((params.ocean_km2, FeatureKind::Ocean)), ..plain(&sea, params.sea_narrows, params.sea_km2, FeatureKind::Sea) },
-        Sort { great: Some((params.continent_km2, FeatureKind::Continent)), ..plain(&land, params.land_narrows, params.island_km2, FeatureKind::Island) },
+        Sort { great: Some((params.ocean_km2, FeatureKind::Ocean)), alone: params.lake_km2, joins: true, ..plain(&sea, params.sea_narrows, params.sea_km2, FeatureKind::Sea) },
+        Sort { great: Some((params.continent_km2, FeatureKind::Continent)), joins: true, ..plain(&land, params.land_narrows, params.island_km2, FeatureKind::Island) },
         Sort { shallow_km: SHALLOW_RANGE_KM, ..plain(&high, params.range_narrows, params.range_km2, FeatureKind::Mountains) },
         plain(&country.desert, params.country_narrows, params.desert_km2, FeatureKind::Desert),
         plain(&country.plains, params.country_narrows, params.plains_km2, FeatureKind::Plains),
@@ -203,6 +204,10 @@ struct Sort<'a> {
     shallow_km: f64,
     /// The least that has an entry, km².
     least: f64,
+    /// The least that has one where it opens to no other part, km².
+    alone: f64,
+    /// Whether a lesser part belongs to the one it opens to.
+    joins: bool,
     kind: FeatureKind,
     /// From what size on it is another kind.
     great: Option<(f64, FeatureKind)>,
@@ -216,9 +221,50 @@ impl Sort<'_> {
         for (c, middle) in part.iter().enumerate().filter_map(|(c, p)| Some((c as Cell, (*p)?))) {
             of.entry(middle).or_default().push(c);
         }
+        let mut open = BTreeSet::new();
+        if self.joins {
+            open = self.join(ctx, &part, &mut of);
+        }
         let sized = of.into_iter().map(|(middle, cells)| (area_km2(ctx, &cells), middle, cells));
         let kind = |size: f64| self.great.filter(|g| size >= g.0).map_or(self.kind, |g| g.1);
-        sized.filter(|s| s.0 >= self.least).map(|(size, middle, cells)| Found { kind: kind(size), size, cells, middle }).collect()
+        let least = |middle: Cell| if open.contains(&middle) { self.least } else { self.alone };
+        sized.filter(|s| s.0 >= least(s.1)).map(|(size, middle, cells)| Found { kind: kind(size), size, cells, middle }).collect()
+    }
+
+    /// Give each part too small for an entry to the one it shares most of its edge with, the least first.
+    /// Returns those of any size that open to another.
+    fn join(&self, ctx: &RunContext<'_>, part: &[Option<Cell>], of: &mut BTreeMap<Cell, Vec<Cell>>) -> BTreeSet<Cell> {
+        let mut edges: BTreeMap<Cell, BTreeMap<Cell, u32>> = BTreeMap::new();
+        for (c, own) in part.iter().enumerate().filter_map(|(c, p)| Some((c as Cell, (*p)?))) {
+            for other in ctx.grid.neighbors(c).iter().filter_map(|n| part[n as usize]).filter(|&o| o != own) {
+                *edges.entry(own).or_default().entry(other).or_default() += 1;
+            }
+        }
+        let mut small: Vec<(f64, Cell)> = of.iter().map(|(&m, cells)| (area_km2(ctx, cells), m)).filter(|s| s.0 < self.least).collect();
+        small.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
+        for (_, m) in small {
+            // Others may have joined it since.
+            if area_km2(ctx, &of[&m]) >= self.least {
+                continue;
+            }
+            let Some(into) = edges.get(&m).and_then(|e| e.iter().max_by_key(|(k, n)| (**n, std::cmp::Reverse(**k)))).map(|e| *e.0) else { continue };
+            let cells = of.remove(&m).unwrap_or_default();
+            let to = of.entry(into).or_default();
+            to.extend(cells);
+            to.sort_unstable();
+            for (other, n) in edges.remove(&m).unwrap_or_default() {
+                if let Some(e) = edges.get_mut(&other) {
+                    e.remove(&m);
+                    if other != into {
+                        *e.entry(into).or_default() += n;
+                    }
+                }
+                if other != into {
+                    *edges.entry(into).or_default().entry(other).or_default() += n;
+                }
+            }
+        }
+        edges.into_iter().filter(|(_, e)| !e.is_empty()).map(|e| e.0).collect()
     }
 }
 

@@ -152,7 +152,7 @@ fn print_place(r: &pipe::place::PlaceReport) {
         println!("culture: {}{kin}, {}, {} years old", c.name, c.living.people(), rounded(c.years));
     }
     for t in &r.towns {
-        println!("  {:<18} {:>9} people, {:>4.0} km off: {}", t.town.name, rounded(t.town.people), t.km, geoforge_towns::told(&t.town));
+        println!("  {:<18} {:>9} people, {:>4.0} km off: {}", t.town.name, rounded(t.town.people), t.km, geoforge_towns::told(&t.town, &t.by));
     }
     if let Some(c) = r.countryside.filter(|c| c.villages >= 1.0) {
         println!("  about it some {} small market towns, {} villages and {} hamlets", rounded(c.small_towns), rounded(c.villages), rounded(c.hamlets));

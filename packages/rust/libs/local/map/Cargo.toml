@@ -8,6 +8,7 @@ geoforge-local-sites = { workspace = true }
 geoforge-local-terrain = { workspace = true }
 geoforge-names = { workspace = true }
 geoforge-people = { workspace = true }
+geoforge-products = { workspace = true }
 geoforge-render = { workspace = true }
 geoforge-store = { workspace = true }
 geoforge-surface-common = { workspace = true }

@@ -41,3 +41,10 @@ title = "Gulfs"
 manual = false
 design = "design/parts.md#gulfs"
 ears = { type = "ubiquitous", system = "geoforge-features", action = "take ocean with land most of the way round for a gulf" }
+
+[[requirements]]
+id = "ANALYSIS-FEATURES-PARTS-007"
+title = "Bays and closed seas"
+manual = false
+design = "design/parts.md#narrows"
+ears = { type = "ubiquitous", system = "geoforge-features", action = "give water and land too small for a name of its own to the part it opens to, and name a closed sea as a lake is" }
