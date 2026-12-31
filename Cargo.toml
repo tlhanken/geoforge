@@ -79,6 +79,7 @@ geoforge-strokes = { default-features = false, path = "packages/rust/libs/pipeli
 geoforge-surface-common = { default-features = false, path = "packages/rust/libs/surface/common" }
 geoforge-systems = { default-features = false, path = "packages/rust/libs/cosmos/systems" }
 geoforge-tectonics = { default-features = false, path = "packages/rust/libs/surface/tectonics" }
+geoforge-tides = { default-features = false, path = "packages/rust/libs/analysis/tides" }
 geoforge-towns = { default-features = false, path = "packages/rust/libs/analysis/towns" }
 geoforge-universe = { default-features = false, path = "packages/rust/libs/cosmos/universe" }
 geoforge-weather = { default-features = false, path = "packages/rust/libs/almanac/weather" }

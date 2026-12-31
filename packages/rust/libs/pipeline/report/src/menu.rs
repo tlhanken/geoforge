@@ -14,7 +14,7 @@ const MENU: &str = "\
 Overview: appearance = True colour | elevation = Elevation | koppen = Climate types (Köppen) | biome = Biomes | population = Population | plates = Tectonic plates | cloud_bands = Cloud bands
 Land and rivers: relief = Relief | features = Seas, lands and mountains by name | rivers = Rivers | watersheds = River basins | lakes = Lakes | dunes = Sand seas | rough_elevation = Elevation before erosion
 Climate: temperature = Temperature, yearly mean | temperature_range = Temperature, summer to winter | precipitation = Rain and snow, yearly | precipitation_warm_share = Rain, share in the warm half | wind_jan = Winds, January | wind_jul = Winds, July | pressure_jan = Air pressure, January | pressure_jul = Air pressure, July | zonal_wind = Winds by latitude
-Oceans: ocean_currents = Currents | sst_anomaly = Warm and cold seas | sea_ice = Sea ice | productivity = Life in the sea | reefs = Coral reefs
+Oceans: ocean_currents = Currents | sst_anomaly = Warm and cold seas | sea_ice = Sea ice | tides = Tides | productivity = Life in the sea | reefs = Coral reefs
 Soils and plants: soil = Soil groups | fertility = Soil fertility | timber = Timber
 People: settlements = Cities and towns | roads = Trade routes | states = States | cultures = Cultures | faiths = Faiths | landmarks = Forts and holy places | technology = Technology | settled_years = Years settled
 Metals: iron = Iron | copper = Copper | tin = Tin | lead_zinc_silver = Lead, zinc and silver | gold = Gold | nickel_chromium_platinum = Nickel, chromium and platinum | aluminium = Aluminium | rare_earths = Rare earths | lithium = Lithium | uranium = Uranium

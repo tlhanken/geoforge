@@ -159,6 +159,7 @@ the products they read instead):
 | `dunes` | Sand seas on dry, flat land away from lakes and rivers (worlds with rivers): transverse, linear or star dunes by the seasons' winds (Fryberger's RDP/DP) | class PNG + legend |
 | `sea_ice` | Sea ice: open water, ice in winter, ice all year | class PNG + legend |
 | `reefs` | Coral reefs and atolls | class PNG + legend |
+| `tides` | How far the sea rises from low water to high at the springs, in six classes from under 0.5 m to over 6 m | class PNG + legend |
 | `productivity` | How much life the sea holds, 0 (gyre desert) to 1 (upwelling coast) | grayscale PNG + note |
 | `pressure_jan`, `pressure_jul` | Sea-level pressure, hPa; previews blue below the mean to red above, isobars every 4 hPa | 16-bit grayscale PNG + `<view>.json` with the units and range |
 

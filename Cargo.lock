@@ -771,6 +771,7 @@ dependencies = [
  "geoforge-store",
  "geoforge-systems",
  "geoforge-tectonics",
+ "geoforge-tides",
  "geoforge-towns",
  "geoforge-universe",
  "geoforge-weather",
@@ -960,6 +961,15 @@ dependencies = [
  "rand",
  "rayon",
  "serde",
+]
+
+[[package]]
+name = "geoforge-tides"
+version = "0.2.0"
+dependencies = [
+ "geoforge-body",
+ "geoforge-core",
+ "rayon",
 ]
 
 [[package]]

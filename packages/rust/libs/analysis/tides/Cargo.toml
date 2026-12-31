@@ -1,0 +1,12 @@
+[dependencies]
+geoforge-body = { workspace = true }
+geoforge-core = { workspace = true }
+rayon = { workspace = true }
+
+[package]
+description = "Geoforge: the tides moons and stars raise in a world's seas"
+edition.workspace = true
+license.workspace = true
+name = "geoforge-tides"
+rust-version.workspace = true
+version.workspace = true

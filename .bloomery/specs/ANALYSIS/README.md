@@ -18,6 +18,7 @@ they read is followed at once. Giant deposits, people, towns and states are stor
 - [Derived Views](VIEWS/README.md): Köppen classes, appearance, dunes, pressure, soils and timber.
 - [Deposits](DEPOSITS/README.md): where ores, fuels, salts and stones are likely, and the giant deposits.
 - [River silt](SILT/README.md): the plains of silt that great rivers lay down.
+- [Tides](TIDES/README.md): how far the tides rise on every coast.
 - [People](PEOPLE/README.md): what people can do, and how many live where.
 - [Towns](TOWNS/README.md): cities and towns, what they make, and the roads between them.
 - [States](STATES/README.md): who rules where and believes what, forts and holy places.

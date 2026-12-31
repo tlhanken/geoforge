@@ -67,7 +67,7 @@ pub const GROUPS: [(&str, &str, &[&str]); 12] = [
     (
         "climate",
         "Climate",
-        &["temperature", "temperature_range", "precipitation", "koppen", "sea_ice", "reefs", "productivity", "cyclones", "tornadoes", "blizzards", "dust_storms", "fog", "lightning"],
+        &["temperature", "temperature_range", "precipitation", "koppen", "sea_ice", "reefs", "productivity", "tides", "cyclones", "tornadoes", "blizzards", "dust_storms", "fog", "lightning"],
     ),
     ("erosion", "Erosion", &["elevation", "relief"]),
     ("hydrology", "Hydrology", &["rivers", "lakes", "floods", "dunes"]),
@@ -105,7 +105,7 @@ pub const GROUPS: [(&str, &str, &[&str]); 12] = [
 ];
 
 /// Each map's caption, by name.
-const CAPTIONS: [(&str, &str); 65] = [
+const CAPTIONS: [(&str, &str); 66] = [
     ("appearance", "True colour from space, without clouds: seas by depth, sea ice, land by what covers it, snow"),
     ("rough_elevation", "Elevation from the plates, before erosion"),
     ("elevation", "Elevation after erosion"),
@@ -133,6 +133,7 @@ const CAPTIONS: [(&str, &str); 65] = [
     ("sea_ice", "Sea ice, seasonal and perennial"),
     ("reefs", "Coral reefs and atolls"),
     ("productivity", "Ocean productivity"),
+    ("tides", "How far the tide rises at the springs"),
     ("biome", "Biomes"),
     ("rivers", "Rivers by size"),
     ("lakes", "Lakes"),

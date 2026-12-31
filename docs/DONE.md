@@ -5,6 +5,17 @@ change measured and what it left open. Kept for its numbers and reasons; nothing
 scheduled. What comes next is in `TODO.md`, which carries over the open items still wanted.
 "Item N" in the realism notes and proposals means the numbers below.
 
+## 31 December 2026: a map of the tides
+
+- **How far the sea rises at the springs** is a new view, `tides`, on the Oceans page: Laplace's tidal equations stepped over the
+  world's own sea floor under its own moons and star (crate `geoforge-tides`), so shelves and gulfs have the high tides and
+  shut seas almost none.
+- At 57 real ports 86% come within a factor of two, with a correlation of 0.89; the mean is 2.67 m, 3.22 seen.
+- Worked out when asked for, about 10 seconds; no stored world changes. Beyond 75° from the equator it is filled in from the seas nearer.
+- Seed 42's moon pulls a fifth as hard as ours, so its tides are mostly under half a metre.
+
+![Tides of Earth and of seed 42](images/tides.png)
+
 ## 31 December 2026: islands off hilly coasts
 
 - **Shelves keep the hills of the country they drowned**, so hilly coasts have islands off them. Seed 42 has 150 islands of

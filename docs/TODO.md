@@ -52,7 +52,8 @@ Wanted, not scheduled. Each is described in `DONE.md` or `V2_ROADMAP.md`.
   deserts' summers 3–5 °C cool; Eurasia's inside mild and its western shore cold in winter; western Europe half
   again too wet, the eastern United States at half its rain, Tibet (167 mm, 490) dry, the Ganges plain at a fifth of its rain though its winds are about right (the monsoon rains out over Burma and the Deccan), Nairobi wet;
   the Arctic's summer ice 1.2 million km² (6).
-- **Oceans**: the Indonesian Throughflow, Leeuwin Current, seasonal upwelling; a tidal range map.
+- **Oceans**: the Indonesian Throughflow, Leeuwin Current, seasonal upwelling. Tides are the twice-daily ones alone, on a
+  sea of one degree: seas fed by narrow straits and with once-daily tides (the Red Sea, Singapore) come out low.
 - **Earth A/B**: observed biomes, currents, sea ice, hazards and rivers as layers to compare.
 - **Other worlds**: giants' storms that drift by date; Titan's dunes and seasons; Mars's relief;
   dunes on Mars and Venus.
