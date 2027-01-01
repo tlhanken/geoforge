@@ -1,0 +1,16 @@
+[dependencies]
+geoforge-body = { workspace = true }
+geoforge-core = { workspace = true }
+geoforge-products = { workspace = true }
+geoforge-surface-common = { workspace = true }
+rayon = { workspace = true }
+serde = { workspace = true }
+toml = { workspace = true }
+
+[package]
+description = "Geoforge: kinds of animal, where they began and how far they have spread"
+edition.workspace = true
+license.workspace = true
+name = "geoforge-creatures"
+rust-version.workspace = true
+version.workspace = true

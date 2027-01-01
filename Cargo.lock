@@ -399,6 +399,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "geoforge-creatures"
+version = "0.2.0"
+dependencies = [
+ "geoforge-body",
+ "geoforge-core",
+ "geoforge-products",
+ "geoforge-surface-common",
+ "rayon",
+ "serde",
+ "toml",
+]
+
+[[package]]
 name = "geoforge-crust"
 version = "0.2.0"
 dependencies = [
@@ -764,6 +777,7 @@ dependencies = [
  "geoforge-body",
  "geoforge-climate",
  "geoforge-core",
+ "geoforge-creatures",
  "geoforge-deposits",
  "geoforge-elevation",
  "geoforge-ephemeris",

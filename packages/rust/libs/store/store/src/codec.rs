@@ -82,6 +82,7 @@ pub(crate) fn encode(data: &ProductData) -> Result<(Option<Vec<u8>>, Option<serd
         ProductData::Roads(t) => (None, Some(serde_json::to_value(t)?)),
         ProductData::Landmarks(t) => (None, Some(serde_json::to_value(t)?)),
         ProductData::Features(t) => (None, Some(serde_json::to_value(t)?)),
+        ProductData::Creatures(t) => (None, Some(serde_json::to_value(t)?)),
         ProductData::PastEvents(t) | ProductData::DriftPast(t) => (None, Some(serde_json::to_value(t)?)),
         _ => unreachable!("fields handled above"),
     })
@@ -179,6 +180,7 @@ fn documented(p: ProductId, doc: Option<serde_json::Value>) -> Result<Option<Pro
         ProductId::Settlements => ProductData::Settlements(serde_json::from_value(body())?),
         ProductId::Roads => ProductData::Roads(serde_json::from_value(body())?),
         ProductId::Landmarks => ProductData::Landmarks(serde_json::from_value(body())?),
+        ProductId::Creatures => ProductData::Creatures(serde_json::from_value(body())?),
         ProductId::Features => ProductData::Features(serde_json::from_value(body())?),
         ProductId::PastEvents => ProductData::PastEvents(serde_json::from_value(events())?),
         ProductId::DriftPast => ProductData::DriftPast(serde_json::from_value(events())?),

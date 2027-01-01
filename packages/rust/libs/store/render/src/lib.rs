@@ -206,7 +206,8 @@ impl Canvas<'_> {
                 towns::draw(&mut img, ctx, p);
                 img
             }
-            ProductData::TectonicEvents(_) | ProductData::GeologyEvents(_) | ProductData::PastEvents(_) | ProductData::DriftPast(_) => return Ok(None),
+            // Where each kind of animal lives is told from its ground (`geoforge_report::animals`).
+            ProductData::Creatures(_) | ProductData::TectonicEvents(_) | ProductData::GeologyEvents(_) | ProductData::PastEvents(_) | ProductData::DriftPast(_) => return Ok(None),
         };
         Ok(Some(img))
     }

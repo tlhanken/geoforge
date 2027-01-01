@@ -1,0 +1,489 @@
+# Birds. `docs/CREATURES.md` tells what each line means.
+
+[[kind]]
+id = "ostrich"
+name = "Ostrich"
+plural = "ostriches"
+group = "bird"
+niche = "running bird"
+moves = "walks"
+weight_kg = 115
+lives = { savanna = "uncommon", hot_desert = "uncommon", temperate_grassland = "uncommon" }
+coldest_month_c = [5, 40]
+people_per_km2 = 8
+roams = { how = "wanders", km = 15 }
+
+[[kind]]
+id = "rhea"
+name = "Rhea"
+plural = "rheas"
+group = "bird"
+niche = "running bird"
+moves = "walks"
+weight_kg = 25
+lives = { savanna = "uncommon", temperate_grassland = "uncommon", mediterranean_woodland = "rare", cold_desert = "rare", temperate_deciduous_forest = "rare", tropical_seasonal_forest = "rare" }
+coldest_month_c = [-3, 40]
+people_per_km2 = 8
+roams = { how = "wanders", km = 10 }
+
+[[kind]]
+id = "emu"
+name = "Emu"
+plural = "emus"
+group = "bird"
+niche = "running bird"
+moves = "walks"
+weight_kg = 38
+lives = { savanna = "uncommon", hot_desert = "uncommon", mediterranean_woodland = "uncommon", temperate_grassland = "uncommon" }
+coldest_month_c = [4, 40]
+people_per_km2 = 8
+roams = { how = "wanders", km = 200 }
+
+[[kind]]
+id = "cassowary"
+name = "Cassowary"
+plural = "cassowaries"
+group = "bird"
+niche = "forest walker"
+moves = "walks"
+weight_kg = 50
+lives = { tropical_rainforest = "uncommon" }
+coldest_month_c = [17, 40]
+people_per_km2 = 6
+roams = { how = "territory", km = 2 }
+
+[[kind]]
+id = "penguin"
+name = "Penguin"
+plural = "penguins"
+group = "bird"
+niche = "diving bird"
+moves = "swims"
+weight_kg = 25
+lives = { cold_coast = "common" }
+coldest_month_c = [-60, 2]
+people_per_km2 = 3
+roams = { how = "migrates", km = 30, journey_km = 500 }
+
+[[kind]]
+id = "puffin"
+name = "Puffin"
+plural = "puffins"
+group = "bird"
+niche = "diving bird"
+moves = "flies"
+weight_kg = 0.4
+lives = { cold_coast = "common" }
+coldest_month_c = [-15, 7]
+people_per_km2 = 8
+roams = { how = "migrates", km = 50, journey_km = 1500 }
+winters = { lives = { cold_ocean = "uncommon", ocean = "uncommon" }, above_c = -5 }
+
+[[kind]]
+id = "gull"
+name = "Gull"
+plural = "gulls"
+group = "bird"
+niche = "shore bird"
+moves = "flies"
+weight_kg = 1.1
+lives = { cold_coast = "common", coast = "common", warm_coast = "uncommon" }
+coldest_month_c = [-20, 40]
+people_per_km2 = 2000
+roams = { how = "wanders", km = 40 }
+
+[[kind]]
+id = "albatross"
+name = "Albatross"
+plural = "albatrosses"
+group = "bird"
+niche = "ocean glider"
+moves = "flies"
+weight_kg = 8
+lives = { cold_ocean = "uncommon", ocean = "rare" }
+coldest_month_c = [-4, 18]
+people_per_km2 = 2
+roams = { how = "wanders", km = 5000 }
+
+[[kind]]
+id = "pelican"
+name = "Pelican"
+plural = "pelicans"
+group = "bird"
+niche = "pouch fisher"
+moves = "flies"
+weight_kg = 7
+lives = { wetland = "uncommon", warm_coast = "common", coast = "rare" }
+coldest_month_c = [7, 40]
+people_per_km2 = 60
+roams = { how = "wanders", km = 80 }
+
+[[kind]]
+id = "robin"
+name = "Robin"
+plural = "robins"
+group = "bird"
+niche = "garden bird"
+moves = "flies"
+weight_kg = 0.02
+lives = { temperate_deciduous_forest = "common", temperate_rainforest = "common", mediterranean_woodland = "common", boreal_forest = "rare" }
+coldest_month_c = [-14, 12]
+people_per_km2 = 2000
+roams = { how = "territory", km = 0.1 }
+
+[[kind]]
+id = "crow"
+name = "Crow"
+plural = "crows"
+group = "bird"
+niche = "crow"
+moves = "flies"
+weight_kg = 0.5
+lives = { temperate_deciduous_forest = "common", temperate_rainforest = "uncommon", mediterranean_woodland = "uncommon", temperate_grassland = "uncommon", boreal_forest = "uncommon", cold_desert = "uncommon", alpine = "uncommon", wetland = "uncommon" }
+coldest_month_c = [-40, 24]
+people_per_km2 = 3000
+roams = { how = "territory", km = 1 }
+
+[[kind]]
+id = "pigeon"
+name = "Pigeon"
+plural = "pigeons"
+group = "bird"
+niche = "dove"
+moves = "flies"
+weight_kg = 0.35
+lives = { mediterranean_woodland = "common", alpine = "rare", hot_desert = "rare", cold_desert = "rare", temperate_deciduous_forest = "rare" }
+coldest_month_c = [-4, 24]
+people_per_km2 = 9000
+roams = { how = "stays", km = 3 }
+
+[[kind]]
+id = "owl"
+name = "Owl"
+plural = "owls"
+group = "bird"
+niche = "night hunter"
+moves = "flies"
+weight_kg = 0.6
+lives = { temperate_deciduous_forest = "uncommon", boreal_forest = "uncommon", temperate_rainforest = "uncommon", tropical_rainforest = "uncommon", tropical_seasonal_forest = "uncommon" }
+coldest_month_c = [-32, 40]
+people_per_km2 = 300
+roams = { how = "territory", km = 1.5 }
+
+[[kind]]
+id = "snowy-owl"
+name = "Snowy owl"
+plural = "snowy owls"
+group = "bird"
+niche = "snow hunter"
+moves = "flies"
+weight_kg = 2
+lives = { tundra = "common" }
+coldest_month_c = [-60, -10]
+people_per_km2 = 5
+roams = { how = "wanders", km = 300 }
+
+[[kind]]
+id = "hawk"
+name = "Hawk"
+plural = "hawks"
+group = "bird"
+niche = "hawk"
+moves = "flies"
+weight_kg = 1.1
+lives = { temperate_grassland = "common", temperate_deciduous_forest = "uncommon", boreal_forest = "uncommon", mediterranean_woodland = "uncommon", savanna = "uncommon", hot_desert = "uncommon" }
+coldest_month_c = [-30, 40]
+people_per_km2 = 250
+roams = { how = "territory", km = 3 }
+
+[[kind]]
+id = "eagle"
+name = "Eagle"
+plural = "eagles"
+group = "bird"
+niche = "eagle"
+moves = "flies"
+weight_kg = 4.8
+lives = { alpine = "common", boreal_forest = "uncommon", temperate_rainforest = "uncommon", temperate_grassland = "uncommon", mediterranean_woodland = "uncommon", cold_desert = "uncommon" }
+coldest_month_c = [-38, 20]
+people_per_km2 = 25
+roams = { how = "territory", km = 10 }
+
+[[kind]]
+id = "vulture"
+name = "Vulture"
+plural = "vultures"
+group = "bird"
+niche = "carrion bird"
+moves = "flies"
+weight_kg = 8.5
+lives = { savanna = "common", hot_desert = "common", cold_desert = "uncommon", tropical_seasonal_forest = "uncommon", mediterranean_woodland = "rare" }
+coldest_month_c = [0, 40]
+people_per_km2 = 60
+roams = { how = "wanders", km = 80 }
+
+[[kind]]
+id = "condor"
+name = "Condor"
+plural = "condors"
+group = "bird"
+niche = "carrion bird"
+moves = "flies"
+weight_kg = 11
+lives = { alpine = "common", cold_desert = "uncommon", mediterranean_woodland = "rare" }
+coldest_month_c = [-20, 16]
+people_per_km2 = 10
+roams = { how = "wanders", km = 200 }
+
+[[kind]]
+id = "duck"
+name = "Duck"
+plural = "ducks"
+group = "bird"
+niche = "duck"
+moves = "flies"
+weight_kg = 1.1
+lives = { wetland = "common", temperate_deciduous_forest = "uncommon", temperate_rainforest = "uncommon", temperate_grassland = "uncommon", boreal_forest = "uncommon", mediterranean_woodland = "rare" }
+coldest_month_c = [-40, 24]
+people_per_km2 = 500
+roams = { how = "migrates", km = 5, journey_km = 1000 }
+winters = { lives = { wetland = "common", temperate_deciduous_forest = "uncommon", temperate_grassland = "uncommon", mediterranean_woodland = "uncommon", savanna = "rare", temperate_rainforest = "uncommon" }, above_c = -2 }
+
+[[kind]]
+id = "wild-goose"
+name = "Wild goose"
+plural = "wild geese"
+group = "bird"
+niche = "goose"
+moves = "flies"
+weight_kg = 3.5
+lives = { tundra = "common", wetland = "uncommon", boreal_forest = "rare" }
+coldest_month_c = [-60, 0]
+people_per_km2 = 20
+roams = { how = "migrates", km = 10, journey_km = 2500 }
+winters = { lives = { wetland = "common", temperate_grassland = "uncommon", temperate_deciduous_forest = "uncommon", temperate_rainforest = "uncommon", mediterranean_woodland = "uncommon" }, above_c = -3 }
+
+[[kind]]
+id = "swan"
+name = "Swan"
+plural = "swans"
+group = "bird"
+niche = "swan"
+moves = "flies"
+weight_kg = 11
+lives = { wetland = "uncommon", boreal_forest = "rare", tundra = "rare", temperate_deciduous_forest = "rare" }
+coldest_month_c = [-45, 6]
+people_per_km2 = 150
+roams = { how = "territory", km = 1 }
+
+[[kind]]
+id = "heron"
+name = "Heron"
+plural = "herons"
+group = "bird"
+niche = "wading hunter"
+moves = "flies"
+weight_kg = 1.7
+lives = { wetland = "common", temperate_deciduous_forest = "uncommon", temperate_rainforest = "uncommon", tropical_rainforest = "uncommon", tropical_seasonal_forest = "uncommon" }
+coldest_month_c = [-16, 40]
+people_per_km2 = 400
+roams = { how = "stays", km = 10 }
+
+[[kind]]
+id = "stork"
+name = "Stork"
+plural = "storks"
+group = "bird"
+niche = "stork"
+moves = "flies"
+weight_kg = 3.5
+lives = { temperate_grassland = "uncommon", temperate_deciduous_forest = "uncommon", mediterranean_woodland = "uncommon" }
+coldest_month_c = [-10, 10]
+people_per_km2 = 400
+roams = { how = "migrates", km = 10, journey_km = 5000 }
+winters = { lives = { savanna = "common", tropical_seasonal_forest = "uncommon", wetland = "uncommon" }, above_c = 10 }
+
+[[kind]]
+id = "crane"
+name = "Crane"
+plural = "cranes"
+group = "bird"
+niche = "crane"
+moves = "flies"
+weight_kg = 5
+lives = { wetland = "uncommon", boreal_forest = "uncommon", temperate_grassland = "rare" }
+coldest_month_c = [-32, 2]
+people_per_km2 = 15
+roams = { how = "migrates", km = 10, journey_km = 4500 }
+winters = { lives = { wetland = "uncommon", mediterranean_woodland = "uncommon", savanna = "uncommon", temperate_grassland = "uncommon" }, above_c = 4 }
+
+[[kind]]
+id = "flamingo"
+name = "Flamingo"
+plural = "flamingos"
+group = "bird"
+niche = "filter wader"
+moves = "flies"
+weight_kg = 3
+lives = { wetland = "common", hot_desert = "rare", savanna = "rare" }
+coldest_month_c = [6, 40]
+people_per_km2 = 20
+roams = { how = "wanders", km = 200 }
+
+[[kind]]
+id = "kingfisher"
+name = "Kingfisher"
+plural = "kingfishers"
+group = "bird"
+niche = "river diver"
+moves = "flies"
+weight_kg = 0.04
+lives = { wetland = "common", temperate_deciduous_forest = "uncommon", temperate_rainforest = "uncommon", tropical_seasonal_forest = "uncommon", tropical_rainforest = "uncommon" }
+coldest_month_c = [-8, 40]
+people_per_km2 = 200
+roams = { how = "territory", km = 1.5 }
+
+[[kind]]
+id = "grouse"
+name = "Grouse"
+plural = "grouse"
+group = "bird"
+niche = "snow fowl"
+moves = "flies"
+weight_kg = 1.8
+lives = { boreal_forest = "common", tundra = "uncommon", temperate_deciduous_forest = "rare", alpine = "uncommon" }
+coldest_month_c = [-50, 2]
+people_per_km2 = 40
+roams = { how = "stays", km = 1 }
+crosses_km = 150
+
+[[kind]]
+id = "pheasant"
+name = "Pheasant"
+plural = "pheasants"
+group = "bird"
+niche = "forest fowl"
+moves = "walks"
+weight_kg = 1.2
+lives = { temperate_deciduous_forest = "common", temperate_grassland = "uncommon", temperate_rainforest = "uncommon" }
+coldest_month_c = [-18, 8]
+people_per_km2 = 150
+roams = { how = "stays", km = 1 }
+
+[[kind]]
+id = "turkey"
+name = "Turkey"
+plural = "turkeys"
+group = "bird"
+niche = "forest fowl"
+moves = "walks"
+weight_kg = 7
+lives = { temperate_deciduous_forest = "common", mediterranean_woodland = "uncommon", temperate_grassland = "rare" }
+coldest_month_c = [-10, 16]
+people_per_km2 = 40
+roams = { how = "wanders", km = 5 }
+
+[[kind]]
+id = "jungle-fowl"
+name = "Jungle fowl"
+plural = "jungle fowl"
+group = "bird"
+niche = "warm fowl"
+moves = "walks"
+weight_kg = 1
+lives = { tropical_seasonal_forest = "common", tropical_rainforest = "common" }
+coldest_month_c = [13, 40]
+people_per_km2 = 150
+roams = { how = "stays", km = 1 }
+
+[[kind]]
+id = "guinea-fowl"
+name = "Guinea fowl"
+plural = "guinea fowl"
+group = "bird"
+niche = "dry fowl"
+moves = "walks"
+weight_kg = 1.4
+lives = { savanna = "common", tropical_seasonal_forest = "uncommon" }
+coldest_month_c = [9, 40]
+people_per_km2 = 80
+roams = { how = "stays", km = 2 }
+
+[[kind]]
+id = "peafowl"
+name = "Peafowl"
+plural = "peafowl"
+group = "bird"
+niche = "warm fowl"
+moves = "walks"
+weight_kg = 4
+lives = { tropical_seasonal_forest = "uncommon", savanna = "rare" }
+coldest_month_c = [12, 40]
+people_per_km2 = 200
+roams = { how = "stays", km = 2 }
+
+[[kind]]
+id = "parrot"
+name = "Parrot"
+plural = "parrots"
+group = "bird"
+niche = "parrot"
+moves = "flies"
+weight_kg = 1
+lives = { tropical_rainforest = "common", tropical_seasonal_forest = "common", savanna = "uncommon", wetland = "uncommon" }
+coldest_month_c = [12, 40]
+people_per_km2 = 60
+roams = { how = "wanders", km = 10 }
+
+[[kind]]
+id = "toucan"
+name = "Toucan"
+plural = "toucans"
+group = "bird"
+niche = "great beak"
+moves = "flies"
+weight_kg = 0.5
+lives = { tropical_rainforest = "common", tropical_seasonal_forest = "uncommon" }
+coldest_month_c = [17, 40]
+people_per_km2 = 30
+roams = { how = "stays", km = 2 }
+
+[[kind]]
+id = "hornbill"
+name = "Hornbill"
+plural = "hornbills"
+group = "bird"
+niche = "great beak"
+moves = "flies"
+weight_kg = 2.5
+lives = { tropical_rainforest = "common", tropical_seasonal_forest = "uncommon", savanna = "uncommon" }
+coldest_month_c = [13, 40]
+people_per_km2 = 30
+roams = { how = "wanders", km = 10 }
+
+[[kind]]
+id = "hummingbird"
+name = "Hummingbird"
+plural = "hummingbirds"
+group = "bird"
+niche = "nectar bird"
+moves = "flies"
+weight_kg = 0.005
+lives = { tropical_rainforest = "common", tropical_seasonal_forest = "common", alpine = "rare", mediterranean_woodland = "uncommon" }
+coldest_month_c = [5, 40]
+people_per_km2 = 300
+roams = { how = "stays", km = 1 }
+
+[[kind]]
+id = "swallow"
+name = "Swallow"
+plural = "swallows"
+group = "bird"
+niche = "air hunter"
+moves = "flies"
+weight_kg = 0.02
+lives = { temperate_deciduous_forest = "common", temperate_grassland = "common", mediterranean_woodland = "common", temperate_rainforest = "uncommon", boreal_forest = "rare" }
+coldest_month_c = [-25, 16]
+people_per_km2 = 5000
+roams = { how = "migrates", km = 2, journey_km = 9000 }
+winters = { lives = { savanna = "common", tropical_seasonal_forest = "uncommon", wetland = "uncommon", temperate_grassland = "rare" }, above_c = 12 }

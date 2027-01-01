@@ -19,6 +19,8 @@ pub enum LayerId {
     Erosion,
     Hydrology,
     Biomes,
+    /// Which animals live where.
+    Creatures,
     /// The giant ore deposits, drawn from where the ground favours them.
     Resources,
     /// What the people can do, and how many live where.
@@ -34,7 +36,7 @@ pub enum LayerId {
 }
 
 impl LayerId {
-    pub const ALL: [LayerId; 14] = [
+    pub const ALL: [LayerId; 15] = [
         LayerId::Tectonics,
         LayerId::Geology,
         LayerId::Elevation,
@@ -43,6 +45,7 @@ impl LayerId {
         LayerId::Erosion,
         LayerId::Hydrology,
         LayerId::Biomes,
+        LayerId::Creatures,
         LayerId::Resources,
         LayerId::People,
         LayerId::Towns,
@@ -61,6 +64,7 @@ impl LayerId {
             LayerId::Erosion => "erosion",
             LayerId::Hydrology => "hydrology",
             LayerId::Biomes => "biomes",
+            LayerId::Creatures => "creatures",
             LayerId::Resources => "resources",
             LayerId::People => "people",
             LayerId::Towns => "towns",
@@ -223,6 +227,7 @@ define_products! {
     Biome => { name: "biome", layer: Biomes, shape: Partition, catalog: true },
     ZonalWind => { name: "zonal_wind", layer: Bands, shape: Field, unit: "m/s" },
     CloudBands => { name: "cloud_bands", layer: Bands, shape: Field },
+    Creatures => { name: "creatures", layer: Creatures, shape: Table },
     Deposits => { name: "deposits", layer: Resources, shape: Table },
     Cultures => { name: "cultures", layer: People, shape: Partition },
     SettledYears => { name: "settled_years", layer: People, shape: Field, unit: "years" },

@@ -5,6 +5,7 @@
 
 mod earth_climate;
 mod earth_crust;
+mod earth_creatures;
 mod earth_cultures;
 mod earth_deposits;
 mod earth_features;

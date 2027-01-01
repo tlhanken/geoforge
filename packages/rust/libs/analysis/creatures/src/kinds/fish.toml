@@ -1,0 +1,159 @@
+# Fish of rivers, lakes and seas. `docs/CREATURES.md` tells what each line means.
+
+[[kind]]
+id = "trout"
+name = "Trout"
+plural = "trout"
+group = "fish"
+niche = "brook fish"
+moves = "swims"
+weight_kg = 0.8
+lives = { temperate_rainforest = "common", temperate_deciduous_forest = "uncommon", boreal_forest = "common", alpine = "uncommon", tundra = "rare" }
+coldest_month_c = [-45, 7]
+people_per_km2 = 150
+roams = { how = "territory", km = 0.1 }
+crosses_km = 150
+
+[[kind]]
+id = "salmon"
+name = "Salmon"
+plural = "salmon"
+group = "fish"
+niche = "river runner"
+moves = "swims"
+weight_kg = 6
+lives = { temperate_rainforest = "common", boreal_forest = "common", tundra = "uncommon", temperate_deciduous_forest = "rare", cold_coast = "uncommon" }
+coldest_month_c = [-45, 5]
+people_per_km2 = 80
+roams = { how = "migrates", km = 2, journey_km = 1500 }
+crosses_km = 1500
+
+[[kind]]
+id = "carp"
+name = "Carp"
+plural = "carp"
+group = "fish"
+niche = "pond fish"
+moves = "swims"
+weight_kg = 4
+lives = { temperate_deciduous_forest = "common", temperate_grassland = "uncommon", tropical_seasonal_forest = "uncommon", wetland = "common", mediterranean_woodland = "uncommon" }
+coldest_month_c = [-25, 24]
+people_per_km2 = 1000
+roams = { how = "stays", km = 2 }
+
+[[kind]]
+id = "pike"
+name = "Pike"
+plural = "pike"
+group = "fish"
+niche = "fish hunter"
+moves = "swims"
+weight_kg = 7
+lives = { boreal_forest = "common", temperate_deciduous_forest = "uncommon", wetland = "uncommon" }
+coldest_month_c = [-45, 4]
+people_per_km2 = 200
+roams = { how = "territory", km = 0.3 }
+
+[[kind]]
+id = "catfish"
+name = "Catfish"
+plural = "catfish"
+group = "fish"
+niche = "bottom fish"
+moves = "swims"
+weight_kg = 25
+lives = { wetland = "common", tropical_seasonal_forest = "common", tropical_rainforest = "common", temperate_deciduous_forest = "uncommon", savanna = "uncommon" }
+coldest_month_c = [-15, 40]
+people_per_km2 = 500
+roams = { how = "stays", km = 2 }
+
+[[kind]]
+id = "piranha"
+name = "Piranha"
+plural = "piranhas"
+group = "fish"
+niche = "shoal hunter"
+moves = "swims"
+weight_kg = 1
+lives = { tropical_rainforest = "common", wetland = "uncommon" }
+coldest_month_c = [18, 40]
+people_per_km2 = 60
+roams = { how = "stays", km = 3 }
+
+[[kind]]
+id = "herring"
+name = "Herring"
+plural = "herring"
+group = "fish"
+niche = "shoal fish"
+moves = "swims"
+weight_kg = 0.2
+lives = { cold_coast = "common", coast = "uncommon", cold_ocean = "uncommon" }
+coldest_month_c = [-2, 13]
+people_per_km2 = 9000
+roams = { how = "migrates", km = 10, journey_km = 800 }
+
+[[kind]]
+id = "sardine"
+name = "Sardine"
+plural = "sardines"
+group = "fish"
+niche = "shoal fish"
+moves = "swims"
+weight_kg = 0.1
+lives = { coast = "common", warm_coast = "uncommon" }
+coldest_month_c = [11, 25]
+people_per_km2 = 9000
+roams = { how = "migrates", km = 50, journey_km = 600 }
+
+[[kind]]
+id = "cod"
+name = "Cod"
+plural = "cod"
+group = "fish"
+niche = "bottom hunter"
+moves = "swims"
+weight_kg = 8
+lives = { cold_coast = "common", cold_ocean = "rare" }
+coldest_month_c = [-2, 10]
+people_per_km2 = 9000
+roams = { how = "migrates", km = 20, journey_km = 300 }
+
+[[kind]]
+id = "tuna"
+name = "Tuna"
+plural = "tuna"
+group = "fish"
+niche = "ocean hunter"
+moves = "swims"
+weight_kg = 250
+lives = { ocean = "common", warm_ocean = "common", warm_coast = "rare" }
+coldest_month_c = [10, 40]
+people_per_km2 = 9000
+roams = { how = "migrates", km = 50, journey_km = 5000 }
+
+[[kind]]
+id = "shark"
+name = "Shark"
+plural = "sharks"
+group = "fish"
+niche = "great shark"
+moves = "swims"
+weight_kg = 650
+lives = { warm_coast = "uncommon", coast = "uncommon", ocean = "rare", warm_ocean = "uncommon" }
+coldest_month_c = [9, 40]
+people_per_km2 = 9000
+roams = { how = "wanders", km = 300 }
+
+[[kind]]
+id = "reef-fish"
+name = "Reef fish"
+plural = "reef fish"
+group = "fish"
+niche = "reef fish"
+moves = "swims"
+weight_kg = 0.3
+lives = { warm_coast = "common" }
+coldest_month_c = [21, 40]
+people_per_km2 = 9000
+roams = { how = "stays", km = 0.5 }

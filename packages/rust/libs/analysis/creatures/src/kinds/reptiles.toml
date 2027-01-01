@@ -1,0 +1,132 @@
+# Snakes, tortoises, crocodiles and frogs. `docs/CREATURES.md` tells what each line means.
+
+[[kind]]
+id = "crocodile"
+name = "Crocodile"
+plural = "crocodiles"
+group = "reptile"
+niche = "river ambusher"
+moves = "swims"
+weight_kg = 400
+lives = { wetland = "uncommon", savanna = "rare", tropical_rainforest = "uncommon", tropical_seasonal_forest = "uncommon" }
+coldest_month_c = [14, 40]
+people_per_km2 = 15
+roams = { how = "territory", km = 1 }
+crosses_km = 400
+
+[[kind]]
+id = "alligator"
+name = "Alligator"
+plural = "alligators"
+group = "reptile"
+niche = "river ambusher"
+moves = "swims"
+weight_kg = 250
+lives = { wetland = "common", temperate_deciduous_forest = "rare" }
+coldest_month_c = [4, 22]
+people_per_km2 = 20
+roams = { how = "territory", km = 2 }
+
+[[kind]]
+id = "python"
+name = "Python"
+plural = "pythons"
+group = "reptile"
+niche = "great snake"
+moves = "walks"
+weight_kg = 40
+lives = { tropical_rainforest = "uncommon", tropical_seasonal_forest = "uncommon", savanna = "rare" }
+coldest_month_c = [14, 40]
+people_per_km2 = 40
+roams = { how = "territory", km = 2 }
+
+[[kind]]
+id = "anaconda"
+name = "Anaconda"
+plural = "anacondas"
+group = "reptile"
+niche = "great snake"
+moves = "swims"
+weight_kg = 60
+lives = { tropical_rainforest = "uncommon", wetland = "uncommon" }
+coldest_month_c = [18, 40]
+people_per_km2 = 15
+roams = { how = "territory", km = 2 }
+
+[[kind]]
+id = "cobra"
+name = "Cobra"
+plural = "cobras"
+group = "reptile"
+niche = "venomous snake"
+moves = "walks"
+weight_kg = 3
+lives = { tropical_seasonal_forest = "uncommon", savanna = "uncommon", hot_desert = "rare", tropical_rainforest = "rare" }
+coldest_month_c = [10, 40]
+people_per_km2 = 250
+roams = { how = "stays", km = 1 }
+
+[[kind]]
+id = "rattlesnake"
+name = "Rattlesnake"
+plural = "rattlesnakes"
+group = "reptile"
+niche = "venomous snake"
+moves = "walks"
+weight_kg = 2
+lives = { hot_desert = "uncommon", cold_desert = "uncommon", temperate_grassland = "uncommon", mediterranean_woodland = "uncommon", tropical_seasonal_forest = "rare" }
+coldest_month_c = [-10, 30]
+people_per_km2 = 40
+roams = { how = "stays", km = 2 }
+
+[[kind]]
+id = "viper"
+name = "Viper"
+plural = "vipers"
+group = "reptile"
+niche = "venomous snake"
+moves = "walks"
+weight_kg = 0.2
+lives = { temperate_deciduous_forest = "uncommon", mediterranean_woodland = "uncommon", boreal_forest = "rare", temperate_grassland = "uncommon" }
+coldest_month_c = [-25, 12]
+people_per_km2 = 60
+roams = { how = "stays", km = 1 }
+
+[[kind]]
+id = "tortoise"
+name = "Tortoise"
+plural = "tortoises"
+group = "reptile"
+niche = "shelled grazer"
+moves = "walks"
+weight_kg = 12
+lives = { savanna = "uncommon", hot_desert = "rare", mediterranean_woodland = "uncommon" }
+coldest_month_c = [5, 40]
+people_per_km2 = 30
+roams = { how = "stays", km = 1 }
+
+[[kind]]
+id = "frog"
+name = "Frog"
+plural = "frogs"
+group = "reptile"
+niche = "frog"
+moves = "swims"
+weight_kg = 0.03
+lives = { wetland = "common", temperate_deciduous_forest = "uncommon", temperate_rainforest = "common", tropical_rainforest = "common", tropical_seasonal_forest = "uncommon", boreal_forest = "uncommon" }
+coldest_month_c = [-35, 40]
+people_per_km2 = 300
+roams = { how = "stays", km = 0.5 }
+
+[[kind]]
+id = "sea-turtle"
+name = "Sea turtle"
+plural = "sea turtles"
+group = "reptile"
+niche = "sea turtle"
+moves = "swims"
+weight_kg = 130
+lives = { warm_coast = "common", warm_ocean = "rare" }
+coldest_month_c = [20, 40]
+people_per_km2 = 60
+roams = { how = "migrates", km = 20, journey_km = 2000 }

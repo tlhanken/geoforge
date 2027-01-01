@@ -1,0 +1,81 @@
+# Beasts of the sea. `docs/CREATURES.md` tells what each line means.
+
+[[kind]]
+id = "dolphin"
+name = "Dolphin"
+plural = "dolphins"
+group = "sea beast"
+niche = "dolphin"
+moves = "swims"
+weight_kg = 190
+lives = { coast = "uncommon", warm_coast = "common", ocean = "uncommon", warm_ocean = "uncommon" }
+coldest_month_c = [7, 40]
+people_per_km2 = 9000
+roams = { how = "stays", km = 60 }
+
+[[kind]]
+id = "orca"
+name = "Orca"
+plural = "orcas"
+group = "sea beast"
+niche = "sea wolf"
+moves = "swims"
+weight_kg = 4500
+lives = { cold_coast = "uncommon", cold_ocean = "uncommon", coast = "rare" }
+coldest_month_c = [-3, 16]
+people_per_km2 = 9000
+roams = { how = "wanders", km = 400 }
+
+[[kind]]
+id = "whale"
+name = "Whale"
+plural = "whales"
+group = "sea beast"
+niche = "great whale"
+moves = "swims"
+weight_kg = 32000
+lives = { cold_coast = "uncommon", cold_ocean = "common" }
+coldest_month_c = [-4, 14]
+people_per_km2 = 9000
+roams = { how = "migrates", km = 50, journey_km = 5000 }
+winters = { lives = { warm_coast = "common", coast = "uncommon", warm_ocean = "rare" }, above_c = 14 }
+
+[[kind]]
+id = "seal"
+name = "Seal"
+plural = "seals"
+group = "sea beast"
+niche = "seal"
+moves = "swims"
+weight_kg = 95
+lives = { cold_coast = "common" }
+coldest_month_c = [-22, 9]
+people_per_km2 = 8
+roams = { how = "stays", km = 60 }
+
+[[kind]]
+id = "walrus"
+name = "Walrus"
+plural = "walruses"
+group = "sea beast"
+niche = "ice seal"
+moves = "swims"
+weight_kg = 1000
+lives = { cold_coast = "uncommon" }
+coldest_month_c = [-35, -1]
+people_per_km2 = 2
+roams = { how = "migrates", km = 40, journey_km = 800 }
+
+[[kind]]
+id = "manatee"
+name = "Manatee"
+plural = "manatees"
+group = "sea beast"
+niche = "sea cow"
+moves = "swims"
+weight_kg = 450
+lives = { warm_coast = "uncommon" }
+coldest_month_c = [20, 40]
+people_per_km2 = 15
+roams = { how = "wanders", km = 30 }
+spreads_km = 6000
