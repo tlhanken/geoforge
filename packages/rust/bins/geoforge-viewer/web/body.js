@@ -3,7 +3,7 @@
 // generating it.
 import { THREE, $, api, aim, camera, controls, drawn, esc, fresh, go, panel, q, redraw, relink, renderer, side, sprite, state, texture, tip, views, citySize, dots, DIAMOND, DOT } from '/core.js';
 import { degrees, fromGlobe, fromMap, mapUrl, onGlobe, onMap } from '/geo.js';
-import { animalTitle, animalsButtons, animalsHere, animalsPanel, isAnimals, mapOf, residents } from '/animals.js';
+import { animalTitle, animalsButtons, animalsPanel, isAnimals, mapOf, residents } from '/animals.js';
 import { addRing, facts, head } from '/levels.js';
 import { begin, close, drawsTowns, isPainting, paintButtons, paintOver, paintPanel } from '/paint.js';
 import { pastButtons, pastOpen, pastPanel } from '/past.js';
@@ -185,7 +185,6 @@ export function wirePlaceBox(s, picked) {
 }
 
 async function pickPlace(s, place) {
-  animalsHere();
   s.here = { lat: place.lat, lon: place.lon, readings: null, why: readable(s) ? null : `Nothing to read here yet: ${s.made ? 'generate its layers' : 'make and generate this world'} first (the button below).` };
   views.body.draw(s, false);
   panel(s);

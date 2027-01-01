@@ -13,14 +13,14 @@ scheduled. What comes next is in `TODO.md`, which carries over the open items st
   out of 60%.
 - **Every kind is data**, in files anyone can add to, change or leave out in a universe's `creatures` folder (`CREATURES.md`). Each says how far it
   travels: it stays, holds a territory, wanders or migrates.
-- **One view in the viewer**: find an animal by name or sort, or click a place to see who lives there. Ranges are painted too.
+- **One view in the viewer**: choose an animal from a drop-down searched by name or sort, or click a place for a drop-down of those that live there. Ranges are painted too.
 - It takes about 3 s of a world at 2048×1024.
 
 ![Earth's animals and a made world's](images/animals.png)
 
 ![The animals view: a place and who lives there](images/animals-viewer-place.png)
 
-![The wolf, picked](images/animals-viewer-wolf.png)
+![The wolf picked, and the hunters listed](images/animals-viewer-list.png)
 
 ## 31 December 2026: names for gulfs, deserts, plains and forests
 

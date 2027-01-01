@@ -222,11 +222,11 @@ id = "VIEWER-PAGE-BODIES-028"
 title = "Animals are picked from one view"
 manual = false
 design = "design/page.md#animals"
-ears = { type = "event", trigger = "an animal is found by name, by its sort or at a place, and pressed", system = "the viewer page", action = "show its range on the one map of animals, and what it is like" }
+ears = { type = "event", trigger = "an animal is chosen from the drop-down, searched by name or sort and listed in order of name", system = "the viewer page", action = "show its range on the one map of animals, and what it is like" }
 
 [[requirements]]
 id = "VIEWER-PAGE-BODIES-029"
 title = "Who lives at a place"
 manual = false
 design = "design/page.md#animals"
-ears = { type = "event", trigger = "a place is picked", system = "the viewer page", action = "list the animals that live there, the most common first" }
+ears = { type = "event", trigger = "a place is picked", system = "the viewer page", action = "offer the animals that live there in a drop-down of their own, in order of name, with how common each is" }

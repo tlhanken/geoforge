@@ -67,9 +67,10 @@ saying so until every layer is offered.
 
 ## Animals
 
-Animals have one map and one panel, whatever their number. The panel finds one by what is typed, by its sort, or among those that live at the
-place picked, and never lists more than 40 at once. The one pressed is shown by its range, with what it is like beside it,
-and a button goes back to them all. Over any other map a place picked tells its animals, folded up.
+Animals have one map and one panel, whatever their number. A drop-down with a search bar lists them in order of name, each with
+its sort, and finds them by either. The one chosen is shown by its range, with what it is like below, and the first line goes back to them
+all. A place picked, over any map, has such a drop-down of those that live there, each with how common it is. However many animals there
+are, the panel shows one line for each list. The arrow keys, Enter and Escape work in it.
 
 ## Painting
 
@@ -92,7 +93,7 @@ A map of kinds is brushed with one of its kinds, and winds and currents the way 
 chosen speed. Rivers are drawn from spring to mouth and roads from town to town, as lines; rivers are
 dried up under the brush and a road is taken away by a press.
 
-An animal picked from a list is brushed on where it lives or off where it does not, over its range.
+An animal chosen from the same drop-down is brushed on where it lives or off where it does not, over its range.
 
 The regions of a map (states, faiths, watersheds, lakes, old blocks) are given ground by brushing from
 one; a new one is brushed on, with what is said of it in a form, and a press on one brings up what is

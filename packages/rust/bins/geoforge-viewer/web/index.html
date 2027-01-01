@@ -99,15 +99,17 @@
   #past li button:hover, #past li button:focus-visible { background: var(--line); }
   #past li small { display: block; color: var(--dim); font-variant-numeric: tabular-nums; }
   #animals { border-top: 1px solid var(--line); margin-top: 8px; padding-top: 4px; }
-  #animals #animal { width: 100%; }
-  #animals .picked .row { justify-content: space-between; margin: 4px 0 0; }
-  #animals .picked b { font-size: 16px; }
-  #animals .picked dl { margin: 4px 0 8px; }
-  #animals .sorts { gap: 4px; margin: 6px 0; }
-  #animals .sorts button { padding: 2px 8px; font-size: 12px; border-radius: 12px; }
-  .choices { display: flex; flex-wrap: wrap; gap: 4px; max-height: 30vh; overflow: auto; margin: 4px 0; }
-  .choices button { padding: 2px 8px; font-size: 13px; }
-  .choices small { color: var(--dim); }
+  #animals .pick { margin-top: 6px; }
+  .pick { display: block; width: 100%; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 26px; background: #1a2238 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23cfd8ee' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 10px center; }
+  #picker { position: fixed; inset: auto; margin: 0; padding: 0; color: var(--text); background: #0f1526; border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 8px 24px #000a; overflow: hidden; }
+  #picker:popover-open { display: flex; flex-direction: column; }
+  #picker input { font: inherit; color: var(--text); background: none; border: 0; border-bottom: 1px solid var(--line); outline: none; padding: 8px 10px; color-scheme: dark; }
+  #picks { overflow: auto; min-height: 0; }
+  #picks button { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; width: 100%; text-align: left; background: none; border: 0; border-radius: 0; padding: 5px 10px; }
+  #picks button:hover, #picks button.at { background: var(--line); }
+  #picks button[aria-selected=true] { color: var(--accent); }
+  #picks small { color: var(--dim); }
+  #picks .note { padding: 8px 10px; }
   button:disabled { opacity: 0.4; cursor: default; }
   #busy { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); color: var(--dim); z-index: 2; display: none; }
   @media (max-width: 640px) {

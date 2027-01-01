@@ -6,6 +6,7 @@
 // sends them to the server, which keeps them as edits and generates the world again.
 import { THREE, $, api, canvas, controls, drawn, esc, ndc, panel, q, redraw, state, tip, views } from '/core.js';
 import { animalMap, isAnimals, picked } from '/animals.js';
+import { pickButton, wirePicker } from '/picker.js';
 import { mapUrl, onGlobe, onMap, RAD } from '/geo.js';
 import { canMark, isLine, isMark, markButtons, markMap, markPanel, markStroke, number, onto, pick, picks, reset, select, text } from '/marks.js';
 import { drawPins, homelands, isPinned, letGo, livings, namers, pinButtons, pinPanel, press, release } from '/pins.js';
@@ -375,7 +376,7 @@ export function paintPanel(s) {
       (making || changing ? text('folkname', 'Name', folk.name, making ? 'drawn in its style' : 'as it is, or in its new style') + namers('folknamer', folk.namer, offer, making ? 'drawn' : 'as they are') + livings('folkliving', folk.living, making ? 'Farmers' : 'as it is') + number('folktechnology', 'Technology', folk.technology, 1, 6, 0.1) : '') +
       (changing ? `<label class="check"><input id="folkfamily" type="checkbox" ${folk.family ? 'checked' : ''}> and all its family, in kindred styles</label>` : '');
   } else if (tool === 'animal') {
-    settings = select('beast', 'Animal', beastOf(s), offer.animals) + `<div class="row"><button data-here="1" class="${beast.here ? 'on' : ''}">Lives here</button><button data-here="" class="${beast.here ? '' : 'on'}">Does not</button></div>` +
+    settings = `<div class="field">Animal ${pickButton('beast', offer.animals.find(([id]) => id === beastOf(s))[1], 'Find an animal')}</div><div class="row"><button data-here="1" class="${beast.here ? 'on' : ''}">Lives here</button><button data-here="" class="${beast.here ? '' : 'on'}">Does not</button></div>` +
       `<div class="note">${beast.here ? 'Brush where it lives, whether the land suits it or not.' : 'Brush where it does not live.'}</div>`;
   } else if (isMark(tool)) settings = markPanel(s, tool, offer, busy, slider);
   else if (isPinned(tool)) settings = pinPanel(s, tool, offer, p.strokes, busy);
@@ -400,7 +401,7 @@ export function paintButtons(s, redrawn, watch) {
   if ($('changing')) $('changing').onclick = () => { changing = !changing; making = false; panel(s); };
   for (const k of ['name', 'namer', 'living', 'technology']) if ($(`folk${k}`)) $(`folk${k}`).oninput = (e) => { folk[k] = e.target.value; };
   if ($('folkfamily')) $('folkfamily').onchange = (e) => { folk.family = e.target.checked; };
-  if ($('beast')) $('beast').onchange = (e) => { beast.id = e.target.value; choose(s, tool, redrawn); };
+  if ($('beast')) wirePicker('beast', { items: brushes(s).animals.map(([id, name]) => ({ id, name })), value: beastOf(s), chosen: (id) => { beast.id = id; choose(s, tool, redrawn); } });
   for (const b of $('paint').querySelectorAll('[data-here]')) b.onclick = () => { beast.here = !!b.dataset.here; panel(s); };
   if ($('shade')) $('shade').onchange = (e) => { shade = e.target.value; choose(s, tool, redrawn); };
   pinButtons(s, tool, brushes(s), p.strokes, (done) => add(s, done));

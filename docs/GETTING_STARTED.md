@@ -86,8 +86,8 @@ roads, rivers, plates and places on any map, and Past lists what happened to the
 
 ## Animals
 
-**Animals** shows how many kinds live where. Find one by name or by its sort to see its range, or click a place to see who
-lives there. Add kinds of your own, fantastic ones too, in the universe's `creatures` folder: [CREATURES.md](CREATURES.md)
+**Animals** shows how many kinds live where. Choose one from the drop-down, searched by name or sort, to see its range,
+or click a place for a drop-down of those that live there. Add kinds of your own, fantastic ones too, in the universe's `creatures` folder: [CREATURES.md](CREATURES.md)
 tells how.
 
 ## Your setting's own materials
