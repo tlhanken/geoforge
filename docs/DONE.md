@@ -18,6 +18,10 @@ scheduled. What comes next is in `TODO.md`, which carries over the open items st
 
 ![Earth's animals and a made world's](images/animals.png)
 
+![The animals view: a place and who lives there](images/animals-viewer-place.png)
+
+![The wolf, picked](images/animals-viewer-wolf.png)
+
 ## 31 December 2026: names for gulfs, deserts, plains and forests
 
 - **Gulfs, deserts, plains and forests are found and named** with the seas, lands and ranges, on the same map and in the viewer.
