@@ -75,7 +75,7 @@ impl Generator for Creatures {
     }
 
     fn applies(body: &BodyContext) -> Result<(), Precondition> {
-        geoforge_surface_common::preconditions::surface_water(body)
+        geoforge_surface_common::preconditions::breathable(body)
     }
 
     fn run(ctx: &RunContext<'_>, inputs: &Products, p: &CreaturesParams) -> Result<Products, Error> {

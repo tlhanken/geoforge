@@ -67,6 +67,11 @@ one to write, the greatest first. A body names the overlays it has, and tells
 what its layers keep of its past. A generated world tells the
 longitude to face to show the most land.
 
+## Animals
+
+A made world's animals are served as a list by name; one is told by its weight, its travels, how large its range is and how many people
+drive it out. Who lives at a place, and how common each is, comes with what else is read there.
+
 ## Weather
 
 A made world's weather on a day is served: the weather map as a picture, the storms on it, and at a

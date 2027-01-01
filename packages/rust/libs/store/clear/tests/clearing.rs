@@ -80,6 +80,11 @@ fn your_own_work_stays() {
     }
     let template = std::fs::read_to_string(dir.join("exotics.toml")).unwrap();
     std::fs::write(dir.join("exotics.toml"), format!("{template}\n[[material]]\nname = \"Aurorite\"\n")).unwrap();
+    let animals = dir.join("creatures/own.toml");
+    let left_off = std::fs::read_to_string(&animals).unwrap();
+    std::fs::write(&animals, "without = [\"wolf\"]").unwrap();
+    assert_eq!(own_work(&dir).unwrap().len(), 2, "animals of your own are work");
+    std::fs::write(&animals, left_off).unwrap();
     w = World::open(&w.root).unwrap();
     w.save_manifest().unwrap();
     assert_eq!(own_work(&dir).unwrap(), vec![PathBuf::from("exotics.toml")], "settings as they were made are nobody's work");

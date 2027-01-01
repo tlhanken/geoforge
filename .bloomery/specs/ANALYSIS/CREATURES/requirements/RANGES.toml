@@ -1,0 +1,57 @@
+group = "RANGES"
+
+[[requirements]]
+id = "ANALYSIS-CREATURES-RANGES-001"
+title = "Stopped by the sea"
+manual = false
+design = "design/ranges.md#spread"
+ears = { type = "ubiquitous", system = "geoforge-creatures", action = "keep each kind to ground it can reach from where it began, over no wider water or barren ground than it crosses" }
+
+[[requirements]]
+id = "ANALYSIS-CREATURES-RANGES-002"
+title = "Rivals share no ground"
+manual = false
+design = "design/ranges.md#rivals"
+ears = { type = "ubiquitous", system = "geoforge-creatures", action = "give each place no more than one kind of each way of life in a group" }
+
+[[requirements]]
+id = "ANALYSIS-CREATURES-RANGES-003"
+title = "No broad land is left empty"
+manual = false
+design = "design/ranges.md#lands-left-empty"
+ears = { type = "unwanted_behavior", trigger = "a broad land has fewer kinds of a group than it should", system = "geoforge-creatures", action = "begin more of them there" }
+
+[[requirements]]
+id = "ANALYSIS-CREATURES-RANGES-004"
+title = "Winters elsewhere"
+manual = false
+design = "design/ranges.md#seasons"
+ears = { type = "ubiquitous", system = "geoforge-creatures", action = "tell of a kind that winters on other ground where it is in summer, in winter and all year" }
+
+[[requirements]]
+id = "ANALYSIS-CREATURES-RANGES-005"
+title = "Driven out by people"
+manual = false
+design = "design/ranges.md#people"
+ears = { type = "state", state = "more people live at a place than a kind bears", system = "geoforge-creatures", action = "tell that it is driven out there" }
+
+[[requirements]]
+id = "ANALYSIS-CREATURES-RANGES-006"
+title = "Ranges set by hand stand"
+manual = false
+design = "design/ranges.md#set-by-hand"
+ears = { type = "event", trigger = "ranges are given with a world", system = "geoforge-creatures", action = "keep them, whatever the land and its people" }
+
+[[requirements]]
+id = "ANALYSIS-CREATURES-RANGES-007"
+title = "Earth's own ranges"
+manual = false
+design = "design/ranges.md#earth"
+ears = { type = "ubiquitous", system = "geoforge-creatures", action = "bring Earth's kinds from where they began to most places they lived, and to few they did not, with known gaps listed" }
+
+[[requirements]]
+id = "ANALYSIS-CREATURES-RANGES-008"
+title = "The same seed, the same ranges"
+manual = false
+design = "design/ranges.md#spread"
+ears = { type = "ubiquitous", system = "geoforge-creatures", action = "make the same ranges from the same world and seed" }

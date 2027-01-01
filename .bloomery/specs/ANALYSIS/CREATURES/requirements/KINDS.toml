@@ -1,0 +1,29 @@
+group = "KINDS"
+
+[[requirements]]
+id = "ANALYSIS-CREATURES-KINDS-001"
+title = "Animals for every climate"
+manual = false
+design = "design/kinds.md#of-earth"
+ears = { type = "ubiquitous", system = "geoforge-creatures", action = "have kinds of Earth's for every climate on land and every sea" }
+
+[[requirements]]
+id = "ANALYSIS-CREATURES-KINDS-002"
+title = "Kinds are added and changed"
+manual = false
+design = "design/kinds.md#added"
+ears = { type = "event", trigger = "a world has kinds of its own", system = "geoforge-creatures", action = "add them to Earth's, change those there by what is said, and leave out those it does without" }
+
+[[requirements]]
+id = "ANALYSIS-CREATURES-KINDS-003"
+title = "Unsound kinds are refused"
+manual = false
+design = "design/kinds.md#checked"
+ears = { type = "unwanted_behavior", trigger = "a kind has an unknown or missing line or a number that makes no sense", system = "geoforge-creatures", action = "refuse it, naming the kind or its file, and what is wrong" }
+
+[[requirements]]
+id = "ANALYSIS-CREATURES-KINDS-004"
+title = "How far each travels"
+manual = false
+design = "design/kinds.md#travels"
+ears = { type = "ubiquitous", system = "geoforge-creatures", action = "say of every kind whether it stays, holds a territory, wanders or migrates, and how far" }

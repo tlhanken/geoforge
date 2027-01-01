@@ -105,3 +105,10 @@ title = "Places are set down"
 manual = false
 design = "design/page.md#painting"
 ears = { type = "ubiquitous", system = "the viewer page", action = "set down, move, change and take away forts, holy places and giant deposits as pins" }
+
+[[requirements]]
+id = "VIEWER-PAGE-PAINTING-016"
+title = "Ranges are painted"
+manual = false
+design = "design/page.md#painting"
+ears = { type = "ubiquitous", system = "the viewer page", action = "brush where an animal lives and where it does not, over its range" }

@@ -4,8 +4,8 @@
 //! Its stamp names the stored layers as they were loaded ([`World::stamp`]): anything worked
 //! out from them may be kept under it, and a world whose stamp has changed is loaded afresh.
 
-use crate::{PipelineError, Result};
 use crate::views::{self, Map, View};
+use crate::{PipelineError, Result};
 use geoforge_creatures::Living;
 use geoforge_ephemeris::chart::Charted;
 use geoforge_store::{Snapshot, World};

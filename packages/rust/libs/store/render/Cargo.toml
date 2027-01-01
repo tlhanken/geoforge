@@ -1,6 +1,7 @@
 [dependencies]
 geoforge-body = { workspace = true }
 geoforge-core = { workspace = true }
+geoforge-creatures = { workspace = true }
 geoforge-products = { workspace = true }
 geoforge-store = { workspace = true }
 geoforge-surface-common = { workspace = true }

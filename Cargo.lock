@@ -613,6 +613,7 @@ name = "geoforge-lists"
 version = "0.2.0"
 dependencies = [
  "geoforge-core",
+ "geoforge-creatures",
  "geoforge-products",
  "serde",
 ]
@@ -841,6 +842,7 @@ version = "0.2.0"
 dependencies = [
  "geoforge-body",
  "geoforge-core",
+ "geoforge-creatures",
  "geoforge-products",
  "geoforge-store",
  "geoforge-surface-common",
@@ -1044,7 +1046,6 @@ dependencies = [
  "geoforge-bodies",
  "geoforge-body",
  "geoforge-core",
- "geoforge-creatures",
  "geoforge-deep-sky",
  "geoforge-ephemeris",
  "geoforge-galaxy",

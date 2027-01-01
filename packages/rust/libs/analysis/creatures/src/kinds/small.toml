@@ -1,199 +1,199 @@
 # Small animals, and those that dig. `docs/CREATURES.md` tells what each line means.
 
 [[kind]]
+coldest_month_c = [20, 4]
+group = "small"
 id = "koala"
-name = "Koala"
-plural = "koalas"
-group = "small"
-niche = "leaf eater"
-moves = "walks"
-weight_kg = 9
 lives = { mediterranean_woodland = "uncommon", temperate_deciduous_forest = "uncommon", temperate_rainforest = "uncommon", tropical_seasonal_forest = "rare" }
-coldest_month_c = [4, 20]
-people_per_km2 = 30
-roams = { how = "stays", km = 1 }
-spreads_km = 2500
-
-[[kind]]
-id = "wombat"
-name = "Wombat"
-plural = "wombats"
-group = "small"
-niche = "burrow grazer"
 moves = "walks"
-weight_kg = 26
-lives = { temperate_deciduous_forest = "uncommon", temperate_rainforest = "uncommon", mediterranean_woodland = "uncommon" }
-coldest_month_c = [1, 14]
-people_per_km2 = 20
-roams = { how = "stays", km = 1 }
-spreads_km = 2500
-
-[[kind]]
-id = "sloth"
-name = "Sloth"
-plural = "sloths"
-group = "small"
+name = "Koala"
 niche = "leaf eater"
-moves = "walks"
-weight_kg = 5
-lives = { tropical_rainforest = "common", tropical_seasonal_forest = "rare" }
-coldest_month_c = [19, 40]
 people_per_km2 = 30
+plural = "koalas"
 roams = { how = "stays", km = 1 }
+spreads_km = 2500
+weight_kg = 9
 
 [[kind]]
-id = "anteater"
-name = "Anteater"
-plural = "anteaters"
+coldest_month_c = [1, 14]
 group = "small"
-niche = "ant eater"
+id = "wombat"
+lives = { mediterranean_woodland = "uncommon", temperate_deciduous_forest = "uncommon", temperate_rainforest = "uncommon" }
 moves = "walks"
-weight_kg = 33
-lives = { savanna = "uncommon", tropical_rainforest = "uncommon", tropical_seasonal_forest = "uncommon" }
+name = "Wombat"
+niche = "burrow grazer"
+people_per_km2 = 20
+plural = "wombats"
+roams = { how = "stays", km = 1 }
+spreads_km = 2500
+weight_kg = 26
+
+[[kind]]
+coldest_month_c = [19, 40]
+group = "small"
+id = "sloth"
+lives = { tropical_rainforest = "common", tropical_seasonal_forest = "rare" }
+moves = "walks"
+name = "Sloth"
+niche = "leaf eater"
+people_per_km2 = 30
+plural = "sloths"
+roams = { how = "stays", km = 1 }
+weight_kg = 5
+
+[[kind]]
 coldest_month_c = [13, 40]
-people_per_km2 = 12
-roams = { how = "wanders", km = 5 }
-
-[[kind]]
-id = "aardvark"
-name = "Aardvark"
-plural = "aardvarks"
 group = "small"
+id = "anteater"
+lives = { savanna = "uncommon", tropical_rainforest = "uncommon", tropical_seasonal_forest = "uncommon" }
+moves = "walks"
+name = "Anteater"
 niche = "ant eater"
-moves = "walks"
-weight_kg = 55
+people_per_km2 = 12
+plural = "anteaters"
+roams = { how = "wanders", km = 5 }
+weight_kg = 33
+
+[[kind]]
+coldest_month_c = [40, 9]
+group = "small"
+id = "aardvark"
 lives = { savanna = "uncommon", tropical_seasonal_forest = "rare" }
-coldest_month_c = [9, 40]
+moves = "walks"
+name = "Aardvark"
+niche = "ant eater"
 people_per_km2 = 20
+plural = "aardvarks"
 roams = { how = "territory", km = 3 }
+weight_kg = 55
 
 [[kind]]
-id = "hare"
-name = "Hare"
-plural = "hares"
-group = "small"
-niche = "hare"
-moves = "walks"
-weight_kg = 4
-lives = { temperate_grassland = "common", temperate_deciduous_forest = "uncommon", mediterranean_woodland = "common", cold_desert = "uncommon", savanna = "uncommon", temperate_rainforest = "rare" }
 coldest_month_c = [-28, 26]
-people_per_km2 = 400
-roams = { how = "stays", km = 0.7 }
-
-[[kind]]
-id = "jackrabbit"
-name = "Jackrabbit"
-plural = "jackrabbits"
 group = "small"
+id = "hare"
+lives = { cold_desert = "uncommon", mediterranean_woodland = "common", savanna = "uncommon", temperate_deciduous_forest = "uncommon", temperate_grassland = "common", temperate_rainforest = "rare" }
+moves = "walks"
+name = "Hare"
 niche = "hare"
-moves = "walks"
-weight_kg = 3
-lives = { temperate_grassland = "common", cold_desert = "common", hot_desert = "uncommon", mediterranean_woodland = "uncommon" }
-coldest_month_c = [-18, 18]
-people_per_km2 = 200
-roams = { how = "stays", km = 2 }
-
-[[kind]]
-id = "snow-hare"
-name = "Snow hare"
-plural = "snow hares"
-group = "small"
-niche = "snow hare"
-moves = "walks"
+people_per_km2 = 400
+plural = "hares"
+roams = { how = "stays", km = 0.7 }
 weight_kg = 4
-lives = { tundra = "common", boreal_forest = "common", alpine = "uncommon" }
-coldest_month_c = [-60, -6]
+
+[[kind]]
+coldest_month_c = [-18, 18]
+group = "small"
+id = "jackrabbit"
+lives = { cold_desert = "common", hot_desert = "uncommon", mediterranean_woodland = "uncommon", temperate_grassland = "common" }
+moves = "walks"
+name = "Jackrabbit"
+niche = "hare"
+people_per_km2 = 200
+plural = "jackrabbits"
+roams = { how = "stays", km = 2 }
+weight_kg = 3
+
+[[kind]]
+coldest_month_c = [-6, -60]
+group = "small"
+id = "snow-hare"
+lives = { alpine = "uncommon", boreal_forest = "common", tundra = "common" }
+moves = "walks"
+name = "Snow hare"
+niche = "snow hare"
 people_per_km2 = 20
+plural = "snow hares"
 roams = { how = "stays", km = 1 }
+weight_kg = 4
 
 [[kind]]
-id = "squirrel"
-name = "Squirrel"
-plural = "squirrels"
-group = "small"
-niche = "tree gnawer"
-moves = "walks"
-weight_kg = 0.4
-lives = { temperate_deciduous_forest = "common", boreal_forest = "common", temperate_rainforest = "common", mediterranean_woodland = "uncommon" }
 coldest_month_c = [-50, 14]
+group = "small"
+id = "squirrel"
+lives = { boreal_forest = "common", mediterranean_woodland = "uncommon", temperate_deciduous_forest = "common", temperate_rainforest = "common" }
+moves = "walks"
+name = "Squirrel"
+niche = "tree gnawer"
 people_per_km2 = 500
+plural = "squirrels"
 roams = { how = "stays", km = 0.5 }
+weight_kg = 0.4
 
 [[kind]]
-id = "beaver"
-name = "Beaver"
-plural = "beavers"
-group = "small"
-niche = "dam builder"
-moves = "swims"
-weight_kg = 20
-lives = { boreal_forest = "uncommon", temperate_deciduous_forest = "uncommon", temperate_rainforest = "uncommon", wetland = "uncommon" }
 coldest_month_c = [-35, 8]
+group = "small"
+id = "beaver"
+lives = { boreal_forest = "uncommon", temperate_deciduous_forest = "uncommon", temperate_rainforest = "uncommon", wetland = "uncommon" }
+moves = "swims"
+name = "Beaver"
+niche = "dam builder"
 people_per_km2 = 10
+plural = "beavers"
 roams = { how = "territory", km = 2 }
+weight_kg = 20
 
 [[kind]]
+coldest_month_c = [40, 5]
+group = "small"
 id = "porcupine"
-name = "Porcupine"
-plural = "porcupines"
-group = "small"
-niche = "quilled gnawer"
+lives = { hot_desert = "rare", mediterranean_woodland = "uncommon", savanna = "uncommon", tropical_seasonal_forest = "uncommon" }
 moves = "walks"
-weight_kg = 15
-lives = { savanna = "uncommon", tropical_seasonal_forest = "uncommon", mediterranean_woodland = "uncommon", hot_desert = "rare" }
-coldest_month_c = [5, 40]
+name = "Porcupine"
+niche = "quilled gnawer"
 people_per_km2 = 100
+plural = "porcupines"
 roams = { how = "stays", km = 3 }
+weight_kg = 15
 
 [[kind]]
-id = "prairie-dog"
-name = "Prairie dog"
-plural = "prairie dogs"
-group = "small"
-niche = "town digger"
-moves = "walks"
-weight_kg = 1
-lives = { temperate_grassland = "common", cold_desert = "rare" }
 coldest_month_c = [-15, 8]
+group = "small"
+id = "prairie-dog"
+lives = { cold_desert = "rare", temperate_grassland = "common" }
+moves = "walks"
+name = "Prairie dog"
+niche = "town digger"
 people_per_km2 = 15
+plural = "prairie dogs"
 roams = { how = "stays", km = 0.5 }
 spreads_km = 2500
+weight_kg = 1
 
 [[kind]]
-id = "marmot"
-name = "Marmot"
-plural = "marmots"
-group = "small"
-niche = "town digger"
-moves = "walks"
-weight_kg = 5
-lives = { alpine = "common", temperate_grassland = "uncommon", cold_desert = "rare" }
 coldest_month_c = [-35, 2]
-people_per_km2 = 15
-roams = { how = "stays", km = 0.5 }
-
-[[kind]]
-id = "mongoose"
-name = "Mongoose"
-plural = "mongooses"
 group = "small"
-niche = "snake hunter"
+id = "marmot"
+lives = { alpine = "common", cold_desert = "rare", temperate_grassland = "uncommon" }
 moves = "walks"
-weight_kg = 2
-lives = { savanna = "uncommon", tropical_seasonal_forest = "uncommon", hot_desert = "rare", tropical_rainforest = "rare" }
-coldest_month_c = [8, 40]
-people_per_km2 = 250
-roams = { how = "territory", km = 1 }
+name = "Marmot"
+niche = "town digger"
+people_per_km2 = 15
+plural = "marmots"
+roams = { how = "stays", km = 0.5 }
+weight_kg = 5
 
 [[kind]]
-id = "bat"
-name = "Fruit bat"
-plural = "fruit bats"
+coldest_month_c = [40, 8]
 group = "small"
-niche = "fruit flier"
-moves = "flies"
-weight_kg = 0.9
-lives = { tropical_rainforest = "common", tropical_seasonal_forest = "common" }
-coldest_month_c = [16, 40]
+id = "mongoose"
+lives = { hot_desert = "rare", savanna = "uncommon", tropical_rainforest = "rare", tropical_seasonal_forest = "uncommon" }
+moves = "walks"
+name = "Mongoose"
+niche = "snake hunter"
 people_per_km2 = 250
+plural = "mongooses"
+roams = { how = "territory", km = 1 }
+weight_kg = 2
+
+[[kind]]
+coldest_month_c = [16, 40]
+group = "small"
+id = "bat"
+lives = { tropical_rainforest = "common", tropical_seasonal_forest = "common" }
+moves = "flies"
+name = "Fruit bat"
+niche = "fruit flier"
+people_per_km2 = 250
+plural = "fruit bats"
 roams = { how = "wanders", km = 40 }
+weight_kg = 0.9

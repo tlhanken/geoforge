@@ -31,7 +31,8 @@ impl Canvas<'_> {
     pub(crate) fn give_back_animals(&mut self, under: &[(usize, f64)]) {
         let Some(ProductData::Creatures(mut all)) = self.painted.remove(ProductId::Creatures) else { return };
         let (n, cells) = (self.grid.len(), under.iter().map(|u| u.0).collect());
-        let parts: [(fn(&mut Creature) -> &mut Runs, fn(&Creature) -> &Runs); 3] = [(|c| &mut c.reach, |c| &c.reach), (|c| &mut c.placed, |c| &c.placed), (|c| &mut c.winter_reach, |c| &c.winter_reach)];
+        let parts: [(fn(&mut Creature) -> &mut Runs, fn(&Creature) -> &Runs); 3] =
+            [(|c| &mut c.reach, |c| &c.reach), (|c| &mut c.placed, |c| &c.placed), (|c| &mut c.winter_reach, |c| &c.winter_reach)];
         for (key, made) in self.made.creatures().into_iter().flat_map(|t| &t.rows) {
             let Some(row) = all.rows.get_mut(key).filter(|row| *row != made) else { continue };
             for (part, of) in parts {

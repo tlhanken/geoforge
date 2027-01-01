@@ -14,7 +14,7 @@ use geoforge_http::held::held;
 use geoforge_http::shelf::Shelf;
 pub use geoforge_pipeline::loaded::Loaded;
 use geoforge_render::Legend;
-use geoforge_report::animals;
+use geoforge_render::animals;
 use std::collections::VecDeque;
 use std::sync::Arc;
 

@@ -22,7 +22,7 @@ use geoforge_http::held::held;
 use geoforge_render::overlay::{self, OVERLAYS};
 use geoforge_stars::remnants::notes;
 use geoforge_universe::Universe;
-use geoforge_universe::dots::{self, DeepSkyDot, GalaxyDot};
+use geoforge_universe::dots::{self, Belt, DeepSkyDot, ExoticFind, GalaxyDot};
 use serde::Serialize;
 
 /// The universe around its home galaxy, out to this far, Mpc.
@@ -122,14 +122,6 @@ pub struct SystemScene {
     pub exotics: Vec<ExoticFind>,
 }
 
-/// A fictional material found in a system.
-#[derive(Debug, Serialize)]
-pub struct ExoticFind {
-    pub material: String,
-    pub place: String,
-    pub address: Option<String>,
-}
-
 /// At most this many cities are pinned, the greatest.
 const PINNED: usize = 150;
 /// What is pinned over a map, and the lists it is pinned from.
@@ -173,16 +165,6 @@ pub struct BodyDot {
     pub focus: bool,
     /// "temperate" or "habitable" for a world with open water ([`habitability`]).
     pub habitable: Option<&'static str>,
-}
-
-#[derive(Debug, Serialize)]
-pub struct Belt {
-    pub name: String,
-    pub parent: Option<u64>,
-    pub inner_au: f64,
-    pub outer_au: f64,
-    /// Its members' types, "C 45%, S 30%, …".
-    pub mix: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -419,7 +401,6 @@ impl Viewer {
         let made: Vec<Address> = self.worlds()?.into_iter().filter_map(|w| w.manifest.address).collect();
         let mut stars = Vec::new();
         let mut bodies = Vec::new();
-        let mut belts = Vec::new();
         for n in &sys.nodes {
             match &n.node {
                 NodeKind::Star(s) => stars.push(StarBody {
@@ -450,17 +431,10 @@ impl Viewer {
                         habitable: context.and_then(|c| habitability(&c).name()),
                     });
                 }
-                NodeKind::Belt(p) => {
-                    belts.push(Belt { name: n.name.clone(), parent: n.parent.map(|k| k.0), inner_au: p.inner_au, outer_au: p.outer_au, mix: geoforge_bodies::asteroids::mix_line(sys, n.key) })
-                }
                 _ => {}
             }
         }
         let rings = sys.nodes.iter().filter(|n| matches!(n.node, NodeKind::Ring(_))).filter_map(|n| n.parent.and_then(|p| rings::of(sys, p))).collect();
-        let exotics = geoforge_universe::exotics::in_system(&self.exotics()?, sys, true)
-            .into_iter()
-            .map(|f| ExoticFind { material: f.material, place: f.place, address: f.body.map(|k| at.up_to(Level::System).body(k).to_string()) })
-            .collect();
         Ok(SystemScene {
             address: at.to_string(),
             name: sys.root.name.clone(),
@@ -468,9 +442,9 @@ impl Viewer {
             age_gyr: sys.root.epoch.system_age_gyr,
             stars,
             bodies,
-            belts,
+            belts: dots::belts(sys),
             rings,
-            exotics,
+            exotics: dots::finds(&self.exotics()?, sys, &at),
         })
     }
 

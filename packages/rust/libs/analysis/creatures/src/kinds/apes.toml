@@ -1,93 +1,93 @@
 # Apes and monkeys. `docs/CREATURES.md` tells what each line means.
 
 [[kind]]
-id = "gorilla"
-name = "Gorilla"
-plural = "gorillas"
-group = "ape"
-niche = "great ape"
-moves = "walks"
-weight_kg = 150
-lives = { tropical_rainforest = "uncommon" }
 coldest_month_c = [15, 40]
+group = "ape"
+id = "gorilla"
+lives = { tropical_rainforest = "uncommon" }
+moves = "walks"
+name = "Gorilla"
+niche = "great ape"
 people_per_km2 = 6
+plural = "gorillas"
 roams = { how = "wanders", km = 8 }
 spreads_km = 2500
+weight_kg = 150
 
 [[kind]]
+coldest_month_c = [16, 40]
+group = "ape"
 id = "chimpanzee"
-name = "Chimpanzee"
-plural = "chimpanzees"
-group = "ape"
-niche = "clever ape"
-moves = "walks"
-weight_kg = 45
 lives = { tropical_rainforest = "uncommon", tropical_seasonal_forest = "rare" }
-coldest_month_c = [16, 40]
+moves = "walks"
+name = "Chimpanzee"
+niche = "clever ape"
 people_per_km2 = 15
+plural = "chimpanzees"
 roams = { how = "territory", km = 8 }
+weight_kg = 45
 
 [[kind]]
-id = "orangutan"
-name = "Orangutan"
-plural = "orangutans"
-group = "ape"
-niche = "great ape"
-moves = "walks"
-weight_kg = 60
-lives = { tropical_rainforest = "uncommon" }
 coldest_month_c = [18, 40]
+group = "ape"
+id = "orangutan"
+lives = { tropical_rainforest = "uncommon" }
+moves = "walks"
+name = "Orangutan"
+niche = "great ape"
 people_per_km2 = 6
+plural = "orangutans"
 roams = { how = "stays", km = 4 }
+weight_kg = 60
 
 [[kind]]
+coldest_month_c = [40, 5]
+group = "ape"
 id = "baboon"
+lives = { savanna = "common", temperate_grassland = "uncommon", tropical_seasonal_forest = "uncommon" }
+moves = "walks"
 name = "Baboon"
-plural = "baboons"
-group = "ape"
 niche = "ground monkey"
-moves = "walks"
-weight_kg = 22
-lives = { savanna = "common", tropical_seasonal_forest = "uncommon", temperate_grassland = "uncommon" }
-coldest_month_c = [5, 40]
 people_per_km2 = 50
+plural = "baboons"
 roams = { how = "territory", km = 5 }
+weight_kg = 22
 
 [[kind]]
-id = "macaque"
-name = "Macaque"
-plural = "macaques"
-group = "ape"
-niche = "ground monkey"
-moves = "walks"
-weight_kg = 9
-lives = { tropical_seasonal_forest = "common", tropical_rainforest = "common", temperate_deciduous_forest = "rare", savanna = "uncommon" }
 coldest_month_c = [-3, 40]
+group = "ape"
+id = "macaque"
+lives = { savanna = "uncommon", temperate_deciduous_forest = "rare", tropical_rainforest = "common", tropical_seasonal_forest = "common" }
+moves = "walks"
+name = "Macaque"
+niche = "ground monkey"
 people_per_km2 = 150
+plural = "macaques"
 roams = { how = "territory", km = 2 }
+weight_kg = 9
 
 [[kind]]
-id = "howler-monkey"
-name = "Howler monkey"
-plural = "howler monkeys"
-group = "ape"
-niche = "tree monkey"
-moves = "walks"
-weight_kg = 7
-lives = { tropical_rainforest = "common", tropical_seasonal_forest = "uncommon" }
 coldest_month_c = [16, 40]
+group = "ape"
+id = "howler-monkey"
+lives = { tropical_rainforest = "common", tropical_seasonal_forest = "uncommon" }
+moves = "walks"
+name = "Howler monkey"
+niche = "tree monkey"
 people_per_km2 = 30
+plural = "howler monkeys"
 roams = { how = "stays", km = 1 }
+weight_kg = 7
 
 [[kind]]
-id = "colobus"
-name = "Colobus"
-plural = "colobus monkeys"
-group = "ape"
-niche = "tree monkey"
-moves = "walks"
-weight_kg = 10
-lives = { tropical_rainforest = "common", tropical_seasonal_forest = "uncommon" }
 coldest_month_c = [14, 40]
+group = "ape"
+id = "colobus"
+lives = { tropical_rainforest = "common", tropical_seasonal_forest = "uncommon" }
+moves = "walks"
+name = "Colobus"
+niche = "tree monkey"
 people_per_km2 = 25
+plural = "colobus monkeys"
 roams = { how = "stays", km = 1 }
+weight_kg = 10

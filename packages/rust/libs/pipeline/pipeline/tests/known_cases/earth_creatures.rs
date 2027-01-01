@@ -39,7 +39,10 @@ fn scorecard() -> &'static Scorecard {
                 let mut w = p.split(' ');
                 let (name, lat, lon): (&str, f64, f64) = (w.next().unwrap(), w.next().unwrap().parse().unwrap(), w.next().unwrap().parse().unwrap());
                 let about = |d: i32| f64::from(d) * 0.5;
-                (name, (-3..=3).flat_map(|y| (-3..=3).map(move |x| (y, x))).map(|(y, x)| geoforge_core::geom::UnitVec3::from_lat_lon(lat + about(y), lon + about(x))).map(|v| e.grid.locate(v)).collect())
+                (
+                    name,
+                    (-3..=3).flat_map(|y| (-3..=3).map(move |x| (y, x))).map(|(y, x)| geoforge_core::geom::UnitVec3::from_lat_lon(lat + about(y), lon + about(x))).map(|v| e.grid.locate(v)).collect(),
+                )
             })
             .collect();
         let (mut there, mut away) = ([0.0, 0.0], [0.0, 0.0]);
@@ -62,6 +65,7 @@ fn scorecard() -> &'static Scorecard {
 }
 
 #[test]
+#[cfg_attr(any(), bloomery("ANALYSIS-CREATURES-RANGES-007"))]
 fn creatures_known_cases() {
     let s = scorecard();
     println!("{}", s.report());

@@ -22,11 +22,11 @@ pub use registry::Implementation;
 pub use views::View;
 
 use geoforge_body::BodyContext;
-use geoforge_creatures::kinds::KindFile;
 use geoforge_core::grid::{AnyGrid, Cell, Grid, GridSpec};
 use geoforge_core::key::Key;
 use geoforge_core::product::{Hash, LayerId, ProductId, Source};
 use geoforge_core::seed::Seed;
+use geoforge_creatures::kinds::KindFile;
 use geoforge_files::write_whole;
 use geoforge_products::{ProductData, Products, RunContext};
 use geoforge_store::edit::{self, BodyRef, Patch};
@@ -262,11 +262,8 @@ pub fn quicken(world: &mut World) -> Result<()> {
 pub fn params_of(world: &World, i: Implementation) -> Result<serde_json::Value> {
     let mut params = i.resolve_params(world.manifest.params.get(i.name()))?;
     if let (Implementation::Creatures, Some(added)) = (i, params.get_mut("added").and_then(|a| a.as_array_mut())) {
-        for (name, text) in world.creature_files()? {
-            let file = KindFile::read(&name, &text)?;
-            if file != KindFile::default() {
-                added.push(serde_json::to_value(file)?);
-            }
+        for file in KindFile::read_all(&world.creature_files()?)? {
+            added.push(serde_json::to_value(file)?);
         }
     }
     Ok(params)
@@ -766,16 +763,12 @@ pub fn render_all(world: &World, stored: &Products, to: &Path, products: &[Produ
     let mut out = Vec::new();
     for &p in products {
         if let Some(img) = geoforge_render::render(p, stored, &grid, radius, sea, body.exterior.class)? {
-            let f = to.join(format!("{}.png", p.name()));
-            img.save(&f).map_err(geoforge_store::StoreError::from)?;
-            out.push(f);
+            out.push(geoforge_render::save(&img, to, p.name())?);
         }
     }
     let atm = storm_field_for(world, views, stored, &grid, &body);
-    let mut source = views::Source::new(stored, &grid, &body);
-    if let Some(a) = &atm {
-        source = source.with_storms(a);
-    }
+    let source = views::Source::new(stored, &grid, &body);
+    let source = if let Some(a) = &atm { source.with_storms(a) } else { source };
     let sea_cells = source.sea();
     for &v in views {
         let relief = Some((stored, radius));
@@ -786,9 +779,7 @@ pub fn render_all(world: &World, stored: &Products, to: &Path, products: &[Produ
             Some(views::Map::Colours(c)) => geoforge_render::render_classes(&c.into_iter().map(Some).collect::<Vec<_>>(), &grid, relief)?,
             None => continue,
         };
-        let f = to.join(format!("{}.png", v.name()));
-        img.save(&f).map_err(geoforge_store::StoreError::from)?;
-        out.push(f);
+        out.push(geoforge_render::save(&img, to, v.name())?);
     }
     Ok(out)
 }

@@ -10,6 +10,7 @@
 //! | [`sky`] | star charts |
 //! | [`weather`] | weather maps |
 
+pub mod animals;
 mod clouds;
 mod features;
 mod globe;
@@ -25,7 +26,7 @@ use palette::{
     BOUNDARY_AGE, CRUST_THICKNESS, CURRENT_SPEED, EMPTY, GREAT_RIVER, LAKE, PEOPLED_SEA, PLUMES, POPULATION, RELIEF, ROCK_AGE, SALT_LAKE, SETTLED, SST_ANOMALY, STREAM, STRETCHING, TECHNOLOGY,
     TEMPERATURE_RANGE, THERMOTECTONIC_AGE, WARM_SHARE, age_color, blend, deposit_color, precip_color, shade, speed_stops, temperature_color,
 };
-pub use palette::{Legend, ramp, dry_elevation_color, dry_relief_scale, elevation_color, index_color, legend};
+pub use palette::{Legend, dry_elevation_color, dry_relief_scale, elevation_color, index_color, legend, ramp};
 pub use sky::{SkyChart, SkyPatch, SkyPoint, render_sky, render_sky_key, star_rgb};
 pub use weather::render_weather;
 
@@ -77,6 +78,16 @@ pub fn png(img: &image::DynamicImage) -> Result<Vec<u8>> {
     let fast = image::codecs::png::PngEncoder::new_with_quality(&mut out, image::codecs::png::CompressionType::Fast, image::codecs::png::FilterType::Sub);
     fast.write_image(img.as_bytes(), img.width(), img.height(), img.color())?;
     Ok(out)
+}
+
+/// Keep `img` in the folder `to` as the PNG called `name`, and tell where.
+///
+/// # Errors
+/// On IO errors.
+pub fn save(img: &RgbImage, to: &std::path::Path, name: &str) -> Result<std::path::PathBuf> {
+    let file = to.join(format!("{name}.png"));
+    img.save(&file)?;
+    Ok(file)
 }
 
 fn image_of(grid: GridSpec, px: impl Fn(usize) -> [u8; 3]) -> Result<RgbImage> {

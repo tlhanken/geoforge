@@ -98,7 +98,8 @@ impl Living {
     /// Every one of `creatures` that lives at `cell` or did, those most common first.
     #[must_use]
     pub fn at<'a>(&self, creatures: impl IntoIterator<Item = &'a Creature>, cell: Cell) -> Vec<(&'a Creature, Presence)> {
-        let mut out: Vec<(&Creature, Presence)> = creatures.into_iter().filter_map(|k| Some((k, self.presence(k, cell, self.ground.at(&k.kind, cell), self.ground.winter_at(&k.kind, cell))?))).collect();
+        let mut out: Vec<(&Creature, Presence)> =
+            creatures.into_iter().filter_map(|k| Some((k, self.presence(k, cell, self.ground.at(&k.kind, cell), self.ground.winter_at(&k.kind, cell))?))).collect();
         out.sort_by_key(|(_, p)| match p {
             Presence::Lives(a, _) => (0, std::cmp::Reverse(*a)),
             Presence::DrivenOut => (1, std::cmp::Reverse(Abundance::Common)),

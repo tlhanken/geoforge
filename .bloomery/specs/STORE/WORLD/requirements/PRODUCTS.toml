@@ -40,3 +40,10 @@ title = "Damage is found"
 manual = false
 design = "design/directories.md#canonical-products"
 ears = { type = "unwanted_behavior", trigger = "a stored product no longer matches the hash written with it", system = "geoforge-store", action = "refuse to read it and name the file" }
+
+[[requirements]]
+id = "STORE-WORLD-PRODUCTS-005"
+title = "Animals come from a folder"
+manual = false
+design = "design/directories.md#animals"
+ears = { type = "event", trigger = "a universe is made", system = "geoforge-store", action = "give it a folder of animals with a commented example that lists none, and read every file in it by name" }

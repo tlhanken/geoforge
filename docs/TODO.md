@@ -13,7 +13,8 @@ relief, a faster climate, painting ground, heights and plates in the viewer, res
 technology dial and density, cultures, towns, naming styles, painting any map, peoples, homelands
 and towns, plateaus that froze over, the climate as far as its form goes, local maps and trade, heights
 and their noise, dates, weather and places in the viewer, the gate on GitHub, states and faiths, every layer edited
-and shown in the viewer, castles and abbeys, names for rivers, seas and ranges, worlds for a quick look.
+and shown in the viewer, castles and abbeys, names for rivers, seas and ranges, worlds for a quick look,
+animals and their ranges.
 
 1. **Speed**: a whole world at 2048×1024 takes 3 min 23 s on four cores, 40 s of it the climate; a quick look (`new --quick`) under half a minute.
 
@@ -37,6 +38,7 @@ Wanted, not scheduled. Each is described in `DONE.md` or `V2_ROADMAP.md`.
   it changes (resources, what people can do, the land itself) comes first.
 - **Myths from the land** (`ideas/geologic-cartography-as-narrative-memory.md`): the stories a people would
   tell of its volcanoes, faults and floods.
+- **Animals**: a past of them (what died out where people came); fantastic kinds as a set to add.
 - **Native life** (`ideas/native-life.md`): a biosphere of a world's own, and how much of it people
   can eat.
 - **Heights and plates**: trenches not just where Earth's lie; land in active settings is short on generated worlds

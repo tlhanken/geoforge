@@ -1,5 +1,6 @@
 [dependencies]
 geoforge-core = { workspace = true }
+geoforge-creatures = { workspace = true }
 geoforge-products = { workspace = true }
 serde = { workspace = true }
 

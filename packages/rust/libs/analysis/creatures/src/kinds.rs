@@ -33,6 +33,15 @@ impl KindFile {
     pub fn read(called: &str, text: &str) -> Result<Self, Error> {
         toml::from_str(text).map_err(|e| Error::Invalid(format!("{called}: {e}")))
     }
+
+    /// Those of `files` (what each is called, and its text) that say anything.
+    ///
+    /// # Errors
+    /// As [`KindFile::read`].
+    pub fn read_all(files: &[(String, String)]) -> Result<Vec<Self>, Error> {
+        let read: Vec<Self> = files.iter().map(|(called, text)| Self::read(called, text)).collect::<Result<_, _>>()?;
+        Ok(read.into_iter().filter(|f| *f != Self::default()).collect())
+    }
 }
 
 /// Earth's kinds, and `added` over them, file by file: a kind with an id there is already changes
@@ -64,9 +73,8 @@ pub fn all(added: &[KindFile]) -> Result<Vec<Kind>, Error> {
     order.into_iter().map(|id| sound(&id, rows.remove(&id).unwrap_or_default())).collect()
 }
 
-const LINES: [&str; 16] = [
-    "id", "name", "plural", "group", "niche", "moves", "weight_kg", "lives", "coldest_month_c", "people_per_km2", "roams", "winters", "crosses_km", "barren_km", "spreads_km", "about",
-];
+const LINES: [&str; 16] =
+    ["id", "name", "plural", "group", "niche", "moves", "weight_kg", "lives", "coldest_month_c", "people_per_km2", "roams", "winters", "crosses_km", "barren_km", "spreads_km", "about"];
 
 fn sound(id: &str, mut row: toml::Table) -> Result<Kind, Error> {
     let wrong = |what: String| Error::Invalid(format!("the animal {id}: {what}"));

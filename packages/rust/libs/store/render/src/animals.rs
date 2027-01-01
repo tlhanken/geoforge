@@ -1,11 +1,11 @@
 //! Maps of a world's animals: how many kinds live where, and where one of them does.
 
+use crate::{Legend, ramp, render_classes};
 use geoforge_core::grid::AnyGrid;
 use geoforge_creatures::{Living, Presence, Season};
-use geoforge_pipeline::{PipelineError, Result};
 use geoforge_products::Products;
 use geoforge_products::creatures::{Abundance, Creature};
-use geoforge_render::{Legend, ramp, render_classes};
+use geoforge_store::{Result, StoreError};
 use image::RgbImage;
 
 /// The map of them all; that of one is called `creatures/` and its id.
@@ -24,13 +24,9 @@ pub fn asked(name: &str) -> Option<Option<&str>> {
     if rest.is_empty() { Some(None) } else { rest.strip_prefix('/').map(Some) }
 }
 
-/// The world's animal called `id`.
-///
-/// # Errors
-/// If it has none.
-pub fn called<'a>(products: &'a Products, id: &str) -> Result<&'a Creature> {
+fn called<'a>(products: &'a Products, id: &str) -> Result<&'a Creature> {
     let found = products.creatures().and_then(|t| t.rows.values().find(|c| c.kind.id == id));
-    found.ok_or_else(|| PipelineError::Invalid(format!("no {id} lives on this world")))
+    found.ok_or_else(|| StoreError::Invalid(format!("no {id} lives on this world")))
 }
 
 /// How a kind's range is told: all its year, its summers or its winters, the darker the more.

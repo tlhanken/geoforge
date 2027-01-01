@@ -1,5 +1,7 @@
 //! What a world holds in lists, in words: its past as its layers tell it, and the places on it.
 
+pub mod animals;
+
 use geoforge_core::geom::UnitVec3;
 use geoforge_core::grid::Grid;
 use geoforge_core::product::ProductId;

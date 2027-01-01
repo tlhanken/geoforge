@@ -108,6 +108,7 @@ exactly that layer and everything after it stale.
 | erosion | `erosion` | `erosion` (copies the rough heightmap: no water to cut with) | `erosion` (copies it) | solid surface |
 | hydrology | `hydrology` | `hydrology` | `methane_cycle` (Titan) | liquid water on the surface; or methane in the air and ground cold enough for it to pool |
 | biomes | `biomes` | `biomes` | — | liquid water on the surface |
+| creatures | `creatures` | `creatures` | — | as people |
 | resources | `giant_deposits` | `giant_deposits` | — | liquid water on the surface |
 | people | `people` | `people` | — | liquid water on the surface and oxygen to breathe (0.11 bar, the highest towns') |
 | towns | `towns` | `towns` | — | as people |
@@ -133,6 +134,7 @@ new kind of body is a new `Generator` registered in `packages/rust/libs/pipeline
 | erosion | `elevation`: the final heightmap, valleys cut where the rain runs off (m); `relief`: from the lowest valley floor to the highest peak within 20 km (m), read from how the heights spread and from the ice, so a high plateau and a range tell apart | field, field |
 | hydrology | `rivers`, `lakes`, `watersheds` | network, partition, partition |
 | biomes | `biome` (biome catalog) | catalog partition |
+| creatures | `creatures`: the kinds of animal, each with what it is like, where it began, and its ranges (runs of first cell and length): what it reached, its winters, and ground given by hand; who lives where comes of these with the climate and the people (`Living`) | table |
 | resources | `deposits`: the giant deposits (kind, setting, place, ore in Mt, depth, host-rock age); edited as JSON | table |
 | people | `cultures`: who lives where, each with a name, family, mother culture, living (farming, herding or hunting), hearth, age and step of technology (0: nobody, wilderness); `settled_years`: years since people came; `technology`: what the people of each place can do, 1 tribal, 2 ancient, 3 medieval (a new world's, everywhere), 4 industrial, 5 modern, 6 beyond, as their culture's row says; `population` (people/km²). Each follows a painted one before it. A culture's key is where it began, plus one | partition, field, field, field |
 | towns | `settlements`: cities and towns of 2000 people and more, each with a name, people, culture, why it stands there (harbour, river port, a mine, a market, a mountain pass, a crossroads of trade…), up to three goods its country makes most outstandingly, what it sells and buys and from whom, and how many it serves; `roads`: the ways that carry most trade between them, by road, river or sea, how much and of what. Both edited as JSON; roads follow settlements set by hand | table, table |
@@ -424,6 +426,11 @@ product's randomness. `seed <dir> <product>` prints it.
   Faiths go from town to town out of crowded lands. Forts stand where roads cross borders, and holy places, one to a
   million people, at mountains, springs and towns. `[params.states]` holds `reach_km` (1200, of a town of 50,000),
   `reach_by_size` (0.5) and `strangers_km` (300, how much further those of another culture are).
+- **Animals** (`geoforge_creatures`, a stored layer). The kinds are data, Earth's 150 and a universe's own
+  ([CREATURES.md](CREATURES.md)). Each begins in one place and spreads over ground that suits it, as far as the water and barren ground it crosses
+  let it, over uneven ways; of those with one way of life each place goes to the one that came the shorter way, weighed by how well it suits. Broad lands
+  with too few get more, begun there anew. It is spread over cells of half a degree at the finest. `Living::at` tells who lives at a cell, how common, in
+  which season, and who was driven out.
 - **Seas, lands and ranges by name** (`geoforge_features`, a stored layer; proposal 0019). Water and land are split at
   their narrows and rough ground likewise, rivers followed up from the mouth by the greater branch, and each named by the people
   with the most living by it. `[params.features]` holds how narrow a neck parts two (`sea_narrows` 0.8,

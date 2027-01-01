@@ -291,3 +291,27 @@ fn whatever_is_set_down_by_hand_stands() {
         assert!(again.get(map) == s.first.get(map), "{map} is as it was");
     }
 }
+
+/// An animal is let live at a pole it never came to and taken from ground it has, and both stay when
+/// the world is made again; erased, its range is the world's own; one the world has not is refused.
+#[test]
+#[cfg_attr(any(), bloomery("PIPELINE-PAINTING-STROKES-012"))]
+fn animals_are_let_live() {
+    use geoforge_products::creatures::{Creature, holds};
+    let mut s = Studio::new("animals");
+    let of = |p: &Products, id: &str| -> Creature { p.creatures().unwrap().rows.values().find(|c| c.kind.id == id).unwrap().clone() };
+    let widest = s.first.creatures().unwrap().rows.values().max_by_key(|c| c.reach.iter().map(|r| r[1]).sum::<u32>()).unwrap().clone();
+    let id = widest.kind.id.clone();
+    let has = s.grid.cells().filter(|&c| holds(&widest.reach, c) && s.at(c).0.abs() < 70.0).nth(5).unwrap();
+    let pole = s.grid.cells().find(|&c| s.at(c).0 > 85.0 && !holds(&widest.reach, c)).unwrap();
+    let (at_has, at_pole) = (s.at(has), s.at(pole));
+    s.paint(Tool::Live { animal: id.clone(), here: false }, 600.0, &[at_has]);
+    s.paint(Tool::Live { animal: id.clone(), here: true }, 600.0, &[at_pole]);
+    let now = of(&s.made(), &id);
+    assert!(!holds(&now.reach, has) && holds(&now.placed, pole) && !holds(&now.placed, has));
+    s.paint(Tool::Erase, 1500.0, &[at_has]);
+    s.paint(Tool::Erase, 1500.0, &[at_pole]);
+    assert!(of(&s.made(), &id) == widest);
+    let gryphon = Stroke { tool: Tool::Live { animal: "gryphon".into(), here: true }, radius_km: 300.0, path: vec![at_has] };
+    assert!(paint::paint(&mut s.world, &[gryphon]).unwrap_err().to_string().contains("gryphon"));
+}

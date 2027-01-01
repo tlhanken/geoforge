@@ -1125,6 +1125,11 @@ It covers 3.1% of Earth's land outside Antarctica (0.1% before; about 3% as mapp
 Bay lowlands 82%, southern Borneo 54%, the Amazon 2%, Germany 7%. Two gaps: Karelia (4% for a third), whose bogs are
 patches smaller than a cell, and the middle Congo, 300 m up and too dry in the model. Seed 42 has 1.0%.
 
+**Animals** (`earth_creatures`): each of Earth's 150 kinds begun where it did, on the climate of `earth_deposits`' Earth, and 47 of them looked for
+at 25 places, as they lived before people drove them out. 87.6% of the places a kind lived are reached, and it keeps out of 95.2% of those
+it did not; climate alone would reach 91% and keep out of 60%. What is missed is mostly the climate's: wolves in India and Arabia, tigers too far
+north, elephants short of India. On a generated world each begins where luck has it, so which land has lions is not foretold.
+
 ### Magnetic fields
 
 `geoforge_core::magnetism`'s tests: Earth 30 µT, magnetopause 9.5 radii (observed ~10),

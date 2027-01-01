@@ -77,3 +77,10 @@ title = "Any map of numbers"
 manual = false
 design = "design/strokes.md#maps"
 ears = { type = "ubiquitous", system = "geoforge-strokes", action = "raise, lower, set, level and smooth any map of one number a place there is to paint, within its ends" }
+
+[[requirements]]
+id = "PIPELINE-PAINTING-STROKES-012"
+title = "Animals are let live"
+manual = false
+design = "design/strokes.md#animals"
+ears = { type = "event", trigger = "an animal is brushed on or off", system = "geoforge-strokes", action = "let it live on the ground under the brush or on none of it, and give the world's own range back when erased" }

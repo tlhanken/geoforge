@@ -41,6 +41,7 @@ fn regimes_pick_their_generators() {
                 Some(Erosion),
                 Some(Hydrology),
                 Some(Biomes),
+                Some(Creatures),
                 Some(GiantDeposits),
                 Some(People),
                 Some(Towns),
@@ -49,10 +50,10 @@ fn regimes_pick_their_generators() {
                 None,
             ],
         ),
-        (Archetype::Mars, vec![Some(LidTectonics), Some(LidGeology), Some(LidElevation), Some(Circulation), Some(Climate), Some(Erosion), None, None, None, None, None, None, None, None]),
-        (Archetype::Venus, vec![Some(LidTectonics), Some(LidGeology), Some(LidElevation), Some(Circulation), Some(Climate), Some(Erosion), None, None, None, None, None, None, None, None]),
-        (Archetype::Moon, vec![Some(LidTectonics), Some(LidGeology), Some(LidElevation), None, None, Some(Erosion), None, None, None, None, None, None, None, None]),
-        (Archetype::Europa, vec![Some(IceShellTectonics), Some(IceShellGeology), Some(IceShellElevation), None, None, Some(Erosion), None, None, None, None, None, None, None, None]),
+        (Archetype::Mars, vec![Some(LidTectonics), Some(LidGeology), Some(LidElevation), Some(Circulation), Some(Climate), Some(Erosion), None, None, None, None, None, None, None, None, None]),
+        (Archetype::Venus, vec![Some(LidTectonics), Some(LidGeology), Some(LidElevation), Some(Circulation), Some(Climate), Some(Erosion), None, None, None, None, None, None, None, None, None]),
+        (Archetype::Moon, vec![Some(LidTectonics), Some(LidGeology), Some(LidElevation), None, None, Some(Erosion), None, None, None, None, None, None, None, None, None]),
+        (Archetype::Europa, vec![Some(IceShellTectonics), Some(IceShellGeology), Some(IceShellElevation), None, None, Some(Erosion), None, None, None, None, None, None, None, None, None]),
         (
             Archetype::Titan,
             vec![
@@ -70,12 +71,13 @@ fn regimes_pick_their_generators() {
                 None,
                 None,
                 None,
+                None,
             ],
         ),
-        (Archetype::GasGiant, [vec![None; 13], vec![Some(GiantBands)]].concat()),
-        (Archetype::IceGiant, [vec![None; 13], vec![Some(GiantBands)]].concat()),
+        (Archetype::GasGiant, [vec![None; 14], vec![Some(GiantBands)]].concat()),
+        (Archetype::IceGiant, [vec![None; 14], vec![Some(GiantBands)]].concat()),
     ];
-    assert_eq!(LayerId::ALL.len(), 14);
+    assert_eq!(LayerId::ALL.len(), 15);
     for (a, want) in cases {
         assert_eq!(fillers(&archetype(a)), want, "{a}");
     }

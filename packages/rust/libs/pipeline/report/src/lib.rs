@@ -7,7 +7,6 @@
 //! [`build`] makes the page and its images; `geoforge_store::report::write` puts them in a
 //! folder (`index.html`, `img/`).
 
-pub mod animals;
 pub mod compare;
 pub mod menu;
 pub mod readings;
@@ -354,12 +353,12 @@ pub fn landward(sea_cells: &[bool], grid: &AnyGrid) -> f64 {
 /// A map by name (a product or a view) and its key; `None` if the world lacks it.
 pub(crate) fn map(name: &str, products: &Products, grid: &AnyGrid, body: &BodyContext, source: &views::Source, sea_cells: &[bool]) -> Result<Option<(RgbImage, Option<Legend>)>> {
     let (radius, sea) = (body.exterior.radius_km, body.interior.has_surface_liquid_water());
-    if let Some(id) = animals::asked(name) {
+    if let Some(id) = render::animals::asked(name) {
         if products.creatures().is_none() {
             return Ok(None);
         }
         let living = Living::of(products, grid, body).map_err(geoforge_store::StoreError::from)?;
-        return Ok(animals::drawn(id, &living, (products, grid, radius))?.map(|(img, key)| (img, Some(key))));
+        return Ok(render::animals::drawn(id, &living, (products, grid, radius))?.map(|(img, key)| (img, Some(key))));
     }
     if let Some(p) = ProductId::from_name(name) {
         return Ok(render::render(p, products, grid, radius, sea, body.exterior.class)?.map(|img| (img, render::legend(p, products, sea))));

@@ -49,3 +49,10 @@ title = "A menu of the maps"
 manual = false
 design = "design/reports.md#menu"
 ears = { type = "event", trigger = "maps are to be chosen from", system = "geoforge-report", action = "list each once by a short name, grouped by what a person looks for" }
+
+[[requirements]]
+id = "PIPELINE-REPORT-REPORT-007"
+title = "One map of animals"
+manual = false
+design = "design/reports.md#animals"
+ears = { type = "event", trigger = "the map of animals is asked for", system = "geoforge-report", action = "draw how many kinds live where, or the range of the one named, with its key" }

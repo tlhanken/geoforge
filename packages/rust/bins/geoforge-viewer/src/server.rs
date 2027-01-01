@@ -21,9 +21,9 @@
 //! GET  /api/overlay?at=ADDRESS&name=clouds|coast|rivers|plates|borders|roads|painted[&v=STAMP]   an
 //!                                         overlay, transparent PNG
 //! GET  /api/places?at=ADDRESS&map=landmarks|deposits   what stands or lies where (geoforge_lists::Listed)
-//! GET  /api/animals?at=ADDRESS             its animals, by name (animals::Animal); the map of where one
+//! GET  /api/animals?at=ADDRESS             its animals, by name (geoforge_lists::animals::Animal); the map of where one
 //!                                         lives is `creatures/ID`, of them all `creatures`
-//! GET  /api/animal?at=ADDRESS&id=ID        what one is like (animals::About)
+//! GET  /api/animal?at=ADDRESS&id=ID        what one is like (geoforge_lists::animals::About)
 //! GET  /api/past?at=ADDRESS                what its layers tell of its past (geoforge_lists::Telling)
 //! GET  /api/sky?at=ADDRESS[&on=DATE]        a made world's sky on a date (date::On; the present
 //!                                         if left out) (chart::Chart)
