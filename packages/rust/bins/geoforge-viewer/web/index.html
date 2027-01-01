@@ -98,6 +98,16 @@
   #past li button { width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 5px 2px; font-size: 13px; }
   #past li button:hover, #past li button:focus-visible { background: var(--line); }
   #past li small { display: block; color: var(--dim); font-variant-numeric: tabular-nums; }
+  #animals { border-top: 1px solid var(--line); margin-top: 8px; padding-top: 4px; }
+  #animals #animal { width: 100%; }
+  #animals .picked .row { justify-content: space-between; margin: 4px 0 0; }
+  #animals .picked b { font-size: 16px; }
+  #animals .picked dl { margin: 4px 0 8px; }
+  #animals .sorts { gap: 4px; margin: 6px 0; }
+  #animals .sorts button { padding: 2px 8px; font-size: 12px; border-radius: 12px; }
+  .choices { display: flex; flex-wrap: wrap; gap: 4px; max-height: 30vh; overflow: auto; margin: 4px 0; }
+  .choices button { padding: 2px 8px; font-size: 13px; }
+  .choices small { color: var(--dim); }
   button:disabled { opacity: 0.4; cursor: default; }
   #busy { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); color: var(--dim); z-index: 2; display: none; }
   @media (max-width: 640px) {

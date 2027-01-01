@@ -8,6 +8,7 @@ geoforge-analysis = { workspace = true }
 geoforge-bodies = { workspace = true }
 geoforge-body = { workspace = true }
 geoforge-core = { workspace = true }
+geoforge-creatures = { workspace = true }
 geoforge-deep-sky = { workspace = true }
 geoforge-ephemeris = { workspace = true }
 geoforge-galaxy = { workspace = true }

@@ -21,6 +21,9 @@
 //! GET  /api/overlay?at=ADDRESS&name=clouds|coast|rivers|plates|borders|roads|painted[&v=STAMP]   an
 //!                                         overlay, transparent PNG
 //! GET  /api/places?at=ADDRESS&map=landmarks|deposits   what stands or lies where (geoforge_lists::Listed)
+//! GET  /api/animals?at=ADDRESS             its animals, by name (animals::Animal); the map of where one
+//!                                         lives is `creatures/ID`, of them all `creatures`
+//! GET  /api/animal?at=ADDRESS&id=ID        what one is like (animals::About)
 //! GET  /api/past?at=ADDRESS                what its layers tell of its past (geoforge_lists::Telling)
 //! GET  /api/sky?at=ADDRESS[&on=DATE]        a made world's sky on a date (date::On; the present
 //!                                         if left out) (chart::Chart)
@@ -56,11 +59,12 @@ use std::sync::Arc;
 
 const PAGE: &str = include_str!("../web/index.html");
 /// The page's modules, by path.
-const MODULES: [(&str, &str); 14] = [
+const MODULES: [(&str, &str); 15] = [
     ("/app.js", include_str!("../web/app.js")),
     ("/core.js", include_str!("../web/core.js")),
     ("/geo.js", include_str!("../web/geo.js")),
     ("/levels.js", include_str!("../web/levels.js")),
+    ("/animals.js", include_str!("../web/animals.js")),
     ("/body.js", include_str!("../web/body.js")),
     ("/paint.js", include_str!("../web/paint.js")),
     ("/marks.js", include_str!("../web/marks.js")),
@@ -156,6 +160,8 @@ fn handle(viewer: &Arc<Viewer>, request: &Request) -> Answer {
         ("GET", "/api/skyglow") => at(viewer, arg("at")).and_then(|a| viewer.sky_glow(&a).map(|d| picture(d, lasting_for(&a)))),
         ("GET", "/api/here") => at(viewer, arg("at")).and_then(|a| viewer.here(&a, degrees("lat")?, degrees("lon")?, arg("layer").as_deref())).map(|h| json(&h)),
         ("GET", "/api/places") => at(viewer, arg("at")).and_then(|a| viewer.places(&a, &arg("map").unwrap_or_default())).map(|l| json(&l)),
+        ("GET", "/api/animals") => at(viewer, arg("at")).and_then(|a| viewer.animals(&a)).map(|l| json(&l)),
+        ("GET", "/api/animal") => at(viewer, arg("at")).and_then(|a| viewer.animal(&a, &arg("id").unwrap_or_default())).map(|l| json(&l)),
         ("GET", "/api/past") => at(viewer, arg("at")).and_then(|a| viewer.past(&a)).map(|p| json(&p)),
         ("GET", "/api/told") => at(viewer, arg("at")).and_then(|a| viewer.told(&a, &arg("map").unwrap_or_default(), degrees("lat")?, degrees("lon")?)).map(|t| json(&t)),
         ("GET", "/api/local") => at(viewer, arg("at")).and_then(|a| viewer.local(&a, degrees("lat")?, degrees("lon")?)).map(|page| text(&page, "text/html; charset=utf-8")),

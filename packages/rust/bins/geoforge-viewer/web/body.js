@@ -3,6 +3,7 @@
 // generating it.
 import { THREE, $, api, aim, camera, controls, drawn, esc, fresh, go, panel, q, redraw, relink, renderer, side, sprite, state, texture, tip, views, citySize, dots, DIAMOND, DOT } from '/core.js';
 import { degrees, fromGlobe, fromMap, mapUrl, onGlobe, onMap } from '/geo.js';
+import { animalTitle, animalsButtons, animalsHere, animalsPanel, isAnimals, mapOf, residents } from '/animals.js';
 import { addRing, facts, head } from '/levels.js';
 import { begin, close, drawsTowns, isPainting, paintButtons, paintOver, paintPanel } from '/paint.js';
 import { pastButtons, pastOpen, pastPanel } from '/past.js';
@@ -184,6 +185,7 @@ export function wirePlaceBox(s, picked) {
 }
 
 async function pickPlace(s, place) {
+  animalsHere();
   s.here = { lat: place.lat, lon: place.lon, readings: null, why: readable(s) ? null : `Nothing to read here yet: ${s.made ? 'generate its layers' : 'make and generate this world'} first (the button below).` };
   views.body.draw(s, false);
   panel(s);
@@ -204,7 +206,9 @@ function herePanel(s) {
     if (!g) groups.push((g = { name: r.group, rows: [] }));
     g.rows.push(r);
   }
-  return `<h3>Here: ${esc(degrees(h.lat, h.lon))}</h3><div id="here">${groups.map((g) => `<h4>${esc(g.name)}</h4><dl>${g.rows.map((r) => `<dt>${esc(r.name)}</dt><dd class="${r.map === state.layer ? 'shown' : ''}">${esc(r.value)}</dd>`).join('')}</dl>`).join('')}</div>` +
+  const all = `<div id="here">${groups.map((g) => `<h4>${esc(g.name)}</h4><dl>${g.rows.map((r) => `<dt>${esc(r.name)}</dt><dd class="${r.map === mapOf(state.layer) ? 'shown' : ''}">${esc(r.value)}</dd>`).join('')}</dl>`).join('')}</div>`;
+  // Beside its animals, the rest is folded away.
+  return `<h3>Here: ${esc(degrees(h.lat, h.lon))}</h3>${isAnimals(state.layer) ? `<details><summary>All that is here</summary>${all}</details>` : residents(h) + all}` +
     `<div class="row"><a class="button" id="localmap" target="_blank" rel="noopener" href="/api/local?at=${q(s.address)}&lat=${h.lat}&lon=${h.lon}">Map this country</a><button id="skyhere">Night sky from here</button>${hasWeather(s) ? '<button id="weatherhere">Weather here</button>' : ''}<button id="unpin">Clear the place</button></div>`;
 }
 
@@ -215,13 +219,14 @@ const short = (v) => (Math.abs(v) >= 1000 ? `${(v / 1000).toFixed(Math.abs(v) % 
 
 async function showKey(s) {
   const box = $('key');
-  const info = (s.maps || []).find((m) => m.name === state.layer);
+  const shown = state.layer;
+  const info = (s.maps || []).find((m) => m.name === mapOf(shown));
   if (!info || state.layer === 'appearance') { box.hidden = true; return; }
   box.hidden = false;
-  box.innerHTML = `<b>${esc(info.title)}</b>`;
+  box.innerHTML = `<b>${esc(animalTitle(s, shown) || info.title)}</b>`;
   let key;
   try { key = await api(mapUrl(s, state.layer, 'legend')); } catch (e) { return; }
-  if (state.scene !== s || state.layer !== info.name || state.aside) return;
+  if (state.scene !== s || state.layer !== shown || state.aside) return;
   if (!key) { box.innerHTML += '<div class="note">Colours tell areas apart.</div>'; return; }
   if (key.ramp) {
     const { stops, units } = key.ramp;
@@ -244,7 +249,7 @@ function layerPicker(s) {
     if (!g) groups.push((g = { name: m.group, maps: [] }));
     g.maps.push(m);
   }
-  const option = (m) => `<option value="${esc(m.name)}" title="${esc(m.title)}" ${m.name === state.layer ? 'selected' : ''}>${esc(m.label)}</option>`;
+  const option = (m) => `<option value="${esc(m.name)}" title="${esc(m.title)}" ${m.name === mapOf(state.layer) ? 'selected' : ''}>${esc(m.label)}</option>`;
   return `<select id="layer" aria-label="Map">${groups.map((g) => (g.name ? `<optgroup label="${esc(g.name)}">${g.maps.map(option).join('')}</optgroup>` : g.maps.map(option).join(''))).join('')}</select>`;
 }
 
@@ -256,18 +261,20 @@ function bodyPanel(s) {
   const painting = isPainting(s);
   const note = s.job && s.job !== 'done' ? `Generating: ${esc(s.job)}` : s.made ? (s.layers.length > 1 ? 'Generated here: every layer can be shown.' : 'Made, not generated yet: true colour is drawn from what it is.') : 'Not made: true colour is drawn from what it is.';
   p.innerHTML = head(s.name, s.address) +
-    `<div class="row">${layerPicker(s)}<button id="sphere" class="${state.flat ? '' : 'on'}" title="Globe (G)">Globe</button><button id="flat" class="${state.flat ? 'on' : ''}" title="Map (M)">Map</button>${state.flat ? '' : `<button id="spin" class="${state.spin ? 'on' : ''}" title="Turn the globe (space)">Turn</button>`}${s.made && !s.here && !painting ? '<button id="sky" title="The night sky from 30°N, 0°E: pick a place for its own">Sky</button>' : ''}${hasWeather(s) && !s.here && !painting ? '<button id="weather" title="Its weather, on any date">Weather</button>' : ''}${readable(s) && !painting ? '<button id="painting" title="Paint any of its maps, its rivers, roads and places (P)">Paint</button>' : ''}${s.past && !painting ? `<button id="pastbutton" class="${pastOpen() ? 'on' : ''}" title="What happened on it, and where">Past</button>` : ''}</div>` +
-    (overlaysOf(s).length ? `<details id="over" ${state.over ?? !painting ? 'open' : ''}><summary>Laid over it</summary><div class="row" id="overlays">${overlaysOf(s).map(([n, label]) => `<button data-overlay="${n}" class="${state.overlays.has(n) ? 'on' : ''}">${label}</button>`).join('')}</div></details>` : '') +
+    `<div class="row">${layerPicker(s)}<button id="sphere" class="${state.flat ? '' : 'on'}" title="Globe (G)">Globe</button><button id="flat" class="${state.flat ? 'on' : ''}" title="Map (M)">Map</button>${state.flat ? '' : `<button id="spin" class="${state.spin ? 'on' : ''}" title="Turn the globe (space)">Turn</button>`}${s.made && !s.here && !painting ? '<button id="sky" title="The night sky from 30°N, 0°E: pick a place for its own">Sky</button>' : ''}${hasWeather(s) && !s.here && !painting ? '<button id="weather" title="Its weather, on any date">Weather</button>' : ''}${readable(s) && !painting ? '<button id="painting" title="Paint any of its maps, its rivers, roads and places (P)">Paint</button>' : ''}${s.past && !painting ? `<button id="pastbutton" class="${pastOpen() ? 'on' : ''}" title="What happened on it, and where">Past</button>` : ''}${s.layers.includes('creatures') && !painting ? `<button id="animalsbutton" class="${isAnimals(state.layer) ? 'on' : ''}" title="Its animals, and where each lives">Animals</button>` : ''}</div>` +
+    (painting ? '' : animalsPanel(s, state.layer)) +
+    (overlaysOf(s).length ? `<details id="over" ${state.over ?? !(painting || isAnimals(state.layer)) ? 'open' : ''}><summary>Laid over it</summary><div class="row" id="overlays">${overlaysOf(s).map(([n, label]) => `<button data-overlay="${n}" class="${state.overlays.has(n) ? 'on' : ''}">${label}</button>`).join('')}</div></details>` : '') +
     (painting ? `${paintPanel(s)}<div class="note">While Paint is open a click paints: close it to pick places.</div>` : readable(s) ? placeBox(s, 'to read every layer there') : '') +
     (s.here ? herePanel(s) : '') +
     (painting ? '' : pastPanel(s)) +
-    `<details id="facts" ${s.here || painting || window.innerWidth <= 640 ? '' : 'open'}><summary>About ${esc(s.name)}</summary>${facts(s.facts)}</details>` +
+    `<details id="facts" ${s.here || painting || isAnimals(state.layer) || window.innerWidth <= 640 ? '' : 'open'}><summary>About ${esc(s.name)}</summary>${facts(s.facts)}</details>` +
     (make ? `<div class="row">${make}</div>` : '') +
     `<div class="note">${note}</div>` +
     `<div class="hint">Keys: ${s.layers.length > 1 ? '← → maps, ' : ''}G globe, M map, ${painting ? 'Ctrl+Z undoes, Esc closes paint' : 'P paints, space turns, Esc up'}.</div>`;
   const redrawn = () => { views.body.draw(s, false); panel(s); };
   paintButtons(s, redrawn, async () => { await go(s.address, { keepLayer: true, keepView: true }); poll(s.address); });
   if ($('painting')) $('painting').onclick = () => begin(s, redrawn);
+  animalsButtons(s, state.layer, (layer) => show(s, layer), () => panel(s));
   pastButtons(s, () => panel(s), (place) => pickPlace(s, findPlace(place)));
   $('layer').onchange = (e) => show(s, e.target.value);
   $('sphere').onclick = () => lay(s, false);
@@ -299,7 +306,8 @@ function show(s, layer) {
   views.body.draw(s, false);
   panel(s);
   relink();
-  if (s.here) pickPlace(s, s.here.picked || s.here);
+  // Which animal is shown changes nothing at the place picked.
+  if (s.here && !(isAnimals(layer) && s.here.readings)) pickPlace(s, s.here.picked || s.here);
 }
 
 // Lay the map flat, or wrap it round the globe.
@@ -313,7 +321,7 @@ function lay(s, flat) {
 // The body's keys: ← and → step through its maps, G and M choose globe or map, space turns it.
 function key(e, s) {
   const names = (s.maps || []).map((m) => m.name);
-  const k = names.indexOf(state.layer);
+  const k = names.indexOf(mapOf(state.layer));
   if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && names.length > 1) show(s, names[(k + (e.key === 'ArrowRight' ? 1 : names.length - 1)) % names.length]);
   else if (e.key === 'g' || e.key === 'm') lay(s, e.key === 'm');
   else if (e.key === ' ') { state.spin = !state.spin; panel(s); }

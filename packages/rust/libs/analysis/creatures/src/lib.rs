@@ -19,8 +19,9 @@ use geoforge_core::key::Key;
 use geoforge_core::product::{LayerId, Precondition, ProductId};
 use geoforge_core::seed::{Seed, unit};
 use geoforge_core::shapes::Table;
-use geoforge_products::creatures::{Abundance, Creature, Kind, RoamsHow, Runs, runs};
+use geoforge_products::creatures::{Abundance, Creature, Kind, Moves, RoamsHow, Runs, runs};
 use geoforge_products::{Generator, ProductData, Products, RunContext};
+use geoforge_surface_common::noise::TerrainNoise;
 use ground::Ground;
 use kinds::KindFile;
 use rayon::prelude::*;
@@ -35,6 +36,12 @@ const SPREADS_KM: f64 = 16_000.0;
 const HEAD_START_KM: f64 = 300.0;
 /// A kind seldom begins where another with its way of life has come, this often for 1 elsewhere.
 const CROWDED: f64 = 0.02;
+
+/// Ground higher than this is the harder to cross the higher it is, m.
+const HIGH_M: f32 = 1000.0;
+/// How uneven the ways are, doublings, and how many times round a radius that changes.
+const LUCK: f64 = 1.6;
+const LUCK_TURNS: f64 = 6.0;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -97,7 +104,7 @@ pub fn live(ctx: &RunContext<'_>, inputs: &Products, p: &CreaturesParams, homes:
     let coarse = coarse(ctx.grid)?;
     let ground = Ground::of(inputs, ctx.grid, &coarse, ctx.body)?;
     let seed = ctx.root_seed.for_product(ProductId::Creatures, Key(0));
-    let world = World { grid: &coarse, ground: &ground, km: ctx.radius_km(), seed };
+    let world = World { grid: &coarse, ground: &ground, km: ctx.radius_km(), seed, toil: toil(&coarse, &ground, seed) };
     let mut sorts: BTreeMap<(&str, &str), Vec<Spreading>> = BTreeMap::new();
     for kind in &kinds {
         sorts.entry((&kind.group, &kind.niche)).or_default().push(world.ready(kind));
@@ -124,6 +131,16 @@ fn coarse(grid: &dyn Grid) -> Result<AnyGrid, Error> {
     }
 }
 
+/// How many kilometres one is worth: more over high ground, for those that walk, and a little more
+/// here than there for all, as luck has it.
+fn toil(grid: &AnyGrid, ground: &Ground, seed: Seed) -> [Vec<f32>; 2] {
+    let noise = TerrainNoise::new(seed.child(b"toil").value());
+    let luck: Vec<f32> = grid.cells().into_par_iter().map(|c| (LUCK * noise.fbm(grid.center(c), LUCK_TURNS, 4)).exp2() as f32).collect();
+    let climbs = |m: f32| 1.0 + (m - HIGH_M).max(0.0) / HIGH_M;
+    let walked = luck.iter().zip(&ground.elevation_m).map(|(l, &m)| l * climbs(m)).collect();
+    [luck, walked]
+}
+
 /// A kind on its way over the world.
 struct Spreading<'a> {
     kind: &'a Kind,
@@ -145,6 +162,8 @@ struct World<'a> {
     ground: &'a Ground,
     km: f64,
     seed: Seed,
+    /// How many kilometres each is worth to those that fly or swim, and to those that walk.
+    toil: [Vec<f32>; 2],
 }
 
 impl World<'_> {
@@ -158,7 +177,7 @@ impl World<'_> {
 
     fn goes(&self, s: &mut Spreading<'_>, home: Cell) {
         let limit = s.kind.spreads_km.unwrap_or(SPREADS_KM);
-        let come = spread::spread(self.grid, self.km, home, &s.suits, &s.bears, limit);
+        let come = spread::spread(self.grid, self.km, home, (&s.suits, &s.bears, &self.toil[usize::from(s.kind.moves == Moves::Walks)]), limit);
         s.come.iter_mut().zip(come).for_each(|(a, b)| *a = a.min(b));
         s.homes.push(home);
     }
@@ -176,8 +195,9 @@ impl World<'_> {
         })
     }
 
+    /// How good a cell is to begin in: a kind seldom does where it is rare.
     fn worth(&self, s: &Spreading<'_>, c: usize) -> f64 {
-        s.suits[c].map_or(0.0, |a| share(a) * self.ground.area_km2[c])
+        s.suits[c].map_or(0.0, |a| share(a).powi(2) * self.ground.area_km2[c])
     }
 
     /// One after another, those of one way of life each begin where it suits them, and rather
@@ -272,7 +292,7 @@ impl World<'_> {
     fn winters(&self, s: &Spreading<'_>, summers: impl Fn(usize) -> bool) -> Option<Vec<bool>> {
         let winters = s.kind.winters.as_ref().filter(|_| s.kind.roams.how == RoamsHow::Migrates)?;
         let far = s.kind.roams.journey_km.unwrap_or(s.kind.roams.km) / self.km;
-        let may = |c: Cell| s.kind.moves == geoforge_products::creatures::Moves::Flies || s.come[c as usize].is_finite() || s.bears[c as usize] >= 1000.0;
+        let may = |c: Cell| s.kind.moves == Moves::Flies || s.come[c as usize].is_finite() || s.bears[c as usize] >= 1000.0;
         let way = distance_field(self.grid, self.grid.cells().filter(|&c| summers(c as usize)), far, may);
         let suits = self.ground.winters(winters);
         Some(way.iter().zip(&suits).map(|(d, s)| d.is_finite() && s.is_some()).collect())

@@ -23,9 +23,9 @@ pub use globe::render_globe;
 pub use maps::{CLASS_SEA, Gray16, chance_legend, gray_chances, gray_quantity, quantity_legend, render_chances, render_classes, render_quantity};
 use palette::{
     BOUNDARY_AGE, CRUST_THICKNESS, CURRENT_SPEED, EMPTY, GREAT_RIVER, LAKE, PEOPLED_SEA, PLUMES, POPULATION, RELIEF, ROCK_AGE, SALT_LAKE, SETTLED, SST_ANOMALY, STREAM, STRETCHING, TECHNOLOGY,
-    TEMPERATURE_RANGE, THERMOTECTONIC_AGE, WARM_SHARE, age_color, blend, deposit_color, precip_color, ramp, shade, speed_stops, temperature_color,
+    TEMPERATURE_RANGE, THERMOTECTONIC_AGE, WARM_SHARE, age_color, blend, deposit_color, precip_color, shade, speed_stops, temperature_color,
 };
-pub use palette::{Legend, dry_elevation_color, dry_relief_scale, elevation_color, index_color, legend};
+pub use palette::{Legend, ramp, dry_elevation_color, dry_relief_scale, elevation_color, index_color, legend};
 pub use sky::{SkyChart, SkyPatch, SkyPoint, render_sky, render_sky_key, star_rgb};
 pub use weather::render_weather;
 

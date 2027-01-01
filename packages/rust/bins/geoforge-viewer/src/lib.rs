@@ -7,6 +7,7 @@
 //! making a body or generating its layers. [`server`] puts it behind a local web server for
 //! the page in `web/` (three.js draws it); everything the page shows is worked out here.
 
+pub mod animals;
 pub mod cache;
 pub mod here;
 pub mod nebulae;

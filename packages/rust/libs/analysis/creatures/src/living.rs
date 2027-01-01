@@ -4,8 +4,10 @@ use crate::ground::Ground;
 use geoforge_body::BodyContext;
 use geoforge_core::Error;
 use geoforge_core::grid::{Cell, Grid};
+use geoforge_core::shapes::Table;
 use geoforge_products::Products;
 use geoforge_products::creatures::{Abundance, Creature, holds};
+use rayon::prelude::*;
 use serde::Serialize;
 
 /// Whether a kind is there all year.
@@ -48,6 +50,11 @@ impl Living {
         cells.map(|c| self.presence(creature, c, summers[c as usize], winters.as_ref().and_then(|w| w[c as usize]))).collect()
     }
 
+    #[must_use]
+    pub fn is_sea(&self, c: usize) -> bool {
+        self.ground.is_sea(c)
+    }
+
     fn presence(&self, creature: &Creature, c: Cell, summer: Option<Abundance>, winter: Option<Abundance>) -> Option<Presence> {
         let placed = holds(&creature.placed, c).then(|| summer.unwrap_or(Abundance::Uncommon));
         let summer = placed.or_else(|| summer.filter(|_| holds(&creature.reach, c)));
@@ -62,6 +69,30 @@ impl Living {
         };
         let crowded = self.people_per_km2.as_ref().is_some_and(|p| f64::from(p[c as usize]) > creature.kind.people_per_km2);
         Some(if crowded && placed.is_none() { Presence::DrivenOut } else { Presence::Lives(abundance, season) })
+    }
+
+    /// How many of `creatures` live at each cell.
+    #[must_use]
+    pub fn how_many(&self, creatures: &Table<Creature>) -> Vec<u16> {
+        let n = self.ground.habitat.len();
+        let rows: Vec<&Creature> = creatures.rows.values().collect();
+        let add = |mut a: Vec<u16>, b: Vec<u16>| {
+            a.iter_mut().zip(b).for_each(|(a, b)| *a += b);
+            a
+        };
+        let count = |mut all: Vec<u16>, k: &&Creature| {
+            for (c, p) in self.everywhere(k).iter().enumerate() {
+                all[c] += u16::from(matches!(p, Some(Presence::Lives(..))));
+            }
+            all
+        };
+        rows.par_iter().fold(|| vec![0; n], count).reduce(|| vec![0; n], add)
+    }
+
+    /// The land and sea, km², over which `creature` lives.
+    #[must_use]
+    pub fn km2(&self, creature: &Creature) -> f64 {
+        self.everywhere(creature).iter().zip(&self.ground.area_km2).filter(|(p, _)| matches!(p, Some(Presence::Lives(..)))).map(|(_, a)| a).sum()
     }
 
     /// Every one of `creatures` that lives at `cell` or did, those most common first.

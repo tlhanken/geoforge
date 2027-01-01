@@ -4,8 +4,9 @@
 //! Its stamp names the stored layers as they were loaded ([`World::stamp`]): anything worked
 //! out from them may be kept under it, and a world whose stamp has changed is loaded afresh.
 
-use crate::Result;
+use crate::{PipelineError, Result};
 use crate::views::{self, Map, View};
+use geoforge_creatures::Living;
 use geoforge_ephemeris::chart::Charted;
 use geoforge_store::{Snapshot, World};
 use geoforge_weather::outlook::Outlook;
@@ -23,6 +24,7 @@ pub struct Loaded {
     views: Mutex<VecDeque<(View, Arc<Map>)>>,
     sky: Once<Charted>,
     outlook: Once<Outlook>,
+    living: Once<Living>,
 }
 
 /// What is worked out the first time it is asked for, or tried again if it could not be;
@@ -39,7 +41,7 @@ impl<T> Default for Once<T> {
 }
 
 impl<T> Once<T> {
-    fn get(&self, make: impl FnOnce() -> geoforge_ephemeris::Result<T>) -> Result<&T> {
+    fn get<E: Into<PipelineError>>(&self, make: impl FnOnce() -> std::result::Result<T, E>) -> Result<&T> {
         if let Some(made) = self.made.get() {
             return Ok(made);
         }
@@ -47,7 +49,7 @@ impl<T> Once<T> {
         if let Some(made) = self.made.get() {
             return Ok(made);
         }
-        let made = make()?;
+        let made = make().map_err(Into::into)?;
         Ok(self.made.get_or_init(|| made))
     }
 }
@@ -65,7 +67,7 @@ impl Loaded {
     /// # Errors
     /// On unreadable files.
     pub fn load(world: World) -> Result<Self> {
-        Ok(Self { stamp: world.stamp(), layers: world.snapshot()?, world, views: Mutex::default(), sky: Once::default(), outlook: Once::default() })
+        Ok(Self { stamp: world.stamp(), layers: world.snapshot()?, world, views: Mutex::default(), sky: Once::default(), outlook: Once::default(), living: Once::default() })
     }
 
     /// The world's sky, its unchanging part charted once while this is kept.
@@ -82,6 +84,14 @@ impl Loaded {
     /// If its climate is not generated.
     pub fn outlook(&self) -> Result<&Outlook> {
         self.outlook.get(|| Outlook::of(&self.world, &self.layers))
+    }
+
+    /// The world as its animals find it, worked out once while this is kept.
+    ///
+    /// # Errors
+    /// If its climate or its biomes are not generated.
+    pub fn living(&self) -> Result<&Living> {
+        self.living.get(|| Living::of(&self.products, &self.grid, &self.body))
     }
 
     /// The derived map `view`, worked out once while this is kept; `None` if the world lacks

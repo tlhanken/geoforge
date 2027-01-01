@@ -25,8 +25,9 @@ impl PartialOrd for Next {
 }
 
 /// How far it has come to each cell from `home`, km of good ground, as far as `limit_km`; no
-/// further over ground that does not feed it than that lets it (`bears`).
-pub fn spread(grid: &dyn Grid, radius_km: f64, home: Cell, suits: &[Option<Abundance>], bears: &[f64], limit_km: f64) -> Vec<f32> {
+/// further over ground that does not feed it than that lets it (`bears`). A kilometre is as many as
+/// its `toil`.
+pub fn spread(grid: &dyn Grid, radius_km: f64, home: Cell, (suits, bears, toil): (&[Option<Abundance>], &[f64], &[f32]), limit_km: f64) -> Vec<f32> {
     let mut come = vec![f64::INFINITY; grid.len()];
     // How much of what it bears is used up since it last fed.
     let mut spent = vec![0.0f64; grid.len()];
@@ -38,7 +39,7 @@ pub fn spread(grid: &dyn Grid, radius_km: f64, home: Cell, suits: &[Option<Abund
         }
         let here = grid.center(c);
         for n in grid.neighbors(c).iter() {
-            let (i, km) = (n as usize, here.angle_to(grid.center(n)) * radius_km);
+            let (i, km) = (n as usize, here.angle_to(grid.center(n)) * radius_km * f64::from(toil[n as usize]));
             let (used, cost) = match suits[i] {
                 Some(Abundance::Rare) => (0.0, km * THIN),
                 Some(_) => (0.0, km),
