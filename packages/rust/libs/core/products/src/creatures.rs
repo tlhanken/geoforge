@@ -68,6 +68,14 @@ pub struct Winters {
     pub above_c: f64,
 }
 
+/// From one temperature to a warmer one, °C.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Span {
+    pub from: f64,
+    pub to: f64,
+}
+
 /// A kind of animal: what it is, and what it needs.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Kind {
@@ -86,7 +94,7 @@ pub struct Kind {
     /// `cold_ocean`, `ocean` and `warm_ocean`.
     pub lives: BTreeMap<String, Abundance>,
     /// The mean temperature of the coldest month it bears, from and to, °C.
-    pub coldest_month_c: [f64; 2],
+    pub coldest_month_c: Span,
     /// Where more people live than this, they have driven it out.
     pub people_per_km2: f64,
     pub roams: Roams,

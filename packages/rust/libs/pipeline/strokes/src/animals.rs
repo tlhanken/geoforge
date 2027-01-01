@@ -4,7 +4,7 @@ use crate::Canvas;
 use geoforge_core::grid::Cell;
 use geoforge_core::product::ProductId;
 use geoforge_products::ProductData;
-use geoforge_products::creatures::{Creature, Runs, holds, runs};
+use geoforge_products::creatures::{Runs, holds, runs};
 use std::collections::HashSet;
 
 /// `was` with the `cells` in it or out of it, each as `inside` has it.
@@ -31,13 +31,12 @@ impl Canvas<'_> {
     pub(crate) fn give_back_animals(&mut self, under: &[(usize, f64)]) {
         let Some(ProductData::Creatures(mut all)) = self.painted.remove(ProductId::Creatures) else { return };
         let (n, cells) = (self.grid.len(), under.iter().map(|u| u.0).collect());
-        let parts: [(fn(&mut Creature) -> &mut Runs, fn(&Creature) -> &Runs); 3] =
-            [(|c| &mut c.reach, |c| &c.reach), (|c| &mut c.placed, |c| &c.placed), (|c| &mut c.winter_reach, |c| &c.winter_reach)];
         for (key, made) in self.made.creatures().into_iter().flat_map(|t| &t.rows) {
             let Some(row) = all.rows.get_mut(key).filter(|row| *row != made) else { continue };
-            for (part, of) in parts {
-                *part(row) = with(part(row), n, &cells, |c| holds(of(made), c));
-            }
+            let back = |now: &mut Runs, was: &Runs| *now = with(now, n, &cells, |c| holds(was, c));
+            back(&mut row.reach, &made.reach);
+            back(&mut row.placed, &made.placed);
+            back(&mut row.winter_reach, &made.winter_reach);
         }
         self.painted.insert(ProductData::Creatures(all));
     }

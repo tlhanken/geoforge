@@ -1,7 +1,7 @@
 # Small animals, and those that dig. `docs/CREATURES.md` tells what each line means.
 
 [[kind]]
-coldest_month_c = [20, 4]
+coldest_month_c = { from = 4, to = 20 }
 group = "small"
 id = "koala"
 lives = { mediterranean_woodland = "uncommon", temperate_deciduous_forest = "uncommon", temperate_rainforest = "uncommon", tropical_seasonal_forest = "rare" }
@@ -15,7 +15,7 @@ spreads_km = 2500
 weight_kg = 9
 
 [[kind]]
-coldest_month_c = [1, 14]
+coldest_month_c = { from = 1, to = 14 }
 group = "small"
 id = "wombat"
 lives = { mediterranean_woodland = "uncommon", temperate_deciduous_forest = "uncommon", temperate_rainforest = "uncommon" }
@@ -29,7 +29,7 @@ spreads_km = 2500
 weight_kg = 26
 
 [[kind]]
-coldest_month_c = [19, 40]
+coldest_month_c = { from = 19, to = 40 }
 group = "small"
 id = "sloth"
 lives = { tropical_rainforest = "common", tropical_seasonal_forest = "rare" }
@@ -42,7 +42,7 @@ roams = { how = "stays", km = 1 }
 weight_kg = 5
 
 [[kind]]
-coldest_month_c = [13, 40]
+coldest_month_c = { from = 13, to = 40 }
 group = "small"
 id = "anteater"
 lives = { savanna = "uncommon", tropical_rainforest = "uncommon", tropical_seasonal_forest = "uncommon" }
@@ -55,7 +55,7 @@ roams = { how = "wanders", km = 5 }
 weight_kg = 33
 
 [[kind]]
-coldest_month_c = [40, 9]
+coldest_month_c = { from = 9, to = 40 }
 group = "small"
 id = "aardvark"
 lives = { savanna = "uncommon", tropical_seasonal_forest = "rare" }
@@ -68,7 +68,7 @@ roams = { how = "territory", km = 3 }
 weight_kg = 55
 
 [[kind]]
-coldest_month_c = [-28, 26]
+coldest_month_c = { from = -28, to = 26 }
 group = "small"
 id = "hare"
 lives = { cold_desert = "uncommon", mediterranean_woodland = "common", savanna = "uncommon", temperate_deciduous_forest = "uncommon", temperate_grassland = "common", temperate_rainforest = "rare" }
@@ -81,7 +81,7 @@ roams = { how = "stays", km = 0.7 }
 weight_kg = 4
 
 [[kind]]
-coldest_month_c = [-18, 18]
+coldest_month_c = { from = -18, to = 18 }
 group = "small"
 id = "jackrabbit"
 lives = { cold_desert = "common", hot_desert = "uncommon", mediterranean_woodland = "uncommon", temperate_grassland = "common" }
@@ -94,7 +94,7 @@ roams = { how = "stays", km = 2 }
 weight_kg = 3
 
 [[kind]]
-coldest_month_c = [-6, -60]
+coldest_month_c = { from = -60, to = -6 }
 group = "small"
 id = "snow-hare"
 lives = { alpine = "uncommon", boreal_forest = "common", tundra = "common" }
@@ -107,7 +107,7 @@ roams = { how = "stays", km = 1 }
 weight_kg = 4
 
 [[kind]]
-coldest_month_c = [-50, 14]
+coldest_month_c = { from = -50, to = 14 }
 group = "small"
 id = "squirrel"
 lives = { boreal_forest = "common", mediterranean_woodland = "uncommon", temperate_deciduous_forest = "common", temperate_rainforest = "common" }
@@ -120,7 +120,7 @@ roams = { how = "stays", km = 0.5 }
 weight_kg = 0.4
 
 [[kind]]
-coldest_month_c = [-35, 8]
+coldest_month_c = { from = -35, to = 8 }
 group = "small"
 id = "beaver"
 lives = { boreal_forest = "uncommon", temperate_deciduous_forest = "uncommon", temperate_rainforest = "uncommon", wetland = "uncommon" }
@@ -133,7 +133,7 @@ roams = { how = "territory", km = 2 }
 weight_kg = 20
 
 [[kind]]
-coldest_month_c = [40, 5]
+coldest_month_c = { from = 5, to = 40 }
 group = "small"
 id = "porcupine"
 lives = { hot_desert = "rare", mediterranean_woodland = "uncommon", savanna = "uncommon", tropical_seasonal_forest = "uncommon" }
@@ -146,7 +146,7 @@ roams = { how = "stays", km = 3 }
 weight_kg = 15
 
 [[kind]]
-coldest_month_c = [-15, 8]
+coldest_month_c = { from = -15, to = 8 }
 group = "small"
 id = "prairie-dog"
 lives = { cold_desert = "rare", temperate_grassland = "common" }
@@ -160,7 +160,7 @@ spreads_km = 2500
 weight_kg = 1
 
 [[kind]]
-coldest_month_c = [-35, 2]
+coldest_month_c = { from = -35, to = 2 }
 group = "small"
 id = "marmot"
 lives = { alpine = "common", cold_desert = "rare", temperate_grassland = "uncommon" }
@@ -173,7 +173,7 @@ roams = { how = "stays", km = 0.5 }
 weight_kg = 5
 
 [[kind]]
-coldest_month_c = [40, 8]
+coldest_month_c = { from = 8, to = 40 }
 group = "small"
 id = "mongoose"
 lives = { hot_desert = "rare", savanna = "uncommon", tropical_rainforest = "rare", tropical_seasonal_forest = "uncommon" }
@@ -186,7 +186,7 @@ roams = { how = "territory", km = 1 }
 weight_kg = 2
 
 [[kind]]
-coldest_month_c = [16, 40]
+coldest_month_c = { from = 16, to = 40 }
 group = "small"
 id = "bat"
 lives = { tropical_rainforest = "common", tropical_seasonal_forest = "common" }

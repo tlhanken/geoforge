@@ -90,7 +90,7 @@ fn unsound_kinds_are_refused() {
         ("[[kind]]\nid = \"wolf\"\nwings = 2", ["wolf", "wings"]),
         ("[[kind]]\nid = \"griffin\"\nname = \"Griffin\"", ["griffin", "missing"]),
         ("[[kind]]\nid = \"wolf\"\nweight_kg = -3", ["wolf", "weight"]),
-        ("[[kind]]\nid = \"wolf\"\ncoldest_month_c = [10, -10]", ["wolf", "coldest_month_c"]),
+        ("[[kind]]\nid = \"wolf\"\ncoldest_month_c = { from = 10, to = -10 }", ["wolf", "coldest_month_c"]),
         ("[[kind]]\nid = \"Big Wolf\"\nlike = \"wolf\"", ["Big Wolf", "small letters"]),
         ("[[kind]]\nid = \"x\"\nlike = \"gryphon\"", ["x", "gryphon"]),
         ("without = [\"gryphon\"]", ["gryphon", "no kind"]),

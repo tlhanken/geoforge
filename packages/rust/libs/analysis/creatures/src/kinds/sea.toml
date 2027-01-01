@@ -1,7 +1,7 @@
 # Beasts of the sea. `docs/CREATURES.md` tells what each line means.
 
 [[kind]]
-coldest_month_c = [40, 7]
+coldest_month_c = { from = 7, to = 40 }
 group = "sea beast"
 id = "dolphin"
 lives = { coast = "uncommon", ocean = "uncommon", warm_coast = "common", warm_ocean = "uncommon" }
@@ -14,7 +14,7 @@ roams = { how = "stays", km = 60 }
 weight_kg = 190
 
 [[kind]]
-coldest_month_c = [-3, 16]
+coldest_month_c = { from = -3, to = 16 }
 group = "sea beast"
 id = "orca"
 lives = { coast = "rare", cold_coast = "uncommon", cold_ocean = "uncommon" }
@@ -27,7 +27,7 @@ roams = { how = "wanders", km = 400 }
 weight_kg = 4500
 
 [[kind]]
-coldest_month_c = [-4, 14]
+coldest_month_c = { from = -4, to = 14 }
 group = "sea beast"
 id = "whale"
 lives = { cold_coast = "uncommon", cold_ocean = "common" }
@@ -41,7 +41,7 @@ weight_kg = 32000
 winters = { above_c = 14, lives = { coast = "uncommon", warm_coast = "common", warm_ocean = "rare" } }
 
 [[kind]]
-coldest_month_c = [-22, 9]
+coldest_month_c = { from = -22, to = 9 }
 group = "sea beast"
 id = "seal"
 lives = { cold_coast = "common" }
@@ -54,7 +54,7 @@ roams = { how = "stays", km = 60 }
 weight_kg = 95
 
 [[kind]]
-coldest_month_c = [-1, -35]
+coldest_month_c = { from = -35, to = -1 }
 group = "sea beast"
 id = "walrus"
 lives = { cold_coast = "uncommon" }
@@ -67,7 +67,7 @@ roams = { how = "migrates", journey_km = 800, km = 40 }
 weight_kg = 1000
 
 [[kind]]
-coldest_month_c = [20, 40]
+coldest_month_c = { from = 20, to = 40 }
 group = "sea beast"
 id = "manatee"
 lives = { warm_coast = "uncommon" }

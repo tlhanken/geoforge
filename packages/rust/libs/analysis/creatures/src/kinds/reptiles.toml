@@ -1,7 +1,7 @@
 # Snakes, tortoises, crocodiles and frogs. `docs/CREATURES.md` tells what each line means.
 
 [[kind]]
-coldest_month_c = [14, 40]
+coldest_month_c = { from = 14, to = 40 }
 crosses_km = 400
 group = "reptile"
 id = "crocodile"
@@ -15,7 +15,7 @@ roams = { how = "territory", km = 1 }
 weight_kg = 400
 
 [[kind]]
-coldest_month_c = [22, 4]
+coldest_month_c = { from = 4, to = 22 }
 group = "reptile"
 id = "alligator"
 lives = { temperate_deciduous_forest = "rare", wetland = "common" }
@@ -28,7 +28,7 @@ roams = { how = "territory", km = 2 }
 weight_kg = 250
 
 [[kind]]
-coldest_month_c = [14, 40]
+coldest_month_c = { from = 14, to = 40 }
 group = "reptile"
 id = "python"
 lives = { savanna = "rare", tropical_rainforest = "uncommon", tropical_seasonal_forest = "uncommon" }
@@ -41,7 +41,7 @@ roams = { how = "territory", km = 2 }
 weight_kg = 40
 
 [[kind]]
-coldest_month_c = [18, 40]
+coldest_month_c = { from = 18, to = 40 }
 group = "reptile"
 id = "anaconda"
 lives = { tropical_rainforest = "uncommon", wetland = "uncommon" }
@@ -54,7 +54,7 @@ roams = { how = "territory", km = 2 }
 weight_kg = 60
 
 [[kind]]
-coldest_month_c = [10, 40]
+coldest_month_c = { from = 10, to = 40 }
 group = "reptile"
 id = "cobra"
 lives = { hot_desert = "rare", savanna = "uncommon", tropical_rainforest = "rare", tropical_seasonal_forest = "uncommon" }
@@ -67,7 +67,7 @@ roams = { how = "stays", km = 1 }
 weight_kg = 3
 
 [[kind]]
-coldest_month_c = [-10, 30]
+coldest_month_c = { from = -10, to = 30 }
 group = "reptile"
 id = "rattlesnake"
 lives = { cold_desert = "uncommon", hot_desert = "uncommon", mediterranean_woodland = "uncommon", temperate_grassland = "uncommon", tropical_seasonal_forest = "rare" }
@@ -80,7 +80,7 @@ roams = { how = "stays", km = 2 }
 weight_kg = 2
 
 [[kind]]
-coldest_month_c = [-25, 12]
+coldest_month_c = { from = -25, to = 12 }
 group = "reptile"
 id = "viper"
 lives = { boreal_forest = "rare", mediterranean_woodland = "uncommon", temperate_deciduous_forest = "uncommon", temperate_grassland = "uncommon" }
@@ -93,7 +93,7 @@ roams = { how = "stays", km = 1 }
 weight_kg = 0.2
 
 [[kind]]
-coldest_month_c = [40, 5]
+coldest_month_c = { from = 5, to = 40 }
 group = "reptile"
 id = "tortoise"
 lives = { hot_desert = "rare", mediterranean_woodland = "uncommon", savanna = "uncommon" }
@@ -106,7 +106,7 @@ roams = { how = "stays", km = 1 }
 weight_kg = 12
 
 [[kind]]
-coldest_month_c = [-35, 40]
+coldest_month_c = { from = -35, to = 40 }
 group = "reptile"
 id = "frog"
 lives = { boreal_forest = "uncommon", temperate_deciduous_forest = "uncommon", temperate_rainforest = "common", tropical_rainforest = "common", tropical_seasonal_forest = "uncommon", wetland = "common" }
@@ -119,7 +119,7 @@ roams = { how = "stays", km = 0.5 }
 weight_kg = 0.03
 
 [[kind]]
-coldest_month_c = [20, 40]
+coldest_month_c = { from = 20, to = 40 }
 group = "reptile"
 id = "sea-turtle"
 lives = { warm_coast = "common", warm_ocean = "rare" }

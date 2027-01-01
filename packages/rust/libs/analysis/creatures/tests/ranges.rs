@@ -78,7 +78,7 @@ fn sides(c: &Creature) -> [usize; 2] {
     [west.len(), east.len()]
 }
 
-const RUNNER: &str = "[[kind]]\nid = \"runner\"\nlike = \"wolf\"\nlives = { savanna = \"common\" }\ncoldest_month_c = [0, 40]\n";
+const RUNNER: &str = "[[kind]]\nid = \"runner\"\nlike = \"wolf\"\nlives = { savanna = \"common\" }\ncoldest_month_c = { from = 0, to = 40 }\n";
 
 /// A walker keeps to the land it began on, and one that crosses any water has both.
 #[test]

@@ -1,7 +1,7 @@
 # Apes and monkeys. `docs/CREATURES.md` tells what each line means.
 
 [[kind]]
-coldest_month_c = [15, 40]
+coldest_month_c = { from = 15, to = 40 }
 group = "ape"
 id = "gorilla"
 lives = { tropical_rainforest = "uncommon" }
@@ -15,7 +15,7 @@ spreads_km = 2500
 weight_kg = 150
 
 [[kind]]
-coldest_month_c = [16, 40]
+coldest_month_c = { from = 16, to = 40 }
 group = "ape"
 id = "chimpanzee"
 lives = { tropical_rainforest = "uncommon", tropical_seasonal_forest = "rare" }
@@ -28,7 +28,7 @@ roams = { how = "territory", km = 8 }
 weight_kg = 45
 
 [[kind]]
-coldest_month_c = [18, 40]
+coldest_month_c = { from = 18, to = 40 }
 group = "ape"
 id = "orangutan"
 lives = { tropical_rainforest = "uncommon" }
@@ -41,7 +41,7 @@ roams = { how = "stays", km = 4 }
 weight_kg = 60
 
 [[kind]]
-coldest_month_c = [40, 5]
+coldest_month_c = { from = 5, to = 40 }
 group = "ape"
 id = "baboon"
 lives = { savanna = "common", temperate_grassland = "uncommon", tropical_seasonal_forest = "uncommon" }
@@ -54,7 +54,7 @@ roams = { how = "territory", km = 5 }
 weight_kg = 22
 
 [[kind]]
-coldest_month_c = [-3, 40]
+coldest_month_c = { from = -3, to = 40 }
 group = "ape"
 id = "macaque"
 lives = { savanna = "uncommon", temperate_deciduous_forest = "rare", tropical_rainforest = "common", tropical_seasonal_forest = "common" }
@@ -67,7 +67,7 @@ roams = { how = "territory", km = 2 }
 weight_kg = 9
 
 [[kind]]
-coldest_month_c = [16, 40]
+coldest_month_c = { from = 16, to = 40 }
 group = "ape"
 id = "howler-monkey"
 lives = { tropical_rainforest = "common", tropical_seasonal_forest = "uncommon" }
@@ -80,7 +80,7 @@ roams = { how = "stays", km = 1 }
 weight_kg = 7
 
 [[kind]]
-coldest_month_c = [14, 40]
+coldest_month_c = { from = 14, to = 40 }
 group = "ape"
 id = "colobus"
 lives = { tropical_rainforest = "common", tropical_seasonal_forest = "uncommon" }

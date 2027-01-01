@@ -1,7 +1,7 @@
 # Birds. `docs/CREATURES.md` tells what each line means.
 
 [[kind]]
-coldest_month_c = [40, 5]
+coldest_month_c = { from = 5, to = 40 }
 group = "bird"
 id = "ostrich"
 lives = { hot_desert = "uncommon", savanna = "uncommon", temperate_grassland = "uncommon" }
@@ -14,7 +14,7 @@ roams = { how = "wanders", km = 15 }
 weight_kg = 115
 
 [[kind]]
-coldest_month_c = [-3, 40]
+coldest_month_c = { from = -3, to = 40 }
 group = "bird"
 id = "rhea"
 lives = { cold_desert = "rare", mediterranean_woodland = "rare", savanna = "uncommon", temperate_deciduous_forest = "rare", temperate_grassland = "uncommon", tropical_seasonal_forest = "rare" }
@@ -27,7 +27,7 @@ roams = { how = "wanders", km = 10 }
 weight_kg = 25
 
 [[kind]]
-coldest_month_c = [4, 40]
+coldest_month_c = { from = 4, to = 40 }
 group = "bird"
 id = "emu"
 lives = { hot_desert = "uncommon", mediterranean_woodland = "uncommon", savanna = "uncommon", temperate_grassland = "uncommon" }
@@ -40,7 +40,7 @@ roams = { how = "wanders", km = 200 }
 weight_kg = 38
 
 [[kind]]
-coldest_month_c = [17, 40]
+coldest_month_c = { from = 17, to = 40 }
 group = "bird"
 id = "cassowary"
 lives = { tropical_rainforest = "uncommon" }
@@ -53,7 +53,7 @@ roams = { how = "territory", km = 2 }
 weight_kg = 50
 
 [[kind]]
-coldest_month_c = [-60, 2]
+coldest_month_c = { from = -60, to = 2 }
 group = "bird"
 id = "penguin"
 lives = { cold_coast = "common" }
@@ -66,7 +66,7 @@ roams = { how = "migrates", journey_km = 500, km = 30 }
 weight_kg = 25
 
 [[kind]]
-coldest_month_c = [-15, 7]
+coldest_month_c = { from = -15, to = 7 }
 group = "bird"
 id = "puffin"
 lives = { cold_coast = "common" }
@@ -80,7 +80,7 @@ weight_kg = 0.4
 winters = { above_c = -5, lives = { cold_ocean = "uncommon", ocean = "uncommon" } }
 
 [[kind]]
-coldest_month_c = [-20, 40]
+coldest_month_c = { from = -20, to = 40 }
 group = "bird"
 id = "gull"
 lives = { coast = "common", cold_coast = "common", warm_coast = "uncommon" }
@@ -93,7 +93,7 @@ roams = { how = "wanders", km = 40 }
 weight_kg = 1.1
 
 [[kind]]
-coldest_month_c = [-4, 18]
+coldest_month_c = { from = -4, to = 18 }
 group = "bird"
 id = "albatross"
 lives = { cold_ocean = "uncommon", ocean = "rare" }
@@ -106,7 +106,7 @@ roams = { how = "wanders", km = 5000 }
 weight_kg = 8
 
 [[kind]]
-coldest_month_c = [40, 7]
+coldest_month_c = { from = 7, to = 40 }
 group = "bird"
 id = "pelican"
 lives = { coast = "rare", warm_coast = "common", wetland = "uncommon" }
@@ -119,7 +119,7 @@ roams = { how = "wanders", km = 80 }
 weight_kg = 7
 
 [[kind]]
-coldest_month_c = [-14, 12]
+coldest_month_c = { from = -14, to = 12 }
 group = "bird"
 id = "robin"
 lives = { boreal_forest = "rare", mediterranean_woodland = "common", temperate_deciduous_forest = "common", temperate_rainforest = "common" }
@@ -132,7 +132,7 @@ roams = { how = "territory", km = 0.1 }
 weight_kg = 0.02
 
 [[kind]]
-coldest_month_c = [-40, 24]
+coldest_month_c = { from = -40, to = 24 }
 group = "bird"
 id = "crow"
 lives = { alpine = "uncommon", boreal_forest = "uncommon", cold_desert = "uncommon", mediterranean_woodland = "uncommon", temperate_deciduous_forest = "common", temperate_grassland = "uncommon", temperate_rainforest = "uncommon", wetland = "uncommon" }
@@ -145,7 +145,7 @@ roams = { how = "territory", km = 1 }
 weight_kg = 0.5
 
 [[kind]]
-coldest_month_c = [-4, 24]
+coldest_month_c = { from = -4, to = 24 }
 group = "bird"
 id = "pigeon"
 lives = { alpine = "rare", cold_desert = "rare", hot_desert = "rare", mediterranean_woodland = "common", temperate_deciduous_forest = "rare" }
@@ -158,7 +158,7 @@ roams = { how = "stays", km = 3 }
 weight_kg = 0.35
 
 [[kind]]
-coldest_month_c = [-32, 40]
+coldest_month_c = { from = -32, to = 40 }
 group = "bird"
 id = "owl"
 lives = { boreal_forest = "uncommon", temperate_deciduous_forest = "uncommon", temperate_rainforest = "uncommon", tropical_rainforest = "uncommon", tropical_seasonal_forest = "uncommon" }
@@ -171,7 +171,7 @@ roams = { how = "territory", km = 1.5 }
 weight_kg = 0.6
 
 [[kind]]
-coldest_month_c = [-10, -60]
+coldest_month_c = { from = -60, to = -10 }
 group = "bird"
 id = "snowy-owl"
 lives = { tundra = "common" }
@@ -184,7 +184,7 @@ roams = { how = "wanders", km = 300 }
 weight_kg = 2
 
 [[kind]]
-coldest_month_c = [-30, 40]
+coldest_month_c = { from = -30, to = 40 }
 group = "bird"
 id = "hawk"
 lives = { boreal_forest = "uncommon", hot_desert = "uncommon", mediterranean_woodland = "uncommon", savanna = "uncommon", temperate_deciduous_forest = "uncommon", temperate_grassland = "common" }
@@ -197,7 +197,7 @@ roams = { how = "territory", km = 3 }
 weight_kg = 1.1
 
 [[kind]]
-coldest_month_c = [-38, 20]
+coldest_month_c = { from = -38, to = 20 }
 group = "bird"
 id = "eagle"
 lives = { alpine = "common", boreal_forest = "uncommon", cold_desert = "uncommon", mediterranean_woodland = "uncommon", temperate_grassland = "uncommon", temperate_rainforest = "uncommon" }
@@ -210,7 +210,7 @@ roams = { how = "territory", km = 10 }
 weight_kg = 4.8
 
 [[kind]]
-coldest_month_c = [0, 40]
+coldest_month_c = { from = 0, to = 40 }
 group = "bird"
 id = "vulture"
 lives = { cold_desert = "uncommon", hot_desert = "common", mediterranean_woodland = "rare", savanna = "common", tropical_seasonal_forest = "uncommon" }
@@ -223,7 +223,7 @@ roams = { how = "wanders", km = 80 }
 weight_kg = 8.5
 
 [[kind]]
-coldest_month_c = [-20, 16]
+coldest_month_c = { from = -20, to = 16 }
 group = "bird"
 id = "condor"
 lives = { alpine = "common", cold_desert = "uncommon", mediterranean_woodland = "rare" }
@@ -236,7 +236,7 @@ roams = { how = "wanders", km = 200 }
 weight_kg = 11
 
 [[kind]]
-coldest_month_c = [-40, 24]
+coldest_month_c = { from = -40, to = 24 }
 group = "bird"
 id = "duck"
 lives = { boreal_forest = "uncommon", mediterranean_woodland = "rare", temperate_deciduous_forest = "uncommon", temperate_grassland = "uncommon", temperate_rainforest = "uncommon", wetland = "common" }
@@ -250,7 +250,7 @@ weight_kg = 1.1
 winters = { above_c = -2, lives = { mediterranean_woodland = "uncommon", savanna = "rare", temperate_deciduous_forest = "uncommon", temperate_grassland = "uncommon", temperate_rainforest = "uncommon", wetland = "common" } }
 
 [[kind]]
-coldest_month_c = [-60, 0]
+coldest_month_c = { from = -60, to = 0 }
 group = "bird"
 id = "wild-goose"
 lives = { boreal_forest = "rare", tundra = "common", wetland = "uncommon" }
@@ -264,7 +264,7 @@ weight_kg = 3.5
 winters = { above_c = -3, lives = { mediterranean_woodland = "uncommon", temperate_deciduous_forest = "uncommon", temperate_grassland = "uncommon", temperate_rainforest = "uncommon", wetland = "common" } }
 
 [[kind]]
-coldest_month_c = [-45, 6]
+coldest_month_c = { from = -45, to = 6 }
 group = "bird"
 id = "swan"
 lives = { boreal_forest = "rare", temperate_deciduous_forest = "rare", tundra = "rare", wetland = "uncommon" }
@@ -277,7 +277,7 @@ roams = { how = "territory", km = 1 }
 weight_kg = 11
 
 [[kind]]
-coldest_month_c = [-16, 40]
+coldest_month_c = { from = -16, to = 40 }
 group = "bird"
 id = "heron"
 lives = { temperate_deciduous_forest = "uncommon", temperate_rainforest = "uncommon", tropical_rainforest = "uncommon", tropical_seasonal_forest = "uncommon", wetland = "common" }
@@ -290,7 +290,7 @@ roams = { how = "stays", km = 10 }
 weight_kg = 1.7
 
 [[kind]]
-coldest_month_c = [-10, 10]
+coldest_month_c = { from = -10, to = 10 }
 group = "bird"
 id = "stork"
 lives = { mediterranean_woodland = "uncommon", temperate_deciduous_forest = "uncommon", temperate_grassland = "uncommon" }
@@ -304,7 +304,7 @@ weight_kg = 3.5
 winters = { above_c = 10, lives = { savanna = "common", tropical_seasonal_forest = "uncommon", wetland = "uncommon" } }
 
 [[kind]]
-coldest_month_c = [-32, 2]
+coldest_month_c = { from = -32, to = 2 }
 group = "bird"
 id = "crane"
 lives = { boreal_forest = "uncommon", temperate_grassland = "rare", wetland = "uncommon" }
@@ -318,7 +318,7 @@ weight_kg = 5
 winters = { above_c = 4, lives = { mediterranean_woodland = "uncommon", savanna = "uncommon", temperate_grassland = "uncommon", wetland = "uncommon" } }
 
 [[kind]]
-coldest_month_c = [40, 6]
+coldest_month_c = { from = 6, to = 40 }
 group = "bird"
 id = "flamingo"
 lives = { hot_desert = "rare", savanna = "rare", wetland = "common" }
@@ -331,7 +331,7 @@ roams = { how = "wanders", km = 200 }
 weight_kg = 3
 
 [[kind]]
-coldest_month_c = [-8, 40]
+coldest_month_c = { from = -8, to = 40 }
 group = "bird"
 id = "kingfisher"
 lives = { temperate_deciduous_forest = "uncommon", temperate_rainforest = "uncommon", tropical_rainforest = "uncommon", tropical_seasonal_forest = "uncommon", wetland = "common" }
@@ -344,7 +344,7 @@ roams = { how = "territory", km = 1.5 }
 weight_kg = 0.04
 
 [[kind]]
-coldest_month_c = [-50, 2]
+coldest_month_c = { from = -50, to = 2 }
 crosses_km = 150
 group = "bird"
 id = "grouse"
@@ -358,7 +358,7 @@ roams = { how = "stays", km = 1 }
 weight_kg = 1.8
 
 [[kind]]
-coldest_month_c = [-18, 8]
+coldest_month_c = { from = -18, to = 8 }
 group = "bird"
 id = "pheasant"
 lives = { temperate_deciduous_forest = "common", temperate_grassland = "uncommon", temperate_rainforest = "uncommon" }
@@ -371,7 +371,7 @@ roams = { how = "stays", km = 1 }
 weight_kg = 1.2
 
 [[kind]]
-coldest_month_c = [-10, 16]
+coldest_month_c = { from = -10, to = 16 }
 group = "bird"
 id = "turkey"
 lives = { mediterranean_woodland = "uncommon", temperate_deciduous_forest = "common", temperate_grassland = "rare" }
@@ -384,7 +384,7 @@ roams = { how = "wanders", km = 5 }
 weight_kg = 7
 
 [[kind]]
-coldest_month_c = [13, 40]
+coldest_month_c = { from = 13, to = 40 }
 group = "bird"
 id = "jungle-fowl"
 lives = { tropical_rainforest = "common", tropical_seasonal_forest = "common" }
@@ -397,7 +397,7 @@ roams = { how = "stays", km = 1 }
 weight_kg = 1
 
 [[kind]]
-coldest_month_c = [40, 9]
+coldest_month_c = { from = 9, to = 40 }
 group = "bird"
 id = "guinea-fowl"
 lives = { savanna = "common", tropical_seasonal_forest = "uncommon" }
@@ -410,7 +410,7 @@ roams = { how = "stays", km = 2 }
 weight_kg = 1.4
 
 [[kind]]
-coldest_month_c = [12, 40]
+coldest_month_c = { from = 12, to = 40 }
 group = "bird"
 id = "peafowl"
 lives = { savanna = "rare", tropical_seasonal_forest = "uncommon" }
@@ -423,7 +423,7 @@ roams = { how = "stays", km = 2 }
 weight_kg = 4
 
 [[kind]]
-coldest_month_c = [12, 40]
+coldest_month_c = { from = 12, to = 40 }
 group = "bird"
 id = "parrot"
 lives = { savanna = "uncommon", tropical_rainforest = "common", tropical_seasonal_forest = "common", wetland = "uncommon" }
@@ -436,7 +436,7 @@ roams = { how = "wanders", km = 10 }
 weight_kg = 1
 
 [[kind]]
-coldest_month_c = [17, 40]
+coldest_month_c = { from = 17, to = 40 }
 group = "bird"
 id = "toucan"
 lives = { tropical_rainforest = "common", tropical_seasonal_forest = "uncommon" }
@@ -449,7 +449,7 @@ roams = { how = "stays", km = 2 }
 weight_kg = 0.5
 
 [[kind]]
-coldest_month_c = [13, 40]
+coldest_month_c = { from = 13, to = 40 }
 group = "bird"
 id = "hornbill"
 lives = { savanna = "uncommon", tropical_rainforest = "common", tropical_seasonal_forest = "uncommon" }
@@ -462,7 +462,7 @@ roams = { how = "wanders", km = 10 }
 weight_kg = 2.5
 
 [[kind]]
-coldest_month_c = [40, 5]
+coldest_month_c = { from = 5, to = 40 }
 group = "bird"
 id = "hummingbird"
 lives = { alpine = "rare", mediterranean_woodland = "uncommon", tropical_rainforest = "common", tropical_seasonal_forest = "common" }
@@ -475,7 +475,7 @@ roams = { how = "stays", km = 1 }
 weight_kg = 0.005
 
 [[kind]]
-coldest_month_c = [-25, 16]
+coldest_month_c = { from = -25, to = 16 }
 group = "bird"
 id = "swallow"
 lives = { boreal_forest = "rare", mediterranean_woodland = "common", temperate_deciduous_forest = "common", temperate_grassland = "common", temperate_rainforest = "uncommon" }

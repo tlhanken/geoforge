@@ -20,7 +20,7 @@ niche = "wyrm"
 moves = "flies"
 weight_kg = 2500
 lives = { ice_sheet = "rare", tundra = "rare", alpine = "uncommon" }
-coldest_month_c = [-60, -5]
+coldest_month_c = { from = -60, to = -5 }
 people_per_km2 = 4
 roams = { how = "territory", km = 150 }
 

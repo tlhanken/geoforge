@@ -6,7 +6,7 @@ use geoforge_core::geom::UnitVec3;
 use geoforge_core::grid::{Cell, Grid, distance_field};
 use geoforge_core::product::ProductId;
 use geoforge_products::Products;
-use geoforge_products::creatures::{Abundance, Kind, Moves, Winters};
+use geoforge_products::creatures::{Abundance, Kind, Moves, Span, Winters};
 use rayon::prelude::*;
 use std::collections::BTreeMap;
 
@@ -79,7 +79,7 @@ impl Ground {
 
     /// How many of `kind` one cell can hold.
     pub fn at(&self, kind: &Kind, c: Cell) -> Option<Abundance> {
-        let [low, high] = kind.coldest_month_c;
+        let Span { from: low, to: high } = kind.coldest_month_c;
         self.one(&kind.lives, low, high, c)
     }
 
@@ -99,7 +99,7 @@ impl Ground {
 
     /// How many of `kind` each cell can hold.
     pub fn suits(&self, kind: &Kind) -> Vec<Option<Abundance>> {
-        let [low, high] = kind.coldest_month_c;
+        let Span { from: low, to: high } = kind.coldest_month_c;
         self.within(&kind.lives, low, high)
     }
 
@@ -119,7 +119,7 @@ impl Ground {
         let of_the_sea = !kind.lives.keys().any(|h| !SEAS.contains(&h.as_str()));
         let barren = kind.barren_km.unwrap_or(if flies { 1500.0 } else { 500.0 });
         let crosses = kind.crosses_km.unwrap_or(if flies { 600.0 } else { 25.0 });
-        let on_ice = if kind.coldest_month_c[0] < -30.0 { crosses.max(BRIDGE_KM) } else { crosses };
+        let on_ice = if kind.coldest_month_c.from < -30.0 { crosses.max(BRIDGE_KM) } else { crosses };
         let ice = self.habitats.iter().position(|h| h == "ice_sheet");
         (0..self.habitat.len())
             .map(|c| match (of_the_sea, self.is_sea(c)) {

@@ -1,8 +1,9 @@
 //! The kinds of animal a world has: Earth's, which are files in this crate, and those added to them.
 
 use geoforge_core::Error;
-use geoforge_products::creatures::Kind;
+use geoforge_products::creatures::{Kind, Span};
 use serde::{Deserialize, Serialize};
+use std::cmp::Ordering;
 use std::collections::BTreeMap;
 
 const FILES: [(&str, &str); 8] = [
@@ -86,12 +87,12 @@ fn sound(id: &str, mut row: toml::Table) -> Result<Kind, Error> {
     if kind.id.is_empty() || !kind.id.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-') {
         return Err(wrong("an id is small letters, digits and dashes".into()));
     }
-    let [low, high] = kind.coldest_month_c;
-    if !(low < high) {
+    let Span { from: low, to: high } = kind.coldest_month_c;
+    if low.partial_cmp(&high) != Some(Ordering::Less) {
         return Err(wrong("coldest_month_c goes from the coldest to the warmest".into()));
     }
     let lengths = [Some(kind.roams.km), kind.roams.journey_km, kind.crosses_km, kind.barren_km, kind.spreads_km];
-    if kind.lives.is_empty() || !(kind.weight_kg > 0.0) || kind.people_per_km2 < 0.0 || lengths.into_iter().flatten().any(|km| !(km >= 0.0)) {
+    if kind.lives.is_empty() || kind.weight_kg.partial_cmp(&0.0) != Some(Ordering::Greater) || kind.people_per_km2 < 0.0 || lengths.into_iter().flatten().any(|km| km < 0.0 || km.is_nan()) {
         return Err(wrong("it needs somewhere to live, a weight, and no number below nothing".into()));
     }
     Ok(kind)

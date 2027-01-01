@@ -92,7 +92,7 @@ const CREATURES_TEMPLATE: &str = r##"# Animals of this universe, added to Earth'
 # moves = "flies"
 # weight_kg = 2500
 # lives = { ice_sheet = "rare", tundra = "rare", alpine = "uncommon" }
-# coldest_month_c = [-60, -5]
+# coldest_month_c = { from = -60, to = -5 }
 # people_per_km2 = 4               # more people than this drive it out
 # roams = { how = "territory", km = 150 }
 "##;
