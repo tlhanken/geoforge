@@ -9,7 +9,7 @@ scheduled. What comes next is in `TODO.md`, which carries over the open items st
 
 - **150 Earthlike kinds of animal, and where each lives**, a layer of their own. Each begins somewhere and spreads over ground that suits
   it until the sea, barren ground or a rival stops it, so two lands with one climate have different animals. People drive them out where there are too many.
-- Of 47 kinds looked for at 25 places on Earth, 87.6% of the places they lived are reached and they keep out of 95.2% of the others; climate alone keeps
+- Of 47 kinds looked for at 29 places on Earth, 87.6% of the places they lived are reached and they keep out of 95.2% of the others; climate alone keeps
   out of 60%.
 - **Every kind is data**, in files anyone can add to, change or leave out in a universe's `creatures` folder (`CREATURES.md`). Each says how far it
   travels: it stays, holds a territory, wanders or migrates.
