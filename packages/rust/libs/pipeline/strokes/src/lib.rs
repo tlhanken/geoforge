@@ -10,6 +10,7 @@
 //! The canvas holds each map twice: as the world made it, and as it is with everything painted
 //! so far. What a stroke erases goes back to the first.
 
+mod animals;
 mod ground;
 mod maps;
 mod marked;
@@ -43,7 +44,7 @@ use std::cmp::Reverse;
 use std::collections::{BinaryHeap, HashMap, HashSet};
 
 /// The maps strokes change, those others are made from first.
-pub const PAINTED: [ProductId; 41] = [
+pub const PAINTED: [ProductId; 42] = [
     ProductId::Plates,
     ProductId::CrustType,
     ProductId::CrustAge,
@@ -72,6 +73,7 @@ pub const PAINTED: [ProductId; 41] = [
     ProductId::Rivers,
     ProductId::Watersheds,
     ProductId::Biome,
+    ProductId::Creatures,
     ProductId::Deposits,
     ProductId::Cultures,
     ProductId::SettledYears,
@@ -217,6 +219,8 @@ pub enum Tool {
     River { flow: f64 },
     /// Dry up the rivers under the stroke.
     Dry,
+    /// Let the animal called so live on the ground under the stroke, or on none of it.
+    Live { animal: String, here: bool },
     /// Take the paint off, of every kind.
     Erase,
 }
@@ -238,6 +242,7 @@ impl Tool {
             Tool::River { .. } | Tool::Dry => ProductId::Rivers,
             Tool::Culture { .. } | Tool::People { .. } => ProductId::Cultures,
             Tool::Found { .. } | Tool::MoveTown | Tool::ChangeTown { .. } | Tool::Raze => ProductId::Settlements,
+            Tool::Live { .. } => ProductId::Creatures,
             Tool::Erase => return None,
         })
     }
@@ -385,6 +390,10 @@ impl Canvas<'_> {
             Tool::MoveTown => self.move_town(first, last),
             Tool::ChangeTown { name, people } => self.change_town(first, name.as_deref(), *people),
             Tool::Raze => self.raze(first),
+            Tool::Live { animal, here } => {
+                let cells = self.ragged(&under, stroke.radius_km);
+                self.live(animal, *here, cells);
+            }
             Tool::Erase => self.erase(&under),
             mark => self.mark(mark, stroke, &under),
         }
@@ -476,6 +485,7 @@ impl Canvas<'_> {
         }
         self.give_back_towns(under);
         self.give_back_marks(under);
+        self.give_back_animals(under);
     }
 }
 

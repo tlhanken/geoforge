@@ -22,6 +22,7 @@ pub use registry::Implementation;
 pub use views::View;
 
 use geoforge_body::BodyContext;
+use geoforge_creatures::kinds::KindFile;
 use geoforge_core::grid::{AnyGrid, Cell, Grid, GridSpec};
 use geoforge_core::key::Key;
 use geoforge_core::product::{Hash, LayerId, ProductId, Source};
@@ -259,13 +260,22 @@ pub fn quicken(world: &mut World) -> Result<()> {
 /// # Errors
 /// If the stored parameters do not parse.
 pub fn params_of(world: &World, i: Implementation) -> Result<serde_json::Value> {
-    i.resolve_params(world.manifest.params.get(i.name()))
+    let mut params = i.resolve_params(world.manifest.params.get(i.name()))?;
+    if let (Implementation::Creatures, Some(added)) = (i, params.get_mut("added").and_then(|a| a.as_array_mut())) {
+        for (name, text) in world.creature_files()? {
+            let file = KindFile::read(&name, &text)?;
+            if file != KindFile::default() {
+                added.push(serde_json::to_value(file)?);
+            }
+        }
+    }
+    Ok(params)
 }
 
 /// What to tell of an implementation's settings in the world ([`settings::notes`]).
 fn settings_notes(world: &World, i: Implementation) -> Result<Vec<String>> {
     let Some(stored) = world.manifest.params.get(i.name()) else { return Ok(Vec::new()) };
-    Ok(settings::notes(stored, &params_of(world, i)?, &i.resolve_params(None)?))
+    Ok(settings::notes(stored, &i.resolve_params(Some(stored))?, &i.resolve_params(None)?))
 }
 
 /// Work out what is fresh, stale or missing.

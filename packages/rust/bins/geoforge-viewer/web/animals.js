@@ -18,11 +18,13 @@ let before = 'appearance';
 const key = (s) => s.address + s.stamp;
 export const mapOf = (layer) => layer.split('/')[0];
 export const isAnimals = (layer) => mapOf(layer) === MAP;
-const picked = (layer) => layer.split('/')[1];
+export const animalMap = (id) => `${MAP}/${id}`;
+// Whose map `layer` is, if one animal's.
+export const picked = (layer) => layer.split('/')[1];
 const nameOf = (s, id) => lists.get(key(s))?.find((a) => a.id === id)?.name;
 // What the map shown is called, when it is one animal's.
 export const animalTitle = (s, layer) => (picked(layer) ? `Where the ${(nameOf(s, picked(layer)) || picked(layer)).toLowerCase()} lives` : null);
-const titled = (g) => GROUPS[g] || g[0].toUpperCase() + g.slice(1);
+const titled = (g) => GROUPS[g] || `${g[0].toUpperCase()}${g.slice(1)}s`;
 
 const button = (a, layer) => `<button data-animal="${esc(a.id)}" class="${picked(layer) === a.id ? 'on' : ''}">${esc(a.name)}${a.told ? ` <small>${esc(a.told)}</small>` : ''}</button>`;
 
@@ -54,7 +56,7 @@ export function animalsPanel(s, layer) {
 // `show` shows a map, and `redrawn` draws the panel again.
 export function animalsButtons(s, layer, show, redrawn) {
   if ($('animalsbutton')) $('animalsbutton').onclick = () => { if (!isAnimals(layer)) before = layer; show(isAnimals(layer) ? before : MAP); };
-  const pick = () => { for (const b of document.querySelectorAll('[data-animal]')) b.onclick = () => show(`${MAP}/${b.dataset.animal}`); };
+  const pick = () => { for (const b of document.querySelectorAll('[data-animal]')) b.onclick = () => show(animalMap(b.dataset.animal)); };
   pick();
   if (!isAnimals(layer)) return;
   const fetched = async (kept, k, path) => {

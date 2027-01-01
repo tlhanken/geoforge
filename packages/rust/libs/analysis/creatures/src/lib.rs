@@ -52,7 +52,6 @@ pub struct CreaturesParams {
     pub land_km2: f64,
     /// Kinds added to Earth's, or changed, file by file. Those of the universe's `creatures`
     /// folder come after these.
-    #[serde(skip_serializing_if = "Vec::is_empty")]
     pub added: Vec<KindFile>,
 }
 

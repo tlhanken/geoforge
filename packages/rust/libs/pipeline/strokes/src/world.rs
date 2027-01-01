@@ -39,6 +39,8 @@ pub struct Brushes {
     pub flows: Vec<(ProductId, f64)>,
     /// The lists of places.
     pub places: Vec<Places>,
+    /// The animals, by id and name.
+    pub animals: Vec<[String; 2]>,
     pub rivers: bool,
     pub roads: bool,
     /// The world's radius, which a brush's size is measured against.
@@ -112,10 +114,19 @@ pub fn brushes(world: &World) -> Result<Brushes> {
         regions: now(world, &marks::REGIONS, |map, data| Regions { map, new: marks::next(data), asked: marks::asked(map) })?,
         flows: marks::FASTEST.into_iter().filter(|f| world.has_product(f.0)).collect(),
         places: now(world, &marks::PLACES, |map, data| Places { map, asked: marks::asked(map), list: marks::places(data).into_iter().map(|((lat, lon), said)| Place { lat, lon, said }).collect() })?,
+        animals: animals(world)?,
         rivers: world.has_product(ProductId::Rivers),
         roads: world.has_product(ProductId::Roads) && world.has_product(ProductId::Settlements),
         radius_km: body.exterior.radius_km,
     })
+}
+
+/// The world's animals, by name.
+fn animals(world: &World) -> Result<Vec<[String; 2]>> {
+    let Some(ProductData::Creatures(all)) = world.load_product(ProductId::Creatures)? else { return Ok(Vec::new()) };
+    let mut named: Vec<[String; 2]> = all.rows.into_values().map(|c| [c.kind.id, c.kind.name]).collect();
+    named.sort_by(|a, b| a[1].cmp(&b[1]));
+    Ok(named)
 }
 
 /// Tell something of those of `maps` that `world` has, as they are with their edits.
@@ -156,6 +167,9 @@ pub fn paint(world: &mut World, strokes: &[Stroke]) -> Result<Vec<(ProductId, us
         Some(map) => world.has_product(map),
         None => true,
     };
+    if let Some(Tool::Live { animal, .. }) = strokes.iter().map(|s| &s.tool).find(|t| matches!(t, Tool::Live { animal, .. } if !has.animals.iter().any(|a| a[0] == *animal))) {
+        return Err(PipelineError::Invalid(format!("no {animal} lives on this world")));
+    }
     if let Some(s) = strokes.iter().find(|s| !possible(&s.tool)) {
         return Err(PipelineError::Invalid(format!("this world has no {} to paint: generate it first", s.tool.map().map_or("map", ProductId::name))));
     }
