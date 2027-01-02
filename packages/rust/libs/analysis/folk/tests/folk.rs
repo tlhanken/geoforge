@@ -1,0 +1,151 @@
+//! Sister cultures, minorities and mixed faiths on a small world set by hand.
+
+use geoforge_core::Error;
+use geoforge_core::geom::UnitVec3;
+use geoforge_core::grid::{AnyGrid, Cell, Grid, GridSpec};
+use geoforge_core::key::Key;
+use geoforge_core::shapes::{Field, Network, Partition, Table};
+use geoforge_folk::Folk;
+use geoforge_products::surface::{Culture, Faith, Living, State};
+use geoforge_products::{ProductData, Products};
+
+const KM: f64 = 6371.0;
+
+fn grid() -> AnyGrid {
+    GridSpec::Equirect { width: 1440, height: 720 }.build().unwrap()
+}
+
+fn cell(g: &AnyGrid, lon: f64) -> Cell {
+    g.locate(UnitVec3::from_lat_lon(0.1, lon))
+}
+
+/// Land within 15° of the equator and the prime meridian, 20 people to a square kilometre. The
+/// West's people hold it as far as 9° E and the East's beyond, both of one faith but for the far
+/// east's. Two states of a kind meet at 0°, where the ground rises `relief` metres.
+fn world(g: &AnyGrid, rule: &str, relief: f32) -> Products {
+    let at = |c: Cell| g.center(c).to_lat_lon();
+    let land = |c: Cell| at(c).lat_deg.abs() < 15.0 && at(c).lon_deg.abs() < 15.0;
+    let of = |f: &dyn Fn(Cell) -> f32| Field::from_values(g.spec(), g.cells().map(f).collect());
+    let split = |lon: f64| Field::from_values(g.spec(), g.cells().map(|c| if land(c) { 1 + u32::from(at(c).lon_deg > lon) } else { 0 }).collect());
+    let culture = |name: &str| Culture {
+        name: name.into(),
+        family: name.into(),
+        color: [120; 3],
+        mother: None,
+        hearth: g.center(0),
+        years: 5000.0,
+        technology: 3.0,
+        living: Living::Farming,
+        kind: Some("dwarf".into()),
+        namer: "norse".into(),
+    };
+    let state = |name: &str| State { name: name.into(), color: [9; 3], rule: rule.into(), capital: None };
+    let faith = |name: &str| Faith { name: name.into(), color: [9; 3], spreads: true, hearth: g.center(0), years: 1000.0 };
+    let mut p = Products::new();
+    p.insert(ProductData::Elevation(of(&|c| if land(c) { 100.0 } else { -3000.0 })));
+    p.insert(ProductData::Relief(of(&|c| if at(c).lon_deg.abs() < 1.0 { relief } else { 0.0 })));
+    p.insert(ProductData::Population(of(&|c| if land(c) { 20.0 } else { 0.0 })));
+    p.insert(ProductData::Rivers(Network::default()));
+    p.insert(ProductData::Cultures(Partition { owner: split(9.0), table: Table { rows: [(Key(1), culture("West")), (Key(2), culture("East"))].into() } }));
+    p.insert(ProductData::States(Partition { owner: split(0.0), table: Table { rows: [(Key(1), state("Near")), (Key(2), state("Far"))].into() } }));
+    p.insert(ProductData::Faiths(Partition { owner: split(12.0), table: Table { rows: [(Key(1), faith("Old")), (Key(2), faith("New"))].into() } }));
+    p
+}
+
+/// A border between two kingdoms among heights has made two peoples of one.
+#[test]
+#[cfg_attr(any(), bloomery("ANALYSIS-FOLK-SISTERS-001"))]
+#[cfg_attr(any(), bloomery("ANALYSIS-FOLK-SISTERS-002"))]
+fn an_old_border_makes_sisters_of_one_people() {
+    let g = grid();
+    let p = world(&g, "kingdom", 900.0);
+    let folk = Folk::of(&p, &g, KM).unwrap();
+    let [sister] = folk.sisters() else { panic!("{:?}", folk.sisters()) };
+    // The greater half is west of the border and keeps its name.
+    assert_eq!((sister.of, sister.state), (Key(1), Key(2)));
+    assert_eq!((folk.culture_of(cell(&g, -5.0)), folk.culture_of(cell(&g, 5.0)), folk.culture_of(cell(&g, 12.0))), (Some(Key(1)), Some(sister.key), Some(Key(2))));
+    let (one, half) = (folk.culture(Key(1)).unwrap(), folk.culture(sister.key).unwrap());
+    assert!(half.name != one.name && half.color != one.color && half.namer != one.namer, "{half:?}");
+    assert_eq!((&half.family, &half.kind, half.mother, half.living), (&one.family, &one.kind, Some(Key(1)), one.living));
+    assert_eq!(folk.sisters(), Folk::of(&p, &g, KM).unwrap().sisters(), "the same each time");
+}
+
+#[test]
+#[cfg_attr(any(), bloomery("ANALYSIS-FOLK-SISTERS-001"))]
+fn a_border_that_does_not_last_parts_nobody() {
+    let g = grid();
+    for (rule, relief) in [("kingdom", 0.0), ("duchy", 900.0)] {
+        let p = world(&g, rule, relief);
+        assert!(Folk::of(&p, &g, KM).unwrap().sisters().is_empty(), "{rule} over {relief} m");
+    }
+    let mut p = world(&g, "kingdom", 900.0);
+    p.remove(geoforge_core::product::ProductId::States);
+    assert!(Folk::of(&p, &g, KM).unwrap().sisters().is_empty(), "nor is there any without states");
+}
+
+#[test]
+#[cfg_attr(any(), bloomery("ANALYSIS-FOLK-MIXING-001"))]
+#[cfg_attr(any(), bloomery("ANALYSIS-FOLK-MIXING-002"))]
+fn peoples_live_among_each_other_where_they_meet() {
+    let g = grid();
+    let p = world(&g, "duchy", 0.0);
+    let folk = Folk::of(&p, &g, KM).unwrap();
+    let others = |lon: f64| 1.0 - folk.cultures_at(cell(&g, lon))[0].share;
+    assert!(others(8.85) > others(8.35) && others(8.35) > 0.01, "fewer the further off: {} {}", others(8.85), others(8.35));
+    assert_eq!(folk.cultures_at(cell(&g, 5.0)).len(), 1, "none far inside");
+    let at = folk.cultures_at(cell(&g, 9.1));
+    assert!(at[0].of == Key(2) && at[1].of == Key(1) && at[0].share > 0.5 && (at[0].share + at[1].share - 1.0).abs() < 1e-9, "{at:?}");
+    assert!(folk.cultures_at(cell(&g, 40.0)).is_empty(), "nobody lives at sea");
+    // The map tells the same as each place.
+    let mixed = folk.mixed();
+    for lon in [5.0, 8.35, 8.85, 9.1] {
+        assert!((mixed[cell(&g, lon) as usize].unwrap() - others(lon)).abs() < 1e-12);
+    }
+    assert_eq!(mixed[cell(&g, 40.0) as usize], None);
+}
+
+#[test]
+#[cfg_attr(any(), bloomery("ANALYSIS-FOLK-MIXING-003"))]
+fn faiths_mix_as_peoples_do() {
+    let g = grid();
+    let p = world(&g, "duchy", 0.0);
+    let folk = Folk::of(&p, &g, KM).unwrap();
+    let at = folk.faiths_at(cell(&g, 11.75));
+    assert!(at.len() == 2 && at[0].of == Key(1) && at[1].share > 0.05, "{at:?}");
+    assert!(folk.faiths_at(cell(&g, 9.1)).len() == 1, "one faith on both sides of two peoples' border");
+}
+
+/// A few of the ruling people live among those they rule, more than of any other as near.
+#[test]
+#[cfg_attr(any(), bloomery("ANALYSIS-FOLK-MIXING-002"))]
+fn rulers_settle_among_the_ruled() {
+    let g = grid();
+    let mut p = world(&g, "duchy", 0.0);
+    let share = |p: &Products| Folk::of(p, &g, KM).unwrap().cultures_at(cell(&g, 8.75))[1].share;
+    let before = share(&p);
+    let seat = g.center(cell(&g, 12.0)).to_lat_lon();
+    let town = geoforge_products::surface::Settlement {
+        name: "Seat".into(),
+        people: 9000.0,
+        lat_deg: seat.lat_deg,
+        lon_deg: seat.lon_deg,
+        culture: None,
+        stands: Vec::new(),
+        makes: Vec::new(),
+        sells: Vec::new(),
+        buys: Vec::new(),
+        serves: 0.0,
+    };
+    p.insert(ProductData::Settlements(Table { rows: [(Key(7), town)].into() }));
+    let Some(ProductData::States(mut states)) = p.remove(geoforge_core::product::ProductId::States) else { panic!() };
+    states.table.rows.get_mut(&Key(2)).unwrap().capital = Some(Key(7));
+    p.insert(ProductData::States(states));
+    assert!(share(&p) > before, "{} after {before}", share(&p));
+}
+
+#[test]
+#[cfg_attr(any(), bloomery("ANALYSIS-FOLK-MIXING-001"))]
+fn what_is_missing_is_named() {
+    let g = grid();
+    assert!(matches!(Folk::of(&Products::new(), &g, KM), Err(Error::MissingInput(_))));
+}

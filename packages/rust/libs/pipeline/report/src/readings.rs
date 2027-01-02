@@ -5,6 +5,8 @@ use crate::{GROUPS, heading, num};
 use geoforge_body::BodyContext;
 use geoforge_core::geom::UnitVec3;
 use geoforge_core::grid::{AnyGrid, Cell, Grid};
+use geoforge_core::key::Key;
+use geoforge_folk::{Folk, Part};
 use geoforge_pipeline::views::{Map, View};
 use geoforge_products::surface::Category;
 use geoforge_products::{ProductData, Products};
@@ -30,8 +32,32 @@ pub fn readings(products: &Products, grid: &AnyGrid, body: &BodyContext, cell: C
             out.push(reading(v.name(), crate::caption(v.name()), value));
         }
     }
+    out.extend(among(products, grid, body, cell));
     let order = |r: &Reading| GROUPS.iter().position(|(_, h, _)| *h == r.group).unwrap_or(GROUPS.len());
     out.sort_by_key(order);
+    out
+}
+
+/// Those who live at `cell` beside its own culture and faith, and the people its own were once one with.
+fn among(products: &Products, grid: &AnyGrid, body: &BodyContext, cell: Cell) -> Vec<Reading> {
+    let Ok(folk) = Folk::of(products, grid, body.exterior.radius_km) else { return Vec::new() };
+    let told = |parts: Vec<Part>, called: &dyn Fn(Key) -> Option<String>| {
+        let some = parts.iter().filter(|p| p.share >= 0.01).filter_map(|p| Some(format!("{} {:.0}%", called(p.of)?, 100.0 * p.share)));
+        some.collect::<Vec<_>>().join(", ")
+    };
+    let mut out = Vec::new();
+    let cultures = folk.cultures_at(cell);
+    let sister = folk.sisters().iter().find(|s| folk.culture_of(cell) == Some(s.key));
+    if let Some((s, one)) = sister.and_then(|s| Some((s, folk.culture(s.of)?))) {
+        out.push(reading("mixing", "Parted by a border".into(), format!("{}, who were one with the {}", s.row.name, one.name)));
+    }
+    if cultures.len() > 1 {
+        out.push(reading("mixing", "Who lives there".into(), told(cultures, &|k| folk.culture(k).map(|c| c.name.clone()))));
+    }
+    let faiths = folk.faiths_at(cell);
+    if faiths.len() > 1 {
+        out.push(reading("mixing", "What they believe".into(), told(faiths, &|k| products.faiths()?.table.get(k).map(|f| f.name.clone()))));
+    }
     out
 }
 
@@ -215,7 +241,6 @@ pub(crate) fn told(k: &geoforge_pipeline::views::Class) -> String {
 mod tests {
     use super::*;
     use geoforge_core::grid::GridSpec;
-    use geoforge_core::key::Key;
     use geoforge_core::shapes::{Field, Partition, Table};
     use geoforge_pipeline::views::{Class, Classes, Quantity};
     use geoforge_products::surface::Plate;

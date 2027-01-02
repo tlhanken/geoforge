@@ -18,6 +18,7 @@ use geoforge_body::BodyContext;
 use geoforge_core::grid::{AnyGrid, Cell, Grid};
 use geoforge_core::product::ProductId;
 use geoforge_deposits::Deposit;
+use geoforge_folk::Folk;
 use geoforge_people::herds::{self, Herds};
 use geoforge_products::Products;
 use geoforge_tides::TideRange;
@@ -55,6 +56,8 @@ pub enum View {
     Tides,
     /// Where herders are in summer and in winter.
     Herding,
+    /// The share of a place's people who live among those of another culture.
+    Mixing,
 }
 
 impl View {
@@ -66,13 +69,13 @@ impl View {
         v.extend(Hazard::ALL.map(Self::Hazard));
         v.push(Self::Lightning);
         v.extend([Self::Pressure { july: false }, Self::Pressure { july: true }, Self::Dunes]);
-        v.extend([Self::SeaIce, Self::Reefs, Self::Productivity, Self::Tides, Self::Herding]);
+        v.extend([Self::SeaIce, Self::Reefs, Self::Productivity, Self::Tides, Self::Herding, Self::Mixing]);
         v
     }
 
     /// Views by group name: `appearance` (true colour), `climate_maps` (Köppen, pressure, dunes),
     /// `oceans` (sea ice, reefs, productivity, tides), `resources` (deposits, soils, fertility,
-    /// timber), `hazards` or `peoples` (herding).
+    /// timber), `hazards` or `peoples` (herding, mixing).
     #[must_use]
     pub fn group(name: &str) -> Option<Vec<Self>> {
         match name {
@@ -81,7 +84,7 @@ impl View {
             "oceans" => Some(vec![Self::SeaIce, Self::Reefs, Self::Productivity, Self::Tides]),
             "resources" => Some(Self::all().into_iter().filter(|v| matches!(v, Self::Soil | Self::Fertility | Self::Timber | Self::Deposit(_))).collect()),
             "hazards" => Some(Self::all().into_iter().filter(|v| matches!(v, Self::Hazard(_) | Self::Lightning)).collect()),
-            "peoples" => Some(vec![Self::Herding]),
+            "peoples" => Some(vec![Self::Herding, Self::Mixing]),
             _ => None,
         }
     }
@@ -105,6 +108,7 @@ impl View {
             Self::Productivity => "productivity",
             Self::Tides => "tides",
             Self::Herding => "herding",
+            Self::Mixing => "mixing",
         }
     }
 
@@ -125,6 +129,7 @@ impl View {
             Self::SeaIce | Self::Reefs | Self::Productivity => &[ProductId::Elevation, ProductId::Temperature, ProductId::TemperatureRange, ProductId::SstAnomaly],
             Self::Tides => &[ProductId::Elevation],
             Self::Herding => &herds::READS,
+            Self::Mixing => &geoforge_folk::READS,
             _ => &ground::READS,
         }
     }
@@ -271,6 +276,7 @@ pub fn compute(view: View, s: &Source) -> Option<Map> {
         View::Dunes => Map::Classes(tally(s.grid, &geoforge_analysis::dunes::map(s.products, s.grid, s.body.exterior.radius_km, sea)?, Dunes::info, &Dunes::ALL)),
         View::Pressure { july } => Map::Quantity(Quantity { cells: geoforge_analysis::pressure::seasonal(s.products, s.grid, s.body, july)?, units: "hPa", contour: 4.0 }),
         View::Herding => Map::Classes(tally(s.grid, &Herds::of(s.products, s.ground()?).ok()?.over(s.ground()?), herds::class, &herds::CLASSES)),
+        View::Mixing => chances(Folk::of(s.products, s.grid, s.body.exterior.radius_km).ok()?.mixed(), "share of those who live there who are of another culture than most".into()),
         View::SeaIce | View::Reefs | View::Productivity | View::Tides => of_the_sea(view, s).filter(|_| sea)?,
     })
 }

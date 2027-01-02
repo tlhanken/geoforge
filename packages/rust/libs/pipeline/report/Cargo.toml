@@ -5,6 +5,7 @@ geoforge-core = { workspace = true }
 geoforge-creatures = { workspace = true }
 geoforge-deposits = { workspace = true }
 geoforge-ephemeris = { workspace = true }
+geoforge-folk = { workspace = true }
 geoforge-lists = { workspace = true }
 geoforge-people = { workspace = true }
 geoforge-pipeline = { workspace = true }

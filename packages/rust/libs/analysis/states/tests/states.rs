@@ -105,6 +105,20 @@ fn a_great_town_rules_those_about_it_and_a_far_one_itself() {
     assert_eq!(p.states().unwrap().table.len(), 4);
 }
 
+/// Two towns alike, one of each people, and the border between the peoples off the middle.
+#[test]
+#[cfg_attr(any(), bloomery("ANALYSIS-STATES-REALMS-008"))]
+fn a_border_settles_where_peoples_meet() {
+    let g = grid();
+    let p = world(&g, &[(0.25, -1.25, 20_000.0), (0.25, 2.25, 20_000.0)]);
+    let earth = Archetype::Earth.context(Key(1), "Earth");
+    let west = |tongues_km: f64| {
+        let made = run(&g, &earth, &p, &StatesParams { reach_km: 1.0, tongues_km, ..StatesParams::default() });
+        holds(&g, &made, 0.25, 0.25) == Some(key(&g, 0.25, -1.25))
+    };
+    assert!(west(0.0) && !west(StatesParams::default().tongues_km), "halfway without the peoples, and theirs with them");
+}
+
 /// Two towns alike, 440 km apart, and a great river nearer one of them than the middle.
 #[test]
 #[cfg_attr(any(), bloomery("ANALYSIS-STATES-REALMS-003"))]

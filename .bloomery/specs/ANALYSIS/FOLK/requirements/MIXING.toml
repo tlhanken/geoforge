@@ -1,0 +1,22 @@
+group = "MIXING"
+
+[[requirements]]
+id = "ANALYSIS-FOLK-MIXING-001"
+title = "Shares of cultures at a place"
+manual = false
+design = "design/mixing.md#who-lives-among-whom"
+ears = { type = "ubiquitous", system = "geoforge-folk", action = "tell the share of each culture among those who live at a place, its own the greatest" }
+
+[[requirements]]
+id = "ANALYSIS-FOLK-MIXING-002"
+title = "Neighbours and rulers settle near by"
+manual = false
+design = "design/mixing.md#who-lives-among-whom"
+ears = { type = "ubiquitous", system = "geoforge-folk", action = "count more of another people the nearer their land is, and more still of those who rule" }
+
+[[requirements]]
+id = "ANALYSIS-FOLK-MIXING-003"
+title = "Shares of faiths at a place"
+manual = false
+design = "design/mixing.md#faiths"
+ears = { type = "ubiquitous", system = "geoforge-folk", action = "tell the share of each faith among those who live at a place" }
