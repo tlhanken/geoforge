@@ -52,6 +52,22 @@ fn herders_winter_in_the_warm_and_summer_in_the_cool() {
     }
 }
 
+/// From the coldest country too, nobody leaves for a hotter summer with no more rain, nor for a place their
+/// camps reach anyway.
+#[test]
+#[cfg_attr(any(), bloomery("ANALYSIS-PEOPLE-HERDS-005"))]
+fn nobody_goes_to_a_hotter_summer() {
+    let (g, body) = (grid(), body());
+    let p = steppe(&g);
+    let (herds, warmth) = (Herds::of(&p, &Ground::read(&p, &g, &body).unwrap()).unwrap(), p.temperature().unwrap());
+    let journeys: Vec<_> = g.cells().filter_map(|c| Some((c, herds.journey(c)?))).collect();
+    assert!(journeys.len() > 1000, "{}", journeys.len());
+    for (c, j) in journeys {
+        let (summer, winter) = if j.here == Season::Summer { (c, j.to) } else { (j.to, c) };
+        assert!(j.km >= 40.0 && warmth.values[summer as usize] <= warmth.values[winter as usize], "{}: {j:?}", lat(&g, c));
+    }
+}
+
 /// Nobody goes anywhere on even ground, and farmers never do; each place a journey ends at has herders in
 /// the season they come for.
 #[test]

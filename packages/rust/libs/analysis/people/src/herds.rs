@@ -55,6 +55,12 @@ pub const FURTHEST_KM: f64 = 300.0;
 const WORTH_KM: f64 = 150.0;
 /// How much better, as a logarithm, grazing must be elsewhere after the way there to leave for it.
 const WORTH_LEAVING: f64 = 0.2;
+/// Nearer than this they do as well by moving camp near by, km.
+const NEAREST_KM: f64 = 40.0;
+/// How much more summer rain is worth following into a hotter summer.
+const RAINS: f64 = 1.2;
+/// The warmer and the colder months; the warmest comes first in a year.
+const HALVES: [[usize; 6]; 2] = [[9, 10, 11, 0, 1, 2], [3, 4, 5, 6, 7, 8]];
 
 /// What a land can be to herders, by when they are there.
 pub const CLASSES: [Option<Season>; 4] = [Some(Season::Summer), Some(Season::Winter), Some(Season::AllYear), None];
@@ -103,13 +109,19 @@ impl Herds {
         };
         let owners: Vec<Option<Key>> = (0..ground.sea.len()).map(owner).collect();
         let grazing: Vec<[f64; 2]> = owners.par_iter().enumerate().map(|(c, o)| o.map_or([0.0; 2], |_| grazing(ground, c, f64::from(warm_share.values[c])))).collect();
+        let summers: Vec<[f64; 2]> = owners.par_iter().enumerate().map(|(c, o)| o.map_or([0.0; 2], |_| summer(ground, c, f64::from(warm_share.values[c])))).collect();
         let (summer, winter) = rayon::join(|| best(ground, &owners, &|c| grazing[c][0]), || best(ground, &owners, &|c| grazing[c][1]));
         let journey = |c: usize| {
             // Those who leave for summer grazing are here in winter.
             let ways = [(&summer, 0, Season::Winter), (&winter, 1, Season::Summer)];
             let gains = ways.map(|(best, half, here)| (best[c].worth - grazing[c][half], Journey { here, to: best[c].to, km: best[c].km }));
-            let (gain, j) = if gains[0].0 >= gains[1].0 { gains[0] } else { gains[1] };
-            (owners[c].is_some() && gain > WORTH_LEAVING).then_some(j)
+            // Summer is spent where it is cooler, or where the rains are.
+            let sound = |j: &Journey| {
+                let (s, w) = if j.here == Season::Summer { (c, j.to as usize) } else { (j.to as usize, c) };
+                j.km >= NEAREST_KM && (summers[s][0] <= summers[w][0] || summers[s][1] >= RAINS * summers[w][1])
+            };
+            let (_, j) = gains.into_iter().filter(|(gain, j)| *gain > WORTH_LEAVING && sound(j)).max_by(|a, b| a.0.total_cmp(&b.0))?;
+            owners[c].map(|_| j)
         };
         let journeys = (0..owners.len()).map(journey).collect();
         Ok(Self { owners, journeys })
@@ -182,12 +194,17 @@ fn best(g: &Ground<'_>, owners: &[Option<Key>], grazing: &dyn Fn(usize) -> f64) 
     all
 }
 
+/// How warm the warmer half of the year is at `c`, °C, and the rain that falls in it, mm a month.
+fn summer(g: &Ground, c: usize, warm_share: f64) -> [f64; 2] {
+    let year = months(f64::from(g.temperature[c]), f64::from(g.temperature_range[c]), f64::from(g.precipitation[c]), warm_share);
+    [&year.warmth_c, &year.rain_mm].map(|of| HALVES[0].iter().map(|&m| of[m]).sum::<f64>() / 6.0)
+}
+
 /// The logarithm of what beasts find at `c` in summer and in winter.
 #[must_use]
 pub fn grazing(g: &Ground, c: usize, warm_share: f64) -> [f64; 2] {
     let year = months(f64::from(g.temperature[c]), f64::from(g.temperature_range[c]), f64::from(g.precipitation[c]), warm_share);
-    // The warmest month comes first.
-    let [warm, cold] = [[9, 10, 11, 0, 1, 2], [3, 4, 5, 6, 7, 8]];
+    let [warm, cold] = HALVES;
     let mean = |of: &[f64; 12], half: [usize; 6]| half.iter().map(|&m| of[m]).sum::<f64>() / 6.0;
     let (grows, left) = (mean(&year.rainfed, warm), mean(&year.rainfed, cold));
     let (summer_c, winter_c) = (mean(&year.warmth_c, warm), mean(&year.warmth_c, cold));
