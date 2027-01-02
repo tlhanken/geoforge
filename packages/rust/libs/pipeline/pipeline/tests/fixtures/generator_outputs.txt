@@ -7,6 +7,7 @@ gas_giant giant_bands 2 113fd94ea78a4996 e1f7fa934bab0a6f
 habitable biomes 5 d83b9004b2208433 b0634345ae5457cf
 habitable circulation 21 0726256896637911 0fa8a320e0b61397
 habitable climate 23 d43b50dbf80cbb8c 7d66062f401a0dab
+habitable creatures 1 26b2fd24aa3e26a2 ff5b47d173c2254f
 habitable elevation 37 bd0b37aa1ccea502 d401e87bc2f066f8
 habitable erosion 15 b2f22f9dcb4981c5 7be6bb0201537b14
 habitable features 3 2e78f0ca55379af2 9ef6bd106d97ee1c

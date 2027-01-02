@@ -22,3 +22,8 @@ resetting take the world's lock (the Files feature).
 
 A new universe gets a commented `exotics.toml` template that lists nothing. Once written it
 is read and checked, and a fault is named.
+
+## Animals
+
+A new universe gets a folder, `creatures`, holding one commented file with an example, that lists nothing. Every `.toml` file in it
+is read, in the order of their names, and a change to any makes the animals stale. Once written they are the user's alone.

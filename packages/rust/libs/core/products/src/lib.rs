@@ -1,9 +1,11 @@
 //! What a product holds ([`ProductData`]), a bag of them ([`Products`]), and the contract a
 //! generator fills ([`Generator`]).
 
+pub mod creatures;
 pub mod history;
 pub mod surface;
 
+use crate::creatures::Creature;
 use crate::surface::{BiomeClass, Block, CrustType, Culture, Faith, Feature, GiantDeposit, Lake, Landmark, Plate, Province, RiverNode, RiverReach, Road, Rock, Settlement, State, Watershed};
 use geoforge_body::BodyContext;
 use geoforge_core::grid::Grid;
@@ -72,6 +74,8 @@ pub enum ProductData {
     Landmarks(Table<Landmark>),
     /// The named seas, lands, mountains, lakes and rivers.
     Features(Table<Feature>),
+    /// The kinds of animal, and where each has come to.
+    Creatures(Table<Creature>),
 }
 
 /// Do the same with a partition's owners and rows, whatever they are of; `else` for data that is
@@ -154,7 +158,7 @@ impl ProductData {
             SstAnomaly Temperature TemperatureRange Precipitation PrecipitationWarmShare Elevation Relief
             Rivers Lakes Watersheds Biome ZonalWind CloudBands Deposits
             Cultures SettledYears Technology Population Settlements Roads
-            States Faiths Landmarks Features
+            States Faiths Landmarks Features Creatures
         }
     }
 
@@ -289,6 +293,7 @@ getters! {
     faiths => Faiths: Partition<Faith>,
     landmarks => Landmarks: Table<Landmark>,
     features => Features: Table<Feature>,
+    creatures => Creatures: Table<Creature>,
 }
 
 impl Products {

@@ -76,6 +76,7 @@ fn generate_edit_regenerate() {
             LayerId::Erosion,
             LayerId::Hydrology,
             LayerId::Biomes,
+            LayerId::Creatures,
             LayerId::Resources,
             LayerId::People,
             LayerId::Towns,

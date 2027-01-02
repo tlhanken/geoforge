@@ -10,6 +10,7 @@ use geoforge_body::NodeKind;
 use geoforge_core::address::{Address, GalaxyRef, Level, StarRef};
 use geoforge_core::galactic::UniverseSite;
 use geoforge_http::held::held;
+use geoforge_universe::dots::DeepSkyDot;
 use serde::Serialize;
 
 /// Hits returned at most.
@@ -59,7 +60,9 @@ impl Viewer {
         // Nebulae round the home galaxy's home star, by name or by what they hold.
         let galaxy = self.home().up_to(Level::Galaxy);
         if let Ok(nebulae) = self.nebulae(&galaxy) {
-            found.extend(crate::nebulae::named(&nebulae, &q, &galaxy).into_iter().take(MOST));
+            // A dark cloud has no star to lead to.
+            let hit = |n: &DeepSkyDot| Hit { name: n.name.clone(), kind: "nebula".into(), address: n.star.clone().unwrap_or_else(|| galaxy.to_string()), note: n.told() };
+            found.extend(nebulae.iter().filter(|n| n.goes_by(&q)).map(hit).take(MOST));
         }
         // A fictional material found nowhere near is still named, so the list is seen read.
         if found.is_empty() {

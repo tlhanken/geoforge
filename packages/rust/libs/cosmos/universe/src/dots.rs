@@ -3,8 +3,9 @@
 use crate::exotics::in_nebula;
 use crate::resolve::GalaxyAt;
 use geoforge_body::exotics::Exotics;
+use geoforge_body::{NodeKind, OrbitalNode, SolarSystem};
 use geoforge_core::address::{Address, GalaxyRef};
-use geoforge_deep_sky::nebulae::Nebula;
+use geoforge_deep_sky::nebulae::{Nebula, NebulaKind};
 use serde::Serialize;
 
 /// A nebula or globular cluster to draw and tell about.
@@ -24,6 +25,57 @@ pub struct DeepSkyDot {
     pub star: Option<String>,
     /// The fictional materials it holds.
     pub materials: Vec<String>,
+}
+
+impl DeepSkyDot {
+    /// Whether `q`, in small letters, is in its name or that of a material it holds.
+    #[must_use]
+    pub fn goes_by(&self, q: &str) -> bool {
+        self.name.to_lowercase().contains(q) || self.materials.iter().any(|m| m.to_lowercase().contains(q))
+    }
+
+    /// What kind it is, and what it holds or how far off it is.
+    #[must_use]
+    pub fn told(&self) -> String {
+        let kind = NebulaKind::ALL.into_iter().find(|k| k.code() == self.kind).map_or("nebula", NebulaKind::label);
+        if self.materials.is_empty() { format!("{kind}, {:.0} ly off", self.distance_pc * 3.2616) } else { format!("{kind}: holds {} (fictional)", self.materials.join(", ")) }
+    }
+}
+
+/// A fictional material found in a system.
+#[derive(Debug, Serialize)]
+pub struct ExoticFind {
+    pub material: String,
+    pub place: String,
+    pub address: Option<String>,
+}
+
+/// Where `system`, at the address `at`, holds `exotics`.
+#[must_use]
+pub fn finds(exotics: &Exotics, system: &SolarSystem, at: &Address) -> Vec<ExoticFind> {
+    let found = crate::exotics::in_system(exotics, system, true).into_iter();
+    found.map(|f| ExoticFind { material: f.material, place: f.place, address: f.body.map(|k| at.body(k).to_string()) }).collect()
+}
+
+/// A belt of small bodies to draw and tell about.
+#[derive(Debug, Serialize)]
+pub struct Belt {
+    pub name: String,
+    pub parent: Option<u64>,
+    pub inner_au: f64,
+    pub outer_au: f64,
+    /// Its members' types, "C 45%, S 30%, …".
+    pub mix: Option<String>,
+}
+
+/// The belts of `system`.
+#[must_use]
+pub fn belts(system: &SolarSystem) -> Vec<Belt> {
+    let belt = |n: &OrbitalNode| match &n.node {
+        NodeKind::Belt(p) => Some(Belt { name: n.name.clone(), parent: n.parent.map(|k| k.0), inner_au: p.inner_au, outer_au: p.outer_au, mix: geoforge_bodies::asteroids::mix_line(system, n.key) }),
+        _ => None,
+    };
+    system.nodes.iter().filter_map(belt).collect()
 }
 
 /// Nebula `n` as seen from `centre` (pc), with the address and name of its `star`, if it has one.

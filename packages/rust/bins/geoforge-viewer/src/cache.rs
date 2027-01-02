@@ -14,6 +14,7 @@ use geoforge_http::held::held;
 use geoforge_http::shelf::Shelf;
 pub use geoforge_pipeline::loaded::Loaded;
 use geoforge_render::Legend;
+use geoforge_render::animals;
 use std::collections::VecDeque;
 use std::sync::Arc;
 
@@ -98,6 +99,9 @@ impl Viewer {
         let loaded = self.loaded(address)?;
         self.kept((*address, layer.to_string(), width, loaded.as_ref().map_or_else(String::new, |l| l.stamp.clone())), || {
             let map = match &loaded {
+                Some(l) if animals::asked(layer).is_some() => {
+                    animals::drawn(animals::asked(layer).flatten(), l.living()?, (&l.products, &l.grid, l.body.exterior.radius_km))?.map(|(img, key)| (img, Some(key)))
+                }
                 Some(l) => geoforge_report::map_with_key(layer, &l.products, &l.grid, &l.body)?,
                 None => None,
             };

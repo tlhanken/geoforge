@@ -12,7 +12,7 @@ id = "STORE-CLEARING-CLEARING-002"
 title = "Own work is not cleared away unasked"
 manual = false
 design = "design/clearing.md#whose-work"
-ears = { type = "unwanted_behavior", trigger = "a directory to be cleared holds edits, calendars, star edits, materials or changed settings", system = "geoforge-clear", action = "remove nothing and name them, unless told to remove them too" }
+ears = { type = "unwanted_behavior", trigger = "a directory to be cleared holds edits, calendars, star edits, materials, animals or changed settings", system = "geoforge-clear", action = "remove nothing and name them, unless told to remove them too" }
 
 [[requirements]]
 id = "STORE-CLEARING-CLEARING-003"

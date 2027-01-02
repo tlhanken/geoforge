@@ -16,7 +16,7 @@ rdeps = 10
 rdeps = 10
 
 [crates."geoforge-body"]
-rdeps = 50
+rdeps = 51
 
 [crates."geoforge-clear"]
 rdeps = 1
@@ -28,7 +28,10 @@ rdeps = 0
 rdeps = 12
 
 [crates."geoforge-core"]
-rdeps = 53
+rdeps = 54
+
+[crates."geoforge-creatures"]
+rdeps = 9
 
 [crates."geoforge-crust"]
 rdeps = 15
@@ -118,7 +121,7 @@ rdeps = 32
 rdeps = 4
 
 [crates."geoforge-products"]
-rdeps = 37
+rdeps = 38
 
 [crates."geoforge-rain"]
 rdeps = 13
@@ -151,7 +154,7 @@ rdeps = 12
 rdeps = 1
 
 [crates."geoforge-surface-common"]
-rdeps = 34
+rdeps = 36
 
 [crates."geoforge-systems"]
 rdeps = 9

@@ -10,6 +10,7 @@ use geoforge_core::address::Address;
 use geoforge_core::geom::UnitVec3;
 use geoforge_core::grid::Grid;
 use geoforge_core::product::ProductId;
+use geoforge_lists::animals::{Resident, residents};
 use geoforge_lists::{Listed, Telling};
 use geoforge_pipeline::views::View;
 use geoforge_render::Legend;
@@ -31,6 +32,8 @@ pub struct Here {
     pub lat: f64,
     pub lon: f64,
     pub readings: Vec<geoforge_report::readings::Reading>,
+    /// The animals that live there.
+    pub animals: Vec<Resident>,
 }
 
 impl Viewer {
@@ -46,7 +49,12 @@ impl Viewer {
         let maps: Vec<_> = READ_AT_PLACES.into_par_iter().chain(shown).filter_map(|v| l.view(v).map(|m| (v, m))).collect();
         let views: Vec<_> = maps.iter().map(|(v, m)| (*v, m.as_ref())).collect();
         let centre = l.grid.center(cell).to_lat_lon();
-        Ok(Here { lat: centre.lat_deg, lon: centre.lon_deg, readings: geoforge_report::readings::readings(&l.products, &l.grid, &l.body, cell, &views) })
+        Ok(Here {
+            lat: centre.lat_deg,
+            lon: centre.lon_deg,
+            readings: geoforge_report::readings::readings(&l.products, &l.grid, &l.body, cell, &views),
+            animals: if l.products.creatures().is_some() { residents(&l.products, l.living()?, cell) } else { Vec::new() },
+        })
     }
 
     /// What body `address`'s world tells of its past ([`geoforge_lists`]).

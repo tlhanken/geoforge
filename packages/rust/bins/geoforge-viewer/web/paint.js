@@ -5,6 +5,8 @@
 // Strokes show at once as a tint and can be undone; Apply
 // sends them to the server, which keeps them as edits and generates the world again.
 import { THREE, $, api, canvas, controls, drawn, esc, ndc, panel, q, redraw, state, tip, views } from '/core.js';
+import { animalMap, isAnimals, picked } from '/animals.js';
+import { pickButton, wirePicker } from '/picker.js';
 import { mapUrl, onGlobe, onMap, RAD } from '/geo.js';
 import { canMark, isLine, isMark, markButtons, markMap, markPanel, markStroke, number, onto, pick, picks, reset, select, text } from '/marks.js';
 import { drawPins, homelands, isPinned, letGo, livings, namers, pinButtons, pinPanel, press, release } from '/pins.js';
@@ -15,7 +17,7 @@ const TINTS = { raise: [255, 240, 210], lower: [90, 150, 255], set: [150, 235, 1
 const TOOLS = [
   ['', [['move', 'Move'], ['erase', 'Erase']]],
   ['Any map', [['raise', 'Raise'], ['lower', 'Lower'], ['set', 'Set'], ['level', 'Level'], ['smooth', 'Smooth'], ['kind', 'Kinds'], ['region', 'Regions']]],
-  ['Land and sea', [['ground', 'Ground'], ['plate', 'Plates'], ['river', 'Rivers'], ['comb', 'Winds and currents']]],
+  ['Land and sea', [['ground', 'Ground'], ['plate', 'Plates'], ['river', 'Rivers'], ['comb', 'Winds and currents'], ['animal', 'Animals']]],
   ['People', [['people', 'Peoples'], ['homeland', 'Homelands'], ['town', 'Towns'], ['road', 'Roads'], ['place', 'Places']]],
 ];
 // Those that change a map of one number a place, and the heights, the one they start on.
@@ -37,6 +39,8 @@ const chosen = { kind: null, rate: {}, age: {} };
 // Whether the next stroke makes a plate or a people, or changes one, and what that is like.
 let making = false;
 let changing = false;
+// The animal let live or taken away, and which of the two.
+const beast = { id: null, here: true };
 const folk = { name: '', namer: '', living: '', technology: '', family: false };
 // The map shown before a tool brought its own, and the pictures of maps of regions, by map.
 let before = null;
@@ -207,6 +211,7 @@ const setting = (kind, what, slider) => chosen[what][kind] ?? slider.start;
 const shades = (s) => brushes(s).maps;
 const shadeOf = (s) => shades(s).find((m) => m.map === shade) || shades(s)[0];
 const amount = (s, what) => amounts[what][shade] ?? (what === 'by' ? shadeOf(s).by : Math.max(shadeOf(s).low, Math.min(shadeOf(s).high, 0)));
+const beastOf = (s) => (brushes(s).animals.find(([id]) => id === beast.id) || brushes(s).animals[0])[0];
 // What is said of a people, what is not left out.
 const said = () => Object.fromEntries(Object.entries({ name: folk.name.trim(), namer: folk.namer, living: folk.living, technology: +folk.technology }).filter(([, v]) => v));
 // The key the next people painted takes, past those painted and not applied.
@@ -218,6 +223,7 @@ function stroke(s, at) {
     const g = kindOf(s);
     return { tool, kind: g.kind, rate_cm_yr: g.rate ? setting(g.kind, 'rate', g.rate) : 0, age_ma: g.age ? setting(g.kind, 'age', g.age) : g.age_ma, tint: g.colour, ...base };
   }
+  if (tool === 'animal') return { tool: 'live', animal: beastOf(s), here: beast.here, tint: beast.here ? TINTS.set : TINTS.erase, ...base };
   if (tool === 'plate') return making && plates(s) ? { tool, plate: plates(s).new.plate, tint: plates(s).new.colour, ...base } : { tool, tint: ownColour('plates', at), ...base };
   if (tool === 'people') {
     if (changing) return { tool, family: folk.family, ...said(), ...base, radius_km: 100 };
@@ -338,7 +344,7 @@ window.addEventListener('beforeunload', (e) => { if ([...paintings.values()].som
 // ---------------------------------------------------------------- the panel
 
 // Whether `offer` has something to paint with tool `t`.
-const can = (offer, t) => ({ move: true, erase: true, ground: offer.grounds.length > 0, plate: offer.plates, people: !!offer.new_culture, homeland: !!offer.new_culture, town: offer.towns })[t] ?? (NUMBERS.includes(t) ? offer.maps.length > 0 : canMark(offer, t));
+const can = (offer, t) => ({ move: true, erase: true, ground: offer.grounds.length > 0, plate: offer.plates, people: !!offer.new_culture, homeland: !!offer.new_culture, town: offer.towns, animal: offer.animals.length > 0 })[t] ?? (NUMBERS.includes(t) ? offer.maps.length > 0 : canMark(offer, t));
 
 // The paint mode's part of the side panel.
 export function paintPanel(s) {
@@ -369,6 +375,9 @@ export function paintPanel(s) {
       `<div class="row"><button id="making" class="${making ? 'on' : ''}" ${busy ? 'disabled' : ''}>New people</button><button id="changing" class="${changing ? 'on' : ''}" ${busy ? 'disabled' : ''}>Change a people</button></div>` +
       (making || changing ? text('folkname', 'Name', folk.name, making ? 'drawn in its style' : 'as it is, or in its new style') + namers('folknamer', folk.namer, offer, making ? 'drawn' : 'as they are') + livings('folkliving', folk.living, making ? 'Farmers' : 'as it is') + number('folktechnology', 'Technology', folk.technology, 1, 6, 0.1) : '') +
       (changing ? `<label class="check"><input id="folkfamily" type="checkbox" ${folk.family ? 'checked' : ''}> and all its family, in kindred styles</label>` : '');
+  } else if (tool === 'animal') {
+    settings = `<div class="field">Animal ${pickButton('beast', offer.animals.find(([id]) => id === beastOf(s))[1], 'Find an animal')}</div><div class="row"><button data-here="1" class="${beast.here ? 'on' : ''}">Lives here</button><button data-here="" class="${beast.here ? '' : 'on'}">Does not</button></div>` +
+      `<div class="note">${beast.here ? 'Brush where it lives, whether the land suits it or not.' : 'Brush where it does not live.'}</div>`;
   } else if (isMark(tool)) settings = markPanel(s, tool, offer, busy, slider);
   else if (isPinned(tool)) settings = pinPanel(s, tool, offer, p.strokes, busy);
   else if (tool === 'erase') settings = '<div class="note">Takes paint off, back to what the world made. Yellow shows where it is painted.</div>';
@@ -392,6 +401,8 @@ export function paintButtons(s, redrawn, watch) {
   if ($('changing')) $('changing').onclick = () => { changing = !changing; making = false; panel(s); };
   for (const k of ['name', 'namer', 'living', 'technology']) if ($(`folk${k}`)) $(`folk${k}`).oninput = (e) => { folk[k] = e.target.value; };
   if ($('folkfamily')) $('folkfamily').onchange = (e) => { folk.family = e.target.checked; };
+  if ($('beast')) wirePicker('beast', { items: brushes(s).animals.map(([id, name]) => ({ id, name })), value: beastOf(s), chosen: (id) => { beast.id = id; choose(s, tool, redrawn); } });
+  for (const b of $('paint').querySelectorAll('[data-here]')) b.onclick = () => { beast.here = !!b.dataset.here; panel(s); };
   if ($('shade')) $('shade').onchange = (e) => { shade = e.target.value; choose(s, tool, redrawn); };
   pinButtons(s, tool, brushes(s), p.strokes, (done) => add(s, done));
   if ($('kind')) $('kind').onchange = (e) => { chosen.kind = e.target.value; panel(s); };
@@ -433,6 +444,7 @@ export function paintButtons(s, redrawn, watch) {
 // The map a tool is best used over, if not whichever is shown; giant deposits have none.
 const mapOf = (s, t) => {
   const map = ({ plate: 'plates', people: 'cultures', homeland: 'cultures', town: 'settlements' })[t] ?? (NUMBERS.includes(t) ? (shadeOf(s).map === HEIGHTS ? null : shadeOf(s).map) : isMark(t) || t === 'place' ? markMap(brushes(s), t) : null);
+  if (t === 'animal') return animalMap(beastOf(s));
   return s.layers.includes(map) ? map : null;
 };
 
@@ -479,6 +491,7 @@ export async function begin(s, redrawn) {
 function toolFor(s, offer) {
   const own = { plates: 'plate', cultures: 'people', settlements: 'town', rivers: 'river', roads: 'road' }[state.layer];
   if (own && can(offer, own)) return own;
+  if (isAnimals(state.layer) && can(offer, 'animal')) { beast.id = picked(state.layer) || beast.id; return 'animal'; }
   for (const [t, list] of [['kind', offer.kinds], ['region', offer.regions], ['place', offer.places]]) if (list.some((x) => x.map === state.layer)) { onto(t, state.layer); return t; }
   if (offer.flows.some(([map]) => map === state.layer)) { onto('comb', state.layer); return 'comb'; }
   if (state.layer !== HEIGHTS && offer.maps.some((m) => m.map === state.layer)) { shade = state.layer; return 'raise'; }

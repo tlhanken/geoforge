@@ -200,3 +200,10 @@ title = "Local maps are changed"
 manual = false
 design = "design/server.md#overlays"
 ears = { type = "event", trigger = "changes to a made world's local maps are sent or taken back", system = "geoforge-viewer", action = "keep them with the world or give the map back as it was, or say why not" }
+
+[[requirements]]
+id = "VIEWER-SCENES-SERVER-032"
+title = "Animals are served"
+manual = false
+design = "design/server.md#animals"
+ears = { type = "event", trigger = "a made world's animals are asked for", system = "geoforge-viewer", action = "list them, tell what one is like, and tell who lives at a place" }

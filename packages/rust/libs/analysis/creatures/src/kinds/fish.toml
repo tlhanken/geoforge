@@ -1,0 +1,159 @@
+# Fish of rivers, lakes and seas. `docs/CREATURES.md` tells what each line means.
+
+[[kind]]
+coldest_month_c = { from = -45, to = 7 }
+crosses_km = 150
+group = "fish"
+id = "trout"
+lives = { alpine = "uncommon", boreal_forest = "common", temperate_deciduous_forest = "uncommon", temperate_rainforest = "common", tundra = "rare" }
+moves = "swims"
+name = "Trout"
+niche = "brook fish"
+people_per_km2 = 150
+plural = "trout"
+roams = { how = "territory", km = 0.1 }
+weight_kg = 0.8
+
+[[kind]]
+coldest_month_c = { from = -45, to = 5 }
+crosses_km = 1500
+group = "fish"
+id = "salmon"
+lives = { boreal_forest = "common", cold_coast = "uncommon", temperate_deciduous_forest = "rare", temperate_rainforest = "common", tundra = "uncommon" }
+moves = "swims"
+name = "Salmon"
+niche = "river runner"
+people_per_km2 = 80
+plural = "salmon"
+roams = { how = "migrates", journey_km = 1500, km = 2 }
+weight_kg = 6
+
+[[kind]]
+coldest_month_c = { from = -25, to = 24 }
+group = "fish"
+id = "carp"
+lives = { mediterranean_woodland = "uncommon", temperate_deciduous_forest = "common", temperate_grassland = "uncommon", tropical_seasonal_forest = "uncommon", wetland = "common" }
+moves = "swims"
+name = "Carp"
+niche = "pond fish"
+people_per_km2 = 1000
+plural = "carp"
+roams = { how = "stays", km = 2 }
+weight_kg = 4
+
+[[kind]]
+coldest_month_c = { from = -45, to = 4 }
+group = "fish"
+id = "pike"
+lives = { boreal_forest = "common", temperate_deciduous_forest = "uncommon", wetland = "uncommon" }
+moves = "swims"
+name = "Pike"
+niche = "fish hunter"
+people_per_km2 = 200
+plural = "pike"
+roams = { how = "territory", km = 0.3 }
+weight_kg = 7
+
+[[kind]]
+coldest_month_c = { from = -15, to = 40 }
+group = "fish"
+id = "catfish"
+lives = { savanna = "uncommon", temperate_deciduous_forest = "uncommon", tropical_rainforest = "common", tropical_seasonal_forest = "common", wetland = "common" }
+moves = "swims"
+name = "Catfish"
+niche = "bottom fish"
+people_per_km2 = 500
+plural = "catfish"
+roams = { how = "stays", km = 2 }
+weight_kg = 25
+
+[[kind]]
+coldest_month_c = { from = 18, to = 40 }
+group = "fish"
+id = "piranha"
+lives = { tropical_rainforest = "common", wetland = "uncommon" }
+moves = "swims"
+name = "Piranha"
+niche = "shoal hunter"
+people_per_km2 = 60
+plural = "piranhas"
+roams = { how = "stays", km = 3 }
+weight_kg = 1
+
+[[kind]]
+coldest_month_c = { from = -2, to = 13 }
+group = "fish"
+id = "herring"
+lives = { coast = "uncommon", cold_coast = "common", cold_ocean = "uncommon" }
+moves = "swims"
+name = "Herring"
+niche = "shoal fish"
+people_per_km2 = 9000
+plural = "herring"
+roams = { how = "migrates", journey_km = 800, km = 10 }
+weight_kg = 0.2
+
+[[kind]]
+coldest_month_c = { from = 11, to = 25 }
+group = "fish"
+id = "sardine"
+lives = { coast = "common", warm_coast = "uncommon" }
+moves = "swims"
+name = "Sardine"
+niche = "shoal fish"
+people_per_km2 = 9000
+plural = "sardines"
+roams = { how = "migrates", journey_km = 600, km = 50 }
+weight_kg = 0.1
+
+[[kind]]
+coldest_month_c = { from = -2, to = 10 }
+group = "fish"
+id = "cod"
+lives = { cold_coast = "common", cold_ocean = "rare" }
+moves = "swims"
+name = "Cod"
+niche = "bottom hunter"
+people_per_km2 = 9000
+plural = "cod"
+roams = { how = "migrates", journey_km = 300, km = 20 }
+weight_kg = 8
+
+[[kind]]
+coldest_month_c = { from = 10, to = 40 }
+group = "fish"
+id = "tuna"
+lives = { ocean = "common", warm_coast = "rare", warm_ocean = "common" }
+moves = "swims"
+name = "Tuna"
+niche = "ocean hunter"
+people_per_km2 = 9000
+plural = "tuna"
+roams = { how = "migrates", journey_km = 5000, km = 50 }
+weight_kg = 250
+
+[[kind]]
+coldest_month_c = { from = 9, to = 40 }
+group = "fish"
+id = "shark"
+lives = { coast = "uncommon", ocean = "rare", warm_coast = "uncommon", warm_ocean = "uncommon" }
+moves = "swims"
+name = "Shark"
+niche = "great shark"
+people_per_km2 = 9000
+plural = "sharks"
+roams = { how = "wanders", km = 300 }
+weight_kg = 650
+
+[[kind]]
+coldest_month_c = { from = 21, to = 40 }
+group = "fish"
+id = "reef-fish"
+lives = { warm_coast = "common" }
+moves = "swims"
+name = "Reef fish"
+niche = "reef fish"
+people_per_km2 = 9000
+plural = "reef fish"
+roams = { how = "stays", km = 0.5 }
+weight_kg = 0.3

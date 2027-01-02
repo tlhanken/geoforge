@@ -20,6 +20,7 @@ use geoforge_pipeline::views::View;
 use geoforge_body::BodyContext;
 use geoforge_core::grid::{AnyGrid, Grid};
 use geoforge_core::product::ProductId;
+use geoforge_creatures::Living;
 use geoforge_ephemeris::{Calendar, real_date};
 use geoforge_products::Products;
 use geoforge_render::{self as render, Legend};
@@ -71,7 +72,7 @@ pub const GROUPS: [(&str, &str, &[&str]); 12] = [
     ),
     ("erosion", "Erosion", &["elevation", "relief"]),
     ("hydrology", "Hydrology", &["rivers", "lakes", "floods", "dunes"]),
-    ("biomes", "Biomes and soils", &["biome", "soil", "fertility", "timber", "wildfire", "landslides"]),
+    ("biomes", "Biomes and soils", &["biome", "soil", "fertility", "timber", "creatures", "wildfire", "landslides"]),
     (
         "resources",
         "Resources",
@@ -105,7 +106,7 @@ pub const GROUPS: [(&str, &str, &[&str]); 12] = [
 ];
 
 /// Each map's caption, by name.
-const CAPTIONS: [(&str, &str); 66] = [
+const CAPTIONS: [(&str, &str); 67] = [
     ("appearance", "True colour from space, without clouds: seas by depth, sea ice, land by what covers it, snow"),
     ("rough_elevation", "Elevation from the plates, before erosion"),
     ("elevation", "Elevation after erosion"),
@@ -141,6 +142,7 @@ const CAPTIONS: [(&str, &str); 66] = [
     ("soil", "Soil groups"),
     ("fertility", "Soil fertility"),
     ("timber", "Timber"),
+    ("creatures", "Animals: how many kinds live where"),
     ("settlements", "Cities and towns"),
     ("roads", "Trade by road, river and sea"),
     ("cultures", "Cultures and their families"),
@@ -351,6 +353,13 @@ pub fn landward(sea_cells: &[bool], grid: &AnyGrid) -> f64 {
 /// A map by name (a product or a view) and its key; `None` if the world lacks it.
 pub(crate) fn map(name: &str, products: &Products, grid: &AnyGrid, body: &BodyContext, source: &views::Source, sea_cells: &[bool]) -> Result<Option<(RgbImage, Option<Legend>)>> {
     let (radius, sea) = (body.exterior.radius_km, body.interior.has_surface_liquid_water());
+    if let Some(id) = render::animals::asked(name) {
+        if products.creatures().is_none() {
+            return Ok(None);
+        }
+        let living = Living::of(products, grid, body).map_err(geoforge_store::StoreError::from)?;
+        return Ok(render::animals::drawn(id, &living, (products, grid, radius))?.map(|(img, key)| (img, Some(key))));
+    }
     if let Some(p) = ProductId::from_name(name) {
         return Ok(render::render(p, products, grid, radius, sea, body.exterior.class)?.map(|img| (img, render::legend(p, products, sea))));
     }

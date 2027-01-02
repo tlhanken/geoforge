@@ -84,6 +84,12 @@ regions, comb winds and currents, draw rivers and roads, and set down towns, for
 Apply keeps the strokes as edits and makes again what depends on them. The boxes over the map lay borders,
 roads, rivers, plates and places on any map, and Past lists what happened to the world.
 
+## Animals
+
+**Animals** shows how many kinds live where. Choose one from the drop-down, searched by name or sort, to see its range,
+or click a place for a drop-down of those that live there. Add kinds of your own, fantastic ones too, in the universe's `creatures` folder: [CREATURES.md](CREATURES.md)
+tells how.
+
 ## Your setting's own materials
 
 A universe directory holds `exotics.toml`, a commented list of fictional materials. Each

@@ -52,6 +52,11 @@ a new name.
 A town is founded on land, named by the people there if not by the painter. The town nearest to
 where a stroke begins, within 300 km, is moved, renamed, resized or razed. None stands at sea.
 
+## Animals
+
+An animal is let live on the ground under a stroke, whether the land suits it or not, or on none of it. One the world has not is
+refused.
+
 ## What is set down by hand
 
 Kinds, regions, winds, rivers, roads and places are [marks](../../MARKS/design/marks.md), each a

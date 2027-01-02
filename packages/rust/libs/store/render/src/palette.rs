@@ -175,7 +175,9 @@ pub fn legend(p: ProductId, ctx: &Products, sea: bool) -> Option<Legend> {
     }
 }
 
-pub(crate) fn ramp(stops: &[(f64, [u8; 3])], x: f64) -> [u8; 3] {
+/// The colour of `x` on `stops`, ascending.
+#[must_use]
+pub fn ramp(stops: &[(f64, [u8; 3])], x: f64) -> [u8; 3] {
     if x <= stops[0].0 {
         return stops[0].1;
     }

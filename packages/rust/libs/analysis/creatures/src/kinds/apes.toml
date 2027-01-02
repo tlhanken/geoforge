@@ -1,0 +1,93 @@
+# Apes and monkeys. `docs/CREATURES.md` tells what each line means.
+
+[[kind]]
+coldest_month_c = { from = 15, to = 40 }
+group = "ape"
+id = "gorilla"
+lives = { tropical_rainforest = "uncommon" }
+moves = "walks"
+name = "Gorilla"
+niche = "great ape"
+people_per_km2 = 6
+plural = "gorillas"
+roams = { how = "wanders", km = 8 }
+spreads_km = 2500
+weight_kg = 150
+
+[[kind]]
+coldest_month_c = { from = 16, to = 40 }
+group = "ape"
+id = "chimpanzee"
+lives = { tropical_rainforest = "uncommon", tropical_seasonal_forest = "rare" }
+moves = "walks"
+name = "Chimpanzee"
+niche = "clever ape"
+people_per_km2 = 15
+plural = "chimpanzees"
+roams = { how = "territory", km = 8 }
+weight_kg = 45
+
+[[kind]]
+coldest_month_c = { from = 18, to = 40 }
+group = "ape"
+id = "orangutan"
+lives = { tropical_rainforest = "uncommon" }
+moves = "walks"
+name = "Orangutan"
+niche = "great ape"
+people_per_km2 = 6
+plural = "orangutans"
+roams = { how = "stays", km = 4 }
+weight_kg = 60
+
+[[kind]]
+coldest_month_c = { from = 5, to = 40 }
+group = "ape"
+id = "baboon"
+lives = { savanna = "common", temperate_grassland = "uncommon", tropical_seasonal_forest = "uncommon" }
+moves = "walks"
+name = "Baboon"
+niche = "ground monkey"
+people_per_km2 = 50
+plural = "baboons"
+roams = { how = "territory", km = 5 }
+weight_kg = 22
+
+[[kind]]
+coldest_month_c = { from = -3, to = 40 }
+group = "ape"
+id = "macaque"
+lives = { savanna = "uncommon", temperate_deciduous_forest = "rare", tropical_rainforest = "common", tropical_seasonal_forest = "common" }
+moves = "walks"
+name = "Macaque"
+niche = "ground monkey"
+people_per_km2 = 150
+plural = "macaques"
+roams = { how = "territory", km = 2 }
+weight_kg = 9
+
+[[kind]]
+coldest_month_c = { from = 16, to = 40 }
+group = "ape"
+id = "howler-monkey"
+lives = { tropical_rainforest = "common", tropical_seasonal_forest = "uncommon" }
+moves = "walks"
+name = "Howler monkey"
+niche = "tree monkey"
+people_per_km2 = 30
+plural = "howler monkeys"
+roams = { how = "stays", km = 1 }
+weight_kg = 7
+
+[[kind]]
+coldest_month_c = { from = 14, to = 40 }
+group = "ape"
+id = "colobus"
+lives = { tropical_rainforest = "common", tropical_seasonal_forest = "uncommon" }
+moves = "walks"
+name = "Colobus"
+niche = "tree monkey"
+people_per_km2 = 25
+plural = "colobus monkeys"
+roams = { how = "stays", km = 1 }
+weight_kg = 10

@@ -399,6 +399,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "geoforge-creatures"
+version = "0.2.0"
+dependencies = [
+ "geoforge-body",
+ "geoforge-core",
+ "geoforge-products",
+ "geoforge-surface-common",
+ "rayon",
+ "serde",
+ "toml",
+]
+
+[[package]]
 name = "geoforge-crust"
 version = "0.2.0"
 dependencies = [
@@ -600,6 +613,7 @@ name = "geoforge-lists"
 version = "0.2.0"
 dependencies = [
  "geoforge-core",
+ "geoforge-creatures",
  "geoforge-products",
  "serde",
 ]
@@ -764,6 +778,7 @@ dependencies = [
  "geoforge-body",
  "geoforge-climate",
  "geoforge-core",
+ "geoforge-creatures",
  "geoforge-deposits",
  "geoforge-elevation",
  "geoforge-ephemeris",
@@ -827,6 +842,7 @@ version = "0.2.0"
 dependencies = [
  "geoforge-body",
  "geoforge-core",
+ "geoforge-creatures",
  "geoforge-products",
  "geoforge-store",
  "geoforge-surface-common",
@@ -842,6 +858,7 @@ dependencies = [
  "geoforge-bodies",
  "geoforge-body",
  "geoforge-core",
+ "geoforge-creatures",
  "geoforge-deposits",
  "geoforge-ephemeris",
  "geoforge-lists",

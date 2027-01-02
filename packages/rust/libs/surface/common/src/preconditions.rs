@@ -57,6 +57,15 @@ pub fn surface_water(body: &BodyContext) -> Check {
     require(body.interior.has_surface_liquid_water(), "needs liquid water on the surface")
 }
 
+/// The least oxygen people and animals breathe: the highest towns' (5100 m), bar.
+const LEAST_OXYGEN_BAR: f64 = 0.11;
+
+/// Water on the surface, and air to breathe over it.
+pub fn breathable(body: &BodyContext) -> Check {
+    surface_water(body)?;
+    require(body.interior.partial_pressure_bar(geoforge_body::Species::Oxygen) >= LEAST_OXYGEN_BAR, "needs air to breathe")
+}
+
 /// Liquid methane on the surface instead of water (Titan): methane in the air, and the
 /// equilibrium temperature (Bond albedo 0.3) between 65 and 115 K, so that with a modest
 /// greenhouse the ground lies between methane's triple point (90.7 K) and its boiling point.

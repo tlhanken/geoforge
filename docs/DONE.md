@@ -5,6 +5,23 @@ change measured and what it left open. Kept for its numbers and reasons; nothing
 scheduled. What comes next is in `TODO.md`, which carries over the open items still wanted.
 "Item N" in the realism notes and proposals means the numbers below.
 
+## 1 January 2027: animals
+
+- **150 Earthlike kinds of animal, and where each lives**, a layer of their own. Each begins somewhere and spreads over ground that suits
+  it until the sea, barren ground or a rival stops it, so two lands with one climate have different animals. People drive them out where there are too many.
+- Of 47 kinds looked for at 29 places on Earth, 87.6% of the places they lived are reached and they keep out of 95.2% of the others; climate alone keeps
+  out of 60%.
+- **Every kind is data**, in files anyone can add to, change or leave out in a universe's `creatures` folder (`CREATURES.md`). Each says how far it
+  travels: it stays, holds a territory, wanders or migrates.
+- **One view in the viewer**: choose an animal from a drop-down searched by name or sort, or click a place for a drop-down of those that live there. Ranges are painted too.
+- It takes about 3 s of a world at 2048×1024.
+
+![Earth's animals and a made world's](images/animals.png)
+
+![The animals view: a place and who lives there](images/animals-viewer-place.png)
+
+![The wolf picked, and the hunters listed](images/animals-viewer-list.png)
+
 ## 31 December 2026: names for gulfs, deserts, plains and forests
 
 - **Gulfs, deserts, plains and forests are found and named** with the seas, lands and ranges, on the same map and in the viewer.

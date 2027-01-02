@@ -4,6 +4,7 @@
 //! `earth_people`, `earth_cultures`, `earth_towns`, `earth_states` and `earth_features` on both, and `planets` on generated Mars and the Moon; `known` holds what they share.
 
 mod earth_climate;
+mod earth_creatures;
 mod earth_crust;
 mod earth_cultures;
 mod earth_deposits;

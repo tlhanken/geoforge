@@ -396,3 +396,37 @@ fn rows_changed_one_by_one_are_a_patch() {
         assert!(edit::diff(&made, &View::of(&made).unwrap()).unwrap().rows.is_empty());
     }
 }
+
+/// A new universe has a folder for animals of its own, whose one file lists none; its example is
+/// read once its marks are off, and every `.toml` file beside it in the order of their names.
+#[test]
+#[cfg_attr(any(), bloomery("STORE-WORLD-PRODUCTS-005"))]
+fn animals_come_from_a_folder() {
+    let dir = tmp("creatures");
+    geoforge_store::UniverseDir::create(&dir, geoforge_core::address::Address::universe(geoforge_core::seed::Seed(3))).unwrap();
+    let body = geoforge_body::Archetype::Earth.context(geoforge_core::key::Key(4), "Earth");
+    let manifest = geoforge_store::Manifest {
+        schema_version: geoforge_core::SCHEMA_VERSION,
+        code_version: String::new(),
+        root_seed: geoforge_core::seed::Seed(3),
+        focus: body.key,
+        focus_name: body.name.clone(),
+        grid: G,
+        params: Default::default(),
+        sources: Default::default(),
+        provenance: Default::default(),
+        not_applicable: Default::default(),
+        address: None,
+        made_with: None,
+    };
+    let mut world = geoforge_store::World::create(&dir.join("bodies/g/s/4"), manifest, None, &body).unwrap();
+    world.universe = Some(dir.clone());
+    let files = world.creature_files().unwrap();
+    assert_eq!(files[0].0, "creatures/own.toml");
+    assert!(files[0].1.lines().all(|l| l.is_empty() || l.starts_with('#')), "the template lists none");
+    std::fs::write(dir.join("creatures/a.toml"), "without = []").unwrap();
+    std::fs::write(dir.join("creatures/notes.txt"), "no animals").unwrap();
+    let names: Vec<String> = world.creature_files().unwrap().into_iter().map(|f| f.0).collect();
+    assert_eq!(names, ["creatures/a.toml", "creatures/own.toml"]);
+    let _ = std::fs::remove_dir_all(&dir);
+}

@@ -23,7 +23,7 @@ pub mod technology;
 
 use cultures::Peoples;
 use geoforge_analysis::ground::{Ground, READS};
-use geoforge_body::{BodyContext, Species};
+use geoforge_body::BodyContext;
 use geoforge_core::Error;
 use geoforge_core::grid::{Cell, Grid, distance_field};
 use geoforge_core::product::{LayerId, Precondition, ProductId};
@@ -66,8 +66,6 @@ const HUNTERS_FIRST: f64 = 2.0;
 /// this share, and what a land just reached lacks of its people's this.
 const YOUNGER_LAGS: f64 = 0.6;
 const FRONTIER_LAGS: f64 = 0.4;
-/// The least oxygen people can live on, bar: the highest towns' (5100 m).
-const LEAST_OXYGEN_BAR: f64 = 0.11;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -123,8 +121,7 @@ impl Generator for People {
         &[ProductId::Cultures, ProductId::SettledYears, ProductId::Technology]
     }
     fn applies(body: &BodyContext) -> Result<(), Precondition> {
-        geoforge_surface_common::preconditions::surface_water(body)?;
-        if body.interior.partial_pressure_bar(Species::Oxygen) >= LEAST_OXYGEN_BAR { Ok(()) } else { Err(Precondition("needs air to breathe".into())) }
+        geoforge_surface_common::preconditions::breathable(body)
     }
 
     fn run(ctx: &RunContext<'_>, inputs: &Products, p: &PeopleParams) -> Result<Products, Error> {

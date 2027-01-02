@@ -65,6 +65,13 @@ as layers not generated yet. The place stays pinned as maps change, until cleare
 and map. A body not made can be made, and a made body generated in the background, the panel
 saying so until every layer is offered.
 
+## Animals
+
+Animals have one map and one panel, whatever their number. A drop-down with a search bar lists them in order of name, each with
+its sort, and finds them by either. The one chosen is shown by its range, with what it is like below, and the first line goes back to them
+all. A place picked, over any map, has such a drop-down of those that live there, each with how common it is. However many animals there
+are, the panel shows one line for each list. The arrow keys, Enter and Escape work in it.
+
 ## Painting
 
 A generated body can be painted, on its globe or its flat map: kinds of ground, each saying how
@@ -85,6 +92,8 @@ its ends. A tool that has a map of its own brings it up, and the one before come
 A map of kinds is brushed with one of its kinds, and winds and currents the way the stroke goes, at a
 chosen speed. Rivers are drawn from spring to mouth and roads from town to town, as lines; rivers are
 dried up under the brush and a road is taken away by a press.
+
+An animal chosen from the same drop-down is brushed on where it lives or off where it does not, over its range.
 
 The regions of a map (states, faiths, watersheds, lakes, old blocks) are given ground by brushing from
 one; a new one is brushed on, with what is said of it in a form, and a press on one brings up what is

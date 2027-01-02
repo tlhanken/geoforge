@@ -5,7 +5,7 @@
 
 use crate::{Result, ViewError, Viewer, star_id};
 use geoforge_core::address::{Address, Level, StarRef};
-use geoforge_deep_sky::nebulae::{self, NebulaKind};
+use geoforge_deep_sky::nebulae;
 use geoforge_universe::dots::{self, DeepSkyDot};
 
 /// How far round a galaxy's home star its view shows nebulae, pc.
@@ -48,25 +48,4 @@ impl Viewer {
             None => self.system(address)?.system.root.site.and_then(|s| s.position_pc).ok_or_else(|| ViewError("the system has no place".into())),
         }
     }
-}
-
-/// The nebulae of `found` whose names (or fictional materials) hold `q`, as search hits
-/// leading to their stars (a dark cloud, which has none, to `galaxy`).
-pub(crate) fn named(found: &[DeepSkyDot], q: &str, galaxy: &Address) -> Vec<crate::search::Hit> {
-    found
-        .iter()
-        .filter(|n| n.name.to_lowercase().contains(q) || n.materials.iter().any(|m| m.to_lowercase().contains(q)))
-        .map(|n| {
-            let note = if n.materials.is_empty() {
-                format!("{}, {:.0} ly off", kind_label(n.kind), n.distance_pc * 3.2616)
-            } else {
-                format!("{}: holds {} (fictional)", kind_label(n.kind), n.materials.join(", "))
-            };
-            crate::search::Hit { name: n.name.clone(), kind: "nebula".into(), address: n.star.clone().unwrap_or_else(|| galaxy.to_string()), note }
-        })
-        .collect()
-}
-
-fn kind_label(code: &str) -> &'static str {
-    NebulaKind::ALL.into_iter().find(|k| k.code() == code).map_or("nebula", NebulaKind::label)
 }

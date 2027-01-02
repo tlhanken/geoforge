@@ -1,0 +1,499 @@
+# Animals that live on grass, leaves and roots. `docs/CREATURES.md` tells what each line means.
+
+[[kind]]
+coldest_month_c = { from = -6, to = 9 }
+group = "grazer"
+id = "panda"
+lives = { temperate_deciduous_forest = "rare", temperate_rainforest = "uncommon" }
+moves = "walks"
+name = "Panda"
+niche = "bamboo eater"
+people_per_km2 = 8
+plural = "pandas"
+roams = { how = "stays", km = 3 }
+spreads_km = 900
+weight_kg = 100
+
+[[kind]]
+coldest_month_c = { from = -22, to = 14 }
+group = "grazer"
+id = "deer"
+lives = { boreal_forest = "rare", mediterranean_woodland = "uncommon", temperate_deciduous_forest = "common", temperate_rainforest = "common", wetland = "uncommon" }
+moves = "walks"
+name = "Deer"
+niche = "forest browser"
+people_per_km2 = 45
+plural = "deer"
+roams = { how = "stays", km = 6 }
+weight_kg = 120
+
+[[kind]]
+coldest_month_c = { from = -20, to = 24 }
+group = "grazer"
+id = "white-tailed-deer"
+lives = { mediterranean_woodland = "uncommon", temperate_deciduous_forest = "common", temperate_grassland = "uncommon", temperate_rainforest = "uncommon", tropical_seasonal_forest = "rare", wetland = "uncommon" }
+moves = "walks"
+name = "White-tailed deer"
+niche = "forest browser"
+people_per_km2 = 80
+plural = "white-tailed deer"
+roams = { how = "stays", km = 2 }
+weight_kg = 70
+
+[[kind]]
+coldest_month_c = { from = 12, to = 40 }
+group = "grazer"
+id = "chital"
+lives = { savanna = "rare", tropical_rainforest = "uncommon", tropical_seasonal_forest = "common" }
+moves = "walks"
+name = "Chital"
+niche = "warm forest browser"
+people_per_km2 = 40
+plural = "chital"
+roams = { how = "stays", km = 2 }
+weight_kg = 70
+
+[[kind]]
+coldest_month_c = { from = -45, to = -5 }
+group = "grazer"
+id = "moose"
+lives = { boreal_forest = "common", tundra = "rare", wetland = "rare" }
+moves = "walks"
+name = "Moose"
+niche = "great browser"
+people_per_km2 = 6
+plural = "moose"
+roams = { how = "stays", km = 6 }
+weight_kg = 480
+
+[[kind]]
+coldest_month_c = { from = -60, to = -8 }
+group = "grazer"
+id = "reindeer"
+lives = { alpine = "rare", boreal_forest = "rare", tundra = "common" }
+moves = "walks"
+name = "Reindeer"
+niche = "snow grazer"
+people_per_km2 = 3
+plural = "reindeer"
+roams = { how = "migrates", journey_km = 600, km = 30 }
+weight_kg = 130
+winters = { above_c = -45, lives = { boreal_forest = "common", temperate_deciduous_forest = "rare", tundra = "rare" } }
+
+[[kind]]
+coldest_month_c = { from = -60, to = -18 }
+group = "grazer"
+id = "musk-ox"
+lives = { tundra = "uncommon" }
+moves = "walks"
+name = "Musk ox"
+niche = "snow bull"
+people_per_km2 = 1
+plural = "musk oxen"
+roams = { how = "wanders", km = 20 }
+weight_kg = 310
+
+[[kind]]
+coldest_month_c = { from = -25, to = 40 }
+group = "grazer"
+id = "boar"
+lives = { boreal_forest = "rare", mediterranean_woodland = "common", temperate_deciduous_forest = "common", temperate_grassland = "rare", temperate_rainforest = "uncommon", tropical_rainforest = "uncommon", tropical_seasonal_forest = "uncommon", wetland = "rare" }
+moves = "walks"
+name = "Boar"
+niche = "rooter"
+people_per_km2 = 120
+plural = "boar"
+roams = { how = "stays", km = 4 }
+weight_kg = 90
+
+[[kind]]
+coldest_month_c = { from = 4, to = 40 }
+group = "grazer"
+id = "peccary"
+lives = { hot_desert = "rare", mediterranean_woodland = "rare", savanna = "uncommon", tropical_rainforest = "common", tropical_seasonal_forest = "common" }
+moves = "walks"
+name = "Peccary"
+niche = "rooter"
+people_per_km2 = 40
+plural = "peccaries"
+roams = { how = "territory", km = 3 }
+weight_kg = 25
+
+[[kind]]
+coldest_month_c = { from = 10, to = 40 }
+group = "grazer"
+id = "warthog"
+lives = { savanna = "common", tropical_seasonal_forest = "rare" }
+moves = "walks"
+name = "Warthog"
+niche = "open rooter"
+people_per_km2 = 30
+plural = "warthogs"
+roams = { how = "stays", km = 3 }
+weight_kg = 80
+
+[[kind]]
+coldest_month_c = { from = -28, to = 12 }
+group = "grazer"
+id = "bison"
+lives = { cold_desert = "rare", temperate_deciduous_forest = "rare", temperate_grassland = "common" }
+moves = "walks"
+name = "Bison"
+niche = "great grass grazer"
+people_per_km2 = 5
+plural = "bison"
+roams = { how = "migrates", journey_km = 240, km = 20 }
+weight_kg = 750
+
+[[kind]]
+coldest_month_c = { from = -28, to = 5 }
+group = "grazer"
+id = "saiga"
+lives = { cold_desert = "common", temperate_grassland = "common" }
+moves = "walks"
+name = "Saiga"
+niche = "swift grass grazer"
+people_per_km2 = 5
+plural = "saiga"
+roams = { how = "migrates", journey_km = 600, km = 50 }
+weight_kg = 38
+winters = { above_c = -14, lives = { cold_desert = "common", hot_desert = "rare", temperate_grassland = "uncommon" } }
+
+[[kind]]
+coldest_month_c = { from = -18, to = 14 }
+group = "grazer"
+id = "pronghorn"
+lives = { cold_desert = "common", hot_desert = "rare", temperate_grassland = "common" }
+moves = "walks"
+name = "Pronghorn"
+niche = "swift grass grazer"
+people_per_km2 = 6
+plural = "pronghorn"
+roams = { how = "wanders", km = 60 }
+weight_kg = 48
+
+[[kind]]
+coldest_month_c = { from = -28, to = 8 }
+group = "grazer"
+id = "wild-horse"
+lives = { cold_desert = "uncommon", temperate_grassland = "uncommon" }
+moves = "walks"
+name = "Wild horse"
+niche = "horse"
+people_per_km2 = 4
+plural = "wild horses"
+roams = { how = "wanders", km = 60 }
+weight_kg = 320
+
+[[kind]]
+coldest_month_c = { from = 4, to = 40 }
+group = "grazer"
+id = "wild-ass"
+lives = { cold_desert = "rare", hot_desert = "uncommon" }
+moves = "walks"
+name = "Wild ass"
+niche = "dry horse"
+people_per_km2 = 4
+plural = "wild asses"
+roams = { how = "wanders", km = 50 }
+weight_kg = 220
+
+[[kind]]
+coldest_month_c = { from = 5, to = 40 }
+group = "grazer"
+id = "zebra"
+lives = { savanna = "common", temperate_grassland = "uncommon" }
+moves = "walks"
+name = "Zebra"
+niche = "warm horse"
+people_per_km2 = 6
+plural = "zebras"
+roams = { how = "migrates", journey_km = 290, km = 20 }
+weight_kg = 320
+
+[[kind]]
+coldest_month_c = { from = 5, to = 40 }
+group = "grazer"
+id = "gazelle"
+lives = { hot_desert = "uncommon", savanna = "common", temperate_grassland = "uncommon" }
+moves = "walks"
+name = "Gazelle"
+niche = "swift dry grazer"
+people_per_km2 = 12
+plural = "gazelles"
+roams = { how = "wanders", km = 30 }
+weight_kg = 24
+
+[[kind]]
+coldest_month_c = { from = 9, to = 40 }
+group = "grazer"
+id = "blackbuck"
+lives = { hot_desert = "uncommon", savanna = "common", tropical_seasonal_forest = "rare" }
+moves = "walks"
+name = "Blackbuck"
+niche = "swift dry grazer"
+people_per_km2 = 25
+plural = "blackbuck"
+roams = { how = "wanders", km = 10 }
+weight_kg = 35
+
+[[kind]]
+coldest_month_c = { from = 5, to = 40 }
+group = "grazer"
+id = "wildebeest"
+lives = { savanna = "common", temperate_grassland = "uncommon" }
+moves = "walks"
+name = "Wildebeest"
+niche = "herd grazer"
+people_per_km2 = 4
+plural = "wildebeest"
+roams = { how = "migrates", journey_km = 300, km = 60 }
+weight_kg = 200
+
+[[kind]]
+coldest_month_c = { from = 9, to = 40 }
+group = "grazer"
+id = "impala"
+lives = { savanna = "common", tropical_seasonal_forest = "uncommon" }
+moves = "walks"
+name = "Impala"
+niche = "bush grazer"
+people_per_km2 = 15
+plural = "impala"
+roams = { how = "stays", km = 4 }
+weight_kg = 50
+
+[[kind]]
+coldest_month_c = { from = 9, to = 40 }
+group = "grazer"
+id = "buffalo"
+lives = { savanna = "uncommon", tropical_seasonal_forest = "uncommon", wetland = "uncommon" }
+moves = "walks"
+name = "Buffalo"
+niche = "great wet grazer"
+people_per_km2 = 8
+plural = "buffalo"
+roams = { how = "stays", km = 15 }
+weight_kg = 640
+
+[[kind]]
+coldest_month_c = { from = 10, to = 40 }
+group = "grazer"
+id = "water-buffalo"
+lives = { savanna = "rare", tropical_rainforest = "rare", tropical_seasonal_forest = "uncommon", wetland = "uncommon" }
+moves = "walks"
+name = "Water buffalo"
+niche = "great wet grazer"
+people_per_km2 = 10
+plural = "water buffalo"
+roams = { how = "stays", km = 8 }
+weight_kg = 800
+
+[[kind]]
+coldest_month_c = { from = 8, to = 40 }
+group = "grazer"
+id = "giraffe"
+lives = { savanna = "uncommon", tropical_seasonal_forest = "rare" }
+moves = "walks"
+name = "Giraffe"
+niche = "tall browser"
+people_per_km2 = 6
+plural = "giraffes"
+roams = { how = "wanders", km = 20 }
+weight_kg = 1000
+
+[[kind]]
+coldest_month_c = { from = 6, to = 40 }
+group = "grazer"
+id = "elephant"
+lives = { savanna = "uncommon", temperate_grassland = "rare", tropical_rainforest = "uncommon", tropical_seasonal_forest = "uncommon" }
+moves = "walks"
+name = "Elephant"
+niche = "giant"
+people_per_km2 = 8
+plural = "elephants"
+roams = { how = "wanders", km = 50 }
+weight_kg = 4800
+
+[[kind]]
+coldest_month_c = { from = 8, to = 40 }
+group = "grazer"
+id = "rhinoceros"
+lives = { savanna = "rare", tropical_seasonal_forest = "rare", wetland = "rare" }
+moves = "walks"
+name = "Rhinoceros"
+niche = "armoured grazer"
+people_per_km2 = 4
+plural = "rhinoceroses"
+roams = { how = "territory", km = 10 }
+weight_kg = 1800
+
+[[kind]]
+coldest_month_c = { from = 13, to = 40 }
+group = "grazer"
+id = "hippopotamus"
+lives = { savanna = "rare", tropical_seasonal_forest = "rare", wetland = "common" }
+moves = "swims"
+name = "Hippopotamus"
+niche = "river giant"
+people_per_km2 = 12
+plural = "hippopotamuses"
+roams = { how = "stays", km = 3 }
+weight_kg = 1500
+
+[[kind]]
+coldest_month_c = { from = 7, to = 40 }
+group = "grazer"
+id = "oryx"
+lives = { cold_desert = "rare", hot_desert = "uncommon" }
+moves = "walks"
+name = "Oryx"
+niche = "desert grazer"
+people_per_km2 = 4
+plural = "oryx"
+roams = { how = "wanders", km = 40 }
+weight_kg = 180
+
+[[kind]]
+coldest_month_c = { from = -20, to = 20 }
+group = "grazer"
+id = "camel"
+lives = { cold_desert = "uncommon", hot_desert = "uncommon" }
+moves = "walks"
+name = "Wild camel"
+niche = "desert giant"
+people_per_km2 = 3
+plural = "wild camels"
+roams = { how = "wanders", km = 100 }
+weight_kg = 550
+
+[[kind]]
+coldest_month_c = { from = -14, to = 14 }
+group = "grazer"
+id = "guanaco"
+lives = { alpine = "uncommon", boreal_forest = "rare", cold_desert = "common", mediterranean_woodland = "rare", temperate_deciduous_forest = "rare", temperate_grassland = "uncommon" }
+moves = "walks"
+name = "Guanaco"
+niche = "high grazer"
+people_per_km2 = 6
+plural = "guanacos"
+roams = { how = "territory", km = 5 }
+weight_kg = 110
+
+[[kind]]
+coldest_month_c = { from = -35, to = 10 }
+group = "grazer"
+id = "ibex"
+lives = { alpine = "common", cold_desert = "rare" }
+moves = "walks"
+name = "Ibex"
+niche = "cliff climber"
+people_per_km2 = 15
+plural = "ibexes"
+roams = { how = "stays", km = 5 }
+weight_kg = 80
+
+[[kind]]
+coldest_month_c = { from = -22, to = 10 }
+group = "grazer"
+id = "mouflon"
+lives = { alpine = "uncommon", cold_desert = "uncommon", mediterranean_woodland = "uncommon" }
+moves = "walks"
+name = "Mouflon"
+niche = "hill sheep"
+people_per_km2 = 15
+plural = "mouflon"
+roams = { how = "stays", km = 4 }
+weight_kg = 40
+
+[[kind]]
+coldest_month_c = { from = -25, to = 14 }
+group = "grazer"
+id = "bighorn"
+lives = { alpine = "common", cold_desert = "uncommon", hot_desert = "rare" }
+moves = "walks"
+name = "Bighorn sheep"
+niche = "hill sheep"
+people_per_km2 = 10
+plural = "bighorn sheep"
+roams = { how = "migrates", journey_km = 40, km = 10 }
+weight_kg = 80
+
+[[kind]]
+coldest_month_c = { from = -30, to = -2 }
+group = "grazer"
+id = "mountain-goat"
+lives = { alpine = "uncommon" }
+moves = "walks"
+name = "Mountain goat"
+niche = "cliff climber"
+people_per_km2 = 5
+plural = "mountain goats"
+roams = { how = "stays", km = 8 }
+weight_kg = 80
+
+[[kind]]
+coldest_month_c = { from = -40, to = -4 }
+group = "grazer"
+id = "yak"
+lives = { alpine = "uncommon", cold_desert = "rare" }
+moves = "walks"
+name = "Wild yak"
+niche = "high bull"
+people_per_km2 = 2
+plural = "wild yaks"
+roams = { how = "wanders", km = 50 }
+weight_kg = 700
+
+[[kind]]
+coldest_month_c = { from = 4, to = 40 }
+group = "grazer"
+id = "kangaroo"
+lives = { cold_desert = "rare", hot_desert = "common", mediterranean_woodland = "common", savanna = "common", temperate_deciduous_forest = "rare", temperate_grassland = "uncommon" }
+moves = "walks"
+name = "Kangaroo"
+niche = "hopping grazer"
+people_per_km2 = 15
+plural = "kangaroos"
+roams = { how = "wanders", km = 10 }
+weight_kg = 55
+
+[[kind]]
+coldest_month_c = { from = 12, to = 40 }
+group = "grazer"
+id = "capybara"
+lives = { savanna = "rare", tropical_rainforest = "uncommon", tropical_seasonal_forest = "uncommon", wetland = "common" }
+moves = "swims"
+name = "Capybara"
+niche = "water grazer"
+people_per_km2 = 25
+plural = "capybaras"
+roams = { how = "territory", km = 1 }
+weight_kg = 50
+
+[[kind]]
+coldest_month_c = { from = 15, to = 40 }
+group = "grazer"
+id = "tapir"
+lives = { tropical_rainforest = "uncommon", tropical_seasonal_forest = "rare", wetland = "rare" }
+moves = "walks"
+name = "Tapir"
+niche = "forest giant"
+people_per_km2 = 8
+plural = "tapirs"
+roams = { how = "territory", km = 2 }
+weight_kg = 200
+
+[[kind]]
+coldest_month_c = { from = 18, to = 40 }
+group = "grazer"
+id = "okapi"
+lives = { tropical_rainforest = "rare" }
+moves = "walks"
+name = "Okapi"
+niche = "deep forest browser"
+people_per_km2 = 5
+plural = "okapi"
+roams = { how = "territory", km = 5 }
+spreads_km = 1500
+weight_kg = 250

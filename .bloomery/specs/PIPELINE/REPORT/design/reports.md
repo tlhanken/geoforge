@@ -33,3 +33,8 @@ pipeline's order, with any derived maps given read there too.
 Maps to choose from are listed by what a person looks for, not by what makes them: an overview of the
 most looked at, then land and rivers, climate, oceans, soils and plants, people, resources, dangers,
 rocks and the deep Earth, each map once, by a short name.
+
+## Animals
+
+There is one map of animals, however many kinds there are. It shows how many live where, and with the id of one after its
+name that one's range: where it lives all year, in summer and in winter, the fuller the more common, and where it is driven out.
