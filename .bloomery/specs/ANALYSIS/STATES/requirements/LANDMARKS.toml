@@ -20,3 +20,10 @@ title = "Where a faith began"
 manual = false
 design = "design/landmarks.md#holy-places"
 ears = { type = "event", trigger = "a faith has spread", system = "geoforge-states", action = "make the place it began the holiest, for all who hold it" }
+
+[[requirements]]
+id = "ANALYSIS-STATES-LANDMARKS-004"
+title = "Forts on passes"
+manual = false
+design = "design/landmarks.md#forts"
+ears = { type = "event", trigger = "a mountain pass leads from one state to another", system = "geoforge-states", action = "count it among the places for a fort on each side, with a road or without" }

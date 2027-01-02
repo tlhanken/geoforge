@@ -1,0 +1,8 @@
+group = "WALLS"
+
+[[requirements]]
+id = "ANALYSIS-PASSES-WALLS-001"
+title = "High ground is closed beside a pass"
+manual = false
+design = "design/passes.md#walls"
+ears = { type = "ubiquitous", system = "geoforge-passes", action = "close the divides near a pass everywhere but at the pass, at a cost that cuts no valley off" }
