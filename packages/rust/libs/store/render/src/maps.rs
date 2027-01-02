@@ -28,10 +28,10 @@ pub fn render_classes(colors: &[Option<[u8; 3]>], grid: &AnyGrid, relief: Option
 /// Preview ramp for chance maps: white for 0 through gold and orange to dark red for 1.
 const CHANCE_RAMP: [(f64, [u8; 3]); 5] = [(0.0, [250, 250, 245]), (0.1, [250, 225, 140]), (0.35, [240, 150, 60]), (0.7, [200, 50, 40]), (1.0, [110, 0, 30])];
 
-/// The key to [`render_chances`]: chance 0–1.
+/// The key to [`render_chances`]: 0–1 of what `units` says, a chance or a share.
 #[must_use]
-pub fn chance_legend() -> super::Legend {
-    super::Legend::Ramp { stops: CHANCE_RAMP.to_vec(), units: "chance" }
+pub fn chance_legend(units: &'static str) -> super::Legend {
+    super::Legend::Ramp { stops: CHANCE_RAMP.to_vec(), units }
 }
 
 /// A preview of a chance map (values 0–1), hillshaded with `relief`; values at sea (cells
