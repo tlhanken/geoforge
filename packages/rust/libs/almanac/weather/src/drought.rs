@@ -296,10 +296,7 @@ pub struct Droughts {
     /// `None` without a growing season.
     pub dry_soil_share: Option<f64>,
     /// The record, month by month, ending with the month of `now`.
-    #[serde(skip_serializing_if = "Vec::is_empty")]
     pub months: Vec<Month>,
-    /// SPI-3 of the record's last month.
-    pub spi_now: Option<f64>,
     /// The soil's water (a share) and the snow lying (mm of water) on the record's last day.
     pub soil_now: f64,
     pub snowpack_now_mm: f64,
@@ -317,12 +314,6 @@ pub struct Droughts {
 }
 
 impl Droughts {
-    /// The record without its months, for where the whole of it says too much.
-    #[must_use]
-    pub fn summary(self) -> Self {
-        Self { months: Vec::new(), ..self }
-    }
-
     /// The whole months of a run of days, in order: (the months' index, rain mm, mean °C,
     /// the soil's water at the month's end).
     fn totals(&self, days: &[Drawn]) -> Vec<(i64, f64, f64, f64)> {
@@ -369,7 +360,6 @@ pub fn record(days: &[Drawn], month_days: f64, years: usize) -> Droughts {
         longest_months: 0,
         dry_soil_share: None,
         months: Vec::new(),
-        spi_now: None,
         soil_now,
         snowpack_now_mm,
         enso: None,
@@ -403,7 +393,7 @@ pub fn record(days: &[Drawn], month_days: f64, years: usize) -> Droughts {
     }
     let growing: Vec<(&Month, f64)> = months.iter().zip(&totals).filter(|(_, t)| t.2 >= 5.0).map(|(m, t)| (m, t.2)).collect();
     let dry_soil_share = (!growing.is_empty()).then(|| growing.iter().filter(|(m, _)| m.soil < 0.25).count() as f64 / growing.len() as f64);
-    Droughts { moderate_share: share(MODERATE_SPI), severe_share: share(SEVERE_SPI), longest_months: longest, dry_soil_share, spi_now: months.last().and_then(|m| m.spi3), months, ..d }
+    Droughts { moderate_share: share(MODERATE_SPI), severe_share: share(SEVERE_SPI), longest_months: longest, dry_soil_share, months, ..d }
 }
 
 /// The droughts at (`lat`, `lon`) over `years` years ending with the month of Earth day

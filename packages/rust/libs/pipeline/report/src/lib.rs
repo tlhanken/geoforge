@@ -106,7 +106,7 @@ pub const GROUPS: [(&str, &str, &[&str]); 12] = [
 ];
 
 /// Each map's caption, by name.
-const CAPTIONS: [(&str, &str); 69] = [
+const CAPTIONS: [(&str, &str); 70] = [
     ("appearance", "True colour from space, without clouds: seas by depth, sea ice, land by what covers it, snow"),
     ("rough_elevation", "Elevation from the plates, before erosion"),
     ("elevation", "Elevation after erosion"),
