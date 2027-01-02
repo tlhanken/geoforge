@@ -19,7 +19,8 @@ scheduled. What comes next is in `TODO.md`, which carries over the open items st
 ## 2 January 2027: herders' summer and winter
 
 - **Herding peoples have summer and winter grazing**, as migrating animals have: a new view, `herding`, worked out from who lives where and the
-  climate. They go where part of their people's country within 300 km grazes better for half the year, by more than the way costs.
+  climate. They go where part of their people's country within 300 km grazes better for half the year, by more than the way costs,
+  40 km off or more, and for summer only where it is no warmer or where the rains are. On three made worlds some 88% of journeys go uphill or poleward for summer.
 - Of 17 of Earth's herding peoples, 14 would go the way they went: up the Zagros, the Taurus and the Alps for summer, north over the
   Kazakh steppe. Off: the Niger's inland delta and the Nuer, who follow floods the model has not, and the Sami, whose coast it has too cold.
 - **Each herders' camp has a summer site and a winter site** on local maps, by one name on the maps of both; a camp is told when
