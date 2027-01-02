@@ -185,7 +185,7 @@ function aimAt(s, at) {
     const points = [];
     for (let k = 1; k < edge.length; k++) {
       if (state.flat && Math.abs(edge[k][1] - edge[k - 1][1]) > 180) continue;
-      for (const p of [edge[k - 1], edge[k]]) points.push(state.flat ? onMap(...p, 0.02) : onGlobe(...p, 1.006));
+      for (const p of [edge[k - 1], edge[k]]) points.push(state.flat ? onMap(...p, 0.008) : onGlobe(...p, 1.006));
     }
     ring.geometry.dispose();
     ring.geometry = new THREE.BufferGeometry().setFromPoints(points);

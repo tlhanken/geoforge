@@ -1,10 +1,10 @@
-//! Lists of places: forts and holy places, giant deposits, and what is named.
+//! Lists of places: forts and holy places, mountain passes, giant deposits, and what is named.
 
 use crate::{FIRST_KEY, Ground, NEAR_KM, Said, told};
 use geoforge_core::key::Key;
 use geoforge_core::product::ProductId;
 use geoforge_core::shapes::Table;
-use geoforge_products::surface::{Feature, FeatureKind, GiantDeposit, Landmark};
+use geoforge_products::surface::{Feature, FeatureKind, GiantDeposit, Hauled, Landmark, Pass};
 use geoforge_products::{ProductData, Products};
 
 /// Something that stands at a place.
@@ -25,13 +25,14 @@ macro_rules! placed {
         }
     )+};
 }
-placed!(Landmark, GiantDeposit, Feature);
+placed!(Landmark, GiantDeposit, Feature, Pass);
 
 /// Do the same with a list of places, whatever they are; `else` for data that is none.
 macro_rules! with_places {
     ($data:expr, $t:ident => $do:expr, else $other:expr) => {
         match $data {
             ProductData::Landmarks($t) => $do,
+            ProductData::Passes($t) => $do,
             ProductData::Deposits($t) => $do,
             ProductData::Features($t) => $do,
             _ => $other,
@@ -81,6 +82,19 @@ pub fn put(ground: Ground<'_>, data: &mut ProductData, about: &Products, at: (f6
                 made.faith = about.faiths().and_then(|p| p.owner_of(cell));
             }
             t.insert(key, made);
+        }
+        ProductData::Passes(t) => {
+            let plain = Pass {
+                name: format!("{} Pass", geoforge_names::name(ground.seed.for_product(ProductId::Passes, key).0)),
+                lat_deg: at.0,
+                lon_deg: at.1,
+                height_m: about.elevation().map_or(0.0, |e| f64::from(e.values[cell as usize]).round()),
+                climb_m: 0.0,
+                joins: [[at.0, at.1]; 2],
+                hauled: Hauled::Carts,
+                snowed_up: 0,
+            };
+            t.insert(key, told(&plain, said));
         }
         ProductData::Deposits(t) => {
             let age_ma = about.rock_age().map_or(500.0, |a| f64::from(a.values[cell as usize]));
@@ -144,7 +158,7 @@ pub fn give_back_places(ground: Ground<'_>, data: &mut ProductData, made: &Produ
             }
         };
     }
-    back!(Landmarks, Deposits, Features);
+    back!(Landmarks, Passes, Deposits, Features);
 }
 
 /// Whether `data` is a list of places; the one nearest to `at`, if any, then has `said` of it.

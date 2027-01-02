@@ -3,7 +3,8 @@
 ## Countries
 
 Every town of the map has the ground nearest to it by land for its country, 250 km of level road at most. Hills
-lengthen the way, bare land doubles it, and a great river costs as much as a day's march and more. Land out of every
+lengthen the way, bare land doubles it, a great river costs as much as a day's march and more, and high
+ground that the mountain passes leave closed costs 200 km. Land out of every
 town's reach has no state.
 
 ## Rule

@@ -10,6 +10,7 @@ use crate::known::Scorecard;
 use geoforge_core::geom::UnitVec3;
 use geoforge_core::grid::{Cell, Grid};
 use geoforge_core::seed::Seed;
+use geoforge_passes::{Passes, PassesParams};
 use geoforge_products::surface::Settlement;
 use geoforge_products::{Generator, Products, RunContext};
 use geoforge_towns::{Towns, TownsParams};
@@ -37,6 +38,7 @@ fn settled(seed: u64) -> Products {
     let mut p = e.p.clone();
     p.extend(crate::earth_cultures::peoples().clone());
     let ctx = RunContext { root_seed: Seed(seed), body: &e.body, grid: &e.grid };
+    p.extend(Passes::run(&ctx, &p, &PassesParams::default()).unwrap());
     let made = Towns::run(&ctx, &p, &TownsParams::default()).unwrap();
     p.extend(made);
     p

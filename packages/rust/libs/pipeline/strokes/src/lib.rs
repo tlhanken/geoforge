@@ -44,7 +44,7 @@ use std::cmp::Reverse;
 use std::collections::{BinaryHeap, HashMap, HashSet};
 
 /// The maps strokes change, those others are made from first.
-pub const PAINTED: [ProductId; 42] = [
+pub const PAINTED: [ProductId; 43] = [
     ProductId::Plates,
     ProductId::CrustType,
     ProductId::CrustAge,
@@ -79,6 +79,7 @@ pub const PAINTED: [ProductId; 42] = [
     ProductId::SettledYears,
     ProductId::Technology,
     ProductId::Population,
+    ProductId::Passes,
     ProductId::Settlements,
     ProductId::Roads,
     ProductId::States,
@@ -255,6 +256,7 @@ impl Tool {
             Tool::Found { .. } | Tool::MoveTown => &[ProductId::Cultures],
             Tool::Put { map: ProductId::Landmarks, .. } => &[ProductId::States, ProductId::Faiths],
             Tool::Put { map: ProductId::Features, .. } => &[ProductId::Cultures],
+            Tool::Put { map: ProductId::Passes, .. } => &[ProductId::Elevation],
             Tool::Put { .. } => &[ProductId::RockAge],
             Tool::Road => &[ProductId::Settlements],
             Tool::River { .. } => &[ProductId::Lakes],

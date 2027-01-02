@@ -9,7 +9,7 @@ continents were put together, how the ground was shaped), the oldest first.
 
 ## Places
 
-Forts, holy places and giant deposits are listed, each in words with where it is. So are
+Forts, holy places, mountain passes and giant deposits are listed, each in words with where it is. So are
 cultures, states and faiths, each by name at the middle of its land and always on it, the greatest first.
 
 ## Animals

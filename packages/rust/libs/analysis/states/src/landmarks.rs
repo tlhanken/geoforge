@@ -7,15 +7,17 @@ use geoforge_core::key::Key;
 use geoforge_core::seed::Seed;
 use geoforge_core::shapes::Table;
 use geoforge_products::Products;
-use geoforge_products::surface::Road;
+use geoforge_products::surface::{Pass, Road};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// No fort stands nearer another than two days' march, km.
 const FORTS_KM: f64 = 60.0;
+/// A pass with no road is worth as much as a road with this share of the busiest one's trade: a middling one.
+const TRACK: f64 = 0.05;
 /// A state keeps up a fort on its borders for so many people.
 const KEEPS_A_FORT: f64 = 5e5;
-/// A pass is worth holding where the heights about it rise this far, m.
-const PASS_M: f32 = 300.0;
+/// Ground this steep is twice as well worth holding as the plain, m of relief.
+const STEEP_M: f64 = 300.0;
 /// One great holy place to this many people. Christian western Europe has over 6000 shrines that
 /// still draw pilgrims (Nolan and Nolan 1989); these are the greatest one in a hundred or so.
 const PILGRIMS: f64 = 1e6;
@@ -50,9 +52,9 @@ fn chosen(land: &Land, mut sites: Vec<Site>, apart_km: f64, most: impl Fn(Key) -
     out.into_values().flatten().collect()
 }
 
-/// Where a road crosses from one state into another, the last ground on each side: the busier the
-/// road and the steeper the ground, the better worth holding.
-pub fn forts(land: &Land, roads: &Table<Road>, states: &impl Fn(Cell) -> Option<Key>) -> Vec<Site> {
+/// Where a road or a pass leads from one state into another, the last ground on each side: the busier the
+/// road and the steeper the ground, the better worth holding. An army comes over a pass where no road does.
+pub fn forts(land: &Land, roads: &Table<Road>, passes: Option<&Table<Pass>>, states: &impl Fn(Cell) -> Option<Key>) -> Vec<Site> {
     let mut sites = Vec::new();
     for road in roads.rows.values().filter(|r| r.by != "sea") {
         let mut last: Option<(Cell, Key)> = None;
@@ -64,23 +66,37 @@ pub fn forts(land: &Land, roads: &Table<Road>, states: &impl Fn(Cell) -> Option<
             if let Some((before, other)) = last.filter(|l| l.1 != whose) {
                 let river = land.crossed(before, cell).max(land.crossed(cell, before)) > 0.0;
                 for (at, whose) in [(before, other), (cell, whose)] {
-                    let relief = land.relief[at as usize];
                     let stands = if river {
                         "river crossing"
-                    } else if relief >= PASS_M {
+                    } else if land.over_a_pass(before, cell) {
                         "pass"
                     } else {
                         "road"
                     };
-                    let worth = f64::from(road.trade) * (1.0 + f64::from(relief) / f64::from(PASS_M) + if river { 1.0 } else { 0.0 });
+                    let worth = f64::from(road.trade) * (steep(land, at) + if river { 1.0 } else { 0.0 });
                     sites.push(Site { at: land.grid.center(at), cell: at, stands, whose, worth });
                 }
             }
             last = Some((cell, whose));
         }
     }
+    for pass in passes.into_iter().flat_map(|t| t.rows.values()) {
+        let on = |[lat, lon]: [f64; 2]| land.grid.locate(UnitVec3::from_lat_lon(lat, lon));
+        let top = on([pass.lat_deg, pass.lon_deg]);
+        let sides = pass.joins.map(|foot| states(on(foot)).map(|whose| (if states(top) == Some(whose) { top } else { on(foot) }, whose)));
+        if let [Some(a), Some(b)] = sides
+            && a.1 != b.1
+        {
+            sites.extend([a, b].map(|(cell, whose)| Site { at: land.grid.center(cell), cell, stands: "pass", whose, worth: TRACK * steep(land, top) }));
+        }
+    }
     let of = held(land, states);
     chosen(land, sites, FORTS_KM, |s| (of.get(&s).copied().unwrap_or(0.0) / KEEPS_A_FORT).ceil() as usize)
+}
+
+/// How much better worth holding a cell is for its steepness.
+fn steep(land: &Land, c: Cell) -> f64 {
+    1.0 + f64::from(land.relief[c as usize]) / STEEP_M
 }
 
 /// How many live on each owner's land.

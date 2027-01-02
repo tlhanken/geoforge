@@ -111,6 +111,7 @@ exactly that layer and everything after it stale.
 | creatures | `creatures` | `creatures` | — | as people |
 | resources | `giant_deposits` | `giant_deposits` | — | liquid water on the surface |
 | people | `people` | `people` | — | liquid water on the surface and oxygen to breathe (0.11 bar, the highest towns') |
+| passes | `passes` | `passes` | — | as people |
 | towns | `towns` | `towns` | — | as people |
 | states | `states` | `states` | — | as people |
 | names | `features` | `features` | — | as people |
@@ -137,6 +138,7 @@ new kind of body is a new `Generator` registered in `packages/rust/libs/pipeline
 | creatures | `creatures`: the kinds of animal, each with what it is like, where it began, and its ranges (runs of first cell and length): what it reached, its winters, and ground given by hand; who lives where comes of these with the climate and the people (`Living`) | table |
 | resources | `deposits`: the giant deposits (kind, setting, place, ore in Mt, depth, host-rock age); edited as JSON | table |
 | people | `cultures`: who lives where, each with a name, family, mother culture, living (farming, herding or hunting), hearth, age and step of technology (0: nobody, wilderness); `settled_years`: years since people came; `technology`: what the people of each place can do, 1 tribal, 2 ancient, 3 medieval (a new world's, everywhere), 4 industrial, 5 modern, 6 beyond, as their culture's row says; `population` (people/km²). Each follows a painted one before it. A culture's key is where it began, plus one | partition, field, field, field |
+| passes | `passes`: the mountain passes, each with its name, height and climb (m), the two valleys it joins, the most that can be taken over it (`carts`, `pack_beasts`, `on_foot`) and the months snow closes it; edited as JSON, and towns, roads and states follow | table |
 | towns | `settlements`: cities and towns of 2000 people and more, each with a name, people, culture, why it stands there (harbour, river port, a mine, a market, a mountain pass, a crossroads of trade…), up to three goods its country makes most outstandingly, what it sells and buys and from whom, and how many it serves; `roads`: the ways that carry most trade between them, by road, river or sea, how much and of what. Both edited as JSON; roads follow settlements set by hand | table, table |
 | states | `states`: whose each cell is, and each state's name, kind of rule (`kingdom`, `empire`, `city-state`…) and capital; `faiths`: what each place believes, the old ways of a family of cultures or a faith that spread from the town where it began; `landmarks`: forts (whose, and whether at a pass, a river crossing or a road) and holy places (of which faith, at a mountain, a spring or a town, and how many look to each), edited as JSON. Each follows a painted one before it | partition, partition, table |
 | names | `features`: oceans, seas, continents, islands, gulfs, mountains, deserts, plains, forests, lakes and great rivers, each with its name, who gave it, its size, where its label goes, and its cells (runs of first cell and length) or, for a river, its course from the mouth up; edited as JSON | table |
@@ -412,6 +414,11 @@ product's randomness. `seed <dir> <product>` prints it.
   dial (`technology`), how full the middling region is once long settled (`settled`, 0.7), how much regions
   differ for no reason a map shows (`luck`, 1) and `steps`, a table of what each step means. For a
   world whose own life feeds nobody, lower its `wild` and `herds`.
+- **Passes** (`geoforge_passes`, a stored layer). Each cell of high ground (400 m of relief and more) belongs to the valley that
+  reaches it most easily; where the grounds of two valleys meet a way leads over, and the easiest of these, 60 km apart or more
+  (`[params.passes] apart_km`), climbing 200 m and more with no near way round, are the passes. Within 80 km of one the
+  divide is closed but for the pass itself: to go over it costs 200 km of road, for loads, armies and borders alike. At cells
+  of 20 km a pass is known to a cell or two, not to its own notch. Read it with `geoforge_passes::walls`, or from `passes`.
 - **Towns** (`geoforge_towns`, a stored layer; proposal 0013). What a load costs to haul is counted in
   kilometres of level road: hills lengthen it, boats go cheaper on rivers of 100 m³/s, ships
   far cheaper within reach of land. Every country has market towns, none within 30 km of road of another; some of them serve the
@@ -424,7 +431,7 @@ product's randomness. `seed <dir> <product>` prints it.
 - **States** (`geoforge_states`, a stored layer; proposal 0018). Every town has the ground nearest to it by land, some
   eight days by cart at most, for its country. A town's rule reaches as far as the root of its people, and the strongest
   claim holds a country, so great towns gather many. Borders then settle on the great rivers and heights near them.
-  Faiths go from town to town out of crowded lands. Forts stand where roads cross borders, and holy places, one to a
+  Faiths go from town to town out of crowded lands. Forts stand where roads and passes cross borders, and holy places, one to a
   million people, at mountains, springs and towns. `[params.states]` holds `reach_km` (1200, of a town of 50,000),
   `reach_by_size` (0.5) and `strangers_km` (300, how much further those of another culture are).
 - **Animals** (`geoforge_creatures`, a stored layer). The kinds are data, Earth's 150 and a universe's own

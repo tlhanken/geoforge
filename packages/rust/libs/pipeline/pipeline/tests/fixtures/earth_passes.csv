@@ -1,0 +1,49 @@
+name,lat,lon,height_m,snow_months,hauled
+Brenner,47.00,11.51,1370,1,carts
+Gotthard,46.56,8.57,2106,7,pack_beasts
+Great St Bernard,45.87,7.17,2469,8,pack_beasts
+Mont Cenis,45.26,6.90,2081,5,pack_beasts
+Simplon,46.25,8.03,2005,5,pack_beasts
+Splügen,46.51,9.33,2115,6,pack_beasts
+Septimer,46.42,9.64,2310,7,pack_beasts
+Reschen,46.83,10.51,1504,2,carts
+Montgenèvre,44.93,6.72,1850,4,carts
+Tenda,44.15,7.56,1871,5,pack_beasts
+Radstadt Tauern,47.25,13.56,1738,,carts
+Somport,42.79,-0.53,1632,4,
+Roncevaux,43.02,-1.32,1057,1,
+Perthus,42.46,2.86,290,0,carts
+Puymorens,42.56,1.81,1920,,pack_beasts
+Pajares,42.99,-5.76,1378,,
+Guadarrama,40.71,-4.14,1511,3,carts
+Cisa,44.47,9.93,1041,1,carts
+Khyber,34.09,71.16,1070,0,carts
+Bolan,29.45,67.50,1793,0,carts
+Salang,35.31,69.04,3878,6,pack_beasts
+Hajigak,34.65,68.08,3700,5,pack_beasts
+Karakoram,35.51,77.82,5540,,pack_beasts
+Khunjerab,36.85,75.43,4693,5,pack_beasts
+Zoji La,34.28,75.48,3528,6,pack_beasts
+Rohtang,32.37,77.25,3978,7,pack_beasts
+Shipki La,31.82,78.75,3930,6,pack_beasts
+Nathu La,27.39,88.83,4310,,pack_beasts
+Kora La,28.95,83.97,4660,,
+Darial,42.74,44.63,2379,4,
+Mamison,42.71,43.80,2911,7,pack_beasts
+Cilician Gates,37.28,34.78,1050,0,carts
+Belen,36.48,36.22,660,0,carts
+Zagros Gates,34.40,46.00,1500,0,carts
+Torugart,40.55,75.39,3752,,pack_beasts
+Irkeshtam,39.68,73.90,2950,4,pack_beasts
+Jiayu,39.80,98.22,1700,,carts
+Uspallata,-32.83,-70.07,3810,5,pack_beasts
+Shipka,42.75,25.32,1190,2,carts
+Trajan Gate,42.35,23.92,840,0,carts
+Predeal,45.50,25.58,1033,1,carts
+Dukla,49.42,21.71,500,1,carts
+South Pass,42.37,-108.91,2260,4,carts
+Raton,36.99,-104.49,2388,2,carts
+Donner,39.32,-120.33,2151,6,carts
+Tizi n'Tichka,31.29,-7.37,2260,1,pack_beasts
+Tizi n'Test,30.87,-8.37,2092,1,pack_beasts
+Taza,34.21,-4.01,560,0,carts

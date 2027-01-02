@@ -20,7 +20,7 @@
 //! GET  /api/local?at=ADDRESS&lat=D&lon=D     a map of the country about a place, a page of its own
 //! GET  /api/overlay?at=ADDRESS&name=clouds|coast|rivers|plates|borders|roads|painted[&v=STAMP]   an
 //!                                         overlay, transparent PNG
-//! GET  /api/places?at=ADDRESS&map=landmarks|deposits   what stands or lies where (geoforge_lists::Listed)
+//! GET  /api/places?at=ADDRESS&map=landmarks|passes|deposits   what stands or lies where (geoforge_lists::Listed)
 //! GET  /api/animals?at=ADDRESS             its animals, by name (geoforge_lists::animals::Animal); the map of where one
 //!                                         lives is `creatures/ID`, of them all `creatures`
 //! GET  /api/animal?at=ADDRESS&id=ID        what one is like (geoforge_lists::animals::About)

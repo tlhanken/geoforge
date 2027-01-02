@@ -3,7 +3,8 @@
 ## Forts
 
 Forts stand where a road or a river way crosses a border, one on each side, the busiest and the hilliest first and those
-at a river's crossing before others. A state keeps one to each half million of its people at most, 60 km apart or more.
+at a river's crossing before others. A mountain pass from one state to another is held too, though no road leads over
+it, as if it bore the trade of a middling one. A state keeps one to each half million of its people at most, 60 km apart or more.
 
 ## Holy places
 

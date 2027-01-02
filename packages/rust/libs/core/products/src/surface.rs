@@ -467,6 +467,70 @@ pub struct Faith {
     pub years: f64,
 }
 
+/// The most that can be taken over a pass.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Hauled {
+    Carts,
+    PackBeasts,
+    /// What people carry on their backs.
+    OnFoot,
+}
+
+impl Hauled {
+    pub const ALL: [Self; 3] = [Self::Carts, Self::PackBeasts, Self::OnFoot];
+
+    /// As it is kept.
+    #[must_use]
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Carts => "carts",
+            Self::PackBeasts => "pack_beasts",
+            Self::OnFoot => "on_foot",
+        }
+    }
+
+    /// In words.
+    #[must_use]
+    pub fn told(self) -> &'static str {
+        match self {
+            Self::Carts => "carts can cross",
+            Self::PackBeasts => "pack beasts can cross, and no carts",
+            Self::OnFoot => "only people on foot can cross",
+        }
+    }
+}
+
+/// A way over the mountains from one valley to another.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Pass {
+    pub name: String,
+    pub lat_deg: f64,
+    pub lon_deg: f64,
+    /// Its height, and how far it climbs from the higher of its valleys, m.
+    pub height_m: f64,
+    pub climb_m: f64,
+    /// Where in each valley the way up begins: latitude and longitude.
+    pub joins: [[f64; 2]; 2],
+    pub hauled: Hauled,
+    /// Months of the year in which snow closes it.
+    pub snowed_up: u8,
+}
+
+impl Pass {
+    /// What it is like, in words.
+    #[must_use]
+    pub fn told(&self) -> String {
+        let snow = match self.snowed_up {
+            0 => "open all year".into(),
+            1 => "snow closes it for 1 month".into(),
+            12 => "under snow all year".into(),
+            m => format!("snow closes it for {m} months"),
+        };
+        format!("{}, {:.0} m high: {}; {snow}", self.name, self.height_m, self.hauled.told())
+    }
+}
+
 /// A stronghold or a holy place.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Landmark {

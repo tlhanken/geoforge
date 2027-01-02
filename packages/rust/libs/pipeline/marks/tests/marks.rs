@@ -180,7 +180,11 @@ fn places_are_put_moved_changed_and_removed() {
     let ground = ground(&g, &land);
     let mut about = Products::new();
     about.insert(states(&g));
-    for (empty, first) in [(ProductData::Landmarks(Table::new()), json!({"name": "Keep"})), (ProductData::Deposits(Table::new()), json!({"kind": "iron"}))] {
+    for (empty, first) in [
+        (ProductData::Landmarks(Table::new()), json!({"name": "Keep"})),
+        (ProductData::Passes(Table::new()), json!({"name": "High Gap", "hauled": "pack_beasts"})),
+        (ProductData::Deposits(Table::new()), json!({"kind": "iron"})),
+    ] {
         let mut data = empty.clone();
         geoforge_marks::put(ground, &mut data, &about, (10.0, 120.0), &said(first.clone()));
         assert!(geoforge_marks::places(&data).is_empty(), "none stands in the sea");

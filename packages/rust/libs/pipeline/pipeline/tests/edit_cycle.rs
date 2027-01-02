@@ -79,6 +79,7 @@ fn generate_edit_regenerate() {
             LayerId::Creatures,
             LayerId::Resources,
             LayerId::People,
+            LayerId::Passes,
             LayerId::Towns,
             LayerId::States,
             LayerId::Names

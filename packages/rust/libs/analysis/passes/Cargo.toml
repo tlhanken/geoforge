@@ -1,0 +1,16 @@
+[dependencies]
+geoforge-body = { workspace = true }
+geoforge-core = { workspace = true }
+geoforge-names = { workspace = true }
+geoforge-people = { workspace = true }
+geoforge-products = { workspace = true }
+rayon = { workspace = true }
+serde = { workspace = true }
+
+[package]
+description = "Geoforge: the passes over the mountains, and the high ground between them that is closed"
+edition.workspace = true
+license.workspace = true
+name = "geoforge-passes"
+rust-version.workspace = true
+version.workspace = true

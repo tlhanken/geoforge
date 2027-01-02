@@ -109,7 +109,7 @@ design = "design/towns.md#passes"
 
 [requirements.ears]
 type = "event"
-trigger = "a road among the busiest climbs from a town over steep ground"
+trigger = "a road among the busiest leads from a town over a mountain pass"
 system = "geoforge-towns"
 action = "make the town grow, and tell the mountain pass as why it stands there"
 

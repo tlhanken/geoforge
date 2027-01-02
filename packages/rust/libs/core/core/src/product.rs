@@ -25,6 +25,8 @@ pub enum LayerId {
     Resources,
     /// What the people can do, and how many live where.
     People,
+    /// The ways over the mountains.
+    Passes,
     /// Cities, towns and the roads between them.
     Towns,
     /// Who rules where and believes what, their strongholds and holy places.
@@ -36,7 +38,7 @@ pub enum LayerId {
 }
 
 impl LayerId {
-    pub const ALL: [LayerId; 15] = [
+    pub const ALL: [LayerId; 16] = [
         LayerId::Tectonics,
         LayerId::Geology,
         LayerId::Elevation,
@@ -48,6 +50,7 @@ impl LayerId {
         LayerId::Creatures,
         LayerId::Resources,
         LayerId::People,
+        LayerId::Passes,
         LayerId::Towns,
         LayerId::States,
         LayerId::Names,
@@ -67,6 +70,7 @@ impl LayerId {
             LayerId::Creatures => "creatures",
             LayerId::Resources => "resources",
             LayerId::People => "people",
+            LayerId::Passes => "passes",
             LayerId::Towns => "towns",
             LayerId::States => "states",
             LayerId::Names => "names",
@@ -233,6 +237,7 @@ define_products! {
     SettledYears => { name: "settled_years", layer: People, shape: Field, unit: "years" },
     Technology => { name: "technology", layer: People, shape: Field },
     Population => { name: "population", layer: People, shape: Field, unit: "people/km²" },
+    Passes => { name: "passes", layer: Passes, shape: Table },
     Settlements => { name: "settlements", layer: Towns, shape: Table },
     Roads => { name: "roads", layer: Towns, shape: Table },
     States => { name: "states", layer: States, shape: Partition },
