@@ -79,6 +79,12 @@ pub fn asked(map: ProductId) -> Vec<Asked> {
             number("strength", "Strength", (0.0, 1.0), ""),
         ],
         ProductId::Landmarks => vec![name, choice("kind", "Kind", &[("fort", "Fort"), ("holy place", "Holy place")]), field("stands", "Stands by", Ask::Text)],
+        ProductId::Passes => vec![
+            name,
+            choice("hauled", "Who can cross", &[("carts", "Carts"), ("pack_beasts", "Pack beasts, and no carts"), ("on_foot", "Only people on foot")]),
+            number("height_m", "Height", (0.0, 12_000.0), "m"),
+            number("snowed_up", "Closed by snow", (0.0, 12.0), "months"),
+        ],
         ProductId::Features => vec![name, choice("kind", "Kind", &NAMED)],
         ProductId::Deposits => vec![
             choice("kind", "Yields", &Deposit::ALL.map(|d| (d.slug(), d.name()))),

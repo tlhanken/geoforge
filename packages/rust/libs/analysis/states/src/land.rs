@@ -7,6 +7,7 @@ use geoforge_core::geom::UnitVec3;
 use geoforge_core::grid::{Cell, Grid};
 use geoforge_core::key::Key;
 use geoforge_core::product::ProductId;
+use geoforge_passes::divide::{Between, Walls};
 use geoforge_products::surface::{Culture, Settlement};
 use geoforge_products::{Products, RunContext};
 use geoforge_towns::haul::HAULAGE;
@@ -57,6 +58,7 @@ pub struct Land<'a> {
     pub links: Vec<Vec<(u32, f64)>>,
     /// A kilometre's cost on each cell.
     cost: Vec<f32>,
+    walls: Walls<'a>,
 }
 
 impl<'a> Land<'a> {
@@ -86,7 +88,7 @@ impl<'a> Land<'a> {
                 (if sea[c] { SEA * road(best) } else { road(technology[c]) * empty * (1.0 + f64::from(relief[c]) / HILLS_M) }) as f32
             })
             .collect();
-        let mut land = Self { grid, radius_km: ctx.radius_km(), sea, elevation, relief, river, people, technology, cultures, towns: Vec::new(), country: Vec::new(), links: Vec::new(), cost };
+        let mut land = Self { grid, radius_km: ctx.radius_km(), sea, elevation, relief, river, people, technology, cultures, towns: Vec::new(), country: Vec::new(), links: Vec::new(), cost, walls: geoforge_passes::walls(p, grid, ctx.radius_km())? };
         land.settle(settlements.iter());
         Ok(land)
     }
@@ -164,7 +166,12 @@ impl<'a> Land<'a> {
         let (i, j) = (a as usize, b as usize);
         let going = self.km(a, b) * f64::from(self.cost[i] + self.cost[j]) / 2.0;
         let river = if self.sea[i] || self.sea[j] { 0.0 } else { self.crossed(a, b) };
-        going + if self.sea[i] == self.sea[j] { 0.0 } else { LANDING_KM } + ford_km * (river / 1000.0).sqrt().min(2.0)
+        going + if self.sea[i] == self.sea[j] { 0.0 } else { LANDING_KM } + ford_km * (river / 1000.0).sqrt().min(2.0) + self.walls.toll_km(a, b)
+    }
+
+    /// Whether a mountain pass leads from a cell to a neighbour.
+    pub fn over_a_pass(&self, a: Cell, b: Cell) -> bool {
+        self.walls.between(a, b) == Between::Pass
     }
 
     /// The great river one crosses from a cell to a neighbour, m³/s: one it steps into, or one that

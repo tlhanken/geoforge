@@ -6,7 +6,7 @@ pub mod history;
 pub mod surface;
 
 use crate::creatures::Creature;
-use crate::surface::{BiomeClass, Block, CrustType, Culture, Faith, Feature, GiantDeposit, Lake, Landmark, Plate, Province, RiverNode, RiverReach, Road, Rock, Settlement, State, Watershed};
+use crate::surface::{BiomeClass, Block, CrustType, Culture, Faith, Feature, GiantDeposit, Lake, Landmark, Pass, Plate, Province, RiverNode, RiverReach, Road, Rock, Settlement, State, Watershed};
 use geoforge_body::BodyContext;
 use geoforge_core::grid::Grid;
 use geoforge_core::product::{LayerId, Precondition, ProductId};
@@ -67,6 +67,8 @@ pub enum ProductData {
     SettledYears(Field<f32>),
     Technology(Field<f32>),
     Population(Field<f32>),
+    /// The ways over the mountains.
+    Passes(Table<Pass>),
     Settlements(Table<Settlement>),
     Roads(Table<Road>),
     States(Partition<State>),
@@ -157,7 +159,7 @@ impl ProductData {
             Plumes Upwellings BoundaryAge RoughElevation WindJan WindJul OceanCurrents
             SstAnomaly Temperature TemperatureRange Precipitation PrecipitationWarmShare Elevation Relief
             Rivers Lakes Watersheds Biome ZonalWind CloudBands Deposits
-            Cultures SettledYears Technology Population Settlements Roads
+            Cultures SettledYears Technology Population Passes Settlements Roads
             States Faiths Landmarks Features Creatures
         }
     }
@@ -287,6 +289,7 @@ getters! {
     settled_years => SettledYears: Field<f32>,
     technology => Technology: Field<f32>,
     population => Population: Field<f32>,
+    passes => Passes: Table<Pass>,
     settlements => Settlements: Table<Settlement>,
     roads => Roads: Table<Road>,
     states => States: Partition<State>,

@@ -30,6 +30,7 @@ pub enum Implementation {
     Creatures,
     GiantDeposits,
     People,
+    Passes,
     Towns,
     States,
     Features,
@@ -112,6 +113,10 @@ macro_rules! dispatch {
                 type $g = geoforge_people::People;
                 $body
             }
+            Implementation::Passes => {
+                type $g = geoforge_passes::Passes;
+                $body
+            }
             Implementation::Towns => {
                 type $g = geoforge_towns::Towns;
                 $body
@@ -134,7 +139,7 @@ macro_rules! dispatch {
 
 impl Implementation {
     /// In order of preference within each layer.
-    pub const ALL: [Self; 22] = [
+    pub const ALL: [Self; 23] = [
         Self::Tectonics,
         Self::LidTectonics,
         Self::IceShellTectonics,
@@ -153,6 +158,7 @@ impl Implementation {
         Self::Creatures,
         Self::GiantDeposits,
         Self::People,
+        Self::Passes,
         Self::Towns,
         Self::States,
         Self::Features,

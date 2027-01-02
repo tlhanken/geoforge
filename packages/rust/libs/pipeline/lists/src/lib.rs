@@ -126,7 +126,7 @@ pub struct Listed {
     pub across_km: f64,
 }
 
-/// The places `map` lists on a grid and a body's radius in km, each in words: forts and holy places, giant
+/// The places `map` lists on a grid and a body's radius in km, each in words: forts and holy places, passes, giant
 /// deposits, what is named, or whose land is where, the greatest first.
 #[must_use]
 pub fn places(products: &Products, (grid, radius_km): (&dyn Grid, f64), map: ProductId) -> Vec<Listed> {
@@ -137,6 +137,9 @@ pub fn places(products: &Products, (grid, radius_km): (&dyn Grid, f64), map: Pro
             .flat_map(|t| t.rows.values())
             .map(|l| Listed { lat: l.lat_deg, lon: l.lon_deg, kind: l.kind.clone(), told: format!("{}, a {}: {}", l.name, l.kind, l.stands), across_km: 0.0 })
             .collect(),
+        ProductId::Passes => {
+            products.passes().into_iter().flat_map(|t| t.rows.values()).map(|p| Listed { lat: p.lat_deg, lon: p.lon_deg, kind: p.hauled.name().into(), told: p.told(), across_km: 0.0 }).collect()
+        }
         ProductId::Deposits => products.deposits().into_iter().flat_map(|t| t.rows.values()).map(deposit).collect(),
         ProductId::Features => {
             let mut out: Vec<Listed> = products.features().into_iter().flat_map(|t| t.rows.values()).map(feature).collect();

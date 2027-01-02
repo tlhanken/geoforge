@@ -62,7 +62,7 @@ function drawBody(s, reframe) {
 
 // ---------------------------------------------------------------- overlays
 
-const OVERLAYS = [['clouds', 'Clouds'], ['coast', 'Coasts'], ['rivers', 'Rivers'], ['plates', 'Plates'], ['borders', 'Borders'], ['roads', 'Roads'], ['names', 'Names'], ['cities', 'Cities'], ['landmarks', 'Forts and holy places'], ['deposits', 'Giant deposits'], ['grid', 'Grid']];
+const OVERLAYS = [['clouds', 'Clouds'], ['coast', 'Coasts'], ['rivers', 'Rivers'], ['plates', 'Plates'], ['borders', 'Borders'], ['roads', 'Roads'], ['names', 'Names'], ['cities', 'Cities'], ['landmarks', 'Forts and holy places'], ['passes', 'Mountain passes'], ['deposits', 'Giant deposits'], ['grid', 'Grid']];
 const overlaysOf = (s) => (s.overlays.length ? OVERLAYS.filter(([n]) => n === 'grid' || s.overlays.includes(n)) : []);
 // The places on lists last fetched, by map, and whose they are.
 const lists = {};
@@ -104,7 +104,7 @@ function overlay(s, name, surface) {
     named(s, OWNED.includes(state.layer) ? state.layer : undefined).then((list) => { if (drawn.scene === scene && state.overlays.has('names')) { nameIt(s, list, surface); redraw(); } }, (e) => tip(e.message));
     return;
   }
-  if (name === 'landmarks' || name === 'deposits') {
+  if (['landmarks', 'passes', 'deposits'].includes(name)) {
     const key = s.address + s.stamp;
     if (lists[name]?.key === key) { pinned(lists[name].list, 0.007); return; }
     const scene = drawn.scene;

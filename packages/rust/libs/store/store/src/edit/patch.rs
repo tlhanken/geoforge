@@ -171,6 +171,7 @@ pub fn apply(data: &mut ProductData, patch: &Patch, fill: &Fill) -> Result<Appli
         (ProductData::CrustType(f), PatchValues::Set(s)) => orphaned += set_cat(&mut f.values, patch.cells(), s),
         (ProductData::Settlements(t), PatchValues::Set(_)) => rows::set_table(t, patch)?,
         (ProductData::Roads(t), PatchValues::Set(_)) => rows::set_table(t, patch)?,
+        (ProductData::Passes(t), PatchValues::Set(_)) => rows::set_table(t, patch)?,
         (ProductData::Landmarks(t), PatchValues::Set(_)) => rows::set_table(t, patch)?,
         (ProductData::Features(t), PatchValues::Set(_)) => rows::set_table(t, patch)?,
         (ProductData::Creatures(t), PatchValues::Set(_)) => rows::set_table(t, patch)?,

@@ -1,4 +1,4 @@
-// Towns, homelands, and the places on lists (forts, holy places, giant deposits), painted as
+// Towns, homelands, and the places on lists (forts, holy places, passes, giant deposits), painted as
 // pins: dragged to move them, picked to change them, and new ones set down. What they come to under the strokes not applied yet is worked out here as the
 // server will: a stroke means the town nearest to where it begins.
 import { $, citySize, dots, drawn, panel, redraw, state, tip } from '/core.js';
@@ -13,7 +13,8 @@ let chosen = null;
 let adding = false;
 let group = null;
 export const GOLD = [250, 214, 70], RED = [214, 64, 48], GREEN = [120, 230, 190];
-export const placeColour = (kind) => (kind === 'fort' ? RED : kind === 'holy place' ? GOLD : GREEN);
+const COLOURS = { fort: RED, 'holy place': GOLD, pack_beasts: [222, 140, 28], on_foot: [150, 100, 180] };
+export const placeColour = (kind) => COLOURS[kind] || GREEN;
 export function letGo() { chosen = null; adding = false; }
 
 // ---------------------------------------------------------------- what there is
@@ -53,7 +54,7 @@ const placeName = (said) => [said.name, said.kind?.replace(/_/g, ' ')].filter(Bo
 const LOOKS = {
   town: { size: (p) => citySize(p.people), colour: () => [200, 30, 40], label: (p) => `${p.name}: ${p.people.toLocaleString('en')} people` },
   homeland: { size: () => 0.022, colour: () => [255, 205, 60], label: (p) => `${p.name || 'A homeland'}: ${Math.round(p.years).toLocaleString('en')} years ago` },
-  place: { size: () => 0.011, colour: (p) => placeColour(p.said.kind), label: (p) => placeName(p.said) },
+  place: { size: () => 0.011, colour: (p) => placeColour(p.said.kind ?? p.said.hauled), label: (p) => placeName(p.said) },
 };
 
 // Draw the pins of `tool`, one `held` at the place it is dragged to.

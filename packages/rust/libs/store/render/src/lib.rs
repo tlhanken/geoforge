@@ -126,6 +126,9 @@ pub fn render(p: ProductId, ctx: &Products, grid: &AnyGrid, radius_km: f64, sea:
     if let (ProductId::Landmarks, Some(pt)) = (p, ctx.states()) {
         borders(&mut img, grid, &pt.owner.values);
     }
+    if p == ProductId::Passes {
+        towns::passes(&mut img, ctx);
+    }
     if matches!(p, ProductId::States | ProductId::Faiths | ProductId::Landmarks) {
         towns::landmarks(&mut img, ctx, p);
     }
@@ -212,7 +215,7 @@ impl Canvas<'_> {
                 img
             }
             // Roads under towns under cities, over the land.
-            ProductData::Settlements(_) | ProductData::Roads(_) | ProductData::Landmarks(_) => {
+            ProductData::Settlements(_) | ProductData::Roads(_) | ProductData::Landmarks(_) | ProductData::Passes(_) => {
                 let mut img = self.backdrop([206, 217, 228], |v| blend(dry_elevation_color(v), [244, 243, 238], 0.72))?;
                 towns::draw(&mut img, ctx, p);
                 img
