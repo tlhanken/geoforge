@@ -11,12 +11,14 @@ town's reach has no state.
 
 A town's rule reaches as far as the root of its people, 1,200 km of level road for one of 50,000, times a draw of
 luck. Those of another culture count as 300 km further. The strongest claim holds a country, and passes only over
-countries it holds. `[params.states]` holds the reach, its power and the strangers' distance.
+countries it holds. `[params.states]` holds the reach, its power, the strangers' distance and
+what another culture's land costs a settling border.
 
 ## Borders
 
 Land within 100 km of a border goes to whichever side comes to it more easily, where crossing a great river costs up to
-600 km of road. So borders rest on great rivers and along heights as often as real ones do. A capital's own ground
+600 km of road and entering another culture's land 200 km. So borders rest on great rivers and along heights as often as
+real ones do, and where peoples meet. A capital's own ground
 never changes hands.
 
 ## Names

@@ -5,6 +5,20 @@ change measured and what it left open. Kept for its numbers and reasons; nothing
 scheduled. What comes next is in `TODO.md`, which carries over the open items still wanted.
 "Item N" in the realism notes and proposals means the numbers below.
 
+## 2 January 2027: peoples and kingdoms shape each other
+
+- **Borders settle where peoples meet** (`[params.states] tongues_km`, 200), as they do on rivers and heights. Within 100 km of where a state's reach
+  ends, entering another culture's land counts as 200 km of road. On Earth's peoples of 1500 state borders along a culture border rise from 16% to
+  33%, and in seeds 42, 7 and 1066 from 10% to 44%, 39% and 44%. The states are as many and as great as before.
+- **The 300 km by which strangers are further to rule stays.** At 600 the thirty greatest states of 1500 hold 65% of all people (really some 81) and at
+  1,000 the ten greatest 39% (63), so a stronger pull would break the empires up. At 300 the greatest people of a state is 76% of it on average; in 1990
+  it was 65% (Fearon 2003).
+- **Sister cultures**: a border between two kingdoms or empires that stands on a great river or among heights, with a fifth of a people or more on each
+  side, makes two cultures of it: 3 in seed 42, 5 in 7, none in 1066. A new crate, `folk`, works them out; nothing is stored.
+- **Minorities**: what share of a place's people are of each culture and each faith, by who lives within 100 km. Some 10 to 13% of people live among
+  others. A new map, `mixing`, and two lines at every place in the viewer. How far people settle (e times fewer every 30 km) is a guess: no
+  record of 1500 was found to hold it against.
+
 ## 2 January 2027: mountain passes
 
 - **A new layer, `passes`**: the easiest ways over high ground, each with a name, its height and climb, the two valleys it joins, what can be

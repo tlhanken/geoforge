@@ -3,7 +3,8 @@
 //! A great town's rule reaches further than a small one's, and every town claims what lies within
 //! its reach. The strongest claim holds a country, and a claim passes only over countries it holds,
 //! so a town that another holds rules nobody. The borders then settle: near them the land goes to
-//! whoever comes to it more easily, so they come to rest on the great rivers and along the heights.
+//! whoever comes to it more easily, so they come to rest on the great rivers, along the heights and
+//! where one people's land ends.
 
 use crate::StatesParams;
 use crate::land::Land;
@@ -36,7 +37,7 @@ pub fn rule(land: &Land, p: &StatesParams, seed: Seed) -> Vec<u32> {
 }
 
 /// Whose each cell is, by the town that rules it.
-pub fn borders(land: &Land, ruler: &[u32]) -> Vec<Option<u32>> {
+pub fn borders(land: &Land, ruler: &[u32], tongues_km: f64) -> Vec<Option<u32>> {
     let drawn: Vec<Option<u32>> = land.country.iter().map(|c| c.map(|c| ruler[c as usize])).collect();
     let held = |c: Cell| drawn[c as usize].is_some();
     let next_to_another = |a: Cell| land.grid.neighbors(a).iter().any(|b| held(b) && drawn[b as usize] != drawn[a as usize]);
@@ -46,7 +47,9 @@ pub fn borders(land: &Land, ruler: &[u32]) -> Vec<Option<u32>> {
         loose[land.towns[r as usize].cell as usize] = false;
     }
     let firm = land.grid.cells().filter(|&c| !loose[c as usize]).filter_map(|c| Some((c, drawn[c as usize]?, 0.0)));
-    let taken = search(drawn.len(), firm, f64::INFINITY, |a, go| land.about(a, |b| loose[b as usize].then(|| land.between(a, b, MOAT_KM)), go));
+    let taken = search(drawn.len(), firm, f64::INFINITY, |a, go| {
+        land.about(a, |b| loose[b as usize].then(|| land.between(a, b, MOAT_KM) + if land.cultures.owner_of(a) == land.cultures.owner_of(b) { 0.0 } else { tongues_km }), go)
+    });
     taken.by.into_iter().zip(drawn).map(|(t, d)| t.or(d)).collect()
 }
 

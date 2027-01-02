@@ -165,6 +165,7 @@ the products they read instead):
 | `reefs` | Coral reefs and atolls | class PNG + legend |
 | `tides` | How far the sea rises from low water to high at the springs, in six classes from under 0.5 m to over 6 m | class PNG + legend |
 | `herding` | Where herders graze their beasts in summer, in winter and all year: each half's grazing weighed against the way there, up to 300 km | class PNG + legend |
+| `mixing` | How many of a place's people live among those of another culture, by who lives within 100 km (`geoforge_folk`) | PNG (share) |
 | `productivity` | How much life the sea holds, 0 (gyre desert) to 1 (upwelling coast) | grayscale PNG + note |
 | `pressure_jan`, `pressure_jul` | Sea-level pressure, hPa; previews blue below the mean to red above, isobars every 4 hPa | 16-bit grayscale PNG + `<view>.json` with the units and range |
 
@@ -430,7 +431,8 @@ product's randomness. `seed <dir> <product>` prints it.
   towns and counts the small markets, villages and hamlets the rest live in.
 - **States** (`geoforge_states`, a stored layer; proposal 0018). Every town has the ground nearest to it by land, some
   eight days by cart at most, for its country. A town's rule reaches as far as the root of its people, and the strongest
-  claim holds a country, so great towns gather many. Borders then settle on the great rivers and heights near them.
+  claim holds a country, so great towns gather many. Borders then settle on the great rivers and heights near them, and where
+  one people's land ends (`tongues_km`, 200).
   Faiths go from town to town out of crowded lands. Forts stand where roads and passes cross borders, and holy places, one to a
   million people, at mountains, springs and towns. `[params.states]` holds `reach_km` (1200, of a town of 50,000),
   `reach_by_size` (0.5) and `strangers_km` (300, how much further those of another culture are).

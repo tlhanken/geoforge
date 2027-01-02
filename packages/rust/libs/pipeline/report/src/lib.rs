@@ -101,12 +101,12 @@ pub const GROUPS: [(&str, &str, &[&str]); 12] = [
             "potash",
         ],
     ),
-    ("people", "People", &["features", "cultures", "herding", "states", "faiths", "landmarks", "settlements", "roads", "population", "settled_years", "technology"]),
+    ("people", "People", &["features", "cultures", "mixing", "herding", "states", "faiths", "landmarks", "settlements", "roads", "population", "settled_years", "technology"]),
     ("space", "Space weather", &["auroras"]),
 ];
 
 /// Each map's caption, by name.
-const CAPTIONS: [(&str, &str); 69] = [
+const CAPTIONS: [(&str, &str); 70] = [
     ("appearance", "True colour from space, without clouds: seas by depth, sea ice, land by what covers it, snow"),
     ("rough_elevation", "Elevation from the plates, before erosion"),
     ("elevation", "Elevation after erosion"),
@@ -135,6 +135,7 @@ const CAPTIONS: [(&str, &str); 69] = [
     ("reefs", "Coral reefs and atolls"),
     ("productivity", "Ocean productivity"),
     ("herding", "Where herders graze their beasts in summer and in winter"),
+    ("mixing", "How many of a place's people live among those of another culture"),
     ("tides", "How far the tide rises at the springs"),
     ("biome", "Biomes"),
     ("rivers", "Rivers by size"),
@@ -372,7 +373,7 @@ pub(crate) fn map(name: &str, products: &Products, grid: &AnyGrid, body: &BodyCo
             let key = Legend::Classes(c.legend.iter().filter(|k| k.area_share > 0.0).map(|k| (readings::told(k), k.color)).collect());
             Some((render::render_classes(&c.colors(), grid, relief)?, Some(key)))
         }
-        Some(views::Map::Chances(c)) => Some((render::render_chances(&c.cells, sea_cells, grid, relief)?, Some(render::chance_legend()))),
+        Some(views::Map::Chances(c)) => Some((render::render_chances(&c.cells, sea_cells, grid, relief)?, Some(render::chance_legend(if v == View::Mixing { "share" } else { "chance" })))),
         Some(views::Map::Quantity(q)) => {
             let span = 6.0 * q.contour;
             Some((render::render_quantity(&q.cells, sea_cells, q.contour, span, grid, relief)?, Some(render::quantity_legend(&q.cells, span, q.units))))
@@ -406,7 +407,7 @@ pub(crate) fn key_html(key: &Legend) -> String {
             if items.len() > 30 { format!(r#"<details><summary>Key: {} classes</summary><ul class="key">{li}</ul></details>"#, items.len()) } else { format!(r#"<ul class="key">{li}</ul>"#) }
         }
         Legend::Ramp { stops, units } => {
-            let chance = *units == "chance";
+            let chance = ["chance", "share"].contains(units);
             // Every other value when they would crowd a phone's width.
             let thin = stops.len() > 8;
             let label = |i: usize, v: f64| match () {
@@ -415,7 +416,6 @@ pub(crate) fn key_html(key: &Legend) -> String {
                 () => short(v),
             };
             let cells: String = stops.iter().enumerate().map(|(i, (v, c))| format!(r#"<span><i style="background:{}"></i>{}</span>"#, hex(*c), label(i, *v))).collect();
-            let units = if chance { "chance" } else { units };
             format!(r#"<div class="ramp">{cells}</div><div class="units">{}</div>"#, esc(units))
         }
     }

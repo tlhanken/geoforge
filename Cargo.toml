@@ -47,6 +47,7 @@ geoforge-elevation = { default-features = false, path = "packages/rust/libs/surf
 geoforge-ephemeris = { default-features = false, path = "packages/rust/libs/almanac/ephemeris" }
 geoforge-features = { default-features = false, path = "packages/rust/libs/analysis/features" }
 geoforge-files = { default-features = false, path = "packages/rust/libs/store/files" }
+geoforge-folk = { default-features = false, path = "packages/rust/libs/analysis/folk" }
 geoforge-galaxy = { default-features = false, path = "packages/rust/libs/cosmos/galaxy" }
 geoforge-geology = { default-features = false, path = "packages/rust/libs/surface/geology" }
 geoforge-heat = { default-features = false, path = "packages/rust/libs/surface/heat" }

@@ -23,5 +23,6 @@ they read is followed at once. Giant deposits, people, passes, towns and states 
 - [Mountain passes](PASSES/README.md): where the mountains can be crossed, and the high ground that is closed.
 - [Towns](TOWNS/README.md): cities and towns, what they make, and the roads between them.
 - [States](STATES/README.md): who rules where and believes what, forts and holy places.
+- [Folk](FOLK/README.md): how peoples, faiths and kingdoms part and mix.
 - [Creatures](CREATURES/README.md): which animals live where.
 - [Features](FEATURES/README.md): what seas, lands, mountains, lakes and great rivers are called.

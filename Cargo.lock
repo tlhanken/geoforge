@@ -519,6 +519,16 @@ name = "geoforge-files"
 version = "0.2.0"
 
 [[package]]
+name = "geoforge-folk"
+version = "0.2.0"
+dependencies = [
+ "geoforge-core",
+ "geoforge-names",
+ "geoforge-products",
+ "rayon",
+]
+
+[[package]]
 name = "geoforge-galaxy"
 version = "0.2.0"
 dependencies = [
@@ -798,6 +808,7 @@ dependencies = [
  "geoforge-ephemeris",
  "geoforge-features",
  "geoforge-files",
+ "geoforge-folk",
  "geoforge-galaxy",
  "geoforge-geology",
  "geoforge-hydrology",
@@ -876,6 +887,7 @@ dependencies = [
  "geoforge-creatures",
  "geoforge-deposits",
  "geoforge-ephemeris",
+ "geoforge-folk",
  "geoforge-lists",
  "geoforge-people",
  "geoforge-pipeline",

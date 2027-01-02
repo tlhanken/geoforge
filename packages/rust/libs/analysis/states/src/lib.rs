@@ -37,11 +37,13 @@ pub struct StatesParams {
     pub reach_by_size: f64,
     /// How much further off those of another culture are to rule, km.
     pub strangers_km: f64,
+    /// What stepping from one culture's land to another's is worth as borders settle, km.
+    pub tongues_km: f64,
 }
 
 impl Default for StatesParams {
     fn default() -> Self {
-        Self { reach_km: 1200.0, reach_by_size: 0.5, strangers_km: 300.0 }
+        Self { reach_km: 1200.0, reach_by_size: 0.5, strangers_km: 300.0, tongues_km: 200.0 }
     }
 }
 
@@ -50,7 +52,7 @@ pub struct States;
 impl Generator for States {
     type Params = StatesParams;
     const NAME: &'static str = "states";
-    const VERSION: u32 = 2;
+    const VERSION: u32 = 3;
     const LAYER: LayerId = LayerId::States;
 
     fn needs() -> &'static [ProductId] {
@@ -110,7 +112,7 @@ impl Names {
 /// The states of a world: who rules where, what kind of rule it is, and what it is called.
 fn states(land: &Land, p: &StatesParams, seed: Seed, names: &Names) -> Partition<State> {
     let ruler = realms::rule(land, p, seed);
-    let whose = realms::borders(land, &ruler);
+    let whose = realms::borders(land, &ruler, p.tongues_km);
     let mut realms: BTreeMap<u32, (Realm, BTreeSet<Key>)> = BTreeMap::new();
     for (i, &r) in ruler.iter().enumerate() {
         let t = &land.towns[i];

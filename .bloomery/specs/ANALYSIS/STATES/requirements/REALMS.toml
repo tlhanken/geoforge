@@ -48,3 +48,10 @@ title = "A state drawn from nothing"
 manual = false
 design = "design/realms.md#painting"
 ears = { type = "event", trigger = "a state is painted that has no row", system = "geoforge-states", action = "rule it from the greatest town in it" }
+
+[[requirements]]
+id = "ANALYSIS-STATES-REALMS-008"
+title = "Borders settle where peoples meet"
+manual = false
+design = "design/realms.md#borders"
+ears = { type = "ubiquitous", system = "geoforge-states", action = "move borders to where one culture's land ends near them" }

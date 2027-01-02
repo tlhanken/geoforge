@@ -12,6 +12,7 @@ geoforge-elevation = { workspace = true }
 geoforge-ephemeris = { workspace = true }
 geoforge-features = { workspace = true }
 geoforge-files = { workspace = true }
+geoforge-folk = { workspace = true }
 geoforge-geology = { workspace = true }
 geoforge-hydrology = { workspace = true }
 geoforge-lid = { workspace = true }

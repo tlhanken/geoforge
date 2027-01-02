@@ -8,7 +8,9 @@ use crate::earth_deposits::earth;
 use crate::earth_towns::peopled;
 use crate::known::Scorecard;
 use geoforge_core::grid::{Cell, Grid};
+use geoforge_core::key::Key;
 use geoforge_core::seed::Seed;
+use geoforge_folk::Folk;
 use geoforge_products::{Generator, Products, RunContext};
 use geoforge_states::{States, StatesParams};
 use std::collections::BTreeMap;
@@ -43,6 +45,9 @@ fn scorecard() -> &'static Scorecard {
             let owner = &made.states().unwrap().owner.values;
             add("river", follows(&e.grid, owner, |c| river[c] >= 300.0));
             add("hills", follows(&e.grid, owner, |c| p.relief().unwrap().values[c] >= 600.0));
+            let tongue = &p.cultures().unwrap().owner.values;
+            add("tongues", parted(&e.grid, owner, tongue));
+            add("kin", 100.0 * kin(&ruled_by(p, &made), &e.grid, &folk));
             let faiths = made.faiths().unwrap();
             let spread: Vec<u32> = faiths.owner.values.iter().map(|&o| if faiths.table.rows.get(&geoforge_core::key::Key(o.into())).is_some_and(|f| f.spreads) { o } else { 0 }).collect();
             let believed = ranked(&spread, &folk);
@@ -67,6 +72,8 @@ fn scorecard() -> &'static Scorecard {
         case("Under some state", "ruled", 85.0..=100.0, "%");
         case("Borders on rivers of 300 m³/s, against the land about (1.05)", "river", 0.95..=1.5, "times");
         case("Borders among heights of 600 m, against the land about (1.27)", "hills", 1.0..=1.6, "times");
+        case("Borders where one people's land ends", "tongues", 25.0..=60.0, "%");
+        case("Of a state's people, of its greatest people, minorities counted (65 in 1990, Fearon 2003)", "kin", 50.0..=80.0, "%");
         case("Faiths that spread", "faiths", 2.0..=6.0, "");
         case("Of all people, of the greatest", "greatest", 12.0..=32.0, "%");
         case("Of any", "won", 35.0..=75.0, "%");
@@ -104,6 +111,32 @@ fn follows(grid: &dyn Grid, owner: &[u32], what: impl Fn(usize) -> bool) -> f64 
         }
     }
     with / border / (any / all)
+}
+
+fn ruled_by(p: &Products, made: &Products) -> Products {
+    let mut all = p.clone();
+    all.extend(made.clone());
+    all
+}
+
+/// The share of the borders of states that part two cultures, %.
+fn parted(grid: &dyn Grid, owner: &[u32], tongue: &[u32]) -> f64 {
+    let sides = grid.cells().flat_map(|a| grid.neighbors(a).iter().filter(move |&b| b > a).map(move |b| (a as usize, b as usize)).collect::<Vec<_>>());
+    let borders: Vec<bool> = sides.filter(|&(i, j)| owner[i] != owner[j] && [owner[i], owner[j], tongue[i], tongue[j]].iter().all(|o| *o != 0)).map(|(i, j)| tongue[i] != tongue[j]).collect();
+    100.0 * borders.iter().filter(|b| **b).count() as f64 / borders.len() as f64
+}
+
+/// The mean share, over states of a million and more, of those who are of its greatest people,
+/// with the strangers who live among them.
+fn kin(p: &Products, grid: &dyn Grid, folk: &[f64]) -> f64 {
+    let lives = Folk::of(p, grid, 6371.0).unwrap();
+    let mut of: BTreeMap<u32, BTreeMap<Key, f64>> = BTreeMap::new();
+    for (i, &o) in p.states().unwrap().owner.values.iter().enumerate().filter(|(_, o)| **o != 0) {
+        lives.cultures_at(i as Cell).iter().for_each(|part| *of.entry(o).or_default().entry(part.of).or_default() += part.share * folk[i]);
+    }
+    let whole = of.values().map(|m| (m.values().sum::<f64>(), m.values().copied().fold(0.0, f64::max))).filter(|(all, _)| *all >= 1e6);
+    let share: Vec<f64> = whole.map(|(all, most)| most / all).collect();
+    share.iter().sum::<f64>() / share.len() as f64
 }
 
 /// The greatest states and faiths of a draw, for whoever reads the scorecard.

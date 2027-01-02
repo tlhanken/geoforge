@@ -5,6 +5,7 @@ use crate::{GROUPS, heading, num};
 use geoforge_body::BodyContext;
 use geoforge_core::geom::UnitVec3;
 use geoforge_core::grid::{AnyGrid, Cell, Grid};
+use geoforge_folk::{Folk, told};
 use geoforge_pipeline::views::{Map, View};
 use geoforge_products::surface::Category;
 use geoforge_products::{ProductData, Products};
@@ -29,6 +30,9 @@ pub fn readings(products: &Products, grid: &AnyGrid, body: &BodyContext, cell: C
         if let Some(value) = view_value(map, cell as usize) {
             out.push(reading(v.name(), crate::caption(v.name()), value));
         }
+    }
+    if let Ok(folk) = Folk::of(products, grid, body.exterior.radius_km) {
+        out.extend(told::told(&folk, products, cell).into_iter().map(|(of, said)| reading("mixing", of.into(), said)));
     }
     let order = |r: &Reading| GROUPS.iter().position(|(_, h, _)| *h == r.group).unwrap_or(GROUPS.len());
     out.sort_by_key(order);

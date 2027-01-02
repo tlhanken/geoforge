@@ -1,0 +1,13 @@
+[dependencies]
+geoforge-core = { workspace = true }
+geoforge-names = { workspace = true }
+geoforge-products = { workspace = true }
+rayon = { workspace = true }
+
+[package]
+description = "Geoforge: how peoples, faiths and kingdoms part and mix, worked out from who lives and rules where"
+edition.workspace = true
+license.workspace = true
+name = "geoforge-folk"
+rust-version.workspace = true
+version.workspace = true

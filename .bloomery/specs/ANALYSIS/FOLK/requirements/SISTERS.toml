@@ -1,0 +1,15 @@
+group = "SISTERS"
+
+[[requirements]]
+id = "ANALYSIS-FOLK-SISTERS-001"
+title = "A lasting border parts a people"
+manual = false
+design = "design/sisters.md#lasting-borders"
+ears = { type = "state", state = "a border that lasts leaves a fifth of a culture or more on each side", system = "geoforge-folk", action = "tell the lesser half as a culture of its own" }
+
+[[requirements]]
+id = "ANALYSIS-FOLK-SISTERS-002"
+title = "Sisters are kin"
+manual = false
+design = "design/sisters.md#what-sisters-share"
+ears = { type = "ubiquitous", system = "geoforge-folk", action = "give a sister a name, tongue and shade of its own and the family, kind and living of its mother" }

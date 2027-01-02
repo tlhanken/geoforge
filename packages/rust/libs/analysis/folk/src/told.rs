@@ -1,0 +1,25 @@
+//! Who lives at a place, in words.
+
+use crate::{Folk, Part};
+use geoforge_core::grid::Cell;
+use geoforge_core::key::Key;
+use geoforge_products::Products;
+
+/// Fewer than this share of a place's people are not told of.
+const FEW: f64 = 0.01;
+
+/// Those who live at `c` beside its own culture and faith, and the people its own were once one with:
+/// what each line is of, and what it says. None where there is nobody else.
+#[must_use]
+pub fn told(folk: &Folk, p: &Products, c: Cell) -> Vec<(&'static str, String)> {
+    let sister = folk.sisters().iter().find(|s| folk.culture_of(c) == Some(s.key));
+    let parted = sister.and_then(|s| Some(format!("{}, who were one with the {}", s.row.name, folk.culture(s.of)?.name)));
+    let people = shares(&folk.cultures_at(c), |k| Some(&folk.culture(k)?.name));
+    let faiths = shares(&folk.faiths_at(c), |k| Some(&p.faiths()?.table.get(k)?.name));
+    [("Parted by a border", parted), ("Who lives there", people), ("What they believe", faiths)].into_iter().filter_map(|(of, said)| Some((of, said?))).collect()
+}
+
+fn shares<'a>(parts: &[Part], called: impl Fn(Key) -> Option<&'a String>) -> Option<String> {
+    let some: Vec<String> = parts.iter().filter(|x| x.share >= FEW).filter_map(|x| Some(format!("{} {:.0}%", called(x.of)?, 100.0 * x.share))).collect();
+    (some.len() > 1).then(|| some.join(", "))
+}

@@ -231,7 +231,7 @@ async function showKey(s) {
     const { stops, units } = key.ramp;
     const n = stops.length;
     const at = (i) => (100 * i / Math.max(1, n - 1)).toFixed(1);
-    const label = (v) => (units === 'chance' ? `${Math.round(100 * v)}%` : short(v));
+    const label = (v) => (['chance', 'share'].includes(units) ? `${Math.round(100 * v)}%` : short(v));
     box.innerHTML += `<div class="bar" style="background:linear-gradient(to right, ${stops.map(([, c], i) => `${hex(c)} ${at(i)}%`).join(', ')})"></div>` +
       `<div class="ticks">${stops.map(([v], i) => `<span style="left:${at(i)}%">${n > 8 && i % 2 ? '' : esc(label(v))}</span>`).join('')}</div><div class="units">${esc(units)}</div>`;
   } else {
