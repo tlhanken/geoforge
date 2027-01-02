@@ -1,6 +1,6 @@
 //! Getting about a map cell by cell: what is nearest by the cost of going there, and the way.
 
-use geoforge_local_terrain::window::Window;
+use crate::window::Window;
 use std::cmp::Ordering;
 use std::collections::BinaryHeap;
 

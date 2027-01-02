@@ -9,8 +9,9 @@ pub mod kinds;
 mod living;
 mod spread;
 
+pub use geoforge_products::surface::Season;
 pub use ground::SEAS;
-pub use living::{Living, Presence, Season};
+pub use living::{Living, Presence};
 
 use geoforge_body::BodyContext;
 use geoforge_core::Error;

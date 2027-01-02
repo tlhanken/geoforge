@@ -64,3 +64,10 @@ title = "Places are told by their waters"
 manual = false
 design = "design/map.md#page"
 ears = { type = "ubiquitous", system = "geoforge-local-map", action = "tell the river, lakes and seas within a kilometre of each place" }
+
+[[requirements]]
+id = "LOCAL-MAP-PAGE-008"
+title = "Camps are told by season"
+manual = false
+design = "design/map.md#page"
+ears = { type = "ubiquitous", system = "geoforge-local-map", action = "tell of each herders' camp when its people are there and where they are the rest of the year, and count them once" }

@@ -1,0 +1,56 @@
+group = "HERDS"
+
+[[requirements]]
+id = "ANALYSIS-PEOPLE-HERDS-001"
+title = "Summer and winter grazing"
+manual = false
+design = "design/herds.md#journeys"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-people"
+action = "send herders for half the year to the part of their people's country within 300 km that grazes best then after the way there"
+
+[[requirements]]
+id = "ANALYSIS-PEOPLE-HERDS-002"
+title = "Only for better grazing"
+manual = false
+design = "design/herds.md#journeys"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-people"
+action = "keep herders where they live all year where no country of theirs in reach grazes better"
+
+[[requirements]]
+id = "ANALYSIS-PEOPLE-HERDS-003"
+title = "Earth's herders"
+manual = false
+design = "design/herds.md#earth"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-people"
+action = "send Earth's herding peoples to summer and winter the way they went"
+
+[[requirements]]
+id = "ANALYSIS-PEOPLE-HERDS-004"
+title = "Those who come"
+manual = false
+design = "design/herds.md#journeys"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-people"
+action = "tell of each place whether herders are there in summer, in winter or all year, those who come from elsewhere among them"
+
+[[requirements]]
+id = "ANALYSIS-PEOPLE-HERDS-005"
+title = "Cooler summers, or the rains"
+manual = false
+design = "design/herds.md#journeys"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-people"
+action = "send herders 40 km or more for a summer that is no warmer than where they winter, or has a fifth more rain"

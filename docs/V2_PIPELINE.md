@@ -162,11 +162,12 @@ the products they read instead):
 | `sea_ice` | Sea ice: open water, ice in winter, ice all year | class PNG + legend |
 | `reefs` | Coral reefs and atolls | class PNG + legend |
 | `tides` | How far the sea rises from low water to high at the springs, in six classes from under 0.5 m to over 6 m | class PNG + legend |
+| `herding` | Where herders graze their beasts in summer, in winter and all year: each half's grazing weighed against the way there, up to 300 km | class PNG + legend |
 | `productivity` | How much life the sea holds, 0 (gyre desert) to 1 (upwelling coast) | grayscale PNG + note |
 | `pressure_jan`, `pressure_jul` | Sea-level pressure, hPa; previews blue below the mean to red above, isobars every 4 hPa | 16-bit grayscale PNG + `<view>.json` with the units and range |
 
 Every view has a world file and projection (`.pgw`, `.prj`). The groups `climate_maps`
-(Köppen, pressure, dunes), `oceans`, `resources` and `hazards` name all of theirs at once
+(Köppen, pressure, dunes), `oceans`, `resources`, `hazards` and `peoples` (herding) name all of theirs at once
 (`render <dir> hazards`). Legends give each class's share of the area mapped (the land,
 for land maps).
 

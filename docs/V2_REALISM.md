@@ -1100,6 +1100,16 @@ in the Alps and over 7.5 by sea.
 - **Off**: farmers reach Korea and Japan 2000 to 2500 years early, the Indus 3800 late (its farmers were partly
   its own), Arizona late; the Pacific's islands are smaller than a cell.
 
+`earth_herders` asks which way the grazing of `earth_deposits`' Earth would send 17 herding peoples who kept to a summer and a winter
+pasture, each place read over the cells next to it: 14 go the way they did (Bakhtiari, Qashqai, Kazakhs, Yoruk, the Mesta, Provence, Sarakatsani,
+Abruzzo, Tusheti, Nigeria's Fulani, Rwala, Kyrgyz, Gaddi, Navajo). The places are set down roughly, from general accounts, and the rule's
+numbers were chosen with most of them in view, so this checks that the rule can fit. The way is right; how far is not checked. Off: the
+Fulani of the Niger's inland delta and the Nuer, who follow a river's floods, and the Sami, whose summer coast is modelled under snow.
+On seeds 42, 7 and 1066 herders leave 6, 32 and 32% of their land for half the year, half of that for 61, 83 and 107 km or more. By area, 85, 85 and
+61% of those journeys go uphill for summer by more than 200 m, and another 3, 3 and 27% towards the nearer pole by more than 40 km. The rest go where summer
+is cooler or a fifth rainier, which the rule asks of every journey: without it 17, 7 and 6% had no such reason, most of them trips of some 20 to 35 km.
+Towards the equator on level ground go 1 to 3%.
+
 `earth_towns` puts towns among those people, on the same half-degree Earth, and holds them against
 Europe's cities in 1500 (de Vries 1984): 88 of 10,000 and more (95 were), 36 of 20,000 (43), 11 of
 40,000 (18), 4 of 100,000 (4), the mean of four draws; 11.7% of all people in towns (some 10%); the greatest city 630,000

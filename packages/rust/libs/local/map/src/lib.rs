@@ -13,6 +13,7 @@ pub use geoforge_local_marks::Marks;
 pub use marked::{mark, marks, take_back};
 pub use waters::{River, Run, Sheet};
 
+use geoforge_core::grid::Grid;
 use geoforge_core::seed::Seed;
 use geoforge_local_country::Country;
 use geoforge_local_country::here::Here;
@@ -21,8 +22,12 @@ use geoforge_local_sites::Site;
 use geoforge_local_terrain::Terrain;
 use geoforge_local_terrain::guide::Guide;
 use geoforge_local_terrain::window::Window;
+use geoforge_people::herds::FURTHEST_KM;
 use geoforge_store::{Result, World};
 use std::collections::{BTreeMap, BTreeSet};
+
+/// How far beyond herders' furthest journeys rivers are traced, in world cells.
+const FAR_CELLS: f64 = 3.0;
 
 /// How large a map, and how fine.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -72,7 +77,8 @@ pub fn make(world: &World, lat: f64, lon: f64, options: Options) -> Result<Local
     let root = world.manifest.root_seed;
     let radius_km = w.body.exterior.radius_km;
     let window = Window::new((lat, lon), options.km, options.cell_km, radius_km)?;
-    let guide = Guide::read_near(&w.products, &w.grid, &w.body, root, geoforge_core::geom::UnitVec3::from_lat_lon(lat, lon), options.km * 0.8)?;
+    let guide =
+        Guide::read_near(&w.products, &w.grid, &w.body, root, geoforge_core::geom::UnitVec3::from_lat_lon(lat, lon), options.km * 0.8 + FURTHEST_KM + FAR_CELLS * w.grid.spacing_rad() * radius_km)?;
     let here = Here::read(&w.products, &w.grid, &w.body, root)?;
     let mut terrain = Terrain::make(&guide, window);
     let marks = marks(world)?;
@@ -151,10 +157,10 @@ impl LocalMap {
         (w.width - 2 * w.margin, w.height - 2 * w.margin)
     }
 
-    /// The people who live on the map.
+    /// The people who live on the map: herders where they are counted, and not at their other site.
     #[must_use]
     pub fn people(&self) -> f64 {
-        self.country.places.iter().filter(|p| self.terrain.window.shown(p.spot.cell)).map(|p| p.spot.people).sum()
+        self.country.places.iter().filter(|p| !p.spot.away() && self.terrain.window.shown(p.spot.cell)).map(|p| p.spot.people).sum()
     }
 }
 

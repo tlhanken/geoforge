@@ -167,7 +167,7 @@ fn fluid(data: &ProductData, at: UnitVec3, cell: Cell) -> Option<(String, String
 /// A derived map's value at cell `c`.
 fn view_value(map: &Map, c: usize) -> Option<String> {
     match map {
-        Map::Classes(k) => k.cells[c].map(|i| format!("{} {}", k.legend[i].code, k.legend[i].name).trim().to_string()),
+        Map::Classes(k) => k.cells[c].map(|i| told(&k.legend[i])),
         Map::Chances(k) => k.cells[c].map(|x| format!("{:.0}%", 100.0 * x)),
         Map::Quantity(k) => Some(format!("{} {}", num(k.cells[c]), k.units)),
         Map::Colours(_) => None,
@@ -204,6 +204,11 @@ fn along(at: UnitVec3, v: [f64; 3]) -> (f64, f64) {
 pub fn compass(deg: f64) -> &'static str {
     const POINTS: [&str; 16] = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
     POINTS[((deg.rem_euclid(360.0) / 22.5).round() as usize) % 16]
+}
+
+/// A class in a key: its name, behind its code where that is a symbol people use (`Cfb`), not a mere handle (`all_year`).
+pub(crate) fn told(k: &geoforge_pipeline::views::Class) -> String {
+    if k.code.starts_with(|c: char| c.is_uppercase()) { format!("{} {}", k.code, k.name) } else { k.name.clone() }
 }
 
 #[cfg(test)]
@@ -255,6 +260,8 @@ mod tests {
     fn derived_maps_are_read() {
         let (p, grid, body, cell) = world();
         let n = grid.len();
+        let class = |code: &str| told(&Class { code: code.into(), name: "Grazed all year".into(), color: [0; 3], area_share: 1.0 });
+        assert_eq!((class("all_year").as_str(), class("BSk").as_str()), ("Grazed all year", "BSk Grazed all year"), "only a symbol is told");
         let classes = Map::Classes(Classes { cells: vec![Some(0); n], legend: vec![Class { code: "Cfb".into(), name: "Oceanic".into(), color: [0, 0, 0], area_share: 1.0 }] });
         let quantity = Map::Quantity(Quantity { cells: vec![1234.0; n], units: "m³ a year", contour: 100.0 });
         let r = readings(&p, &grid, &body, cell, &[(View::Koppen, &classes), (View::Timber, &quantity)]);

@@ -65,6 +65,8 @@ Wanted, not scheduled. Each is described in `DONE.md` or `V2_ROADMAP.md`.
   people who look at them.
 - **Peoples**: each step of technology fitted to its own date (proposal 0013); farmers take steppe and good land that herders and hunters held (Kazakhstan, Mongolia, eastern
   Australia, the pampas), as the modelled steppe is too wet and farmers cross to Australia; technology that lags with loneliness and not only youth.
+- **Herders**: steppe that feeds as many as it did (some 0.05 to 0.2 a km² in seed 42's cold country, where Mongolia had some 0.4); hunters who move with the seasons.
+- **Animals**: cold seas of the far south have kinds of their own on Earth; ones no cold-water kind began in have next to nothing (seed 42's south-east).
 - **States**: nomads who share land with towns; vassals and leagues; wars and falls over time.
 - **Towns**: half as many in England as it had, on coarse grids; few at passes in made worlds, whose people keep to gentle ground.
 - **Local maps** (proposal 0014):

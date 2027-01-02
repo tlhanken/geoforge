@@ -5,6 +5,7 @@
 //! map that shows it.
 
 use crate::here::{Block, Folk, Here, normal, whole};
+use crate::rounds;
 use geoforge_core::geom::UnitVec3;
 use geoforge_core::grid::{Cell, Grid};
 use geoforge_core::key::Key;
@@ -15,7 +16,7 @@ use geoforge_local_terrain::guide::Guide;
 use geoforge_local_terrain::{Terrain, Water};
 use geoforge_names::Naming;
 use geoforge_physics::evaporation::pet_mm;
-use geoforge_products::surface::Living;
+use geoforge_products::surface::{Living, Season};
 use geoforge_towns::villages::{HOUSEHOLD, IN_SMALL_TOWNS, SIZES_DIFFER, SMALL_TOWN, VILLAGE, gather};
 use rayon::prelude::*;
 
@@ -81,6 +82,19 @@ impl Kind {
     }
 }
 
+/// A herders' camp through the year: they have a site for its warm half and one for its cold, and
+/// go back to both each year.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Round {
+    /// When they are here.
+    pub here: Season,
+    /// Their other site, and how far off it is as the crow flies, km.
+    pub to: UnitVec3,
+    pub km: f64,
+    /// Whether this is the site other than where they are counted among the world's people.
+    pub away: bool,
+}
+
 /// A place as it is put down, before what its people do is worked out.
 #[derive(Debug, Clone)]
 pub struct Spot {
@@ -97,12 +111,20 @@ pub struct Spot {
     pub seed: Seed,
     /// The world's town it is.
     pub town: Option<Key>,
+    /// Where its people are through the year, if they are herders.
+    pub round: Option<Round>,
 }
 
 impl Spot {
     #[must_use]
     pub fn households(&self) -> f64 {
         (self.people / HOUSEHOLD).max(1.0)
+    }
+
+    /// Whether its people are counted elsewhere: a camp's other site.
+    #[must_use]
+    pub fn away(&self) -> bool {
+        self.round.is_some_and(|r| r.away)
     }
 }
 
@@ -113,7 +135,8 @@ pub fn settle(here: &Here<'_>, guide: &Guide<'_>, t: &Terrain) -> Vec<Spot> {
     let blocks = here.blocks(&t.window);
     let km = |a: UnitVec3, b: UnitVec3| a.angle_to(b) * guide.radius_km;
     let at_towns: Vec<UnitVec3> = here.products.towns().into_iter().map(|t| UnitVec3::from_lat_lon(t.lat_deg, t.lon_deg)).collect();
-    let country: Vec<Vec<(UnitVec3, Spot)>> = blocks.into_par_iter().map(|b| of_block(here, guide, b, &|p| at_towns.iter().all(|&q| km(p, q) > MARKETS_APART_KM))).collect();
+    let free = |p| at_towns.iter().all(|&q| km(p, q) > MARKETS_APART_KM);
+    let country: Vec<Vec<(UnitVec3, Spot)>> = blocks.into_par_iter().map(|b| of_block(here, guide, b, &free)).collect();
     let mut taken: Vec<bool> = vec![false; t.window.len()];
     for s in &towns {
         round(t, s.cell, APART_KM + (s.people / 1.5e4 / std::f64::consts::PI).sqrt(), |i, _| taken[i] = true);
@@ -121,6 +144,8 @@ pub fn settle(here: &Here<'_>, guide: &Guide<'_>, t: &Terrain) -> Vec<Spot> {
     let mut all = towns;
     let mut rural: Vec<(UnitVec3, Spot)> = country.into_iter().flatten().collect();
     rural.sort_by(|a, b| a.1.kind.cmp(&b.1.kind).then(b.1.people.total_cmp(&a.1.people)));
+    // Camps come to their other site last, so no place moves for them.
+    rural.extend(rounds::coming(here, guide, t, &free));
     for (p, mut s) in rural {
         let Some(cell) = t.window.cell(p).and_then(|i| good(t, i, SHIFTS_KM, &taken)) else { continue };
         round(t, cell, 0.6 * APART_KM, |i, _| taken[i] = true);
@@ -145,17 +170,22 @@ pub fn mark(here: &Here<'_>, t: &Terrain, hand: &Hand, spots: &mut Vec<Spot>) {
             let culture = folk.as_ref().and_then(|f| f.culture).map(|c| c.0);
             let name = here.name(culture, Naming::Town, seed.child(b"name"));
             let (technology, living) = folk.map_or((3.0, Living::Farming), |f| (f.technology, f.living));
-            spots.push(Spot { kind: Kind::Village, name, people: 200.0, culture, technology, living, home, cell, seed, town: None });
+            spots.push(Spot { kind: Kind::Village, name, people: 200.0, culture, technology, living, home, cell, seed, town: None, round: None });
         }
-        let Some(s) = spots.iter_mut().find(|s| s.town.is_none() && s.seed == seed) else { continue };
-        s.name = m.name.clone().unwrap_or_else(|| std::mem::take(&mut s.name));
-        s.people = m.people.unwrap_or(s.people);
-        if let Some(kind) = m.kind.as_deref().and_then(Kind::from_name) {
+        let kind = m.kind.as_deref().and_then(Kind::from_name);
+        // Those who settle down leave their other site.
+        spots.retain(|s| s.seed != seed || !s.away() || kind.is_none_or(|k| k == Kind::Camp));
+        // A camp may have both its sites on the map.
+        for s in spots.iter_mut().filter(|s| s.town.is_none() && s.seed == seed) {
+            s.name = m.name.clone().unwrap_or_else(|| std::mem::take(&mut s.name));
+            s.people = m.people.unwrap_or(s.people);
+            let Some(kind) = kind else { continue };
             s.kind = kind;
             // Only a camp's people move about.
             if (s.living == Living::Farming) == (kind == Kind::Camp) {
                 s.living = if kind == Kind::Camp { Living::Herding } else { Living::Farming };
             }
+            s.round = s.round.filter(|_| kind == Kind::Camp);
         }
     }
 }
@@ -241,6 +271,7 @@ fn towns(here: &Here<'_>, t: &Terrain) -> Vec<Spot> {
             cell,
             seed: here.seed.child_u64(b"town", key.0),
             town: Some(*key),
+            round: None,
         });
     }
     out.sort_by(|a, b| b.people.total_cmp(&a.people).then(a.town.cmp(&b.town)));
@@ -249,7 +280,7 @@ fn towns(here: &Here<'_>, t: &Terrain) -> Vec<Spot> {
 
 /// The places of a block outside its towns, where they would stand if the map let them. A
 /// small market town stands only where it is `free` of a greater one's market.
-fn of_block(here: &Here<'_>, guide: &Guide<'_>, b: Block, free: &dyn Fn(UnitVec3) -> bool) -> Vec<(UnitVec3, Spot)> {
+pub(crate) fn of_block(here: &Here<'_>, guide: &Guide<'_>, b: Block, free: &dyn Fn(UnitVec3) -> bool) -> Vec<(UnitVec3, Spot)> {
     let own = here.of_cell(b"places", b.cell).child_u64(b"block", u64::from(b.y * b.of + b.x));
     let area = here.area_km2(b.cell) / f64::from(b.of * b.of);
     let looks: Vec<Crowd> = (0..LOOKS).filter_map(|n| b.within(here, own.child_u64(b"look", n))).filter(|&p| !guide.at_sea(p)).filter_map(|p| Crowd::at(here, guide.country(p))).collect();
@@ -290,6 +321,7 @@ fn of_block(here: &Here<'_>, guide: &Guide<'_>, b: Block, free: &dyn Fn(UnitVec3
                 cell: 0,
                 seed,
                 town: None,
+                round: rounds::of(here, guide, b.cell, p, &c.folk, seed),
             },
         ));
     }
@@ -349,7 +381,7 @@ fn share(places: &mut [(UnitVec3, Spot)], markets: bool, people: f64) {
 
 /// How well a point suits a village, by what every map knows of it: level ground near a river.
 /// `None` in water.
-fn suits(guide: &Guide<'_>, p: UnitVec3) -> Option<f64> {
+pub(crate) fn suits(guide: &Guide<'_>, p: UnitVec3) -> Option<f64> {
     let h = guide.height(p);
     if guide.wet && h <= 0.0 || guide.lake(p).is_some() {
         return None;

@@ -65,3 +65,25 @@ design = "design/places.md#towns-the-world-shows"
 type = "ubiquitous"
 system = "geoforge-local-country"
 action = "put the world's towns on the map with their names, people and trade"
+
+[[requirements]]
+id = "LOCAL-COUNTRY-PLACES-007"
+title = "Summer and winter sites"
+manual = false
+design = "design/places.md#the-wild-and-those-who-move"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-local-country"
+action = "give each camp of herders a site for summer and one for winter"
+
+[[requirements]]
+id = "LOCAL-COUNTRY-PLACES-008"
+title = "A camp on both its maps"
+manual = false
+design = "design/places.md#the-wild-and-those-who-move"
+
+[requirements.ears]
+type = "ubiquitous"
+system = "geoforge-local-country"
+action = "show a camp on the maps of both its sites with the same name and people"

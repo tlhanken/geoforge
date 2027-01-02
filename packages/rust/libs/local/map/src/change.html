@@ -130,7 +130,7 @@
   tools.tell = (p, box) => {
     if ($("change").hidden || !p) return;
     const kind = kindOf(p), told = kind && kinds[kind].told(p);
-    if (!told || !(told.id || p.fresh)) { box.append(el("p", kind ? "This is on the world’s map: change it there, in Paint." : "Deposits are not changed here.", "quiet")); return; }
+    if (!told || !(told.id || p.fresh)) { box.append(el("p", told?.away ? `This is the camp’s other site: change it where they spend the ${told.moves.season}.` : kind ? "This is on the world’s map: change it there, in Paint." : "Deposits are not changed here.", "quiet")); return; }
     const form = el("form"); form.id = "form"; form.onsubmit = e => e.preventDefault();
     const field = (text, input) => { const l = el("label", text); l.append(input); form.append(l); return input; };
     const name = field("Name", el("input")); name.value = told.name; name.maxLength = 80; name.required = true;

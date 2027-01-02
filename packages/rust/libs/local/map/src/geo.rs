@@ -3,6 +3,7 @@
 
 use crate::{LocalMap, draw, eased};
 use geoforge_biomes::Earth;
+use geoforge_core::geom::UnitVec3;
 use geoforge_local_country::land::Use;
 use geoforge_local_country::ways::Rank;
 use geoforge_local_sites::Site;
@@ -46,7 +47,13 @@ pub(crate) fn files(m: &LocalMap) -> Result<Vec<(&'static str, Vec<u8>)>> {
 /// Longitude and latitude of a point in cells of the window, to a metre or so.
 pub(crate) fn degrees(m: &LocalMap, (x, y): (f64, f64)) -> [f64; 2] {
     let (lat, lon) = m.terrain.window.at(x, y);
-    [lon, lat].map(|v| (v * 1e5).round() / 1e5)
+    spoken(UnitVec3::from_lat_lon(lat, lon))
+}
+
+/// Longitude and latitude, to a metre or so.
+fn spoken(p: UnitVec3) -> [f64; 2] {
+    let at = p.to_lat_lon();
+    [at.lon_deg, at.lat_deg].map(|v| (v * 1e5).round() / 1e5)
 }
 
 fn collection(features: Vec<Value>) -> Value {
@@ -70,7 +77,7 @@ pub(crate) fn told(m: &LocalMap, k: usize) -> Value {
     let km2 = |v: f64| (v * 100.0).round() / 100.0;
     json!({
         // What may be changed on a local map; its towns are the world's.
-        "id": s.town.is_none().then(|| geoforge_local_marks::id(s.seed)),
+        "id": (s.town.is_none() && !s.away()).then(|| geoforge_local_marks::id(s.seed)),
         "name": s.name,
         "kind": s.kind.name(),
         "people": s.people.round(),
@@ -84,6 +91,9 @@ pub(crate) fn told(m: &LocalMap, k: usize) -> Value {
         "market": p.market.map(|(k, _)| &m.country.places[k].spot.name),
         "market_km": p.market.map(|(_, km)| km.round()),
         "land_km2": { "fields": km2(p.land.fields), "meadow": km2(p.land.meadow), "pasture": km2(p.land.pasture), "woods": km2(p.land.woods) },
+        "season": s.round.map(|r| r.here.name()),
+        "moves": s.round.map(|r| json!({ "season": r.here.other().name(), "to": spoken(r.to), "km": r.km.round(), "bearing": m.terrain.window.middle(s.cell).bearing_to(r.to).round() })),
+        "away": s.away(),
         "height_m": m.terrain.height[s.cell].round(),
     })
 }

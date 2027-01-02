@@ -4,10 +4,10 @@
 use crate::here::Here;
 use crate::land::{CLIMBS, Land, Use, going};
 use crate::places::{Kind, Spot, ashore};
-use crate::reach::Reach;
 use geoforge_core::geom::UnitVec3;
 use geoforge_core::key::Key;
 use geoforge_local_marks::Hand;
+use geoforge_local_terrain::reach::Reach;
 use geoforge_local_terrain::{STREAM_M3_S, Terrain, Water};
 use std::collections::BTreeMap;
 

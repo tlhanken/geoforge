@@ -7,6 +7,7 @@
 
 pub mod flow;
 pub mod guide;
+pub mod reach;
 pub mod window;
 
 use geoforge_biomes::{BiomesParams, CellClimate, Earth, classify};

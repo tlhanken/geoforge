@@ -4,12 +4,13 @@ use geoforge_analysis::ground::Ground;
 use geoforge_body::BodyContext;
 use geoforge_core::Error;
 use geoforge_core::geom::UnitVec3;
-use geoforge_core::grid::{AnyGrid, Cell, Grid};
+use geoforge_core::grid::{AnyGrid, Cell, Grid, cells_within};
 use geoforge_core::key::Key;
 use geoforge_core::product::ProductId;
 use geoforge_core::seed::{Seed, unit};
 use geoforge_local_terrain::window::Window;
 use geoforge_names::{Naming, Style};
+use geoforge_people::herds::Herds;
 use geoforge_people::land::{self, Gives};
 use geoforge_people::technology::{self, MEANS};
 use geoforge_products::Products;
@@ -24,6 +25,8 @@ pub struct Here<'a> {
     pub products: &'a Products,
     pub grid: &'a AnyGrid,
     pub ground: Ground<'a>,
+    /// Where its herders go through the year.
+    pub herds: Herds,
     pub seed: Seed,
     /// The seed whose draws the place reports count deposits by.
     pub deposits: Seed,
@@ -58,7 +61,7 @@ impl<'a> Here<'a> {
         let seed = root.child(b"local");
         let named = products.cultures().map(|p| p.table.rows.iter()).into_iter().flatten().filter(|(_, c)| !c.namer.is_empty());
         let styles = named.map(|(k, c)| Ok((*k, Style::of(&c.namer, seed.0).map_err(|e| Error::Invalid(format!("the namer of {}: {e}", c.name)))?))).collect::<Result<_, Error>>()?;
-        Ok(Self { products, grid, gives, styles, seed, deposits: root.child(b"deposits"), ground })
+        Ok(Self { herds: Herds::of(products, &ground)?, products, grid, gives, styles, seed, deposits: root.child(b"deposits"), ground })
     }
 
     /// The people of world cell `c`; none at sea or where nobody has come.
@@ -117,14 +120,30 @@ impl<'a> Here<'a> {
     pub fn blocks(&self, w: &Window) -> Vec<Block> {
         // A point every kilometre or so is enough to meet each block.
         let step = (1.0 / w.cell_km).max(1.0);
+        let of = self.across(w);
         let along = |cells: usize| (0..=(cells as f64 / step).ceil() as usize).map(move |k| (k as f64 * step).min(cells as f64));
-        let of = (self.grid.spacing_rad().to_degrees() * w.cell_km / w.lat_step / BLOCK_KM).ceil().max(1.0) as u32;
         let point = |x: f64, y: f64| {
             let (lat, lon) = w.at(x, y);
             UnitVec3::from_lat_lon(lat.clamp(-89.9, 89.9), lon)
         };
         let met: std::collections::BTreeSet<Block> = along(w.height).flat_map(|y| along(w.width).map(move |x| (x, y))).map(|(x, y)| Block::at(self, point(x, y), of)).collect();
         met.into_iter().collect()
+    }
+
+    /// The blocks of every world cell within `km` of a map.
+    #[must_use]
+    pub fn blocks_about(&self, w: &Window, km: f64) -> Vec<Block> {
+        let of = self.across(w);
+        let (lat, lon) = w.at(w.width as f64 / 2.0, w.height as f64 / 2.0);
+        let corner = (w.width as f64).hypot(w.height as f64) / 2.0 * w.cell_km;
+        let middle = self.grid.locate(UnitVec3::from_lat_lon(lat, lon));
+        let cells = cells_within(self.grid, &[middle], (corner + km) / self.ground.radius_km + self.grid.spacing_rad(), |_| true);
+        cells.into_iter().flat_map(|cell| (0..of * of).map(move |n| Block { cell, of, x: n % of, y: n / of })).collect()
+    }
+
+    /// How many blocks a world cell is across.
+    fn across(&self, w: &Window) -> u32 {
+        (self.grid.spacing_rad().to_degrees() * w.cell_km / w.lat_step / BLOCK_KM).ceil().max(1.0) as u32
     }
 }
 

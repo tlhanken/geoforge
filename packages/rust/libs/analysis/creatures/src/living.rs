@@ -7,17 +7,9 @@ use geoforge_core::grid::{Cell, Grid};
 use geoforge_core::shapes::Table;
 use geoforge_products::Products;
 use geoforge_products::creatures::{Abundance, Creature, holds};
+use geoforge_products::surface::Season;
 use rayon::prelude::*;
 use serde::Serialize;
-
-/// Whether a kind is there all year.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize)]
-#[serde(rename_all = "snake_case")]
-pub enum Season {
-    AllYear,
-    Summer,
-    Winter,
-}
 
 /// What a kind is to a place.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]

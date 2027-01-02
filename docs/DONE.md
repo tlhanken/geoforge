@@ -5,6 +5,24 @@ change measured and what it left open. Kept for its numbers and reasons; nothing
 scheduled. What comes next is in `TODO.md`, which carries over the open items still wanted.
 "Item N" in the realism notes and proposals means the numbers below.
 
+## 2 January 2027: herders' summer and winter
+
+- **Herding peoples have summer and winter grazing**, as migrating animals have: a new view, `herding`, worked out from who lives where and the
+  climate. They go where part of their people's country within 300 km grazes better for half the year, by more than the way costs,
+  40 km off or more, and for summer only where it is no warmer or where the rains are. On three made worlds some 88% of journeys go uphill or poleward for summer.
+- Of 17 of Earth's herding peoples, 14 would go the way they went: up the Zagros, the Taurus and the Alps for summer, north over the
+  Kazakh steppe. Off: the Niger's inland delta and the Nuer, who follow floods the model has not, and the Sami, whose coast it has too cold.
+- **Each herders' camp has a summer site and a winter site** on local maps, by one name on the maps of both; a camp is told when
+  its people are there and where they are the rest of the year, and is drawn as a tent, orange for summer and blue for winter. Where
+  the country is alike for far round, the two sites are 8 to 40 km apart, the higher for summer. Towns stay, and hunters' camps do too.
+- Nothing stored changes, so it shows on worlds already made. It takes 2 s of a world at 2048×1024.
+
+![Where herders are in summer and in winter, on two made worlds](images/herders-seasons.png)
+
+![A herders' country on a local map](images/herders-camps.png)
+
+![The view in the viewer](images/herders-viewer.png)
+
 ## 1 January 2027: animals
 
 - **150 Earthlike kinds of animal, and where each lives**, a layer of their own. Each begins somewhere and spreads over ground that suits
@@ -144,7 +162,7 @@ scheduled. What comes next is in `TODO.md`, which carries over the open items st
 - **Herds do not cross the sea**: Asia's herders had Alaska.
 - **On Earth** 42 of 64 places are lived in as they were in 1500 (37 before): herders 7 of 13 (1), hunters 7 of 17 (3), farmers 28 of 34
   (33). Farmers hold half the peopled land (80%). Farming comes to places when it did before; 414 million people (444).
-- **Seed 42**: farmers hold 45% of peopled land (80%), herders 42% (19%), hunters 13% (1%).
+- **Seed 42**: farmers hold 45% of peopled land (80% before), herders 42% (19% before), hunters 13% (1% before). Of its people herders are 0.7%.
 - Tried and left out: counting mounted herders for more than their number, which lost as many farmed places as it won steppe.
 - `earth_towns` is now the mean of four draws of luck, as `earth_states` is: one draw has 8 to 14 cities of 40,000.
 
