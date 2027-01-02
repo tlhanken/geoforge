@@ -2,11 +2,14 @@
 
 use geoforge_core::product::ProductId;
 use geoforge_products::Products;
+use geoforge_products::surface::Hauled;
 use image::{Rgb, RgbImage};
 
 pub(crate) const CITY: [u8; 3] = [150, 20, 30];
 pub(crate) const FORT: [u8; 3] = [196, 52, 40];
 pub(crate) const HOLY: [u8; 3] = [250, 214, 70];
+/// Passes by what is hauled over them.
+pub(crate) const PASSES: [(Hauled, [u8; 3]); 3] = [(Hauled::Carts, [60, 170, 120]), (Hauled::PackBeasts, [222, 140, 28]), (Hauled::OnFoot, [150, 100, 180])];
 const TOWN: [u8; 3] = [60, 50, 50];
 const ROAD: [u8; 3] = [176, 120, 62];
 const RIVER_WAY: [u8; 3] = [44, 120, 180];
@@ -17,9 +20,9 @@ pub(crate) const LEGEND: [(&str, [u8; 3]); 5] = [("City (10,000 and more)", CITY
 const CITY_PEOPLE: f64 = 10_000.0;
 
 /// The ways between towns by how much passes on them, and on the towns' own map the towns by their
-/// size. A map of landmarks has neither.
+/// size. Maps of landmarks and passes have neither.
 pub(crate) fn draw(img: &mut RgbImage, ctx: &Products, map: ProductId) {
-    if map == ProductId::Landmarks {
+    if matches!(map, ProductId::Landmarks | ProductId::Passes) {
         return;
     }
     let (w, h) = (f64::from(img.width()), f64::from(img.height()));
@@ -63,11 +66,7 @@ pub(crate) fn ways(ctx: &Products, (w, h): (f64, f64), mut mark: impl FnMut(i64,
 pub(crate) fn landmarks(img: &mut RgbImage, ctx: &Products, map: ProductId) {
     let (w, h) = (f64::from(img.width()), f64::from(img.height()));
     let at = |lat: f64, lon: f64| ((lon + 180.0) / 360.0 * w, (90.0 - lat) / 180.0 * h);
-    let mut mark = |place: (f64, f64), size: f64, colour| {
-        // Dark about the edge, so it shows on any colour.
-        disc(img, at(place.0, place.1), size * w / 2000.0 + 1.0, [30, 28, 34]);
-        disc(img, at(place.0, place.1), size * w / 2000.0, colour);
-    };
+    let mut mark = |place: (f64, f64), size: f64, colour| spot(img, at(place.0, place.1), size * w / 2000.0, colour);
     if map == ProductId::States {
         for s in ctx.states().into_iter().flat_map(|p| p.table.rows.values()) {
             if let Some(t) = s.capital.and_then(|k| ctx.settlements()?.get(k)) {
@@ -83,6 +82,22 @@ pub(crate) fn landmarks(img: &mut RgbImage, ctx: &Products, map: ProductId) {
             _ => mark((l.lat_deg, l.lon_deg), (l.serves / 1e6).cbrt().clamp(0.8, 4.0), HOLY),
         }
     }
+}
+
+/// The passes, those that carts go over the largest and on top.
+pub(crate) fn passes(img: &mut RgbImage, ctx: &Products) {
+    let (w, h) = (f64::from(img.width()), f64::from(img.height()));
+    for (k, (hauled, colour)) in PASSES.iter().enumerate().rev() {
+        for p in ctx.passes().into_iter().flat_map(|t| t.rows.values()).filter(|p| p.hauled == *hauled) {
+            spot(img, ((p.lon_deg + 180.0) / 360.0 * w, (90.0 - p.lat_deg) / 180.0 * h), (2.0 - 0.5 * k as f64) * w / 2000.0, *colour);
+        }
+    }
+}
+
+/// A disc, dark about its edge, so that it shows on any colour.
+fn spot(img: &mut RgbImage, at: (f64, f64), radius: f64, colour: [u8; 3]) {
+    disc(img, at, radius + 1.0, [30, 28, 34]);
+    disc(img, at, radius, colour);
 }
 
 fn line(a: (f64, f64), b: (f64, f64), mut mark: impl FnMut(i64, i64)) {

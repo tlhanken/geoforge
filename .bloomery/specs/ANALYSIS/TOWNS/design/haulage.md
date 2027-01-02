@@ -4,7 +4,7 @@
 
 What it costs to haul a load is told in kilometres of level road. Hills make a road longer; a river
 of 100 m³/s carries boats; ships keep within reach of land; and changing between land and water
-costs a loading. Each whole step of technology has its costs for road, river and sea, which a world
+costs a loading. High ground that the mountain passes leave closed costs 200 km. Each whole step of technology has its costs for road, river and sea, which a world
 can change: before railways the sea is some twelve times cheaper than a cart.
 
 ## Trade

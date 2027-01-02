@@ -6,7 +6,7 @@ use geoforge_core::grid::{AnyGrid, Cell, Grid, GridSpec};
 use geoforge_core::key::Key;
 use geoforge_core::seed::Seed;
 use geoforge_core::shapes::{Edge, Field, Network, Partition, Table};
-use geoforge_products::surface::{Culture, Living, RiverNode, RiverReach, Road, Settlement};
+use geoforge_products::surface::{Culture, Hauled, Living, Pass, RiverNode, RiverReach, Road, Settlement};
 use geoforge_products::{Generator, ProductData, Products, RunContext};
 use geoforge_states::{States, StatesParams, painted_faith, painted_state, titled};
 use std::collections::BTreeSet;
@@ -142,6 +142,27 @@ fn a_border_settles_on_a_great_river_near_it() {
     assert!(side(&parted, 3.25) && !side(&parted, 4.25), "the river's bank");
     // The road between them has a fort by the river.
     assert!(parted.landmarks().unwrap().rows.values().any(|l| l.kind == "fort" && l.stands == "river crossing"));
+}
+
+/// Two towns with no road between them, a state each, and a ridge with one pass.
+#[test]
+#[cfg_attr(any(), bloomery("ANALYSIS-STATES-LANDMARKS-004"))]
+fn a_pass_between_two_states_has_its_forts() {
+    let g = grid();
+    let mut p = world(&g, &[(0.25, 1.25, 20_000.0), (0.25, 5.25, 20_000.0)]);
+    p.insert(ProductData::Roads(Table::new()));
+    let ridge = |low: f32, high: f32| Field::from_values(g.spec(), g.cells().map(|c| if (g.center(c).to_lat_lon().lon_deg - 3.25).abs() < 0.3 { high } else { low }).collect());
+    p.insert(ProductData::Relief(ridge(20.0, 900.0)));
+    let forts = |p: &Products| {
+        let made = run(&g, &Archetype::Earth.context(Key(1), "Earth"), p, &StatesParams { reach_km: 1.0, ..StatesParams::default() });
+        let all = made.landmarks().unwrap().rows.values().filter(|l| l.kind == "fort").cloned().collect::<Vec<_>>();
+        all.iter().map(|l| (l.stands.clone(), l.state)).collect::<BTreeSet<_>>()
+    };
+    assert!(forts(&p).is_empty(), "no road, and no pass known");
+    let pass = Pass { name: "Gap".into(), lat_deg: 0.25, lon_deg: 3.25, height_m: 900.0, climb_m: 500.0, joins: [[0.25, 2.25], [0.25, 4.25]], hauled: Hauled::Carts, snowed_up: 0 };
+    p.insert(ProductData::Passes(Table { rows: [(Key(1), pass)].into() }));
+    let of = |lon: f64| ("pass".to_owned(), Some(key(&g, 0.25, lon)));
+    assert_eq!(forts(&p), BTreeSet::from([of(1.25), of(5.25)]));
 }
 
 #[test]

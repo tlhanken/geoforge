@@ -139,6 +139,10 @@ fn peopled(data: &ProductData, (products, grid): (&Products, &AnyGrid), cell: Ce
             let l = t.rows.values().filter(|l| off(l.lat_deg, l.lon_deg) < BESIDE).min_by(|a, b| off(a.lat_deg, a.lon_deg).total_cmp(&off(b.lat_deg, b.lon_deg)))?;
             ("Landmark".into(), format!("{}, a {}: {}", l.name, l.kind, l.stands))
         }
+        ProductData::Passes(t) => {
+            let p = t.rows.values().find(|p| at.angle_to(UnitVec3::from_lat_lon(p.lat_deg, p.lon_deg)) < BESIDE)?;
+            ("Pass".into(), p.told())
+        }
         ProductData::Features(t) => {
             let mut here: Vec<_> = t.rows.values().filter(|f| f.covers(cell)).collect();
             // What is within another comes before it.

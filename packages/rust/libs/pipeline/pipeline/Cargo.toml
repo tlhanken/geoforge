@@ -16,6 +16,7 @@ geoforge-folk = { workspace = true }
 geoforge-geology = { workspace = true }
 geoforge-hydrology = { workspace = true }
 geoforge-lid = { workspace = true }
+geoforge-passes = { workspace = true }
 geoforge-people = { workspace = true }
 geoforge-products = { workspace = true }
 geoforge-render = { workspace = true }

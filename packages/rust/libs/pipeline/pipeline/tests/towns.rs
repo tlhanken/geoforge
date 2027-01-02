@@ -148,6 +148,11 @@ fn towns_stand_at_the_feet_of_mountain_passes() {
     let (high, steep) = (raised(p.elevation().unwrap(), 1500.0), raised(p.relief().unwrap(), 900.0));
     p.insert(ProductData::Elevation(high));
     p.insert(ProductData::Relief(steep));
+    let empty = Field::from_values(g.spec(), g.cells().map(|c| if wall(c) { 0.0 } else { *p.population().unwrap().get(c) }).collect());
+    p.insert(ProductData::Population(empty));
+    assert!(at_pass(&p).is_empty(), "nor have hills that no pass is told of");
+    let passes = geoforge_passes::Passes::run(&RunContext { root_seed: Seed(1), body: &body, grid: &g }, &p, &geoforge_passes::PassesParams::default()).unwrap();
+    p.extend(passes);
     let made = at_pass(&p);
     assert!(made.len() >= 2 && made.iter().any(|&lon| lon < 5.0) && made.iter().any(|&lon| lon > 7.0) && made.iter().all(|lon| (2.0..10.0).contains(lon) && !(5.0..7.0).contains(lon)), "{made:?}");
 }

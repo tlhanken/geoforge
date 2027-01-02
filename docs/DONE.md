@@ -19,6 +19,17 @@ scheduled. What comes next is in `TODO.md`, which carries over the open items st
   others. A new map, `mixing`, and two lines at every place in the viewer. How far people settle (e times fewer every 30 km) is a guess: no
   record of 1500 was found to hold it against.
 
+## 2 January 2027: mountain passes
+
+- **A new layer, `passes`**: the easiest ways over high ground, each with a name, its height and climb, the two valleys it joins, what can be
+  taken over it (carts, pack beasts, or only people on foot) and the months snow closes it. They are drawn, listed, pinned and edited as forts are.
+- **High divides near a pass are closed but for it.** Before, steep ground was only dearer to cross, so roads and borders went over anywhere.
+- **"Mountain pass" towns and "pass" forts now stand at real passes.** Before, any steep road counted. Two states that meet at a pass may fort it, road or no road.
+- **Made again, seeds 42, 7 and 1066** have 724, 2534 and 1412 passes; 99.6, 97.1 and 98.1% of their towns stand where they did, and town people are 0.6, 4.0 and
+  1.2% fewer. States go from 166, 369 and 236 to 167, 322 and 239. Towns at passes go from 96, 569 and 87 to 1, 49 and 9, and forts from 82, 197 and 102 to 19, 78 and 76.
+- Pins in the viewer stood a little off their places towards the edge of a flat map; now they do not.
+- **Few passes carry a road** (7, 42 and 21), as most mountains of made worlds are empty country.
+
 ## 2 January 2027: human peoples by default
 
 - **A world's own peoples are all human.** The naming styles made for the small folk of stories (silvan, delver, harsh, hissing) are no longer
@@ -33,7 +44,8 @@ scheduled. What comes next is in `TODO.md`, which carries over the open items st
 ## 2 January 2027: herders' summer and winter
 
 - **Herding peoples have summer and winter grazing**, as migrating animals have: a new view, `herding`, worked out from who lives where and the
-  climate. They go where part of their people's country within 300 km grazes better for half the year, by more than the way costs.
+  climate. They go where part of their people's country within 300 km grazes better for half the year, by more than the way costs,
+  40 km off or more, and for summer only where it is no warmer or where the rains are. On three made worlds some 88% of journeys go uphill or poleward for summer.
 - Of 17 of Earth's herding peoples, 14 would go the way they went: up the Zagros, the Taurus and the Alps for summer, north over the
   Kazakh steppe. Off: the Niger's inland delta and the Nuer, who follow floods the model has not, and the Sami, whose coast it has too cold.
 - **Each herders' camp has a summer site and a winter site** on local maps, by one name on the maps of both; a camp is told when

@@ -52,11 +52,11 @@ pub struct States;
 impl Generator for States {
     type Params = StatesParams;
     const NAME: &'static str = "states";
-    const VERSION: u32 = 2;
+    const VERSION: u32 = 3;
     const LAYER: LayerId = LayerId::States;
 
     fn needs() -> &'static [ProductId] {
-        &[ProductId::Elevation, ProductId::Relief, ProductId::Rivers, ProductId::Cultures, ProductId::Technology, ProductId::Population, ProductId::Settlements, ProductId::Roads]
+        &[ProductId::Elevation, ProductId::Relief, ProductId::Rivers, ProductId::Cultures, ProductId::Technology, ProductId::Population, ProductId::Settlements, ProductId::Roads, ProductId::Passes]
     }
     fn edit_order() -> &'static [ProductId] {
         &[ProductId::States, ProductId::Faiths]
@@ -234,7 +234,7 @@ fn believed(land: &Land, p: &Products, seed: Seed, names: &Names) -> Partition<F
 fn landmarks(land: &Land, p: &Products, seed: Seed, names: &Names) -> Result<Table<Landmark>, Error> {
     let (states, faiths) = (p.states().ok_or(Error::MissingInput(ProductId::States))?, p.faiths().ok_or(Error::MissingInput(ProductId::Faiths))?);
     let roads = p.roads().ok_or(Error::MissingInput(ProductId::Roads))?;
-    let forts = landmarks::forts(land, roads, &|c| states.owner_of(c)).into_iter().map(|s| ("fort", s, 0.0));
+    let forts = landmarks::forts(land, roads, p.passes(), &|c| states.owner_of(c)).into_iter().map(|s| ("fort", s, 0.0));
     let holy = landmarks::holy(land, p, &|c| faiths.owner_of(c), seed).into_iter().map(|(s, serves)| ("holy place", s, serves));
     let mut used = BTreeSet::new();
     let rows = forts.chain(holy).enumerate().map(|(i, (kind, s, serves))| {

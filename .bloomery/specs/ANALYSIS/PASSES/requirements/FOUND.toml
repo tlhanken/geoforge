@@ -1,0 +1,43 @@
+group = "FOUND"
+
+[[requirements]]
+id = "ANALYSIS-PASSES-FOUND-001"
+title = "The easiest way over"
+manual = false
+design = "design/passes.md#where"
+ears = { type = "ubiquitous", system = "geoforge-passes", action = "put a pass where the ways up from two valleys meet most easily, each far enough from the next, the same each time" }
+
+[[requirements]]
+id = "ANALYSIS-PASSES-FOUND-002"
+title = "No pass where low ground leads round"
+manual = false
+design = "design/passes.md#where"
+ears = { type = "state", state = "low ground leads round high ground nearly as shortly", system = "geoforge-passes", action = "find no pass over it" }
+
+[[requirements]]
+id = "ANALYSIS-PASSES-FOUND-003"
+title = "What a pass is like"
+manual = false
+design = "design/passes.md#facts"
+ears = { type = "ubiquitous", system = "geoforge-passes", action = "tell of each pass its height, climb and valleys, the months snow closes it and the most that can be taken over it" }
+
+[[requirements]]
+id = "ANALYSIS-PASSES-FOUND-004"
+title = "Earth's passes"
+manual = false
+design = "design/passes.md#where"
+ears = { type = "ubiquitous", system = "geoforge-passes", action = "find passes near Earth's known ones oftener than chance, about as high, as snowy and as good for carts" }
+
+[[requirements]]
+id = "ANALYSIS-PASSES-FOUND-005"
+title = "Passes set by hand"
+manual = false
+design = "design/passes.md#by-hand"
+ears = { type = "event", trigger = "passes are set by hand", system = "geoforge-passes", action = "keep them" }
+
+[[requirements]]
+id = "ANALYSIS-PASSES-FOUND-006"
+title = "Passes are named"
+manual = false
+design = "design/passes.md#facts"
+ears = { type = "ubiquitous", system = "geoforge-passes", action = "name each pass in the tongue of those who live there, no two alike" }

@@ -70,7 +70,7 @@ pub const GROUPS: [(&str, &str, &[&str]); 12] = [
         "Climate",
         &["temperature", "temperature_range", "precipitation", "koppen", "sea_ice", "reefs", "productivity", "tides", "cyclones", "tornadoes", "blizzards", "dust_storms", "fog", "lightning"],
     ),
-    ("erosion", "Erosion", &["elevation", "relief"]),
+    ("erosion", "Erosion", &["elevation", "relief", "passes"]),
     ("hydrology", "Hydrology", &["rivers", "lakes", "floods", "dunes"]),
     ("biomes", "Biomes and soils", &["biome", "soil", "fertility", "timber", "creatures", "wildfire", "landslides"]),
     (
@@ -151,6 +151,7 @@ const CAPTIONS: [(&str, &str); 69] = [
     ("states", "States, their borders and capitals"),
     ("faiths", "What people believe, and their holy places"),
     ("landmarks", "Forts and holy places"),
+    ("passes", "Mountain passes"),
     ("features", "What the seas, lands, mountains, lakes and great rivers are called"),
     ("settled_years", "Years since people came"),
     ("population", "People on a square kilometre"),

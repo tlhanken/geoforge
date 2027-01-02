@@ -149,7 +149,7 @@ mod tests {
         let sea: Vec<bool> = (0..n).map(|c| c % WIDTH >= 100).collect();
         let shore_km: Vec<f64> = (0..n).map(|c| if sea[c] { 278.0 * ((c % WIDTH - 99).min(WIDTH - c % WIDTH)) as f64 } else { 0.0 }).collect();
         let river_m3_s: Vec<f64> = (0..n).map(|c| if (at(40) as usize..=at(60) as usize).contains(&c) { 500.0 } else { 0.0 }).collect();
-        Ways::new(&Terrain { grid, radius_km: 6371.0, sea: &sea, relief_m: &vec![0.0; n], river_m3_s: &river_m3_s, shore_km: &shore_km }, &HAULAGE, |_| technology)
+        Ways::new(&Terrain { grid, radius_km: 6371.0, sea: &sea, relief_m: &vec![0.0; n], river_m3_s: &river_m3_s, shore_km: &shore_km }, None, &HAULAGE, |_| technology)
     }
 
     fn grid() -> AnyGrid {

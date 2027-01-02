@@ -3,6 +3,7 @@
 
 use geoforge_core::geom::UnitVec3;
 use geoforge_core::grid::{Cell, Grid};
+use geoforge_passes::divide::{Between, Walls};
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 use std::cmp::Ordering;
@@ -49,6 +50,7 @@ pub struct Ways<'a> {
     afloat: Vec<bool>,
     /// Sea that ships keep to.
     open: Vec<bool>,
+    walls: Option<Walls<'a>>,
 }
 
 /// What a [`Ways`] is made from, by cell.
@@ -62,9 +64,9 @@ pub struct Terrain<'a, 'g> {
 }
 
 impl<'a> Ways<'a> {
-    /// The ways over `t` for people at `technology` on each cell.
+    /// The ways over `t`, where `walls` stand, for people at `technology` on each cell.
     #[must_use]
-    pub fn new(t: &Terrain<'_, 'a>, haulage: &[Haulage; 6], technology: impl Fn(usize) -> f64 + Sync) -> Self {
+    pub fn new(t: &Terrain<'_, 'a>, walls: Option<Walls<'a>>, haulage: &[Haulage; 6], technology: impl Fn(usize) -> f64 + Sync) -> Self {
         let (cost, afloat) = (0..t.grid.len())
             .into_par_iter()
             .map(|c| {
@@ -82,7 +84,7 @@ impl<'a> Ways<'a> {
             })
             .unzip();
         let open = t.sea.iter().zip(&cost).map(|(&sea, cost): (_, &f32)| sea && cost.is_finite()).collect();
-        Self { grid: t.grid, radius_km: t.radius_km, cost, afloat, open }
+        Self { grid: t.grid, radius_km: t.radius_km, cost, afloat, open, walls }
     }
 
     /// The cost of going between two neighbours.
@@ -90,7 +92,13 @@ impl<'a> Ways<'a> {
     pub fn between(&self, a: Cell, b: Cell) -> f64 {
         let (i, j) = (a as usize, b as usize);
         let km = self.grid.center(a).angle_to(self.grid.center(b)) * self.radius_km;
-        km * f64::from(self.cost[i] + self.cost[j]) / 2.0 + if self.afloat[i] == self.afloat[j] { 0.0 } else { LOADING_KM }
+        km * f64::from(self.cost[i] + self.cost[j]) / 2.0 + if self.afloat[i] == self.afloat[j] { 0.0 } else { LOADING_KM } + self.walls.as_ref().map_or(0.0, |w| w.toll_km(a, b))
+    }
+
+    /// Whether `path` goes over a mountain pass.
+    #[must_use]
+    pub fn over_a_pass(&self, path: &[Cell]) -> bool {
+        self.walls.as_ref().is_some_and(|walls| path.windows(2).any(|w| walls.between(w[0], w[1]) == Between::Pass))
     }
 
     /// The places along `path`, each cell's at its `spot`, ships sailing straight wherever the water lets them rather than from

@@ -126,7 +126,7 @@ pub struct Listed {
     pub across_km: f64,
 }
 
-/// The places `map` lists on a grid and a body's radius in km, each in words: forts and holy places, giant
+/// The places `map` lists on a grid and a body's radius in km, each in words: forts and holy places, passes, giant
 /// deposits, what is named, or whose land is where, the greatest first.
 #[must_use]
 pub fn places(products: &Products, (grid, radius_km): (&dyn Grid, f64), map: ProductId) -> Vec<Listed> {
@@ -137,6 +137,9 @@ pub fn places(products: &Products, (grid, radius_km): (&dyn Grid, f64), map: Pro
             .flat_map(|t| t.rows.values())
             .map(|l| Listed { lat: l.lat_deg, lon: l.lon_deg, kind: l.kind.clone(), told: format!("{}, a {}: {}", l.name, l.kind, l.stands), across_km: 0.0 })
             .collect(),
+        ProductId::Passes => {
+            products.passes().into_iter().flat_map(|t| t.rows.values()).map(|p| Listed { lat: p.lat_deg, lon: p.lon_deg, kind: p.hauled.name().into(), told: p.told(), across_km: 0.0 }).collect()
+        }
         ProductId::Deposits => products.deposits().into_iter().flat_map(|t| t.rows.values()).map(deposit).collect(),
         ProductId::Features => {
             let mut out: Vec<Listed> = products.features().into_iter().flat_map(|t| t.rows.values()).map(feature).collect();
@@ -209,7 +212,7 @@ mod tests {
     use geoforge_core::key::Key;
     use geoforge_core::shapes::{Field, Table, Timeline};
     use geoforge_products::history::{EventProperties, PastEvent, PastEvents};
-    use geoforge_products::surface::{GiantDeposit, Landmark};
+    use geoforge_products::surface::{GiantDeposit, Hauled, Landmark, Pass};
 
     fn grid() -> geoforge_core::grid::EquirectGrid {
         geoforge_core::grid::EquirectGrid::new(72, 36).unwrap()
@@ -268,7 +271,7 @@ mod tests {
         assert!(places(&p, (&grid, 6371.0), ProductId::Biome).is_empty());
     }
 
-    /// Forts, holy places and giant deposits are listed in words where they lie; no other map is.
+    /// Forts, holy places, passes and giant deposits are listed in words where they lie; no other map is.
     #[test]
     #[cfg_attr(any(), bloomery("PIPELINE-LISTS-TOLD-002"))]
     fn places_are_listed_in_words() {
@@ -276,8 +279,11 @@ mod tests {
         let fort = Landmark { name: "Hold".into(), kind: "fort".into(), lat_deg: 1.0, lon_deg: 2.0, stands: "a pass".into(), state: None, faith: None, serves: 0.0 };
         let ore = GiantDeposit { kind: "rare_earths".into(), setting: "carbonatite".into(), lat_deg: 3.0, lon_deg: 4.0, ore_mt: 1200.0, depth_m: 0.0, age_ma: 90.0 };
         p.insert(ProductData::Landmarks(table([fort])));
+        let pass = Pass { name: "High Gap".into(), lat_deg: 5.0, lon_deg: 6.0, height_m: 2100.0, climb_m: 700.0, joins: [[5.0, 5.0], [5.0, 7.0]], hauled: Hauled::PackBeasts, snowed_up: 4 };
+        p.insert(ProductData::Passes(table([pass])));
         p.insert(ProductData::Deposits(table([ore])));
         assert_eq!(places(&p, (&grid(), 6371.0), ProductId::Landmarks), [Listed { lat: 1.0, lon: 2.0, kind: "fort".into(), told: "Hold, a fort: a pass".into(), across_km: 0.0 }]);
+        assert_eq!(places(&p, (&grid(), 6371.0), ProductId::Passes)[0].told, "High Gap, 2100 m high: pack beasts can cross, and no carts; snow closes it for 4 months");
         assert_eq!(places(&p, (&grid(), 6371.0), ProductId::Deposits)[0].told, "Rare earths, carbonatite: 1,200 Mt of ore, at the surface");
         assert!(places(&p, (&grid(), 6371.0), ProductId::Biome).is_empty());
     }

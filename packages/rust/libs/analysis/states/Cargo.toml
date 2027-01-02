@@ -2,6 +2,7 @@
 geoforge-body = { workspace = true }
 geoforge-core = { workspace = true }
 geoforge-names = { workspace = true }
+geoforge-passes = { workspace = true }
 geoforge-people = { workspace = true }
 geoforge-products = { workspace = true }
 geoforge-towns = { workspace = true }

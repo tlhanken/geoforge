@@ -1105,7 +1105,17 @@ pasture, each place read over the cells next to it: 14 go the way they did (Bakh
 Abruzzo, Tusheti, Nigeria's Fulani, Rwala, Kyrgyz, Gaddi, Navajo). The places are set down roughly, from general accounts, and the rule's
 numbers were chosen with most of them in view, so this checks that the rule can fit. The way is right; how far is not checked. Off: the
 Fulani of the Niger's inland delta and the Nuer, who follow a river's floods, and the Sami, whose summer coast is modelled under snow.
-On seed 42 herders leave 14% of their land for half the year, on 1066 42% of it; half of that by under 36 and 82 km, a tenth by over 83 and 207.
+On seeds 42, 7 and 1066 herders leave 6, 32 and 32% of their land for half the year, half of that for 61, 83 and 107 km or more. By area, 85, 85 and
+61% of those journeys go uphill for summer by more than 200 m, and another 3, 3 and 27% towards the nearer pole by more than 40 km. The rest go where summer
+is cooler or a fifth rainier, which the rule asks of every journey: without it 17, 7 and 6% had no such reason, most of them trips of some 20 to 35 km.
+Towards the equator on level ground go 1 to 3%.
+
+`earth_passes` looks for the ways over Earth's mountains at the cells of a made world (2048 wide, some 20 km) and holds them
+against 47 real passes: it finds 2182, and 65% of the 47 have one within 50 km, where 53% of high ground nearby has; within
+30 km they do 1.75 times as often. At such cells a pass is known to a cell or two, not to its notch, and close neighbours (the
+Gotthard, the Furka) are one. Their heights are 300 m off in the middle. Snow closes each within 2.0 months of what was usual
+before ploughs, half a month too short on the whole; what could be hauled over is right for 76%. Carts are taken over where the
+country about the top has under 1200 m of relief, pack beasts under 2500 m: both limits were fitted to these passes.
 
 `earth_towns` puts towns among those people, on the same half-degree Earth, and holds them against
 Europe's cities in 1500 (de Vries 1984): 88 of 10,000 and more (95 were), 36 of 20,000 (43), 11 of

@@ -58,10 +58,6 @@ const LUCK: f64 = 0.35;
 const SEAT: f64 = 0.8;
 /// That of the sizes of towns alike in all else.
 const FORTUNE: f64 = 0.75;
-/// How far a road climbs over a pass from the towns at its feet, m, by the mean height of cells.
-const CLIMB_M: f64 = 300.0;
-/// The relief of the ground at the top of one, m.
-const STEEP_M: f32 = 400.0;
 /// Links with less trade than this share of all make no town at a pass.
 const PASSED: f64 = 0.9;
 /// How much bigger a town at a pass grows.
@@ -104,8 +100,8 @@ impl Default for TownsParams {
 pub struct Towns;
 
 /// What the towns layer reads.
-const READS: [ProductId; 17] = {
-    let mut all = [ProductId::Population; 17];
+const READS: [ProductId; 18] = {
+    let mut all = [ProductId::Population; 18];
     let mut i = 0;
     while i < geoforge_analysis::ground::READS.len() {
         all[i] = geoforge_analysis::ground::READS[i];
@@ -113,6 +109,7 @@ const READS: [ProductId; 17] = {
     }
     all[14] = ProductId::Cultures;
     all[15] = ProductId::Technology;
+    all[16] = ProductId::Passes;
     // The last is the population already there.
     all
 };
@@ -120,7 +117,7 @@ const READS: [ProductId; 17] = {
 impl Generator for Towns {
     type Params = TownsParams;
     const NAME: &'static str = "towns";
-    const VERSION: u32 = 6;
+    const VERSION: u32 = 7;
     const LAYER: LayerId = LayerId::Towns;
 
     fn needs() -> &'static [ProductId] {
@@ -190,7 +187,7 @@ impl<'a> World<'a> {
         // Ships are those of the ablest sailors about.
         let best = technology.iter().zip(density.iter()).filter(|(_, d)| **d > 0.0).map(|(t, _)| f64::from(*t)).fold(1.0, f64::max);
         let terrain = Terrain { grid: ctx.grid, radius_km: ctx.radius_km(), sea: &ground.sea, relief_m: &relief.values, river_m3_s: &sites.river_m3_s, shore_km: &shore_km };
-        let ways = Ways::new(&terrain, &p.haulage, |c| if ground.sea[c] { best } else { f64::from(technology[c]) });
+        let ways = Ways::new(&terrain, Some(geoforge_passes::walls(inputs, ctx.grid, ctx.radius_km())?), &p.haulage, |c| if ground.sea[c] { best } else { f64::from(technology[c]) });
         let people = (0..ground.len()).map(|c| f64::from(density[c]) * ground.area_km2(c)).collect();
         let seed = ctx.seed(ProductId::Settlements);
         let styled = inputs.cultures().map(|p| p.table.rows.iter()).into_iter().flatten().filter(|(_, r)| !r.namer.is_empty());
@@ -398,21 +395,15 @@ impl<'a> World<'a> {
     }
 
     /// Which places stand at the foot of a mountain pass: a road among those that carry the most
-    /// climbs from them over steep ground.
+    /// goes over one from them.
     fn passes(&self, web: &Web, near: &Nearest, traffic: &[f64], places: &[Cell]) -> Vec<bool> {
         let mut sorted: Vec<f64> = traffic.to_vec();
         sorted.sort_by(f64::total_cmp);
         let least = sorted.get((PASSED * sorted.len() as f64) as usize).copied().unwrap_or(0.0).max(f64::MIN_POSITIVE);
-        let height = |c: Cell| self.ground.elevation[c as usize];
         let mut out = vec![false; places.len()];
         for (l, link) in web.links.iter().enumerate().filter(|(l, _)| traffic[*l] >= least) {
-            let path = web.path(l, near);
-            if path.iter().any(|&c| self.ground.sea[c as usize]) {
-                continue;
-            }
-            let top = path.iter().filter(|&&c| self.ground.relief[c as usize] >= STEEP_M).map(|&c| height(c)).fold(f64::NEG_INFINITY, f64::max);
-            for end in [link.between.0, link.between.1] {
-                out[end] |= top - height(places[end]) >= CLIMB_M;
+            if self.ways.over_a_pass(&web.path(l, near)) {
+                (out[link.between.0], out[link.between.1]) = (true, true);
             }
         }
         out

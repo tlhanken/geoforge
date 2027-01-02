@@ -209,13 +209,13 @@ test('cities are pinned on globe and map', {
 /** How many pins each list of them drawn has. */
 const pinned = async (page: any) => (await drawn(page)).pins;
 
-test('forts, holy places and deposits are pinned and named', {
+test('forts, holy places, passes and deposits are pinned and named', {
   tag: ['@bloomery:VIEWER-PAGE-BODIES-020'],
 }, async ({ page }) => {
   const body = await climateBody(page);
-  expect(body.overlays).toEqual(expect.arrayContaining(['borders', 'roads', 'landmarks', 'deposits']));
+  expect(body.overlays).toEqual(expect.arrayContaining(['borders', 'roads', 'landmarks', 'passes', 'deposits']));
   await open(page, `${link(body.address)}&map=states&flat=1`, body.name);
-  const [landmarks, deposits] = await Promise.all(['landmarks', 'deposits'].map((map) => api(page, `/api/places?at=${q(body.address)}&map=${map}`)));
+  const [landmarks, passes, deposits] = await Promise.all(['landmarks', 'passes', 'deposits'].map((map) => api(page, `/api/places?at=${q(body.address)}&map=${map}`)));
   await page.locator('[data-overlay=landmarks]').click();
   await expect.poll(() => pinned(page)).toEqual([landmarks.length]);
   const lone = landmarks.find((l: any) => Math.abs(l.lat) < 60 && Math.abs(l.lon) < 150 && landmarks.every((o: any) => o === l || Math.hypot(o.lat - l.lat, o.lon - l.lon) > 5));
@@ -223,6 +223,9 @@ test('forts, holy places and deposits are pinned and named', {
   await page.mouse.move(at.x, at.y);
   await expect(page.locator('#tip')).toHaveText(lone.told);
   await page.locator('[data-overlay=landmarks]').click();
+  await page.locator('[data-overlay=passes]').click();
+  await expect.poll(() => pinned(page)).toEqual(passes.length ? [passes.length] : []);
+  await page.locator('[data-overlay=passes]').click();
   await page.locator('[data-overlay=deposits]').click();
   await expect.poll(() => pinned(page)).toEqual([deposits.length]);
   await page.locator('[data-overlay=borders]').click();

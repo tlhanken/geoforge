@@ -753,6 +753,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "geoforge-passes"
+version = "0.2.0"
+dependencies = [
+ "geoforge-body",
+ "geoforge-core",
+ "geoforge-names",
+ "geoforge-people",
+ "geoforge-products",
+ "rayon",
+ "serde",
+]
+
+[[package]]
 name = "geoforge-people"
 version = "0.2.0"
 dependencies = [
@@ -804,6 +817,7 @@ dependencies = [
  "geoforge-local-marks",
  "geoforge-local-sites",
  "geoforge-local-terrain",
+ "geoforge-passes",
  "geoforge-people",
  "geoforge-products",
  "geoforge-render",
@@ -927,6 +941,7 @@ dependencies = [
  "geoforge-body",
  "geoforge-core",
  "geoforge-names",
+ "geoforge-passes",
  "geoforge-people",
  "geoforge-products",
  "geoforge-towns",
@@ -1028,6 +1043,7 @@ dependencies = [
  "geoforge-core",
  "geoforge-deposits",
  "geoforge-names",
+ "geoforge-passes",
  "geoforge-people",
  "geoforge-products",
  "rayon",

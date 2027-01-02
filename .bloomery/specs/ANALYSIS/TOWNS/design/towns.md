@@ -20,7 +20,7 @@ the names of the river, lake and sea it stands on.
 
 ## Passes
 
-A busy road over mountains makes the towns at its feet grow: the carts are loaded onto mules there.
+A busy road over a [mountain pass](../../PASSES/design/passes.md) makes the towns at its feet grow: the carts are loaded onto mules there.
 A pass is told as why such a town stands.
 
 ## Mines

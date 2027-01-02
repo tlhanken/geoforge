@@ -156,23 +156,31 @@ pub fn legend(p: ProductId, ctx: &Products, sea: bool) -> Option<Legend> {
         ProductData::Biome(pt) => classes(pt.table.rows.values().map(|r| (r.name.clone(), r.color)).collect()),
         // A colour a family; its cultures are shades of it.
         ProductData::Cultures(pt) => classes(pt.table.rows.values().filter(|r| r.name == r.family).map(|r| (r.family.clone(), r.color)).collect()),
-        ProductData::States(_) => classes(vec![("Capital".into(), towns::CITY)]),
         // The faiths that spread, by name; the old ways are as many as the peoples.
         ProductData::Faiths(pt) => {
             let spread = pt.table.rows.values().filter(|r| r.spreads).map(|r| (r.name.clone(), r.color));
             classes(spread.chain([("Holy place".into(), towns::HOLY)]).collect())
         }
-        ProductData::Landmarks(_) => classes(vec![("Fort".into(), towns::FORT), ("Holy place".into(), towns::HOLY)]),
         ProductData::Features(_) => classes(crate::features::kinds()),
         ProductData::Provinces(pt) => classes(pt.table.rows.values().map(|r| (r.kind.name().to_string(), r.kind.color())).collect()),
         ProductData::Blocks(pt) => classes(pt.table.rows.values().map(|r| (r.kind.name().to_string(), r.kind.color())).collect()),
         ProductData::Lakes(_) | ProductData::Rivers(_) => {
             Some(Legend::Classes(vec![("Lake".into(), LAKE), ("Salt lake (no outlet)".into(), SALT_LAKE), ("Stream".into(), STREAM), ("Great river".into(), GREAT_RIVER)]))
         }
-        ProductData::Settlements(_) | ProductData::Roads(_) => classes(towns::LEGEND.iter().map(|&(name, colour)| (name.into(), colour)).collect()),
-        ProductData::Deposits(t) => classes(t.rows.values().map(|d| (d.kind.replace('_', " "), deposit_color(&d.kind))).collect()),
-        _ => None,
+        placed => classes(pins(placed)?),
     }
+}
+
+/// What the marks of the places in `data` are, if it has such.
+fn pins(data: &ProductData) -> Option<Vec<(String, [u8; 3])>> {
+    Some(match data {
+        ProductData::States(_) => vec![("Capital".into(), towns::CITY)],
+        ProductData::Landmarks(_) => vec![("Fort".into(), towns::FORT), ("Holy place".into(), towns::HOLY)],
+        ProductData::Passes(_) => towns::PASSES.iter().map(|(h, colour)| (h.told().into(), *colour)).collect(),
+        ProductData::Settlements(_) | ProductData::Roads(_) => towns::LEGEND.iter().map(|&(name, colour)| (name.into(), colour)).collect(),
+        ProductData::Deposits(t) => t.rows.values().map(|d| (d.kind.replace('_', " "), deposit_color(&d.kind))).collect(),
+        _ => return None,
+    })
 }
 
 /// The colour of `x` on `stops`, ascending.

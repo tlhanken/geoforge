@@ -65,7 +65,7 @@ impl Viewer {
         Ok(geoforge_lists::past(&self.layers(address)?.products))
     }
 
-    /// The places the map called `map` lists on body `address`: its landmarks, its deposits, or
+    /// The places the map called `map` lists on body `address`: its landmarks, its passes, its deposits, or
     /// whose land is where.
     ///
     /// # Errors

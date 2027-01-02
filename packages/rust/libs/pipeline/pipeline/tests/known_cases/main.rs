@@ -10,6 +10,7 @@ mod earth_cultures;
 mod earth_deposits;
 mod earth_features;
 mod earth_herders;
+mod earth_passes;
 mod earth_people;
 mod earth_relief;
 mod earth_rivers;

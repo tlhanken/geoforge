@@ -125,7 +125,8 @@ pub struct SystemScene {
 /// At most this many cities are pinned, the greatest.
 const PINNED: usize = 150;
 /// What is pinned over a map, and the lists it is pinned from.
-const PINS: [(&str, ProductId); 4] = [("names", ProductId::Features), ("cities", ProductId::Settlements), ("landmarks", ProductId::Landmarks), ("deposits", ProductId::Deposits)];
+const PINS: [(&str, ProductId); 5] =
+    [("names", ProductId::Features), ("cities", ProductId::Settlements), ("landmarks", ProductId::Landmarks), ("passes", ProductId::Passes), ("deposits", ProductId::Deposits)];
 
 /// A fictional material's deposit on a body's surface.
 #[derive(Debug, Serialize)]
@@ -183,7 +184,7 @@ pub struct BodyScene {
     /// generated.
     pub facing: Option<f64>,
     /// What may be laid over its maps ([`geoforge_render::overlay`], and pins of its `cities`,
-    /// `landmarks` and `deposits`).
+    /// `landmarks`, `passes` and `deposits`).
     pub overlays: Vec<&'static str>,
     /// Whether its layers tell of its past.
     pub past: bool,
