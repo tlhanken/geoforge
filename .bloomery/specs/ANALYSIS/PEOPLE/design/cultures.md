@@ -35,6 +35,13 @@ way at sea to settled peoples, and of two alike the less able to the abler. Herd
 A people takes land from another where it can feed half as many more on it, at half the pace. The
 older people keep the rest.
 
+## Descent
+
+Newcomers marry those they find. The more people lived on the land for each of those it feeds of theirs, the more of their
+descent is the older people's, and it adds up as they go: where as many lived there as come, they are e times less of the
+descent they set out with every 200 km. A culture's row tells its forebears by family, each with where it set out from and its
+share, a hundredth or more; families that no longer have a culture are told of too. Other kinds of people do not mix.
+
 ## Families
 
 A people parts into cultures as it goes: land far enough from where a culture began, by distance,
@@ -58,4 +65,4 @@ own, and land painted where nobody had come is settled.
 ## Earth
 
 From the places and times farming began, farmers come to places all over Earth about when they did,
-and as many people are alive in 1500.
+and as many people are alive in 1500. They descend from the hunters they found as far as genes tell.

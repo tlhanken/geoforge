@@ -7,7 +7,7 @@ use geoforge_core::key::Key;
 use geoforge_core::shapes::{Field, Network, Partition, Table};
 use geoforge_folk::Folk;
 use geoforge_folk::ways::{Land, Way};
-use geoforge_products::surface::{BiomeClass, Culture, Faith, Living, State};
+use geoforge_products::surface::{BiomeClass, Culture, Descent, Faith, Living, State};
 use geoforge_products::{ProductData, Products};
 
 const KM: f64 = 6371.0;
@@ -39,6 +39,7 @@ fn world(g: &AnyGrid, rule: &str, relief: f32) -> Products {
         living: Living::Farming,
         kind: Some("dwarf".into()),
         way: None,
+        descent: Vec::new(),
         namer: "norse".into(),
     };
     let state = |name: &str| State { name: name.into(), color: [9; 3], rule: rule.into(), capital: None };
@@ -107,6 +108,34 @@ fn peoples_live_among_each_other_where_they_meet() {
 }
 
 #[test]
+#[cfg_attr(any(), bloomery("ANALYSIS-FOLK-ANCESTRY-001"))]
+#[cfg_attr(any(), bloomery("ANALYSIS-FOLK-ANCESTRY-002"))]
+fn descent_is_kept_apart_from_culture() {
+    let g = grid();
+    let mut p = world(&g, "duchy", 0.0);
+    let mut cultures = p.cultures().unwrap().clone();
+    let of = |family: &str, share| Descent { family: family.into(), hearth: g.center(9), share };
+    cultures.table.rows.get_mut(&Key(2)).unwrap().descent = vec![of("East", 0.7), of("Gone", 0.3)];
+    p.insert(ProductData::Cultures(cultures));
+    let folk = Folk::of(&p, &g, KM).unwrap();
+    let at = |lon: f64| folk.ancestry_at(cell(&g, lon)).into_iter().map(|d| (d.family, d.share)).collect::<Vec<_>>();
+    assert_eq!(at(5.0), [("West".to_string(), 1.0)], "of one family where a row tells of no other");
+    assert_eq!(at(14.0), [("East".to_string(), 0.7), ("Gone".to_string(), 0.3)]);
+    let met = at(9.1);
+    let strangers = folk.cultures_at(cell(&g, 9.1))[1].share;
+    let share = |family: &str| met.iter().find(|d| d.0 == family).unwrap().1;
+    assert!((share("West") - strangers).abs() < 1e-9 && (share("Gone") - 0.3 * (1.0 - strangers)).abs() < 1e-9, "{met:?}");
+    // The map tells the same as each place.
+    let others = folk.from_others();
+    for (lon, own) in [(5.0, 1.0), (14.0, 0.7), (9.1, share("East"))] {
+        assert!((others[cell(&g, lon) as usize].unwrap() - (1.0 - own)).abs() < 1e-9);
+    }
+    assert!(others[cell(&g, 40.0) as usize].is_none() && at(40.0).is_empty(), "nobody lives at sea");
+    let told = geoforge_folk::told::told(&folk, &p, cell(&g, 14.0));
+    assert!(told.contains(&("Whom they descend from", "East 70%, Gone 30%".into())), "{told:?}");
+}
+
+#[test]
 #[cfg_attr(any(), bloomery("ANALYSIS-FOLK-MIXING-003"))]
 fn faiths_mix_as_peoples_do() {
     let g = grid();
@@ -125,7 +154,7 @@ fn who_lives_at_a_place_is_told() {
     let folk = Folk::of(&p, &g, KM).unwrap();
     let told = |lon: f64| geoforge_folk::told::told(&folk, &p, cell(&g, lon));
     assert!(told(-10.0).is_empty(), "nobody else");
-    let [(parted, whom), (who, shares)] = &told(8.75)[..] else { panic!("{:?}", told(8.75)) };
+    let [(parted, whom), (who, shares), _] = &told(8.75)[..] else { panic!("{:?}", told(8.75)) };
     assert!(*parted == "Parted by a border" && whom.ends_with(", who were one with the West"), "{whom}");
     assert!(*who == "Who lives there" && shares.contains("%, East "), "{shares}");
     let faiths = told(11.75);

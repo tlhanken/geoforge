@@ -101,12 +101,12 @@ pub const GROUPS: [(&str, &str, &[&str]); 12] = [
             "potash",
         ],
     ),
-    ("people", "People", &["features", "cultures", "ways", "mixing", "herding", "states", "faiths", "landmarks", "settlements", "roads", "population", "settled_years", "technology"]),
+    ("people", "People", &["features", "cultures", "ways", "mixing", "ancestry", "herding", "states", "faiths", "landmarks", "settlements", "roads", "population", "settled_years", "technology"]),
     ("space", "Space weather", &["auroras"]),
 ];
 
 /// Each map's caption, by name.
-const CAPTIONS: [(&str, &str); 71] = [
+const CAPTIONS: [(&str, &str); 72] = [
     ("appearance", "True colour from space, without clouds: seas by depth, sea ice, land by what covers it, snow"),
     ("rough_elevation", "Elevation from the plates, before erosion"),
     ("elevation", "Elevation after erosion"),
@@ -136,6 +136,7 @@ const CAPTIONS: [(&str, &str); 71] = [
     ("productivity", "Ocean productivity"),
     ("herding", "Where herders graze their beasts in summer and in winter"),
     ("ways", "Way of life"),
+    ("ancestry", "How much of a place's people descend from others"),
     ("mixing", "How many of a place's people live among those of another culture"),
     ("tides", "How far the tide rises at the springs"),
     ("biome", "Biomes"),
@@ -374,7 +375,9 @@ pub(crate) fn map(name: &str, products: &Products, grid: &AnyGrid, body: &BodyCo
             let key = Legend::Classes(c.legend.iter().filter(|k| k.area_share > 0.0).map(|k| (readings::told(k), k.color)).collect());
             Some((render::render_classes(&c.colors(), grid, relief)?, Some(key)))
         }
-        Some(views::Map::Chances(c)) => Some((render::render_chances(&c.cells, sea_cells, grid, relief)?, Some(render::chance_legend(if v == View::Mixing { "share" } else { "chance" })))),
+        Some(views::Map::Chances(c)) => {
+            Some((render::render_chances(&c.cells, sea_cells, grid, relief)?, Some(render::chance_legend(if matches!(v, View::Mixing | View::Ancestry) { "share" } else { "chance" }))))
+        }
         Some(views::Map::Quantity(q)) => {
             let span = 6.0 * q.contour;
             Some((render::render_quantity(&q.cells, sea_cells, q.contour, span, grid, relief)?, Some(render::quantity_legend(&q.cells, span, q.units))))

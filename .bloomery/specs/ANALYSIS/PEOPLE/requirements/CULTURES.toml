@@ -124,3 +124,27 @@ design = "design/cultures.md#seas"
 type = "ubiquitous"
 system = "geoforge-people"
 action = "keep herders to the lands they can reach without crossing the sea"
+
+[[requirements]]
+id = "ANALYSIS-PEOPLE-CULTURES-012"
+title = "Newcomers marry those they find"
+manual = false
+design = "design/cultures.md#descent"
+
+[requirements.ears]
+type = "event"
+trigger = "a people comes to land that others of its kind hold"
+system = "geoforge-people"
+action = "take some of its descent from them, the more the more they were and the further it has come"
+
+[[requirements]]
+id = "ANALYSIS-PEOPLE-CULTURES-013"
+title = "Earth's farmers' forebears"
+manual = false
+design = "design/cultures.md#earth"
+
+[requirements.ears]
+type = "event"
+trigger = "Earth's homelands are given"
+system = "geoforge-people"
+action = "give its farmers the share of hunters' descent that genes tell, its misses recorded as gaps"

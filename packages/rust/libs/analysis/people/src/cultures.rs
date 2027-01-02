@@ -11,7 +11,8 @@ use geoforge_core::key::Key;
 use geoforge_core::seed::{Seed, unit};
 use geoforge_core::shapes::{Field, Partition, Table};
 use geoforge_names::{Naming, Style};
-use geoforge_products::surface::{Culture, Living};
+use geoforge_products::surface::{Culture, Descent, Living};
+use rayon::prelude::*;
 use std::cmp::Ordering;
 use std::collections::BinaryHeap;
 
@@ -29,6 +30,9 @@ const HERDERS_RANGE: f64 = 1.5;
 const HUNTERS_RANGE: f64 = 2.0;
 /// Land under this holds no culture of its own if one of the same family lies in reach, km².
 const LEAST_KM2: f64 = 40_000.0;
+
+/// Forebears that are less than this of a culture's are not told of.
+const FEW: f64 = 0.01;
 
 /// The peoples of a world as they began, and how they part.
 pub struct Peoples {
@@ -222,6 +226,7 @@ fn rows(land: &Land<'_>, settled: &Settled, peoples: &Peoples, owner: Vec<Option
     let mut tongues: Vec<Style> = Vec::new();
     let mut names: Vec<String> = Vec::new();
     let mut table: Table<Culture> = Table::default();
+    let descents = descents(land, settled, &owner, hearths.len(), peoples.starts.len());
     for (i, h) in hearths.iter().enumerate() {
         let own = seed.child_u64(b"culture", i as u64);
         let people = usize::from(h.people);
@@ -253,12 +258,51 @@ fn rows(land: &Land<'_>, settled: &Settled, peoples: &Peoples, owner: Vec<Option
                 living: peoples.starts[people].living,
                 kind: peoples.kinds[people].as_ref().map(|k| k.id.clone()),
                 way: peoples.kinds[people].as_ref().and_then(|k| k.way.clone()),
+                descent: Vec::new(),
                 namer,
             },
         );
     }
+    // Of peoples whose land others have taken there are forebears and no culture.
+    let mut families: Vec<Option<String>> = vec![None; peoples.starts.len()];
+    for (h, name) in hearths.iter().zip(&names) {
+        families[usize::from(h.people)].get_or_insert_with(|| name.clone());
+    }
+    for (p, family) in families.iter_mut().enumerate() {
+        family.get_or_insert_with(|| peoples.names[p].clone().unwrap_or_else(|| peoples.styles[p].name(Naming::People, seed.child_u64(b"gone", p as u64).0)));
+    }
+    for (i, of) in descents.into_iter().enumerate().filter(|(_, of)| of.len() > 1) {
+        if let Some(row) = table.rows.get_mut(&key(&hearths[i])) {
+            row.descent = of.into_iter().filter_map(|(p, share)| Some(Descent { family: families[p].clone()?, hearth: land.grid.center(peoples.starts[p].cell), share })).collect();
+        }
+    }
     let owner = owner.into_iter().map(|o| o.map_or(0, |i| hearths[i].cell + 1)).collect();
     Partition { owner: Field::from_values(land.grid.spec(), owner), table }
+}
+
+/// The peoples that those of each hearth descend from, by their places in the list of starts.
+fn descents(land: &Land<'_>, settled: &Settled, owner: &[Option<usize>], hearths: usize, starts: usize) -> Vec<Vec<(usize, f64)>> {
+    let of = |start: usize| {
+        let mut sums = vec![(0.0, 0.0); hearths];
+        for ((c, o), share) in owner.iter().enumerate().zip(settled.descent(start as u16)) {
+            if let Some(o) = o {
+                let area = land.grid.area_sr(c as Cell);
+                sums[*o].0 += area * f64::from(share);
+                sums[*o].1 += area;
+            }
+        }
+        sums.into_iter().map(|(sum, area)| if area > 0.0 { sum / area } else { 0.0 }).collect::<Vec<f64>>()
+    };
+    let all: Vec<Vec<f64>> = (0..starts).into_par_iter().map(of).collect();
+    let mut out = Vec::with_capacity(hearths);
+    for h in 0..hearths {
+        let mut some: Vec<(usize, f64)> = all.iter().map(|s| s[h]).enumerate().filter(|s| s.1 >= FEW).collect();
+        some.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
+        let told: f64 = some.iter().map(|s| s.1).sum();
+        some.iter_mut().for_each(|s| s.1 = (100.0 * s.1 / told).round() / 100.0);
+        out.push(some);
+    }
+    out
 }
 
 /// A hue for each family, and a shade of it for each culture.
@@ -289,6 +333,7 @@ pub fn painted(hearth: UnitVec3, seed: Seed) -> Culture {
         living: Living::Farming,
         kind: None,
         way: None,
+        descent: Vec::new(),
         namer: style.to_string(),
     }
 }

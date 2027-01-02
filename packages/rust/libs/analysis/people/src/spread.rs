@@ -53,6 +53,11 @@ const TRIES_YR: f64 = 500.0;
 const OUTNUMBERS: f64 = 1.5;
 const TAKING: f64 = 0.5;
 
+/// Newcomers marry those they find: where the land feeds as many of them as of the others, they come
+/// to be e times less of the descent they set out with in twice so many km. Tuned to what is known of
+/// Europe's, Japan's and southern Africa's farmers.
+const JOIN_KM: f64 = 100.0;
+
 /// What living somewhere is like: warmth, water and woods, each in units of a clear
 /// difference (8 °C; half of what the air could take; half a full canopy).
 pub type Country = [f32; 3];
@@ -98,6 +103,21 @@ pub struct Settled {
     pub first: Vec<f64>,
     /// Where they came from: the cell before.
     pub from: Vec<Cell>,
+    /// Every time a people took a cell, in order.
+    pub comings: Vec<Coming>,
+    /// The last of them for each cell, by its place in the list.
+    pub last: Vec<Option<u32>>,
+}
+
+/// A people taking a cell.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Coming {
+    pub people: u16,
+    /// The coming of theirs they set out from, and that of those who held the cell before.
+    pub via: Option<u32>,
+    pub after: Option<u32>,
+    /// How much of their descent is of those they found there and not of those they set out with.
+    pub joined: f32,
 }
 
 /// A front arriving, soonest first; ties by cell and people, so a world is always the same.
@@ -107,6 +127,8 @@ struct Arrival {
     cell: Cell,
     from: Cell,
     people: u16,
+    /// The coming it set out from.
+    via: Option<u32>,
     /// The country its people know.
     knows: Country,
 }
@@ -213,15 +235,22 @@ impl Land<'_> {
         if needs <= 0.0 { f64::INFINITY } else { (1.0 - needs / (technology - 1.0).max(1e-9)).max(0.0) }
     }
 
+    /// How much of the descent of those who come with `a` is of those they find, of whom the ground
+    /// feeds `found` where it feeds `came` of them.
+    fn joined(&self, a: &Arrival, found: f64, came: f64) -> f64 {
+        let km = self.grid.center(a.cell).angle_to(self.grid.center(a.from)) * self.radius_km;
+        1.0 - (-km / JOIN_KM * found / (found + came).max(1e-9)).exp()
+    }
+
     /// Every people spread from its start to the present.
     #[must_use]
     pub fn settle(&self, starts: &[Start]) -> Settled {
         let n = self.grid.len();
-        let mut s = Settled { people: vec![None; n], years: vec![0.0; n], first: vec![0.0; n], from: (0..n as Cell).collect() };
+        let mut s = Settled { people: vec![None; n], years: vec![0.0; n], first: vec![0.0; n], from: (0..n as Cell).collect(), comings: Vec::new(), last: vec![None; n] };
         // Hunters came before the world began to learn.
         let oldest = starts.iter().filter(|s| s.living != Living::Hunting).map(|s| s.years).fold(1.0, f64::max);
         let mut heap: BinaryHeap<Arrival> =
-            starts.iter().enumerate().map(|(i, b)| Arrival { ago: b.years, cell: b.cell, from: b.cell, people: i as u16, knows: self.country[b.cell as usize] }).collect();
+            starts.iter().enumerate().map(|(i, b)| Arrival { ago: b.years, cell: b.cell, from: b.cell, people: i as u16, via: None, knows: self.country[b.cell as usize] }).collect();
         // Where farmers have gone through country they left to others.
         let mut passed: HashSet<(Cell, u16)> = HashSet::new();
         while let Some(a) = heap.pop() {
@@ -248,6 +277,7 @@ impl Land<'_> {
                 }
                 continue;
             }
+            let mut via = a.via;
             if a.from != a.cell && there.is_some() && self.poor(c, own, could(own.technology, a.ago, oldest)) {
                 heap.extend(self.next_try(&a, own, oldest, true));
                 if !passed.insert((a.cell, a.people)) {
@@ -257,6 +287,13 @@ impl Land<'_> {
                 if there.is_none_or(|p| p.living != own.living) {
                     s.first[c] = a.ago;
                 }
+                let joined = match there {
+                    Some(p) if !self.sea[c] && p.kind == own.kind => self.joined(&a, feeds(p), feeds(own)),
+                    _ => 0.0,
+                };
+                s.comings.push(Coming { people: a.people, via: a.via, after: s.last[c], joined: joined as f32 });
+                via = Some(s.comings.len() as u32 - 1);
+                s.last[c] = via;
                 s.people[c] = Some(a.people);
                 s.years[c] = a.ago;
                 s.from[c] = a.from;
@@ -281,14 +318,29 @@ impl Land<'_> {
                 }
                 let learned = if self.sea[k] { 0.0 } else { 1.0 - (-(a.ago - ago) / LEARNS_YR).exp() };
                 let knows = std::array::from_fn(|i| a.knows[i] + (self.country[k][i] - a.knows[i]) * learned as f32);
-                heap.push(Arrival { ago, cell: next, from: a.cell, people: a.people, knows });
+                heap.push(Arrival { ago, cell: next, from: a.cell, people: a.people, via, knows });
             }
         }
         for c in (0..n).filter(|&c| self.sea[c]) {
             s.people[c] = None;
             s.first[c] = 0.0;
+            s.last[c] = None;
         }
         s
+    }
+}
+
+impl Settled {
+    /// How much of the descent of those on each cell is from the people that set out `start`-th.
+    #[must_use]
+    pub fn descent(&self, start: u16) -> Vec<f32> {
+        let mut of: Vec<f32> = Vec::with_capacity(self.comings.len());
+        for k in &self.comings {
+            let own = k.via.map_or(f32::from(k.people == start), |v| of[v as usize]);
+            let found = k.after.map_or(own, |v| of[v as usize]);
+            of.push(own + (found - own) * k.joined);
+        }
+        self.last.iter().map(|l| l.map_or(0.0, |l| of[l as usize])).collect()
     }
 }
 
@@ -418,6 +470,44 @@ mod tests {
         assert!(s.first[at(30)] > s.years[at(30)], "people have been there since the first");
         let alike = w.settle(&[start(34, 12_000.0, 3.0), start(26, 6000.0, 3.0)]);
         assert_eq!(alike.people[at(30)], Some(0), "no one gives way to their equals");
+    }
+
+    /// Farmers who set out through the land of `found`, and how much of their descent is theirs at
+    /// `km` from home, on a grid `fine` times finer.
+    fn joined(found: Living, km: f64, fine: usize) -> f64 {
+        let n = fine * WIDTH;
+        let grid = GridSpec::Equirect { width: n as u32, height: n as u32 / 2 }.build().unwrap();
+        let cells = n * n / 2;
+        let land = Land {
+            grid: &grid,
+            radius_km: 6371.0,
+            sea: &vec![false; cells],
+            relief_m: &vec![0.0; cells],
+            country: &vec![SAVANNA; cells],
+            gives: &vec![Gives::even(0.5, 0.5); cells],
+            steps: &crate::MEANS,
+            shore_km: &vec![0.0; cells],
+            going: &vec![1.0; cells],
+            kinds: &[],
+        };
+        let at = |lon: f64| grid.locate(geoforge_core::geom::UnitVec3::from_lat_lon(1.0, lon));
+        let before = Start { cell: at(90.0), years: 60_000.0, technology: 1.0, living: found, kind: None };
+        let s = land.settle(&[before, Start { cell: at(0.0), ..start(0, 9000.0, 3.0) }]);
+        let there = at(km / 111.2) as usize;
+        assert_eq!(s.people[there], Some(1), "the farmers have it");
+        let (old, new) = (f64::from(s.descent(0)[there]), f64::from(s.descent(1)[there]));
+        assert!((old + new - 1.0).abs() < 1e-5, "all descend from one or the other");
+        old
+    }
+
+    #[test]
+    #[cfg_attr(any(), bloomery("ANALYSIS-PEOPLE-CULTURES-012"))]
+    fn newcomers_marry_those_they_find() {
+        let (near, far) = (joined(Living::Hunting, 700.0, 2), joined(Living::Hunting, 2800.0, 2));
+        assert!(0.0 < near && near < far && far < 0.8, "more the further they have come: {near} {far}");
+        assert!(joined(Living::Farming, 700.0, 2) > 1.5 * near, "more where more lived: {}", joined(Living::Farming, 700.0, 2));
+        let finer = joined(Living::Hunting, 2800.0, 4);
+        assert!((finer - far).abs() < 0.25 * far, "whatever the grid: {far} {finer}");
     }
 
     #[test]
