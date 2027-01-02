@@ -5,6 +5,17 @@ change measured and what it left open. Kept for its numbers and reasons; nothing
 scheduled. What comes next is in `TODO.md`, which carries over the open items still wanted.
 "Item N" in the realism notes and proposals means the numbers below.
 
+## 2 January 2027: ancestry, apart from culture
+
+- **Newcomers marry those they find** as they spread (`JOIN_KM`, 100, in `geoforge_people::spread`), so a culture can speak as its founders did and
+  descend mostly from others. Each culture's row tells its forebears by family, with where each set out from (`descent`), and a place tells those of
+  everyone who lives there (`geoforge_folk`). A new map, `ancestry`, and a line at every place. Other kinds of people do not mix.
+- **Against genes**: first farmers' descent is 95% in Sardinia and 91% in Spain (some 90%), hunters' 17% in Japan (15%) and 20% in Natal (14%). The
+  pace was tuned to those four. Three others are gaps: southern Mozambique 9% (2%), the Baltic without farmers (30%), southern India 2% (a quarter or more).
+- **In made worlds**: a third of seed 42's descent is from others than the founders of people's cultures, and 111 of its 484 cultures descend mostly from
+  others, such as herders in cold country who descend from its hunters. In seeds 7 and 1066 it is 1%: farmers came to lands where nobody lived.
+- **Left out**: neighbours do not go on mixing once they have settled, beyond those who live near a border.
+
 ## 2 January 2027: ways of life
 
 - **Every culture has a way of life**: one of thirteen, such as field lords, hill clans or nomads, told from how it lives and the land most of it lives

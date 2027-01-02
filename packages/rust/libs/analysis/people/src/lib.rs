@@ -133,7 +133,7 @@ pub struct People;
 impl Generator for People {
     type Params = PeopleParams;
     const NAME: &'static str = "people";
-    const VERSION: u32 = 9;
+    const VERSION: u32 = 10;
     const LAYER: LayerId = LayerId::People;
 
     fn needs() -> &'static [ProductId] {

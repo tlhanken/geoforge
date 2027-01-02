@@ -386,9 +386,31 @@ pub struct Culture {
     /// Its way of life, where one was given it: a name; `None` where its land tells.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub way: Option<String>,
+    /// The peoples its own descend from, the most first; none where they are all of its family.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub descent: Vec<Descent>,
     /// How its names sound: a naming style of `geoforge-names`, its name or its text.
     #[serde(default)]
     pub namer: String,
+}
+
+/// Some of a culture's forebears: a people that set out from one homeland.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Descent {
+    /// Its family, which may have no culture left.
+    pub family: String,
+    /// Where it set out from.
+    pub hearth: UnitVec3,
+    /// How much of the descent is from it, of 1.
+    pub share: f64,
+}
+
+impl Culture {
+    /// The peoples its own descend from, the most first.
+    #[must_use]
+    pub fn forebears(&self) -> Vec<Descent> {
+        if self.descent.is_empty() { vec![Descent { family: self.family.clone(), hearth: self.hearth, share: 1.0 }] } else { self.descent.clone() }
+    }
 }
 
 /// A city or a town.

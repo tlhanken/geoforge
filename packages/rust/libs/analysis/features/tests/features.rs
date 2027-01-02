@@ -44,6 +44,7 @@ fn world(g: &AnyGrid, neck: f64) -> Products {
         living: Living::Farming,
         kind: None,
         way: None,
+        descent: Vec::new(),
         namer: namer.into(),
     };
     let owner = g.cells().map(|c| if land(c) && !lone(at(c)) { 1 + u32::from(at(c).1 > 0.0) } else { 0 }).collect();

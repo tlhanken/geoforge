@@ -59,6 +59,8 @@ pub enum View {
     Herding,
     /// The share of a place's people who live among those of another culture.
     Mixing,
+    /// How much of a place's people's descent is from other peoples than its culture's.
+    Ancestry,
     /// What each people is, by how it lives and where.
     Ways,
 }
@@ -72,13 +74,13 @@ impl View {
         v.extend(Hazard::ALL.map(Self::Hazard));
         v.push(Self::Lightning);
         v.extend([Self::Pressure { july: false }, Self::Pressure { july: true }, Self::Dunes]);
-        v.extend([Self::SeaIce, Self::Reefs, Self::Productivity, Self::Tides, Self::Herding, Self::Mixing, Self::Ways]);
+        v.extend([Self::SeaIce, Self::Reefs, Self::Productivity, Self::Tides, Self::Herding, Self::Mixing, Self::Ancestry, Self::Ways]);
         v
     }
 
     /// Views by group name: `appearance` (true colour), `climate_maps` (Köppen, pressure, dunes),
     /// `oceans` (sea ice, reefs, productivity, tides), `resources` (deposits, soils, fertility,
-    /// timber), `hazards` or `peoples` (herding, mixing, ways).
+    /// timber), `hazards` or `peoples` (herding, mixing, ancestry, ways).
     #[must_use]
     pub fn group(name: &str) -> Option<Vec<Self>> {
         match name {
@@ -87,7 +89,7 @@ impl View {
             "oceans" => Some(vec![Self::SeaIce, Self::Reefs, Self::Productivity, Self::Tides]),
             "resources" => Some(Self::all().into_iter().filter(|v| matches!(v, Self::Soil | Self::Fertility | Self::Timber | Self::Deposit(_))).collect()),
             "hazards" => Some(Self::all().into_iter().filter(|v| matches!(v, Self::Hazard(_) | Self::Lightning)).collect()),
-            "peoples" => Some(vec![Self::Herding, Self::Mixing, Self::Ways]),
+            "peoples" => Some(vec![Self::Herding, Self::Mixing, Self::Ancestry, Self::Ways]),
             _ => None,
         }
     }
@@ -112,6 +114,7 @@ impl View {
             Self::Tides => "tides",
             Self::Herding => "herding",
             Self::Mixing => "mixing",
+            Self::Ancestry => "ancestry",
             Self::Ways => "ways",
         }
     }
@@ -133,7 +136,7 @@ impl View {
             Self::SeaIce | Self::Reefs | Self::Productivity => &[ProductId::Elevation, ProductId::Temperature, ProductId::TemperatureRange, ProductId::SstAnomaly],
             Self::Tides => &[ProductId::Elevation],
             Self::Herding => &herds::READS,
-            Self::Mixing => &geoforge_folk::READS,
+            Self::Mixing | Self::Ancestry => &geoforge_folk::READS,
             Self::Ways => &ways::READS,
             _ => &ground::READS,
         }
@@ -281,15 +284,24 @@ pub fn compute(view: View, s: &Source) -> Option<Map> {
         View::Dunes => Map::Classes(tally(s.grid, &geoforge_analysis::dunes::map(s.products, s.grid, s.body.exterior.radius_km, sea)?, Dunes::info, &Dunes::ALL)),
         View::Pressure { july } => Map::Quantity(Quantity { cells: geoforge_analysis::pressure::seasonal(s.products, s.grid, s.body, july)?, units: "hPa", contour: 4.0 }),
         View::Herding => Map::Classes(tally(s.grid, &Herds::of(s.products, s.ground()?).ok()?.over(s.ground()?), herds::class, &herds::CLASSES)),
-        View::Mixing => chances(Folk::of(s.products, s.grid, s.body.exterior.radius_km).ok()?.mixed(), "share of those who live there who are of another culture than most".into()),
-        View::Ways => {
-            let folk = Folk::of(s.products, s.grid, s.body.exterior.radius_km).ok()?;
-            let ways = Ways::of(s.products, s.ground()?, &folk)?;
-            let told = |w: usize| (ways.all()[w].code.as_str(), ways.all()[w].name.as_str(), ways.all()[w].color);
-            Map::Classes(tally(s.grid, &ways.over(&folk, s.grid), told, &(0..ways.all().len()).collect::<Vec<_>>()))
-        }
+        View::Mixing | View::Ancestry | View::Ways => of_its_folk(view, s)?,
         View::SeaIce | View::Reefs | View::Productivity | View::Tides => of_the_sea(view, s).filter(|_| sea)?,
     })
+}
+
+/// The views of who lives among whom.
+fn of_its_folk(view: View, s: &Source) -> Option<Map> {
+    let folk = Folk::of(s.products, s.grid, s.body.exterior.radius_km).ok()?;
+    let (cells, meaning) = match view {
+        View::Mixing => (folk.mixed(), "share of those who live there who are of another culture than most"),
+        View::Ancestry => (folk.from_others(), "share of the descent of those who live there that is from other peoples than the one their culture began with"),
+        _ => {
+            let ways = Ways::of(s.products, s.ground()?, &folk)?;
+            let told = |w: usize| (ways.all()[w].code.as_str(), ways.all()[w].name.as_str(), ways.all()[w].color);
+            return Some(Map::Classes(tally(s.grid, &ways.over(&folk, s.grid), told, &(0..ways.all().len()).collect::<Vec<_>>())));
+        }
+    };
+    Some(Map::Chances(Chances { cells, meaning: meaning.into() }))
 }
 
 /// The views of the sea itself.

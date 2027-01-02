@@ -32,8 +32,20 @@ pub fn peopled(g: &AnyGrid, density: impl Fn(f64, f64) -> f32, living: Living) -
     let mut p = even_land(g);
     set(&mut p, ProductId::Population, g, density);
     set(&mut p, ProductId::Technology, g, |_, _| 3.0);
-    let folk =
-        Culture { name: "Folk".into(), family: "Folk".into(), color: [9; 3], mother: None, hearth: g.center(0), years: 5000.0, technology: 3.0, living, kind: None, way: None, namer: "norse".into() };
+    let folk = Culture {
+        name: "Folk".into(),
+        family: "Folk".into(),
+        color: [9; 3],
+        mother: None,
+        hearth: g.center(0),
+        years: 5000.0,
+        technology: 3.0,
+        living,
+        kind: None,
+        way: None,
+        descent: Vec::new(),
+        namer: "norse".into(),
+    };
     p.insert(ProductData::Cultures(Partition { owner: Field::filled(g.spec(), 1), table: Table { rows: [(Key(1), folk)].into() } }));
     p
 }

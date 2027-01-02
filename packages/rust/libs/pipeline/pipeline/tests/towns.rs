@@ -70,6 +70,7 @@ fn world(g: &AnyGrid) -> Products {
         living: Living::Farming,
         kind: None,
         way: None,
+        descent: Vec::new(),
         namer: "norse".into(),
     };
     let owner = Field::from_values(g.spec(), g.cells().map(|c| u32::from(peopled(c))).collect());

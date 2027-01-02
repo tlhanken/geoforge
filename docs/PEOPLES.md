@@ -50,4 +50,13 @@ there are nomads of the tundra and nomads of the grassland. Give a culture anoth
 
 ![The ways of life of seeds 7, 42 and 1066](images/ways-of-life.png)
 
+## Ancestry
+
+What people speak is not whom they descend from. As peoples spread they marry those they find, so a culture's people may descend mostly
+from others than its founders. Each culture's row in `cultures` tells its forebears (`descent`: a family, where it set out from and its
+share), each place says whom those who live there descend from, and the map *Mixed descent* shows how much of it is from others. Kinds of
+people do not mix with one another.
+
+![Seed 42's cultures by family, and whom their people descend from](images/ancestry.png)
+
 ![Seed 42 as it was, human only, and with the example's dwarves and elves and orcs beside them](images/peoples-human-by-default.png)

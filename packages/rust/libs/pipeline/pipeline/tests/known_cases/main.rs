@@ -3,6 +3,7 @@
 //! `earth_climate` and `earth_relief` on its real heights, `earth_deposits`, `earth_rivers`, `earth_soils`,
 //! `earth_people`, `earth_herders`, `earth_cultures`, `earth_towns`, `earth_states` and `earth_features` on both, and `planets` on generated Mars and the Moon; `known` holds what they share.
 
+mod earth_ancestry;
 mod earth_climate;
 mod earth_creatures;
 mod earth_crust;

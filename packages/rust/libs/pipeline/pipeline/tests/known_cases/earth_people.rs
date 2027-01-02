@@ -77,6 +77,7 @@ fn full(e: &Earth, technology: f64) -> Vec<f64> {
         living: Living::Farming,
         kind: None,
         way: None,
+        descent: Vec::new(),
         namer: "norse".into(),
     };
     let table = Table { rows: BTreeMap::from([(Key(1), everywhere)]) };

@@ -15,7 +15,7 @@ use geoforge_core::key::Key;
 use geoforge_core::product::ProductId;
 use geoforge_core::shapes::Partition;
 use geoforge_products::Products;
-use geoforge_products::surface::Culture;
+use geoforge_products::surface::{Culture, Descent};
 use rayon::prelude::*;
 use sisters::Sister;
 use std::collections::{BTreeMap, HashSet};
@@ -121,6 +121,23 @@ impl<'a> Folk<'a> {
         self.among(c, &self.culture, |k| if Some(&k) == ruler { RULERS } else { 1.0 })
     }
 
+    /// The peoples that those who live at `c` descend from, whatever culture they are of, the most first.
+    #[must_use]
+    pub fn ancestry_at(&self, c: Cell) -> Vec<Descent> {
+        let mut all: Vec<Descent> = Vec::new();
+        for part in self.cultures_at(c) {
+            for d in self.culture(part.of).into_iter().flat_map(Culture::forebears) {
+                let share = d.share * part.share;
+                match all.iter_mut().find(|a| a.family == d.family) {
+                    Some(a) => a.share += share,
+                    None => all.push(Descent { share, ..d }),
+                }
+            }
+        }
+        all.sort_by(|a, b| b.share.total_cmp(&a.share).then_with(|| a.family.cmp(&b.family)));
+        all
+    }
+
     /// What those who live at `c` believe, likewise.
     #[must_use]
     pub fn faiths_at(&self, c: Cell) -> Vec<Part> {
@@ -130,10 +147,24 @@ impl<'a> Folk<'a> {
     /// The share of each cell's people who are of another culture than its own; `None` where nobody lives.
     #[must_use]
     pub fn mixed(&self) -> Vec<Option<f64>> {
+        self.everywhere(|_| 0.0, |c| self.cultures_at(c).first().map(|own| 1.0 - own.share))
+    }
+
+    /// The share of each cell's people's descent that is from other peoples than the one its culture
+    /// began with; `None` where nobody lives.
+    #[must_use]
+    pub fn from_others(&self) -> Vec<Option<f64>> {
+        let of_family = |all: &[Descent], k: Key| all.iter().filter(|d| self.culture(k).is_some_and(|r| r.family == d.family)).map(|d| d.share).sum::<f64>();
+        let inside: BTreeMap<Key, f64> = self.cultures.table.iter().chain(self.sisters.iter().map(|s| (s.key, &s.row))).map(|(k, r)| (k, 1.0 - of_family(&r.forebears(), k))).collect();
+        self.everywhere(|k| inside.get(&k).copied().unwrap_or(0.0), |c| Some(1.0 - of_family(&self.ancestry_at(c), self.culture_of(c)?)))
+    }
+
+    /// A reading of every cell where people live: one of its culture alone, or `mixed` near others.
+    fn everywhere(&self, alone: impl Fn(Key) -> f64 + Sync, mixed: impl Fn(Cell) -> Option<f64> + Sync) -> Vec<Option<f64>> {
         let near = self.near_others();
         let at = |c: Cell| {
-            let own = || self.cultures_at(c).first().map(|own| 1.0 - own.share);
-            if near[c as usize] { own() } else { (self.culture[c as usize] != 0 && self.people[c as usize] > 0.0).then_some(0.0) }
+            let own = self.culture_of(c).filter(|_| self.people[c as usize] > 0.0)?;
+            if near[c as usize] { mixed(c) } else { Some(alone(own)) }
         };
         (0..self.grid.len() as Cell).into_par_iter().map(at).collect()
     }

@@ -1,0 +1,15 @@
+group = "ANCESTRY"
+
+[[requirements]]
+id = "ANALYSIS-FOLK-ANCESTRY-001"
+title = "Whom a place's people descend from"
+manual = false
+design = "design/ancestry.md#apart-from-culture"
+ears = { type = "event", trigger = "a place is asked about", system = "geoforge-folk", action = "tell the peoples that those who live there descend from, by the forebears of each culture among them" }
+
+[[requirements]]
+id = "ANALYSIS-FOLK-ANCESTRY-002"
+title = "A map of mixed descent"
+manual = false
+design = "design/ancestry.md#on-the-map"
+ears = { type = "ubiquitous", system = "geoforge-folk", action = "tell the share of each place's descent that is from other peoples than the one its culture began with" }
