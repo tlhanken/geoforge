@@ -67,7 +67,7 @@ const GAPS: &[(&str, &str)] = &[
 fn full(e: &Earth, technology: f64) -> Vec<f64> {
     let ctx = RunContext { root_seed: Seed(1), body: &e.body, grid: &e.grid };
     let everywhere =
-        Culture { name: "All".into(), family: "All".into(), color: [0; 3], mother: None, hearth: e.grid.center(0), years: 1e5, technology, living: Living::Farming, namer: "norse".into() };
+        Culture { name: "All".into(), family: "All".into(), color: [0; 3], mother: None, hearth: e.grid.center(0), years: 1e5, technology, living: Living::Farming, kind: None, namer: "norse".into() };
     let table = Table { rows: BTreeMap::from([(Key(1), everywhere)]) };
     let mut p = e.p.clone();
     p.insert(ProductData::Cultures(Partition { owner: Field::filled(e.grid.spec(), 1), table }));

@@ -6,6 +6,7 @@
 //! and lost some 300 years going into rainforest (Grollemund and others 2015). Steep and
 //! barren ground slows everyone; boats are faster than feet.
 
+use crate::kinds::Own;
 use crate::land::Gives;
 use crate::technology::{Means, means};
 use geoforge_core::grid::{Cell, Grid};
@@ -70,6 +71,8 @@ pub struct Land<'a> {
     pub shore_km: &'a [f64],
     /// How easy going each cell is for no reason a map shows, about 1.
     pub going: &'a [f64],
+    /// The land of each kind of people that is not human.
+    pub kinds: &'a [Own],
 }
 
 /// A people at its beginning.
@@ -81,6 +84,8 @@ pub struct Start {
     /// What it can do today.
     pub technology: f64,
     pub living: Living,
+    /// Its kind, by its place in [`Land::kinds`]; `None` for humans.
+    pub kind: Option<usize>,
 }
 
 /// Who lives on each cell, and since when.
@@ -145,44 +150,47 @@ fn alike(a: &Country, b: &Country) -> f64 {
 }
 
 impl Land<'_> {
-    /// People a square kilometre at `c` feeds, living as they do, at `level` of technology.
-    pub(crate) fn feeds(&self, c: usize, living: Living, level: f64) -> f64 {
-        self.gives[c].keeps(living, &means(self.steps, level))
+    /// People like `own` a square kilometre at `c` feeds, at `level` of technology.
+    pub(crate) fn feeds(&self, c: usize, own: &Start, level: f64) -> f64 {
+        let humans = self.gives[c].keeps(own.living, &means(self.steps, level));
+        own.kind.map_or(humans, |k| self.kinds[k].keeps(c, humans))
     }
 
     /// Whether farmers at `level` find the harvest at `c` too poor to make it their country.
-    fn poor(&self, c: usize, living: Living, level: f64) -> bool {
+    fn poor(&self, c: usize, own: &Start, level: f64) -> bool {
         let m = means(self.steps, level);
-        !self.sea[c] && living == Living::Farming && self.gives[c].fields(&m) < HARVEST * m.fields
+        !self.sea[c] && own.kind.is_none_or(|k| !self.kinds[k].here[c]) && own.living == Living::Farming && self.gives[c].fields(&m) < HARVEST * m.fields
     }
 
     /// How well the ground at `c` lets people at `level` in, whatever they know: 1 where it is
     /// good and even.
-    pub(crate) fn welcomes(&self, c: usize, living: Living, level: f64) -> f64 {
+    fn welcomes(&self, c: usize, own: &Start, level: f64) -> f64 {
         let m = means(self.steps, level);
-        let best = match living {
+        let best = match own.living {
             Living::Farming => 2.0 * m.fields,
             Living::Herding => m.herds,
             Living::Hunting => m.wild,
         };
         // Ground that feeds a tenth of what the best does is ground enough for a village.
-        let bears = (self.feeds(c, living, level) / (0.1 * best)).clamp(BARREN, 1.0);
-        bears * (-f64::from(self.relief_m[c]) / STEEP_M).exp()
+        let bears = (self.feeds(c, own, level) / (0.1 * best)).clamp(BARREN, 1.0);
+        // Nobody is slowed by hills that are their own.
+        let steep = if own.kind.is_some_and(|k| self.kinds[k].here[c]) { 0.0 } else { f64::from(self.relief_m[c]) };
+        bears * (-steep / STEEP_M).exp()
     }
 
     /// The pace at which people at `level` who know `knows` come to `c`, km a year. By boat they go
     /// from shore to shore, so an unlike coast slows them too.
-    fn pace(&self, c: usize, living: Living, knows: &Country, level: f64) -> f64 {
+    fn pace(&self, c: usize, own: &Start, knows: &Country, level: f64) -> f64 {
         if self.sea[c] {
             let shore = [self.country[c][0], self.country[c][1], knows[2]];
             return BOAT_KM_YR * ((level - 1.0) / 1.5).powf(2.5).clamp(0.05, 1.0) * alike(knows, &shore).max(STRANGE);
         }
-        let goes = match living {
+        let goes = match own.living {
             Living::Farming => 1.0,
             Living::Herding => HERDS_GO,
             Living::Hunting => HUNTERS_GO,
         };
-        PACE_KM_YR * goes * self.welcomes(c, living, level) * alike(knows, &self.country[c]).max(STRANGE) * self.going[c]
+        PACE_KM_YR * goes * self.welcomes(c, own, level) * alike(knows, &self.country[c]).max(STRANGE) * self.going[c]
     }
 
     /// When those of `a`, a people like `own`, try again to settle land they could not: once it can
@@ -191,7 +199,7 @@ impl Land<'_> {
         let c = a.cell as usize;
         let in_vain = |ago: f64| {
             let level = could(own.technology, ago, oldest);
-            self.feeds(c, own.living, level) < needs(own.living) || passed && self.poor(c, own.living, level)
+            self.feeds(c, own, level) < needs(own.living) || passed && self.poor(c, own, level)
         };
         let ago = (1..).map(|k| a.ago - f64::from(k) * TRIES_YR).find(|&ago| ago <= 0.0 || !in_vain(ago))?;
         (ago > 0.0).then_some(Arrival { ago, ..*a })
@@ -222,7 +230,7 @@ impl Land<'_> {
             if s.people[c] == Some(a.people) {
                 continue;
             }
-            let feeds = |of: &Start| self.feeds(c, of.living, could(of.technology, a.ago, oldest));
+            let feeds = |of: &Start| self.feeds(c, of, could(of.technology, a.ago, oldest));
             let barred = if self.sea[c] {
                 // Settled peoples keep hunters off their water, and the abler the less able: of any
                 // two one gives way, or they would take it from each other for ever.
@@ -240,7 +248,7 @@ impl Land<'_> {
                 }
                 continue;
             }
-            if a.from != a.cell && there.is_some() && self.poor(c, own.living, could(own.technology, a.ago, oldest)) {
+            if a.from != a.cell && there.is_some() && self.poor(c, own, could(own.technology, a.ago, oldest)) {
                 heap.extend(self.next_try(&a, own, oldest, true));
                 if !passed.insert((a.cell, a.people)) {
                     continue;
@@ -266,7 +274,7 @@ impl Land<'_> {
                     continue;
                 }
                 let held = !self.sea[k] && s.people[k].is_some_and(|p| starts[usize::from(p)].living != Living::Hunting);
-                let pace = self.pace(k, own.living, &a.knows, could(own.technology, sets_out, oldest));
+                let pace = self.pace(k, own, &a.knows, could(own.technology, sets_out, oldest));
                 let ago = sets_out - km / (pace * if held { TAKING } else { 1.0 });
                 if ago <= 0.0 {
                     continue;
@@ -322,6 +330,7 @@ mod tests {
                 steps: &crate::MEANS,
                 shore_km: &self.shore_km,
                 going: &self.going,
+                kinds: &[],
             }
             .settle(starts)
         }
@@ -333,7 +342,7 @@ mod tests {
     }
 
     fn start(x: usize, years: f64, technology: f64) -> Start {
-        Start { cell: at(x) as Cell, years, technology, living: Living::Farming }
+        Start { cell: at(x) as Cell, years, technology, living: Living::Farming, kind: None }
     }
 
     #[test]

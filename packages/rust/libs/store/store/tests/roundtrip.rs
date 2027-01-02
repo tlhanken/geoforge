@@ -397,11 +397,12 @@ fn rows_changed_one_by_one_are_a_patch() {
     }
 }
 
-/// A new universe has a folder for animals of its own, whose one file lists none; its example is
+/// A new universe has folders for animals and peoples of its own, whose one file lists none; its example is
 /// read once its marks are off, and every `.toml` file beside it in the order of their names.
 #[test]
 #[cfg_attr(any(), bloomery("STORE-WORLD-PRODUCTS-005"))]
-fn animals_come_from_a_folder() {
+#[cfg_attr(any(), bloomery("STORE-WORLD-PRODUCTS-006"))]
+fn animals_and_peoples_come_from_folders() {
     let dir = tmp("creatures");
     geoforge_store::UniverseDir::create(&dir, geoforge_core::address::Address::universe(geoforge_core::seed::Seed(3))).unwrap();
     let body = geoforge_body::Archetype::Earth.context(geoforge_core::key::Key(4), "Earth");
@@ -421,12 +422,14 @@ fn animals_come_from_a_folder() {
     };
     let mut world = geoforge_store::World::create(&dir.join("bodies/g/s/4"), manifest, None, &body).unwrap();
     world.universe = Some(dir.clone());
-    let files = world.creature_files().unwrap();
+    let files = world.added_files(geoforge_store::CREATURES).unwrap();
     assert_eq!(files[0].0, "creatures/own.toml");
     assert!(files[0].1.lines().all(|l| l.is_empty() || l.starts_with('#')), "the template lists none");
     std::fs::write(dir.join("creatures/a.toml"), "without = []").unwrap();
     std::fs::write(dir.join("creatures/notes.txt"), "no animals").unwrap();
-    let names: Vec<String> = world.creature_files().unwrap().into_iter().map(|f| f.0).collect();
+    let names: Vec<String> = world.added_files(geoforge_store::CREATURES).unwrap().into_iter().map(|f| f.0).collect();
     assert_eq!(names, ["creatures/a.toml", "creatures/own.toml"]);
+    let peoples = world.added_files(geoforge_store::PEOPLES).unwrap();
+    assert!(peoples.len() == 1 && peoples[0].0 == "peoples/own.toml" && peoples[0].1.lines().all(|l| l.starts_with('#')));
     let _ = std::fs::remove_dir_all(&dir);
 }

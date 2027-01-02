@@ -34,6 +34,8 @@ pub struct Peoples {
     pub starts: Vec<Start>,
     /// What the first culture of each is called, where it was said.
     pub names: Vec<Option<String>>,
+    /// The kind of each, where it is not human.
+    pub kinds: Vec<Option<String>>,
     /// How the names of each sound, and its daughters' much alike.
     pub styles: Vec<Style>,
     /// How far a culture reaches from its hearth, km.
@@ -248,6 +250,7 @@ fn rows(land: &Land<'_>, settled: &Settled, peoples: &Peoples, owner: Vec<Option
                 years: settled.years[h.cell as usize].round(),
                 technology: 1.0 + (peoples.starts[people].technology - 1.0) * (1.0 - peoples.lag * (1.0 - crate::filled(settled.years[h.cell as usize]))),
                 living: peoples.starts[people].living,
+                kind: peoples.kinds[people].clone(),
                 namer,
             },
         );
@@ -273,5 +276,5 @@ fn colour(family: usize, families: usize, seed: Seed, first: bool) -> [u8; 3] {
 pub fn painted(hearth: UnitVec3, seed: Seed) -> Culture {
     let style = crate::namers::dealt(&[], 1, seed.child(b"namer")).map_or_else(|_| Style::invented(seed.0), |mut s| s.remove(0));
     let name = style.name(Naming::People, seed.child(b"name").0);
-    Culture { family: name.clone(), name, color: colour(0, 1, seed, false), mother: None, hearth, years: PAINTED_YR, technology: 3.0, living: Living::Farming, namer: style.to_string() }
+    Culture { family: name.clone(), name, color: colour(0, 1, seed, false), mother: None, hearth, years: PAINTED_YR, technology: 3.0, living: Living::Farming, kind: None, namer: style.to_string() }
 }

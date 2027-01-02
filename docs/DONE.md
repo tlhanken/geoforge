@@ -5,6 +5,17 @@ change measured and what it left open. Kept for its numbers and reasons; nothing
 scheduled. What comes next is in `TODO.md`, which carries over the open items still wanted.
 "Item N" in the realism notes and proposals means the numbers below.
 
+## 2 January 2027: human peoples by default
+
+- **A world's own peoples are all human.** The naming styles made for the small folk of stories (silvan, delver, harsh, hissing) are no longer
+  dealt to peoples; they stay there to be asked for by name.
+- **Other kinds of people are added by files** in a universe's `peoples` folder ([PEOPLES.md](PEOPLES.md)), as animals are. A kind says how many
+  homelands it has, what it is named like, which ground is its own, how many that ground feeds, and how it lives. It holds its own land and leaves
+  most of the rest. A culture's row says its `kind`, which daughters keep; a human one says none.
+- **Made again, seeds 42, 7 and 1066 change only in names.** Borders, people, states, faiths and the places of towns are the same, number for number.
+  In 42, 88 of 484 cultures had such a style before, in 7 70 of 669, in 1066 35 of 340; most others sound different too, since styles are dealt anew.
+- **Tried with dwarves, elves and orcs in seed 42**: 48, 30 and 55 cultures of them beside 401 human ones.
+
 ## 2 January 2027: herders' summer and winter
 
 - **Herding peoples have summer and winter grazing**, as migrating animals have: a new view, `herding`, worked out from who lives where and the

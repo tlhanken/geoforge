@@ -442,7 +442,7 @@ product's randomness. `seed <dir> <product>` prints it.
   and storms. **Styles** name peoples and places: 33 come with it, 29 that sound like languages of
   Earth (hawaiian, norse, saxon, german, welsh, gaelic, latin, greek, french, spanish, slavic, finnish,
   turkic, mongol, arabic, persian, akkadian, indic, tamil, chinese, japanese, korean, malay, swahili,
-  yoruba, nahuatl, maya, quechua, inuit) and four of nobody's (silvan, delver, harsh, hissing), and
+  yoruba, nahuatl, maya, quechua, inuit) and four of nobody's (silvan, delver, harsh, hissing), for other kinds of people ([PEOPLES.md](PEOPLES.md)), and
   `invented` draws another each time. Every people gets one, no two alike while there are any left;
   its cultures take daughters of it, a few sounds shifted as real languages' do (Hawaiian k to
   Tahitian t); towns are named for a harbour, river or mine they stand by. `geoforge names` shows
@@ -451,7 +451,7 @@ product's randomness. `seed <dir> <product>` prints it.
 
   ```toml
   [params.people]
-  # Only these, dealt to the world's peoples; left out, all there are.
+  # Only these, dealt to the world's humans; left out, Earth's and invented ones.
   namers = ["hawaiian", "norse", """
   name moonfolk
   starts l*3 m*2 n s -

@@ -2,6 +2,8 @@
 //! those have and how they put them together, and some for peoples Earth never had. Their words
 //! are made up; the endings of places are the languages' own.
 
+/// How many of the last are for peoples Earth never had.
+pub const NOBODYS: usize = 4;
 /// Each in the text a [`crate::Style`] reads. The first is the plain one, for whatever no people named.
 pub const THEMES: [&str; 34] = [
     "name plain

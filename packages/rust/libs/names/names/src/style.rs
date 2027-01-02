@@ -13,7 +13,7 @@
 //! ends a name, `wai-` begins it, and `_` is a space (`wadi_-`). `shifts` are what sounds may turn
 //! into among a people's daughters, and `spelling` how some letters are written together.
 
-use crate::themes::THEMES;
+use crate::themes::{NOBODYS, THEMES};
 use crate::{child, child_u64, unit};
 use std::collections::BTreeMap;
 use std::fmt::{self, Display, Write};
@@ -133,6 +133,11 @@ impl Style {
     /// The names of the styles that come with the crate, the plain one first.
     pub fn names() -> impl Iterator<Item = &'static str> {
         THEMES.iter().filter_map(|t| t.split_whitespace().nth(1))
+    }
+
+    /// The names of those that sound like languages of Earth.
+    pub fn earths() -> impl Iterator<Item = &'static str> {
+        Self::names().take(THEMES.len() - NOBODYS).skip(1)
     }
 
     /// The style that comes with the crate under this name.

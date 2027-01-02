@@ -19,6 +19,7 @@
 pub mod cultures;
 pub mod herds;
 pub mod homelands;
+pub mod kinds;
 pub mod land;
 pub mod namers;
 pub mod spread;
@@ -36,10 +37,12 @@ use geoforge_products::surface::{Culture, Living};
 use geoforge_products::{Generator, ProductData, Products, RunContext};
 use geoforge_surface_common::noise::TerrainNoise;
 use homelands::Homeland;
+use kinds::{Kind, Own};
 use land::Gives;
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 use spread::{Country, Land, Start};
+use std::collections::HashMap;
 use technology::{MEANS, Means};
 
 /// The spread of the logarithm of fullness between regions, time apart, and between neighbours.
@@ -101,11 +104,27 @@ pub struct PeopleParams {
     /// The homelands, set by hand; none are drawn if there are any here.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub peoples: Vec<Homeland>,
+    /// The kinds of people there are beside humans: a universe's files of peoples add them.
+    pub kinds: Vec<Kind>,
 }
 
 impl Default for PeopleParams {
     fn default() -> Self {
-        Self { technology: 3.0, years: 10_000.0, homelands: 8, herders: 3, hunters: 2, lag: 1.0, breadth_km: 2500.0, settled: 0.7, luck: 1.0, namers: Vec::new(), steps: MEANS, peoples: Vec::new() }
+        Self {
+            technology: 3.0,
+            years: 10_000.0,
+            homelands: 8,
+            herders: 3,
+            hunters: 2,
+            lag: 1.0,
+            breadth_km: 2500.0,
+            settled: 0.7,
+            luck: 1.0,
+            namers: Vec::new(),
+            steps: MEANS,
+            peoples: Vec::new(),
+            kinds: Vec::new(),
+        }
     }
 }
 
@@ -114,7 +133,7 @@ pub struct People;
 impl Generator for People {
     type Params = PeopleParams;
     const NAME: &'static str = "people";
-    const VERSION: u32 = 8;
+    const VERSION: u32 = 9;
     const LAYER: LayerId = LayerId::People;
 
     fn needs() -> &'static [ProductId] {
@@ -132,12 +151,14 @@ impl Generator for People {
         let g = Ground::read(inputs, ctx.grid, ctx.body).ok_or(Error::MissingInput(ProductId::Biome))?;
         let relief = inputs.relief().ok_or(Error::MissingInput(ProductId::Relief))?;
         let gives = land::all(&g, inputs)?;
+        let biomes = inputs.biome().ok_or(Error::MissingInput(ProductId::Biome))?;
+        let own = p.kinds.iter().map(|k| k.land(&g, biomes.table.rows.values().map(|b| b.slug.as_str()))).collect::<Result<Vec<Own>, _>>()?;
         let mut out = Products::new();
 
         let (cultures, settled) = match (inputs.cultures(), inputs.settled_years()) {
             (Some(c), Some(y)) => (c.clone(), y.clone()),
             (given, years) => {
-                let (made, first) = spread_out(ctx, &g, relief, &gives, p)?;
+                let (made, first) = spread_out(ctx, &g, relief, &gives, &own, p)?;
                 let cultures = given.cloned().unwrap_or(made);
                 let years = years.cloned().unwrap_or_else(|| Field::from_values(spec, first.iter().enumerate().map(|(c, &y)| since(&cultures, c, y)).collect()));
                 (cultures, years)
@@ -149,13 +170,20 @@ impl Generator for People {
         });
         if inputs.population().is_none() {
             let full = fullness(ctx.grid, ctx.radius_km(), ctx.seed(ProductId::Population), p);
+            // Of a kind the files no longer tell of there are as many as of humans.
+            let kinds: HashMap<&str, &Own> = p.kinds.iter().map(|k| k.id.as_str()).zip(&own).collect();
             let people = (0..g.len())
                 .into_par_iter()
                 .map(|c| {
                     let since = f64::from(settled.values[c]);
-                    let living = cultures.row_at(c as Cell).map_or(Living::Farming, |r| r.living);
+                    let row = cultures.row_at(c as Cell);
                     let means = technology::means(&p.steps, f64::from(technology.values[c]));
-                    if since <= 0.0 { 0.0 } else { (gives[c].keeps(living, &means) * full[c] * filled(since)) as f32 }
+                    if since <= 0.0 {
+                        return 0.0;
+                    }
+                    let humans = gives[c].keeps(row.map_or(Living::Farming, |r| r.living), &means);
+                    let keeps = row.and_then(|r| kinds.get(r.kind.as_deref()?)).map_or(humans, |own| own.keeps(c, humans));
+                    (keeps * full[c] * filled(since)) as f32
                 })
                 .collect();
             out.insert(ProductData::Population(Field::from_values(spec, people)));
@@ -186,7 +214,7 @@ fn filled(years: f64) -> f64 {
 
 /// Peoples spread from their homelands and parted into cultures; and the years since anyone came
 /// to each cell.
-fn spread_out(ctx: &RunContext<'_>, g: &Ground<'_>, relief: &Field<f32>, gives: &[Gives], p: &PeopleParams) -> Result<(Partition<Culture>, Vec<f64>), Error> {
+fn spread_out(ctx: &RunContext<'_>, g: &Ground<'_>, relief: &Field<f32>, gives: &[Gives], own: &[Own], p: &PeopleParams) -> Result<(Partition<Culture>, Vec<f64>), Error> {
     let radius_km = ctx.radius_km();
     let seed = ctx.seed(ProductId::Cultures);
     let country: Vec<Country> = (0..g.len()).into_par_iter().map(|c| land::country(g, c)).collect();
@@ -194,24 +222,29 @@ fn spread_out(ctx: &RunContext<'_>, g: &Ground<'_>, relief: &Field<f32>, gives: 
     let going: Vec<f64> = (0..g.len()).into_par_iter().map(|c| (GOING * noise.fbm(ctx.grid.center(c as Cell), radius_km / GOING_KM, 4)).exp()).collect();
     let shore = distance_field(ctx.grid, ctx.grid.cells().filter(|&c| !g.sea[c as usize]), f64::INFINITY, |_| true);
     let shore_km: Vec<f64> = shore.into_iter().map(|d| d * radius_km).collect();
-    let land = Land { grid: ctx.grid, radius_km, sea: &g.sea, relief_m: &relief.values, country: &country, gives, steps: &p.steps, shore_km: &shore_km, going: &going };
+    let land = Land { grid: ctx.grid, radius_km, sea: &g.sea, relief_m: &relief.values, country: &country, gives, steps: &p.steps, shore_km: &shore_km, going: &going, kinds: own };
     let by_hand = !p.peoples.is_empty();
+    let kind_of = |id: &str| p.kinds.iter().position(|k| k.id == id).ok_or_else(|| Error::Invalid(format!("a homeland's kind is {id:?}, and no file of peoples tells of it")));
     let given: Vec<(Start, Option<&Homeland>)> = if by_hand {
-        p.peoples.iter().filter_map(|h| Some((homelands::placed(&land, h, p.technology)?, Some(h)))).collect()
+        let kinds = p.peoples.iter().map(|h| h.kind.as_deref().map(kind_of).transpose()).collect::<Result<Vec<_>, _>>()?;
+        p.peoples.iter().zip(kinds).filter_map(|(h, kind)| Some((homelands::placed(&land, h, kind, p.technology)?, Some(h)))).collect()
     } else {
         first_peoples(&land, p, seed).into_iter().map(|s| (s, None)).collect()
     };
     let named = seed.child(b"namers");
-    let drawn = namers::dealt(&p.namers, given.len(), named)?;
+    let count = |kind| given.iter().filter(|(s, _)| s.kind == kind).count();
+    let mut humans = namers::dealt(&p.namers, count(None), named)?.into_iter();
+    let mut others = p.kinds.iter().enumerate().map(|(i, k)| Ok(namers::dealt(&k.namers, count(Some(i)), named.child(k.id.as_bytes()))?.into_iter())).collect::<Result<Vec<_>, Error>>()?;
     let styles = given
         .iter()
-        .zip(drawn)
-        .map(|((_, h), drawn)| h.and_then(|h| h.namer.as_deref()).map_or(Ok(drawn), |own| geoforge_names::Style::of(own, named.0).map_err(|e| Error::Invalid(format!("a homeland's namer: {e}")))))
+        .filter_map(|(s, h)| Some((h, s.kind.map_or(&mut humans, |k| &mut others[k]).next()?)))
+        .map(|(h, drawn)| h.and_then(|h| h.namer.as_deref()).map_or(Ok(drawn), |own| geoforge_names::Style::of(own, named.0).map_err(|e| Error::Invalid(format!("a homeland's namer: {e}")))))
         .collect::<Result<_, Error>>()?;
     let names = given.iter().map(|(_, h)| h.and_then(|h| h.name.clone())).collect();
     let starts = given.into_iter().map(|g| g.0).collect::<Vec<_>>();
+    let kinds = starts.iter().map(|s| s.kind.map(|k| p.kinds[k].id.clone())).collect();
     let settled = land.settle(&starts);
-    let peoples = Peoples { starts, names, styles, breadth_km: p.breadth_km, lag: if by_hand { 0.0 } else { FRONTIER_LAGS * p.lag } };
+    let peoples = Peoples { starts, names, kinds, styles, breadth_km: p.breadth_km, lag: if by_hand { 0.0 } else { FRONTIER_LAGS * p.lag } };
     Ok((cultures::cultures(&land, &settled, &peoples, seed), settled.first))
 }
 
@@ -221,7 +254,7 @@ fn younger(p: &PeopleParams, age: f64) -> f64 {
 }
 
 /// The peoples a world draws: farmers, the first as old as the world's peoples are said to be;
-/// herders, who came later; and hunters, who were there before them all.
+/// herders, who came later; hunters, who were there before them all; and every other kind of people.
 fn first_peoples(land: &Land<'_>, p: &PeopleParams, seed: Seed) -> Vec<Start> {
     let farmers = |i: usize, u: f64| {
         let age = if i == 0 { 1.0 } else { YOUNGEST + (1.0 - YOUNGEST) * u };
@@ -231,10 +264,21 @@ fn first_peoples(land: &Land<'_>, p: &PeopleParams, seed: Seed) -> Vec<Start> {
         let age = HERDING + 0.1 * u;
         (p.years * age, younger(p, age))
     };
-    let of = |living, count: u32, beginning: &dyn Fn(usize, f64) -> (f64, f64), label: &[u8]| homelands::drawn(land, living, count as usize, beginning, seed.child(label));
+    let of = |living, count: u32, beginning: &dyn Fn(usize, f64) -> (f64, f64), label: &[u8]| homelands::drawn(land, (living, None), count as usize, beginning, seed.child(label));
     let mut all = of(Living::Farming, p.homelands, &farmers, b"farmers");
     all.extend(of(Living::Herding, p.herders, &herders, b"herders"));
     all.extend(of(Living::Hunting, p.hunters, &|_, _| (p.years * HUNTERS_FIRST, technology::LEAST), b"hunters"));
+    for (i, k) in p.kinds.iter().enumerate() {
+        let beginning = |_: usize, u: f64| {
+            let (years, technology) = match k.living {
+                Living::Farming => farmers(1, u),
+                Living::Herding => herders(0, u),
+                Living::Hunting => (p.years * HUNTERS_FIRST, technology::LEAST),
+            };
+            (years, k.technology.unwrap_or(technology))
+        };
+        all.extend(homelands::drawn(land, (k.living, Some(i)), k.homelands as usize, beginning, seed.child(b"kind").child(k.id.as_bytes())));
+    }
     all
 }
 

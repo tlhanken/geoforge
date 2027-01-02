@@ -30,7 +30,7 @@ use geoforge_creatures::kinds::KindFile;
 use geoforge_files::write_whole;
 use geoforge_products::{ProductData, Products, RunContext};
 use geoforge_store::edit::{self, BodyRef, Patch};
-use geoforge_store::{Manifest, World, codec, hash_parts};
+use geoforge_store::{CREATURES, Manifest, PEOPLES, World, codec, hash_parts};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -261,10 +261,14 @@ pub fn quicken(world: &mut World) -> Result<()> {
 /// If the stored parameters do not parse.
 pub fn params_of(world: &World, i: Implementation) -> Result<serde_json::Value> {
     let mut params = i.resolve_params(world.manifest.params.get(i.name()))?;
-    if let (Implementation::Creatures, Some(added)) = (i, params.get_mut("added").and_then(|a| a.as_array_mut())) {
-        for file in KindFile::read_all(&world.creature_files()?)? {
-            added.push(serde_json::to_value(file)?);
-        }
+    // What a universe's own files add goes behind what the world's settings say.
+    let (list, mut added) = match i {
+        Implementation::Creatures => ("added", serde_json::to_value(KindFile::read_all(&world.added_files(CREATURES)?)?)?),
+        Implementation::People => ("kinds", serde_json::to_value(geoforge_people::kinds::read(&world.added_files(PEOPLES)?)?)?),
+        _ => return Ok(params),
+    };
+    if let (Some(all), Some(added)) = (params.get_mut(list).and_then(|a| a.as_array_mut()), added.as_array_mut()) {
+        all.append(added);
     }
     Ok(params)
 }

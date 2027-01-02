@@ -218,7 +218,7 @@ fn homelands_are_set() {
     let told = paint::brushes(&s.world).unwrap();
     assert!(!told.homelands_by_hand && told.homelands.len() > 5 && told.homelands.iter().all(|h| h.name.is_some() && h.namer.is_some()));
     let there = s.at(s.crowded());
-    let only = Homeland { name: Some("Firstfolk".into()), lat: there.0, lon: there.1, years: 9000.0, technology: Some(3.0), living: Living::Farming, namer: Some("silvan".into()) };
+    let only = Homeland { name: Some("Firstfolk".into()), lat: there.0, lon: there.1, years: 9000.0, technology: Some(3.0), kind: None, living: Living::Farming, namer: Some("silvan".into()) };
     let send = |w: &mut World, homelands: &[Homeland]| Painting::read(&serde_json::to_vec(&serde_json::json!({ "homelands": homelands })).unwrap()).unwrap().keep(w);
     send(&mut s.world, std::slice::from_ref(&only)).unwrap();
     let p = s.made();

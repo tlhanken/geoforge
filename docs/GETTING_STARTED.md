@@ -88,7 +88,7 @@ roads, rivers, plates and places on any map, and Past lists what happened to the
 
 **Animals** shows how many kinds live where. Choose one from the drop-down, searched by name or sort, to see its range,
 or click a place for a drop-down of those that live there. Add kinds of your own, fantastic ones too, in the universe's `creatures` folder: [CREATURES.md](CREATURES.md)
-tells how.
+tells how. Peoples beside humans, such as dwarves, come from its `peoples` folder likewise: [PEOPLES.md](PEOPLES.md).
 
 ## Your setting's own materials
 

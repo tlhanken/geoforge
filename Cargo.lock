@@ -755,6 +755,7 @@ dependencies = [
  "geoforge-surface-common",
  "rayon",
  "serde",
+ "toml",
 ]
 
 [[package]]

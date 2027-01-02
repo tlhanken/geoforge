@@ -156,7 +156,7 @@ export function pinButtons(s, tool, offer, strokes, add) {
   $('pinsave').onclick = () => {
     const told = read(tool, offer, p.said);
     if (!told) return;
-    if (tool === 'homeland') add({ tool: 'homelands', list: all.map((h, i) => (i === chosen ? { lat: h.lat, lon: h.lon, ...told } : h)) });
+    if (tool === 'homeland') add({ tool: 'homelands', list: all.map((h, i) => (i === chosen ? { lat: h.lat, lon: h.lon, ...(h.kind && { kind: h.kind }), ...told } : h)) });
     else if (Object.keys(told).length) add(done(named, 'change', told));
     else tip('Nothing said of it has changed.');
   };
