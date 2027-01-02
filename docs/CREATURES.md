@@ -1,6 +1,6 @@
 # Animals of your own
 
-Geoforge comes with 150 Earthlike kinds of animal, in `packages/rust/libs/analysis/creatures/src/kinds/`. Each
+Geoforge comes with 156 Earthlike kinds of animal, in `packages/rust/libs/analysis/creatures/src/kinds/`. Each
 begins somewhere in a world and spreads over the ground that suits it, so two lands with one climate have different animals.
 
 Add your own, change Earth's or do without some in a universe's `creatures` folder. Every `.toml` file there is read, in the
@@ -65,7 +65,8 @@ One that migrates has a `journey_km` too, between its two places.
 
 - `at_least`: how many kinds of each group a broad land has, where its climate has that many. A land with fewer gets more,
   each from a second home there.
-- `land_km2`: how broad that land is (200,000).
+- `at_least_at_sea`: the same for a broad sea.
+- `land_km2`: how broad that land or sea is (200,000).
 - `added`: kinds for this world alone, in the same form.
 
 ## By hand

@@ -11,10 +11,11 @@ niche = "dolphin"
 people_per_km2 = 9000
 plural = "dolphins"
 roams = { how = "stays", km = 60 }
+spreads_km = 60000
 weight_kg = 190
 
 [[kind]]
-coldest_month_c = { from = -3, to = 16 }
+coldest_month_c = { from = -22, to = 16 }
 group = "sea beast"
 id = "orca"
 lives = { coast = "rare", cold_coast = "uncommon", cold_ocean = "uncommon" }
@@ -24,10 +25,11 @@ niche = "sea wolf"
 people_per_km2 = 9000
 plural = "orcas"
 roams = { how = "wanders", km = 400 }
+spreads_km = 60000
 weight_kg = 4500
 
 [[kind]]
-coldest_month_c = { from = -4, to = 14 }
+coldest_month_c = { from = -32, to = 14 }
 group = "sea beast"
 id = "whale"
 lives = { cold_coast = "uncommon", cold_ocean = "common" }
@@ -37,6 +39,7 @@ niche = "great whale"
 people_per_km2 = 9000
 plural = "whales"
 roams = { how = "migrates", journey_km = 5000, km = 50 }
+spreads_km = 60000
 weight_kg = 32000
 winters = { above_c = 14, lives = { coast = "uncommon", warm_coast = "common", warm_ocean = "rare" } }
 
@@ -55,9 +58,10 @@ weight_kg = 95
 
 [[kind]]
 coldest_month_c = { from = -35, to = -1 }
+crosses_km = 1500
 group = "sea beast"
 id = "walrus"
-lives = { cold_coast = "uncommon" }
+lives = { cold_coast = "uncommon", cold_ocean = "rare" }
 moves = "swims"
 name = "Walrus"
 niche = "ice seal"
@@ -79,3 +83,59 @@ plural = "manatees"
 roams = { how = "wanders", km = 30 }
 spreads_km = 6000
 weight_kg = 450
+
+[[kind]]
+coldest_month_c = { from = -45, to = -1 }
+crosses_km = 1500
+group = "sea beast"
+id = "beluga"
+lives = { cold_coast = "common", cold_ocean = "rare" }
+moves = "swims"
+name = "Beluga"
+niche = "white whale"
+people_per_km2 = 20
+plural = "belugas"
+roams = { how = "migrates", journey_km = 1500, km = 60 }
+weight_kg = 1200
+
+[[kind]]
+coldest_month_c = { from = -60, to = -8 }
+crosses_km = 1500
+group = "sea beast"
+id = "narwhal"
+lives = { cold_coast = "uncommon", cold_ocean = "uncommon" }
+moves = "swims"
+name = "Narwhal"
+niche = "ice whale"
+people_per_km2 = 5
+plural = "narwhals"
+roams = { how = "migrates", journey_km = 1000, km = 60 }
+weight_kg = 1200
+
+[[kind]]
+coldest_month_c = { from = -60, to = -6 }
+crosses_km = 1500
+group = "sea beast"
+id = "ringed-seal"
+lives = { cold_coast = "common", cold_ocean = "common" }
+moves = "swims"
+name = "Ringed seal"
+niche = "ice-hole seal"
+people_per_km2 = 5
+plural = "ringed seals"
+roams = { how = "stays", km = 20 }
+weight_kg = 70
+
+[[kind]]
+coldest_month_c = { from = -45, to = 1 }
+crosses_km = 1500
+group = "sea beast"
+id = "leopard-seal"
+lives = { cold_coast = "uncommon", cold_ocean = "uncommon" }
+moves = "swims"
+name = "Leopard seal"
+niche = "seal hunter"
+people_per_km2 = 5
+plural = "leopard seals"
+roams = { how = "wanders", km = 300 }
+weight_kg = 370

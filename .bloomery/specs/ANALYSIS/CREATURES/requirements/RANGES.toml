@@ -55,3 +55,10 @@ title = "The same seed, the same ranges"
 manual = false
 design = "design/ranges.md#spread"
 ears = { type = "ubiquitous", system = "geoforge-creatures", action = "make the same ranges from the same world and seed" }
+
+[[requirements]]
+id = "ANALYSIS-CREATURES-RANGES-009"
+title = "No broad sea is left empty"
+manual = false
+design = "design/ranges.md#seas-left-empty"
+ears = { type = "unwanted_behavior", trigger = "a broad sea has fewer kinds of a group than it should", system = "geoforge-creatures", action = "begin more of them there" }

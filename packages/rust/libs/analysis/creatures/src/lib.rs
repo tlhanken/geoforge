@@ -49,7 +49,9 @@ const LUCK_TURNS: f64 = 6.0;
 pub struct CreaturesParams {
     /// How many kinds of each group a land has at least, where its climate has that many.
     pub at_least: BTreeMap<String, u32>,
-    /// Land this large with fewer gets another, km².
+    /// The same for a sea.
+    pub at_least_at_sea: BTreeMap<String, u32>,
+    /// Land or sea this large with fewer gets another, km².
     pub land_km2: f64,
     /// Kinds added to Earth's, or changed, file by file. Those of the universe's `creatures`
     /// folder come after these.
@@ -59,7 +61,9 @@ pub struct CreaturesParams {
 impl Default for CreaturesParams {
     fn default() -> Self {
         let at_least = [("hunter", 3), ("grazer", 3), ("small", 2), ("bird", 5), ("reptile", 1), ("fish", 1)];
-        Self { at_least: at_least.map(|(g, n)| (g.to_string(), n)).into(), land_km2: 2e5, added: Vec::new() }
+        let at_sea = [("sea beast", 3), ("fish", 2), ("bird", 1)];
+        let by_group = |of: &[(&str, u32)]| of.iter().map(|&(g, n)| (g.to_string(), n)).collect();
+        Self { at_least: by_group(&at_least), at_least_at_sea: by_group(&at_sea), land_km2: 2e5, added: Vec::new() }
     }
 }
 
@@ -68,7 +72,7 @@ pub struct Creatures;
 impl Generator for Creatures {
     type Params = CreaturesParams;
     const NAME: &'static str = "creatures";
-    const VERSION: u32 = 1;
+    const VERSION: u32 = 2;
     const LAYER: LayerId = LayerId::Creatures;
 
     fn needs() -> &'static [ProductId] {
@@ -116,7 +120,11 @@ pub fn live(ctx: &RunContext<'_>, inputs: &Products, p: &CreaturesParams, homes:
         for n in niches {
             groups.entry(&n[0].kind.group).or_default().push(n);
         }
-        groups.par_iter_mut().for_each(|(group, n)| world.fill(n, p.at_least.get(*group).copied().unwrap_or(0), p.land_km2));
+        groups.par_iter_mut().for_each(|(group, n)| {
+            for (at_sea, least) in [(false, &p.at_least), (true, &p.at_least_at_sea)] {
+                world.fill(n, at_sea, least.get(*group).copied().unwrap_or(0), p.land_km2);
+            }
+        });
         niches = groups.into_values().flatten().collect();
     }
     let on: Vec<Cell> = ctx.grid.cells().into_par_iter().map(|c| coarse.locate(ctx.grid.center(c))).collect();
@@ -225,12 +233,12 @@ impl World<'_> {
         self.grid.cells().filter(|&c| suits(c as usize)).min_by(|&a, &b| here.angle_to(self.grid.center(a)).total_cmp(&here.angle_to(self.grid.center(b))))
     }
 
-    /// Give lands with fewer than `want` kinds of a group more of them: cousins of those that live
+    /// Give lands, or seas, with fewer than `want` kinds of a group more of them: cousins of those that live
     /// elsewhere, each from a home of its own.
-    fn fill(&self, niches: &mut [Vec<Spreading<'_>>], want: u32, land_km2: f64) {
+    fn fill(&self, niches: &mut [Vec<Spreading<'_>>], at_sea: bool, want: u32, land_km2: f64) {
         let n = self.grid.len();
-        let of_land = |s: &Spreading<'_>, c: usize| !self.ground.is_sea(c) && s.suits[c].is_some();
-        let mut lacks: Vec<u32> = (0..n).into_par_iter().map(|c| want.min(niches.iter().filter(|k| k.iter().any(|s| of_land(s, c))).count() as u32)).collect();
+        let could = |s: &Spreading<'_>, c: usize| self.ground.is_sea(c) == at_sea && s.suits[c].is_some();
+        let mut lacks: Vec<u32> = (0..n).into_par_iter().map(|c| want.min(niches.iter().filter(|k| k.iter().any(|s| could(s, c))).count() as u32)).collect();
         let has = |k: &[Spreading<'_>], c: usize| k.iter().any(|s| s.lives(c));
         for (c, lack) in lacks.iter_mut().enumerate() {
             *lack = lack.saturating_sub(niches.iter().filter(|k| has(k, c)).count() as u32);

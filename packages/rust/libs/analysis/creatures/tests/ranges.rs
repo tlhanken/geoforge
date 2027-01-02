@@ -64,7 +64,12 @@ fn made(p: &Products, seed: u64, params: &CreaturesParams) -> Table<Creature> {
 fn only(text: &str) -> CreaturesParams {
     let without = geoforge_creatures::kinds::all(&[]).unwrap().into_iter().map(|k| k.id).collect();
     let own = KindFile::read("own", text).unwrap();
-    CreaturesParams { at_least: BTreeMap::new(), added: vec![KindFile { kind: own.kind, without: Vec::new() }, KindFile { kind: Vec::new(), without }], ..CreaturesParams::default() }
+    CreaturesParams {
+        at_least: BTreeMap::new(),
+        at_least_at_sea: BTreeMap::new(),
+        added: vec![KindFile { kind: own.kind, without: Vec::new() }, KindFile { kind: Vec::new(), without }],
+        ..CreaturesParams::default()
+    }
 }
 
 fn living(p: &Products) -> Living {
@@ -126,6 +131,25 @@ fn no_land_is_left_empty() {
     assert_ne!(west, east);
     assert_eq!(all, made(&p, 3, &params), "the same seed makes the same");
     assert_ne!(all, made(&p, 4, &params));
+}
+
+/// Two ice-bound seas far apart, and the open one between them, each have beasts, fish and birds.
+#[test]
+#[cfg_attr(any(), bloomery("ANALYSIS-CREATURES-RANGES-009"))]
+fn no_sea_is_left_empty() {
+    let (g, mut p) = (grid(), world());
+    let lat = |c: Cell| g.center(c).to_lat_lon().lat_deg;
+    let icy = |f: [f32; 2]| Field::from_values(g.spec(), g.cells().map(|c| if lat(c).abs() > 62.0 { f[0] } else { f[1] }).collect());
+    p.insert(ProductData::Temperature(icy([-12.0, 18.0])));
+    p.insert(ProductData::TemperatureRange(icy([30.0, 6.0])));
+    for seed in 1..4 {
+        let all = made(&p, seed, &CreaturesParams::default());
+        for (lat, lon) in [(75.0, 0.0), (-75.0, 120.0), (-50.0, -150.0)] {
+            let here = cell(lat, lon);
+            let of = |group: &str| all.rows.values().filter(|c| c.kind.group == group && holds(&c.reach, here)).count();
+            assert!(of("sea beast") >= 1 && of("fish") >= 1 && of("bird") >= 1, "seed {seed} at {lat}: {:?}", ["sea beast", "fish", "bird"].map(of));
+        }
+    }
 }
 
 /// One that nests in the north winters in the south, and is between them in neither.

@@ -15,6 +15,10 @@ how well the place suits it. One begins seldom where such a one has come.
 
 A broad land with fewer kinds of a group than its climate would hold gets more: kinds that live elsewhere, begun there anew.
 
+## Seas left empty
+
+So does a broad sea. Seas under ice the year round have beasts, fish and birds of their own.
+
 ## Seasons
 
 One that migrates to other ground has a winter range: the ground that suits its winters within a journey of its summers.

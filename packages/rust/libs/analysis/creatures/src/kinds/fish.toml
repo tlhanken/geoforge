@@ -130,6 +130,7 @@ niche = "ocean hunter"
 people_per_km2 = 9000
 plural = "tuna"
 roams = { how = "migrates", journey_km = 5000, km = 50 }
+spreads_km = 60000
 weight_kg = 250
 
 [[kind]]
@@ -157,3 +158,17 @@ people_per_km2 = 9000
 plural = "reef fish"
 roams = { how = "stays", km = 0.5 }
 weight_kg = 0.3
+
+[[kind]]
+coldest_month_c = { from = -60, to = -3 }
+crosses_km = 1500
+group = "fish"
+id = "polar-cod"
+lives = { cold_coast = "common", cold_ocean = "common" }
+moves = "swims"
+name = "Polar cod"
+niche = "shoal fish"
+people_per_km2 = 9000
+plural = "polar cod"
+roams = { how = "wanders", km = 200 }
+weight_kg = 0.05
