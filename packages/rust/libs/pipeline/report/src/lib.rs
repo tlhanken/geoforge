@@ -101,12 +101,12 @@ pub const GROUPS: [(&str, &str, &[&str]); 12] = [
             "potash",
         ],
     ),
-    ("people", "People", &["features", "cultures", "states", "faiths", "landmarks", "settlements", "roads", "population", "settled_years", "technology"]),
+    ("people", "People", &["features", "cultures", "herding", "states", "faiths", "landmarks", "settlements", "roads", "population", "settled_years", "technology"]),
     ("space", "Space weather", &["auroras"]),
 ];
 
 /// Each map's caption, by name.
-const CAPTIONS: [(&str, &str); 67] = [
+const CAPTIONS: [(&str, &str); 68] = [
     ("appearance", "True colour from space, without clouds: seas by depth, sea ice, land by what covers it, snow"),
     ("rough_elevation", "Elevation from the plates, before erosion"),
     ("elevation", "Elevation after erosion"),
@@ -134,6 +134,7 @@ const CAPTIONS: [(&str, &str); 67] = [
     ("sea_ice", "Sea ice, seasonal and perennial"),
     ("reefs", "Coral reefs and atolls"),
     ("productivity", "Ocean productivity"),
+    ("herding", "Where herders graze their beasts in summer and in winter"),
     ("tides", "How far the tide rises at the springs"),
     ("biome", "Biomes"),
     ("rivers", "Rivers by size"),
@@ -367,7 +368,7 @@ pub(crate) fn map(name: &str, products: &Products, grid: &AnyGrid, body: &BodyCo
     let relief = Some((products, radius));
     Ok(match views::compute(v, source) {
         Some(views::Map::Classes(c)) => {
-            let key = Legend::Classes(c.legend.iter().filter(|k| k.area_share > 0.0).map(|k| (format!("{} {}", k.code, k.name).trim().to_string(), k.color)).collect());
+            let key = Legend::Classes(c.legend.iter().filter(|k| k.area_share > 0.0).map(|k| (readings::told(k), k.color)).collect());
             Some((render::render_classes(&c.colors(), grid, relief)?, Some(key)))
         }
         Some(views::Map::Chances(c)) => Some((render::render_chances(&c.cells, sea_cells, grid, relief)?, Some(render::chance_legend()))),

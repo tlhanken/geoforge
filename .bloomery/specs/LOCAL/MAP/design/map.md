@@ -9,7 +9,9 @@ each place who lives there, what they do, what the place has and where it sells.
 holy places have a sign each. Nothing a name
 holds is taken for markup. A river or lake named on the world's map goes by that name, and any other by one of its own,
 the same on every map. A sea goes by its name on the world's map. A lake's and a sea's name stands on its broadest water
-shown, once that has room for it. A place is told with the river, lakes and seas within a kilometre of it.
+shown, once that has room for it. A place is told with the river, lakes and seas within a kilometre of it. A camp is a tent, of one colour where its herders spend
+the summer and another the winter; it is told when they are there and where they are the rest of the year, with
+a line to the way there.
 
 ## Files
 

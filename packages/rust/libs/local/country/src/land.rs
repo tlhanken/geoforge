@@ -3,12 +3,12 @@
 
 use crate::here::Here;
 use crate::places::{Kind, Spot, round};
-use crate::reach::Reach;
 use geoforge_biomes::Earth;
 use geoforge_core::grid::Cell;
 use geoforge_core::product::ProductId;
 use geoforge_local_marks::{Ground, Hand};
 use geoforge_local_terrain::guide::Guide;
+use geoforge_local_terrain::reach::Reach;
 use geoforge_local_terrain::{Terrain, Water};
 use geoforge_people::land::season;
 use geoforge_products::surface::Living;

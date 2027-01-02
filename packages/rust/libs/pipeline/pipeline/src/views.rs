@@ -18,6 +18,7 @@ use geoforge_body::BodyContext;
 use geoforge_core::grid::{AnyGrid, Cell, Grid};
 use geoforge_core::product::ProductId;
 use geoforge_deposits::Deposit;
+use geoforge_people::herds::{self, Herds};
 use geoforge_products::Products;
 use geoforge_tides::TideRange;
 use serde::Serialize;
@@ -52,6 +53,8 @@ pub enum View {
     Productivity,
     /// How far the sea rises from low water to high at the springs.
     Tides,
+    /// Where herders are in summer and in winter.
+    Herding,
 }
 
 impl View {
@@ -63,13 +66,13 @@ impl View {
         v.extend(Hazard::ALL.map(Self::Hazard));
         v.push(Self::Lightning);
         v.extend([Self::Pressure { july: false }, Self::Pressure { july: true }, Self::Dunes]);
-        v.extend([Self::SeaIce, Self::Reefs, Self::Productivity, Self::Tides]);
+        v.extend([Self::SeaIce, Self::Reefs, Self::Productivity, Self::Tides, Self::Herding]);
         v
     }
 
     /// Views by group name: `appearance` (true colour), `climate_maps` (Köppen, pressure, dunes),
     /// `oceans` (sea ice, reefs, productivity, tides), `resources` (deposits, soils, fertility,
-    /// timber) or `hazards`.
+    /// timber), `hazards` or `peoples` (herding).
     #[must_use]
     pub fn group(name: &str) -> Option<Vec<Self>> {
         match name {
@@ -78,6 +81,7 @@ impl View {
             "oceans" => Some(vec![Self::SeaIce, Self::Reefs, Self::Productivity, Self::Tides]),
             "resources" => Some(Self::all().into_iter().filter(|v| matches!(v, Self::Soil | Self::Fertility | Self::Timber | Self::Deposit(_))).collect()),
             "hazards" => Some(Self::all().into_iter().filter(|v| matches!(v, Self::Hazard(_) | Self::Lightning)).collect()),
+            "peoples" => Some(vec![Self::Herding]),
             _ => None,
         }
     }
@@ -100,6 +104,7 @@ impl View {
             Self::Reefs => "reefs",
             Self::Productivity => "productivity",
             Self::Tides => "tides",
+            Self::Herding => "herding",
         }
     }
 
@@ -119,6 +124,7 @@ impl View {
             Self::Dunes => &[ProductId::WindJan, ProductId::WindJul, ProductId::Precipitation, ProductId::Elevation, ProductId::Rivers, ProductId::Lakes],
             Self::SeaIce | Self::Reefs | Self::Productivity => &[ProductId::Elevation, ProductId::Temperature, ProductId::TemperatureRange, ProductId::SstAnomaly],
             Self::Tides => &[ProductId::Elevation],
+            Self::Herding => &herds::READS,
             _ => &ground::READS,
         }
     }
@@ -218,20 +224,14 @@ impl<'a> Source<'a> {
 #[must_use]
 pub fn compute(view: View, s: &Source) -> Option<Map> {
     let sea = s.sea_world();
+    let soils = |g: &Ground| (0..g.len()).map(|c| resources::soil(g, c)).collect::<Vec<_>>();
     let chances = |cells: Vec<Option<f64>>, meaning: String| Map::Chances(Chances { cells, meaning });
     Some(match view {
         View::Appearance => Map::Colours(geoforge_analysis::appearance::surface(s.products, s.grid, s.body)?),
         View::Koppen => Map::Classes(tally(s.grid, &koppen::map(s.products, sea, &KoppenRules::default())?, |k| (k.code(), k.name(), k.color()), &Koppen::ALL)),
-        View::Soil => {
-            let g = s.ground()?;
-            let soils: Vec<Option<Soil>> = (0..g.len()).map(|c| resources::soil(g, c)).collect();
-            Map::Classes(tally(s.grid, &soils, |k| (k.code(), k.name(), k.color()), &Soil::ALL))
-        }
+        View::Soil => Map::Classes(tally(s.grid, &soils(s.ground()?), |k| (k.code(), k.name(), k.color()), &Soil::ALL)),
         View::Lightning => Map::Classes(tally(s.grid, &hazards::lightning(s.ground()?), |k| k.info(), &Lightning::ALL)),
-        View::Fertility => {
-            let g = s.ground()?;
-            chances((0..g.len()).map(|c| resources::soil(g, c).map(Soil::fertility)).collect(), "soil fertility for farming, 0 (none) to 1 (floodplain, black earth)".into())
-        }
+        View::Fertility => chances(soils(s.ground()?).into_iter().map(|k| k.map(Soil::fertility)).collect(), "soil fertility for farming, 0 (none) to 1 (floodplain, black earth)".into()),
         View::Timber => {
             let g = s.ground()?;
             chances((0..g.len()).map(|c| resources::timber(g, c)).collect(), "standing timber, 0 (none) to 1 (rainforest), below the tree line".into())
@@ -270,8 +270,8 @@ pub fn compute(view: View, s: &Source) -> Option<Map> {
         }
         View::Dunes => Map::Classes(tally(s.grid, &geoforge_analysis::dunes::map(s.products, s.grid, s.body.exterior.radius_km, sea)?, Dunes::info, &Dunes::ALL)),
         View::Pressure { july } => Map::Quantity(Quantity { cells: geoforge_analysis::pressure::seasonal(s.products, s.grid, s.body, july)?, units: "hPa", contour: 4.0 }),
-        View::SeaIce | View::Reefs | View::Productivity | View::Tides if sea => of_the_sea(view, s)?,
-        View::SeaIce | View::Reefs | View::Productivity | View::Tides => return None,
+        View::Herding => Map::Classes(tally(s.grid, &Herds::of(s.products, s.ground()?).ok()?.over(s.ground()?), herds::class, &herds::CLASSES)),
+        View::SeaIce | View::Reefs | View::Productivity | View::Tides => of_the_sea(view, s).filter(|_| sea)?,
     })
 }
 
@@ -327,7 +327,7 @@ mod tests {
         }
         let names: std::collections::BTreeSet<&str> = all.iter().map(|v| v.name()).collect();
         assert_eq!(names.len(), all.len(), "names are unique");
-        let grouped: usize = ["appearance", "climate_maps", "oceans", "resources", "hazards"].iter().map(|g| View::group(g).unwrap().len()).sum();
+        let grouped: usize = ["appearance", "climate_maps", "oceans", "resources", "hazards", "peoples"].iter().map(|g| View::group(g).unwrap().len()).sum();
         assert_eq!(grouped, all.len(), "every view is in one group");
     }
 

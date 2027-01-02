@@ -255,7 +255,7 @@ mod tests {
 
     fn place(households: f64, technology: f64, n: u64) -> Spot {
         let kind = if households >= 20.0 { Kind::Village } else { Kind::Hamlet };
-        Spot { kind, name: String::new(), people: 5.0 * households, culture: None, technology, living: Living::Farming, home: 0, cell: 0, seed: Seed(n), town: None }
+        Spot { kind, name: String::new(), people: 5.0 * households, culture: None, technology, living: Living::Farming, home: 0, cell: 0, seed: Seed(n), town: None, round: None }
     }
 
     #[test]

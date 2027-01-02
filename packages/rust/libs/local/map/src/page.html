@@ -58,7 +58,7 @@
   <details>
     <summary>What the colours mean</summary>
     <p class="key" id="key"></p>
-    <p class="quiet">Dark ground is woods; its shade follows the climate. Marks: a diamond is a deposit, filled where it is worked; a tower is a castle or fort, hollow where it is ruined; a gabled house is an abbey; a star is a great holy place.</p>
+    <p class="quiet">Dark ground is woods; its shade follows the climate. Marks: a diamond is a deposit, filled where it is worked; a tower is a castle or fort, hollow where it is ruined; a gabled house is an abbey; a star is a great holy place; a tent is a camp, orange where herders spend the summer and blue the winter.</p>
   </details>
 </aside>
 <img id="ground" alt="" hidden src="data:image/png;base64,@PICTURE@">
@@ -78,10 +78,10 @@ const view = { x: known.km / 2, y: known.km / 2, k: 1 };
 let picked = null, waiting = false;
 
 document.querySelector("h1").textContent = document.title;
-const [lon, lat] = known.centre;
+const place = ([lon, lat]) => `${Math.abs(lat).toFixed(1)}° ${lat < 0 ? "S" : "N"}, ${Math.abs(lon).toFixed(1)}° ${lon < 0 ? "W" : "E"}`;
 document.getElementById("lead").textContent =
-  `${known.km} km across, about ${Math.abs(lat).toFixed(1)}° ${lat < 0 ? "S" : "N"}, ${Math.abs(lon).toFixed(1)}° ${lon < 0 ? "W" : "E"}. ` +
-  (known.places.length ? `${count(known.people)} people in ${count(known.places.length)} places.` : "Nobody lives here.");
+  `${known.km} km across, about ${place(known.centre)}. ` +
+  (known.places.length ? `${count(known.people)} people in ${count(known.places.filter(p => !p.told.away).length)} places.` : "Nobody lives here.");
 for (const name of Object.keys(shown)) {
   const label = el("label"), box = el("input");
   box.type = "checkbox"; box.checked = true;
@@ -109,14 +109,17 @@ function lines(all, colour, width, dash) {
 const SIGNS = {
   tower: [[-1, 1], [-1, -1], [-.5, -1], [-.5, -.5], [-.25, -.5], [-.25, -1], [.25, -1], [.25, -.5], [.5, -.5], [.5, -1], [1, -1], [1, 1]],
   abbey: [[-1, 1], [-1, 0], [0, -1.2], [1, 0], [1, 1]],
+  camp: [[-1.1, .8], [0, -1], [1.1, .8]],
   star: Array.from({ length: 10 }, (_, k) => [(k % 2 ? .5 : 1.2) * Math.sin(k * Math.PI / 5), -(k % 2 ? .5 : 1.2) * Math.cos(k * Math.PI / 5)]),
 };
-function sign(kind, x, y, r, ringed) {
-  const line = SIGNS[{ "abbey": "abbey", "holy place": "star" }[kind] || "tower"], ruined = kind === "ruined castle";
+// Herders' camps by when they are there.
+const CAMPS = { summer: "#b8690f", winter: "#2f62a8" };
+function sign(kind, x, y, r, ringed, colour = "#6b2f5c") {
+  const line = SIGNS[{ "abbey": "abbey", "holy place": "star", "camp": "camp" }[kind] || "tower"], ruined = kind === "ruined castle";
   pen.beginPath(); line.forEach(([a, b], i) => i ? pen.lineTo(x + a * r, y + b * r) : pen.moveTo(x + a * r, y + b * r)); pen.closePath();
   pen.lineWidth = 3.4; pen.strokeStyle = "#f8f3e6"; pen.stroke();
-  pen.fillStyle = ruined ? "#f8f3e6" : "#6b2f5c"; pen.fill();
-  pen.lineWidth = 1.4; pen.strokeStyle = "#6b2f5c"; pen.stroke();
+  pen.fillStyle = ruined ? "#f8f3e6" : colour; pen.fill();
+  pen.lineWidth = 1.4; pen.strokeStyle = colour; pen.stroke();
   if (ringed) { pen.beginPath(); pen.arc(x, y, r + 6, 0, 7); pen.lineWidth = 2.5; pen.stroke(); }
 }
 function draw() {
@@ -158,8 +161,17 @@ function draw() {
     free(x - 7, y - 8, 14, 16);
   }
   if (shown.Places) {
+    if (picked?.told?.moves) {
+      // To its other site, or the way there.
+      const { km, bearing } = picked.told.moves, a = bearing * Math.PI / 180;
+      lines([[picked.at, [picked.at[0] + km * Math.sin(a), picked.at[1] - km * Math.cos(a)]]], "#2f2a22", 1.6, [7, 5]);
+    }
     for (const p of known.places) {
       const [x, y] = screen(p.at), rank = RANKS[p.told.kind];
+      if (p.told.kind === "camp") {
+        if (seen(x, y)) sign("camp", x, y, Math.min(6.5, 3.2 + .2 * view.k), p === picked, CAMPS[p.told.season] || "#3a2f26");
+        continue;
+      }
       if (!seen(x, y) || (rank === 4 && view.k < 13)) continue;
       const small = rank > 2 && view.k < 16, r = small ? 1.3 : [6.5, 5, 3.8, 2.6, 1.7][rank] * Math.min(1.5, .8 + .2 * near);
       pen.beginPath(); pen.arc(x, y, r, 0, 7); pen.fillStyle = rank < 3 ? "#7c3a22" : "#3a2f26"; pen.fill();
@@ -194,6 +206,7 @@ function scale() {
   document.querySelector("#scale span").textContent = `${step} km`; document.querySelector("#scale i").style.width = `${step * view.k}px`;
 }
 
+const WAYS = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"];
 function tell(p) {
   picked = p; const box = document.getElementById("told"); box.replaceChildren();
   if (!p) return redraw();
@@ -201,6 +214,7 @@ function tell(p) {
     const t = p.told;
     box.append(el("h2", t.name), el("p", `${t.kind[0].toUpperCase()}${t.kind.slice(1)} of ${count(t.people)}${t.culture ? `, ${t.culture}` : ""}. ${t.height_m} m above the sea.`));
     if (t.by.length) box.append(el("p", `It stands on ${t.by.join(" and ")}.`));
+    if (t.moves) box.append(el("p", `Its people are here in ${t.season}, and spend the ${t.moves.season} ${t.moves.km} km to the ${WAYS[Math.round(t.moves.bearing / 45) % 8]}, by ${place(t.moves.to)}.`));
     if (t.has.length) box.append(el("p", `It has: ${t.has.join(", ")}.`));
     if (t.market) box.append(el("p", `Sends ${t.sells.join(", ")} to ${t.market}, ${t.market_km < 1 ? "close by" : `${t.market_km} km off by the going`}.`));
     else if (t.sells.length) box.append(el("p", `Sells ${t.sells.join(", ")}.`));

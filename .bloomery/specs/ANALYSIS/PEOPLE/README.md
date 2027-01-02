@@ -20,15 +20,18 @@ Owned by `packages/rust/libs/analysis/people`.
 - Name the steps of technology and what each lets people do.
 - Work out the people each place feeds.
 - Draw how full each place is.
+- Send herders to summer and winter grazing.
 
 ## Design documents
 
 - [Cultures](design/cultures.md)
 - [Technology](design/technology.md)
 - [Population](design/population.md)
+- [Herds](design/herds.md)
 
 ## Requirement groups
 
 - `CULTURES`
 - `TECHNOLOGY`
 - `POPULATION`
+- `HERDS`

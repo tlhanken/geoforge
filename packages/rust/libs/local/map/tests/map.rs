@@ -7,7 +7,7 @@ use geoforge_core::seed::Seed;
 use geoforge_local_map::{LocalMap, Marks, Options, make, mark, take_back};
 use geoforge_local_terrain::Water;
 use geoforge_pipeline::{self as pipe, GenerateOptions, NewWorld};
-use geoforge_products::surface::{FeatureKind, Settlement, waters_by};
+use geoforge_products::surface::{FeatureKind, Living, Settlement, waters_by};
 use geoforge_store::World;
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -89,6 +89,30 @@ fn great_rivers_are_called_as_on_the_worlds_map() {
     let _ = std::fs::remove_dir_all(&world.root);
     let called: Vec<&str> = map.rivers.iter().map(|r| r.name.as_str()).collect();
     assert!(called.contains(&greatest.name.as_str()), "{} is not among {called:?}", greatest.name);
+}
+
+#[test]
+#[cfg_attr(any(), bloomery("LOCAL-MAP-PAGE-008"))]
+fn camps_are_told_by_season_and_counted_once() {
+    let (world, ..) = world();
+    let w = world.snapshot().unwrap();
+    let (people, folk) = (&w.products.population().unwrap().values, w.products.cultures().unwrap());
+    let herding = w.grid.cells().filter(|&c| w.grid.center(c).to_lat_lon().lat_deg.abs() < 60.0 && folk.row_at(c).is_some_and(|k| k.living == Living::Herding));
+    let at = w.grid.center(herding.max_by(|&a, &b| people[a as usize].total_cmp(&people[b as usize])).expect("herders live there")).to_lat_lon();
+    let map = make(&world, at.lat_deg, at.lon_deg, Options { km: 80.0, cell_km: 0.8 }).unwrap();
+    let _ = std::fs::remove_dir_all(&world.root);
+    let places: Value = serde_json::from_slice(&map.files().unwrap().into_iter().find(|f| f.0 == "places.geojson").unwrap().1).unwrap();
+    let told: Vec<&Value> = places["features"].as_array().unwrap().iter().map(|f| &f["properties"]).filter(|p| !p["moves"].is_null()).collect();
+    let (away, home): (Vec<&Value>, Vec<&Value>) = told.iter().partition(|p| p["away"] == true);
+    assert!(!away.is_empty() && !home.is_empty(), "{} and {}", away.len(), home.len());
+    for p in &told {
+        let seasons = [&p["season"], &p["moves"]["season"]].map(|s| s.as_str().unwrap());
+        assert!(seasons == ["summer", "winter"] || seasons == ["winter", "summer"], "{seasons:?}");
+        assert!(p["moves"]["km"].as_f64().unwrap() > 0.0 && p["moves"]["to"].as_array().unwrap().len() == 2);
+    }
+    assert!(away.iter().all(|p| p["id"].is_null()), "they are changed where they are counted");
+    let counted: f64 = places["features"].as_array().unwrap().iter().map(|f| &f["properties"]).filter(|p| p["away"] != true).map(|p| p["people"].as_f64().unwrap()).sum();
+    assert!((counted - map.people()).abs() < 1.0);
 }
 
 #[test]

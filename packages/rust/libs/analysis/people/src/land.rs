@@ -52,34 +52,57 @@ pub struct Season {
     pub never_dry: f64,
 }
 
-/// The year at a place: mean temperature and seasonal range, °C, rain, mm, and its share
+/// A place's twelve months, from its warmest.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Months {
+    pub warmth_c: [f64; 12],
+    pub rain_mm: [f64; 12],
+    /// How well things grow, 0 to 1, on rain and on water led to them.
+    pub rainfed: [f64; 12],
+    pub watered: [f64; 12],
+}
+
+/// The months at a place: mean temperature and seasonal range, °C, rain, mm, and its share
 /// falling in the warm half.
 #[must_use]
-pub fn season(mean_c: f64, range_c: f64, rain_mm: f64, warm_share: f64) -> Season {
-    let swing = (std::f64::consts::PI * (warm_share - 0.5)).clamp(-1.0, 1.0);
-    let month = |m: usize| {
-        let warm = (std::f64::consts::TAU * m as f64 / 12.0).cos();
-        (mean_c + 0.5 * range_c * warm, rain_mm / 12.0 * (1.0 + swing * warm))
-    };
-    let share = |x: f64, (none, full): (f64, f64)| ((x - none) / (full - none)).clamp(0.0, 1.0);
-    let (mut rainfed, mut watered) = ([0.0; 12], [0.0; 12]);
+pub fn months(mean_c: f64, range_c: f64, rain_mm: f64, warm_share: f64) -> Months {
+    let swing = swing(warm_share);
+    let warm = |m: usize| (std::f64::consts::TAU * m as f64 / 12.0).cos();
+    let warmth_c = std::array::from_fn(|m| mean_c + 0.5 * range_c * warm(m));
+    let rain = std::array::from_fn(|m| rain_mm / 12.0 * (1.0 + swing * warm(m)));
+    let watered = warmth_c.map(|t| share(t, GROWS_C));
+    let mut rainfed = [0.0; 12];
     let mut soil_mm = SOIL_WATER_MM / 2.0;
     // Twice round, so the soil's water has settled.
-    for m in 0..24 {
-        let (t, rain) = month(m % 12);
-        let dries = pet_mm(t) / 12.0;
-        watered[m % 12] = share(t, GROWS_C);
-        rainfed[m % 12] = watered[m % 12] * ((rain + soil_mm) / (RAIN_ENOUGH * dries).max(1.0)).min(1.0);
-        soil_mm = (soil_mm + rain - dries).clamp(0.0, SOIL_WATER_MM);
+    for m in (0..12).chain(0..12) {
+        let dries = pet_mm(warmth_c[m]) / 12.0;
+        rainfed[m] = watered[m] * ((rain[m] + soil_mm) / (RAIN_ENOUGH * dries).max(1.0)).min(1.0);
+        soil_mm = (soil_mm + rain[m] - dries).clamp(0.0, SOIL_WATER_MM);
     }
+    Months { warmth_c, rain_mm: rain, rainfed, watered }
+}
+
+/// How far the rain of the warmest and the coldest month is from the year's mean, of it.
+fn swing(warm_share: f64) -> f64 {
+    (std::f64::consts::PI * (warm_share - 0.5)).clamp(-1.0, 1.0)
+}
+
+fn share(x: f64, (none, full): (f64, f64)) -> f64 {
+    ((x - none) / (full - none)).clamp(0.0, 1.0)
+}
+
+/// What the year at a place is to plants, by the same four as [`months`].
+#[must_use]
+pub fn season(mean_c: f64, range_c: f64, rain_mm: f64, warm_share: f64) -> Season {
+    let Months { warmth_c, rainfed, watered, .. } = months(mean_c, range_c, rain_mm, warm_share);
     let crops = |year: &[f64; 12]| {
         let of = |m: usize| (0..CROP_MONTHS).map(|k| year[(m + k) % 12]).sum::<f64>() / CROP_MONTHS as f64;
         let first = (0..12).map(of).fold(0.0, f64::max);
         (first, (year.iter().sum::<f64>() / CROP_MONTHS as f64 - first).min(1.0))
     };
     let ((crop, second), (crop_watered, second_watered)) = (crops(&rainfed), crops(&watered));
-    let degree_days: f64 = (0..12).map(|m| (month(m).0 - GROWS_C.0).max(0.0) * 365.25 / 12.0).sum();
-    let driest = rain_mm * (1.0 - swing.abs()) / pet_mm(mean_c).max(1.0);
+    let degree_days: f64 = warmth_c.iter().map(|t| (t - GROWS_C.0).max(0.0) * 365.25 / 12.0).sum();
+    let driest = rain_mm * (1.0 - swing(warm_share).abs()) / pet_mm(mean_c).max(1.0);
     Season { crop, crop_watered, second, second_watered, ripens: share(degree_days, RIPENS), green: rainfed.iter().sum::<f64>() / 12.0, never_dry: share(driest, NO_DRY_SEASON) }
 }
 

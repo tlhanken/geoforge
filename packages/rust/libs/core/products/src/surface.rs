@@ -330,6 +330,38 @@ impl Living {
     }
 }
 
+/// When in the year something is at a place: animals, or herders with their beasts.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Season {
+    AllYear,
+    /// The warm half of the year.
+    Summer,
+    /// The cold half.
+    Winter,
+}
+
+impl Season {
+    /// The other half of the year.
+    #[must_use]
+    pub fn other(self) -> Self {
+        match self {
+            Season::AllYear => Season::AllYear,
+            Season::Summer => Season::Winter,
+            Season::Winter => Season::Summer,
+        }
+    }
+
+    #[must_use]
+    pub fn name(self) -> &'static str {
+        match self {
+            Season::AllYear => "all year",
+            Season::Summer => "summer",
+            Season::Winter => "winter",
+        }
+    }
+}
+
 /// A culture: people who speak alike and live much alike, on land of their own.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Culture {

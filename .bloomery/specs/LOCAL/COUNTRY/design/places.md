@@ -18,6 +18,12 @@ shifts it to the best ground close by.
 
 Where the world has nobody, nobody lives. Herders and hunters live in camps, few and far apart.
 
+Each camp of herders has two sites, one for the warm half of the year and one for the cold, and goes back to both
+every year. Where the world sends the herders of a country elsewhere for half the year, the other site is there.
+Where it does not, it is 8 to 40 km off, the higher of the two for summer. A camp is on the maps of both its sites, by
+the same name, each telling when its people are there and where they are the rest of the year; they are counted
+once, where the world has them. Towns stay where they are.
+
 ## Towns the world shows
 
 The towns of the world's map stand on it, as large, on the bank of their river or by their shore, their

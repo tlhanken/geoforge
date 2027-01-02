@@ -13,8 +13,11 @@
 //! Lands as good as each other do not hold as many: that is drawn, seeded, as broad regions
 //! that prospered or did not, and within them neighbours that differ as those on Domesday's
 //! map do.
+//!
+//! **Where herders go** ([`herds`]) through the year is worked out from all that when it is asked for.
 
 pub mod cultures;
+pub mod herds;
 pub mod homelands;
 pub mod land;
 pub mod namers;
