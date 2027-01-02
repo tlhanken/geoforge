@@ -40,99 +40,38 @@ pub enum Implementation {
 /// Run `$body` with `$g` bound to the generator type of implementation `$i`.
 macro_rules! dispatch {
     ($i:expr, $g:ident => $body:expr) => {
+        dispatch!($i, $g => $body;
+            Tectonics: geoforge_tectonics::Tectonics,
+            LidTectonics: geoforge_lid::LidTectonics,
+            Geology: geoforge_geology::Geology,
+            LidGeology: geoforge_lid::LidGeology,
+            Elevation: geoforge_elevation::Elevation,
+            LidElevation: geoforge_lid::LidElevation,
+            IceShellTectonics: geoforge_lid::shell::IceShellTectonics,
+            IceShellGeology: geoforge_lid::shell::IceShellGeology,
+            IceShellElevation: geoforge_lid::shell::IceShellElevation,
+            Circulation: geoforge_climate::Circulation,
+            Climate: geoforge_climate::Climate,
+            Erosion: geoforge_hydrology::erosion::Erosion,
+            Hydrology: geoforge_hydrology::Hydrology,
+            MethaneCycle: geoforge_hydrology::methane::MethaneCycle,
+            Biomes: geoforge_biomes::Biomes,
+            Creatures: geoforge_creatures::Creatures,
+            GiantDeposits: geoforge_deposits::GiantDeposits,
+            People: geoforge_people::People,
+            Passes: geoforge_passes::Passes,
+            Towns: geoforge_towns::Towns,
+            States: geoforge_states::States,
+            Features: geoforge_features::Features,
+            GiantBands: geoforge_bands::GiantBands,
+        )
+    };
+    ($i:expr, $g:ident => $body:expr; $($name:ident: $generator:ty,)*) => {
         match $i {
-            Implementation::Tectonics => {
-                type $g = geoforge_tectonics::Tectonics;
+            $(Implementation::$name => {
+                type $g = $generator;
                 $body
-            }
-            Implementation::LidTectonics => {
-                type $g = geoforge_lid::LidTectonics;
-                $body
-            }
-            Implementation::Geology => {
-                type $g = geoforge_geology::Geology;
-                $body
-            }
-            Implementation::LidGeology => {
-                type $g = geoforge_lid::LidGeology;
-                $body
-            }
-            Implementation::Elevation => {
-                type $g = geoforge_elevation::Elevation;
-                $body
-            }
-            Implementation::LidElevation => {
-                type $g = geoforge_lid::LidElevation;
-                $body
-            }
-            Implementation::IceShellTectonics => {
-                type $g = geoforge_lid::shell::IceShellTectonics;
-                $body
-            }
-            Implementation::IceShellGeology => {
-                type $g = geoforge_lid::shell::IceShellGeology;
-                $body
-            }
-            Implementation::IceShellElevation => {
-                type $g = geoforge_lid::shell::IceShellElevation;
-                $body
-            }
-            Implementation::Circulation => {
-                type $g = geoforge_climate::Circulation;
-                $body
-            }
-            Implementation::Climate => {
-                type $g = geoforge_climate::Climate;
-                $body
-            }
-            Implementation::Erosion => {
-                type $g = geoforge_hydrology::erosion::Erosion;
-                $body
-            }
-            Implementation::Hydrology => {
-                type $g = geoforge_hydrology::Hydrology;
-                $body
-            }
-            Implementation::MethaneCycle => {
-                type $g = geoforge_hydrology::methane::MethaneCycle;
-                $body
-            }
-            Implementation::Biomes => {
-                type $g = geoforge_biomes::Biomes;
-                $body
-            }
-            Implementation::Creatures => {
-                type $g = geoforge_creatures::Creatures;
-                $body
-            }
-            Implementation::GiantDeposits => {
-                type $g = geoforge_deposits::GiantDeposits;
-                $body
-            }
-            Implementation::People => {
-                type $g = geoforge_people::People;
-                $body
-            }
-            Implementation::Passes => {
-                type $g = geoforge_passes::Passes;
-                $body
-            }
-            Implementation::Towns => {
-                type $g = geoforge_towns::Towns;
-                $body
-            }
-            Implementation::States => {
-                type $g = geoforge_states::States;
-                $body
-            }
-            Implementation::Features => {
-                type $g = geoforge_features::Features;
-                $body
-            }
-            Implementation::GiantBands => {
-                type $g = geoforge_bands::GiantBands;
-                $body
-            }
+            })*
         }
     };
 }

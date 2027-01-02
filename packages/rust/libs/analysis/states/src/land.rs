@@ -88,7 +88,22 @@ impl<'a> Land<'a> {
                 (if sea[c] { SEA * road(best) } else { road(technology[c]) * empty * (1.0 + f64::from(relief[c]) / HILLS_M) }) as f32
             })
             .collect();
-        let mut land = Self { grid, radius_km: ctx.radius_km(), sea, elevation, relief, river, people, technology, cultures, towns: Vec::new(), country: Vec::new(), links: Vec::new(), cost, walls: geoforge_passes::walls(p, grid, ctx.radius_km())? };
+        let mut land = Self {
+            grid,
+            radius_km: ctx.radius_km(),
+            sea,
+            elevation,
+            relief,
+            river,
+            people,
+            technology,
+            cultures,
+            towns: Vec::new(),
+            country: Vec::new(),
+            links: Vec::new(),
+            cost,
+            walls: geoforge_passes::walls(p, grid, ctx.radius_km())?,
+        };
         land.settle(settlements.iter());
         Ok(land)
     }

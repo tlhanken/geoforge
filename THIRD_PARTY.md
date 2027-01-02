@@ -37,8 +37,14 @@ every file with its source. They are read only by the tests, never by the progra
 | What | Whose | Terms |
 |---|---|---|
 | Heights and relief (`earth_etopo1_*`, `earth_relief_*`) | ETOPO1, NOAA (Amante & Eakins 2009) | public domain |
+| Mountains (`earth_mountains_2048x1024.png`) | Terrain Tiles on AWS (Mapzen), averaged to 20 km | below |
 | Plates (`pb2002_*`) | PB2002 (Bird 2003), as GeoJSON by Hugo Ahlenius | ODC-By 1.0: credit both |
 | Crust thickness (`earth_crust_thickness_360x180.png`) | CRUST1.0 (Laske, Masters, Ma & Pasyanos 2013), binned to one thickness a cell | below |
+
+**Terrain Tiles** (registry.opendata.aws/terrain-tiles) are made from open heights and ask that their sources be
+credited: SRTM and GMTED2010, courtesy of the U.S. Geological Survey; ETOPO1, NOAA; ArcticDEM, Polar Geospatial Center;
+and national surveys of Australia, Austria, Canada, Europe (EU-DEM, Copernicus), Mexico, New Zealand, Norway and the
+United Kingdom, as github.com/tilezen/joerd/blob/master/docs/attribution.md lists them. Changed: averaged to cells of 20 km.
 
 **CRUST1.0.** Its authors' page (igppweb.ucsd.edu/~gabi/crust1.html, read 26 December 2026) names no
 licence and asks that the model be cited. EarthScope distributes it too

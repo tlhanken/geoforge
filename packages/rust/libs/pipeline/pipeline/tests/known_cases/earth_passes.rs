@@ -104,7 +104,16 @@ fn scorecard() -> Scorecard {
         v[v.len() / 2]
     };
     let of = |h: Hauled| found.iter().filter(|x| x.hauled == h).count();
-    println!("{} passes: carts {} beasts {} foot {}; {} near; chance within 30/50 km {:.2} {:.2}", found.len(), of(Hauled::Carts), of(Hauled::PackBeasts), of(Hauled::OnFoot), heights.len(), share(&chance, 30.0), share(&chance, 50.0));
+    println!(
+        "{} passes: carts {} beasts {} foot {}; {} near; chance within 30/50 km {:.2} {:.2}",
+        found.len(),
+        of(Hauled::Carts),
+        of(Hauled::PackBeasts),
+        of(Hauled::OnFoot),
+        heights.len(),
+        share(&chance, 30.0),
+        share(&chance, 50.0)
+    );
     let mut s = Scorecard::default();
     s.range("passes", "real passes with one within 50 km", share(&off, 50.0), 0.5..=1.0, "");
     s.range("passes", "the same within 30 km, to ground about them", share(&off, 30.0) / share(&chance, 30.0), 1.5..=9.0, "×");

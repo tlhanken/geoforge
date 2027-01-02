@@ -68,7 +68,7 @@ Wanted, not scheduled. Each is described in `DONE.md` or `V2_ROADMAP.md`.
 - **Herders**: steppe that feeds as many as it did (some 0.05 to 0.2 a km² in seed 42's cold country, where Mongolia had some 0.4); hunters who move with the seasons.
 - **Animals**: cold seas of the far south have kinds of their own on Earth; ones no cold-water kind began in have next to nothing (seed 42's south-east).
 - **States**: nomads who share land with towns; vassals and leagues; wars and falls over time.
-- **Towns**: half as many in England as it had, on coarse grids; few at passes in made worlds, whose people keep to gentle ground.
+- **Towns**: half as many in England as it had, on coarse grids; few at passes in made worlds, whose mountains are mostly empty country; a pass is known only to a cell of 20 km, and local maps do not show it yet.
 - **Local maps** (proposal 0014):
   what industry and later steps do to the land; rivers' courses cross where world cells crowd them, and long straight ones have ruled gullies; standing (free, bound) by culture; prices, and years of dearth.
 - **How much water a world has**, set for a made world: land painted at sea raises the sea a
