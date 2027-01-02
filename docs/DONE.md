@@ -13,6 +13,7 @@ scheduled. What comes next is in `TODO.md`, which carries over the open items st
 - **"Mountain pass" towns and "pass" forts now stand at real passes.** Before, any steep road counted. Two states that meet at a pass may fort it, road or no road.
 - **Made again, seeds 42, 7 and 1066** have 724, 2534 and 1412 passes; 99.6, 97.1 and 98.1% of their towns stand where they did, and town people are 0.6, 4.0 and
   1.2% fewer. States go from 166, 369 and 236 to 167, 322 and 239. Towns at passes go from 96, 569 and 87 to 1, 49 and 9, and forts from 82, 197 and 102 to 19, 78 and 76.
+- Pins in the viewer stood a little off their places towards the edge of a flat map; now they do not.
 - **Few passes carry a road** (7, 42 and 21), as most mountains of made worlds are empty country.
 
 ## 2 January 2027: human peoples by default

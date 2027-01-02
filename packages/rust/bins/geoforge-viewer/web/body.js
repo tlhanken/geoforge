@@ -93,7 +93,7 @@ function nameIt(s, list, surface) {
 // latitude and longitude every 30°.
 function overlay(s, name, surface) {
   // Pinned, and named under the pointer.
-  const pinned = (list, up) => dots(list.map((c) => ({ ...c, at: state.flat ? onMap(c.lat, c.lon, 6 * up) : onGlobe(c.lat, c.lon, 1 + up) })), { parent: state.flat ? drawn.scene : surface, pick: (i) => pickPlace(s, list[i]), label: (i) => list[i].label });
+  const pinned = (list, up) => dots(list.map((c) => ({ ...c, at: state.flat ? onMap(c.lat, c.lon, 0.007 + up / 10) : onGlobe(c.lat, c.lon, 1 + up) })), { parent: state.flat ? drawn.scene : surface, pick: (i) => pickPlace(s, list[i]), label: (i) => list[i].label });
   if (name === 'cities') {
     // By area for their people.
     if (!drawsTowns(s)) pinned(s.cities.map((c) => ({ lat: c.lat_deg, lon: c.lon_deg, colour: [200, 30, 40], size: citySize(c.people), label: `${c.name}: ${c.people.toLocaleString('en')} people` })), 0.008);
@@ -137,7 +137,7 @@ function overlay(s, name, surface) {
 
 // Mark the place picked: a pin that turns with the globe, or sits on the map.
 export function pin(place, surface) {
-  const at = state.flat ? onMap(place.lat, place.lon, 0.02) : onGlobe(place.lat, place.lon, 1.012);
+  const at = state.flat ? onMap(place.lat, place.lon, 0.009) : onGlobe(place.lat, place.lon, 1.012);
   const parent = state.flat ? null : surface;
   sprite(DOT, [255, 255, 255], 0.035, at, { parent });
   sprite(DOT, [255, 90, 60], 0.02, at, { parent });

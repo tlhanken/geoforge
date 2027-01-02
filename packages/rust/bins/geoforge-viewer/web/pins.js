@@ -66,7 +66,7 @@ export function drawPins(s, surface, tool, offer, strokes, held = null) {
   const look = LOOKS[tool], list = pins(s, tool, offer, strokes);
   const pin = (p, i) => {
     const [lat, lon] = held?.pin === i ? held.to : at(p);
-    return { at: state.flat ? onMap(lat, lon, 0.03) : onGlobe(lat, lon, 1.02), colour: look.colour(p), size: look.size(p) };
+    return { at: state.flat ? onMap(lat, lon, 0.009) : onGlobe(lat, lon, 1.02), colour: look.colour(p), size: look.size(p) };
   };
   const shown = list.map(pin);
   // The one picked stands on a white disc, at the end so no other's pin moves its place.
