@@ -1129,7 +1129,7 @@ of a degree); and on some seeds the greatest cities stand on great rivers too of
 `earth_states` divides those towns into states, four times with other luck: 313 of them, the greatest with 14% of all
 people (Ming China had some 24%), the ten greatest with 56% (63%) and the thirty with 72% (81%). Their borders lie by rivers of
 300 m³/s 1.16 times as often as ruled land does, and among heights of 600 m 1.27 times; today's borders, by the same cells,
-1.05 and 1.27 times. Three or four faiths spread, and win 55% of people. Which places have the great states is not foretold.
+1.05 and 1.27 times. A third (33%) of their length runs where one people's land ends, 16% without the pull towards it. Three or four faiths spread, and win 55% of people. Which places have the great states is not foretold.
 
 `earth_soils` checks ten lands' soils and the Amazon's: silt in the Nile delta (70%), Bengal (89%) and the Amazon
 (23%), desert soil in the Sahara, thin soil in the Alps (59%), no bare rock on the Philippines; four gaps, all the

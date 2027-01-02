@@ -115,6 +115,21 @@ fn faiths_mix_as_peoples_do() {
     assert!(folk.faiths_at(cell(&g, 9.1)).len() == 1, "one faith on both sides of two peoples' border");
 }
 
+#[test]
+#[cfg_attr(any(), bloomery("ANALYSIS-FOLK-MIXING-004"))]
+fn who_lives_at_a_place_is_told() {
+    let g = grid();
+    let p = world(&g, "kingdom", 900.0);
+    let folk = Folk::of(&p, &g, KM).unwrap();
+    let told = |lon: f64| geoforge_folk::told::told(&folk, &p, cell(&g, lon));
+    assert!(told(-10.0).is_empty(), "nobody else");
+    let [(parted, whom), (who, shares)] = &told(8.75)[..] else { panic!("{:?}", told(8.75)) };
+    assert!(*parted == "Parted by a border" && whom.ends_with(", who were one with the West"), "{whom}");
+    assert!(*who == "Who lives there" && shares.contains("%, East "), "{shares}");
+    let faiths = told(11.75);
+    assert!(faiths.iter().any(|(of, said)| *of == "What they believe" && said.starts_with("Old ") && said.contains("%, New ")), "{faiths:?}");
+}
+
 /// A few of the ruling people live among those they rule, more than of any other as near.
 #[test]
 #[cfg_attr(any(), bloomery("ANALYSIS-FOLK-MIXING-002"))]

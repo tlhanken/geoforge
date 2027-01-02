@@ -16,7 +16,7 @@ habitable giant_deposits 4 c0cd6cc3de7ff3bf 69c4442664768097
 habitable hydrology 8 609e37b5e0e428c7 ef48d14b25ab9a8b
 habitable passes 1 e6248907effff6a1 04247f5e25a928fa
 habitable people 9 1b37df66f35e4918 18a62449cbce2e55
-habitable states 2 b5e417352e40932d 91cc8ffae5640a23
+habitable states 3 334a0a96180cc45d d876da732ede52be
 habitable tectonics 16 2a853cdb36cecf1c f3e784619864722d
 habitable towns 7 2b943782492f42af b214325d22fb6d14
 mars circulation 21 9dc5aaef66ad11d6 f83a213ca5c78d2c

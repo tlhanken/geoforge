@@ -20,3 +20,10 @@ title = "Shares of faiths at a place"
 manual = false
 design = "design/mixing.md#faiths"
 ears = { type = "ubiquitous", system = "geoforge-folk", action = "tell the share of each faith among those who live at a place" }
+
+[[requirements]]
+id = "ANALYSIS-FOLK-MIXING-004"
+title = "Who lives at a place, in words"
+manual = false
+design = "design/mixing.md#in-words"
+ears = { type = "event", trigger = "a place is asked about", system = "geoforge-folk", action = "tell in words the shares of its cultures and faiths where there are several, and the people its own were once one with" }

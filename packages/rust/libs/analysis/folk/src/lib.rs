@@ -6,6 +6,7 @@
 //! stored: it follows from the three maps and where people live.
 
 pub mod sisters;
+pub mod told;
 
 use geoforge_core::Error;
 use geoforge_core::grid::{Cell, Grid};

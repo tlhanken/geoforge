@@ -9,3 +9,8 @@ culture is that of most who live there, 55% at the least.
 ## Faiths
 
 What a place's people believe mixes in the same way, without the rulers' pull.
+
+## In words
+
+A place is told of by the share of each culture and of each faith among those who live there, a hundredth or more, where
+there are several; and where a border parted its people, by whom they were one with.
