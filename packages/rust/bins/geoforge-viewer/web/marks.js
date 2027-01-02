@@ -7,6 +7,8 @@ import { $, api, esc, panel, q, tip } from '/core.js';
 
 export const field = (id, label, control) => `<label class="field" for="${id}">${label}${control}</label>`;
 export const text = (id, label, value, hint) => field(id, label, `<input id="${id}" type="text" maxlength="60" value="${esc(value ?? '')}" placeholder="${esc(hint)}">`);
+// Text, with some to choose from.
+export const suggested = (id, label, value, hint, some) => text(id, label, value, hint).replace('<input ', `<input list="${id}s" `) + `<datalist id="${id}s">${some.map((x) => `<option value="${esc(x)}"></option>`).join('')}</datalist>`;
 export const number = (id, label, value, low, high, step) => field(id, label, `<input id="${id}" type="number" min="${low}" max="${high}" step="${step}" value="${value ?? ''}">`);
 export const select = (id, label, value, options) => field(id, label, `<select id="${id}">${options.map(([v, name]) => `<option value="${esc(v)}" ${v === value ? 'selected' : ''}>${esc(name)}</option>`).join('')}</select>`);
 

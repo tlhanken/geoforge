@@ -383,6 +383,9 @@ pub struct Culture {
     /// The kind of people they are, by the id a universe's file gives it; `None` for humans.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub kind: Option<String>,
+    /// Its way of life, where one was given it: a name; `None` where its land tells.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub way: Option<String>,
     /// How its names sound: a naming style of `geoforge-names`, its name or its text.
     #[serde(default)]
     pub namer: String,

@@ -1,6 +1,7 @@
 [dependencies]
 geoforge-core = { workspace = true }
 geoforge-files = { workspace = true }
+geoforge-folk = { workspace = true }
 geoforge-marks = { workspace = true }
 geoforge-names = { workspace = true }
 geoforge-people = { workspace = true }

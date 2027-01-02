@@ -24,6 +24,9 @@ pub struct Kind {
     pub namers: Vec<String>,
     #[serde(default)]
     pub living: Living,
+    /// Its peoples' way of life, by name; told from their land if left out.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub way: Option<String>,
     /// What its peoples can do today, 1 to 6; as others of their age if left out.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub technology: Option<f64>,

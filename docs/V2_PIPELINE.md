@@ -137,7 +137,7 @@ new kind of body is a new `Generator` registered in `packages/rust/libs/pipeline
 | biomes | `biome` (biome catalog) | catalog partition |
 | creatures | `creatures`: the kinds of animal, each with what it is like, where it began, and its ranges (runs of first cell and length): what it reached, its winters, and ground given by hand; who lives where comes of these with the climate and the people (`Living`) | table |
 | resources | `deposits`: the giant deposits (kind, setting, place, ore in Mt, depth, host-rock age); edited as JSON | table |
-| people | `cultures`: who lives where, each with a name, family, mother culture, living (farming, herding or hunting), hearth, age and step of technology (0: nobody, wilderness); `settled_years`: years since people came; `technology`: what the people of each place can do, 1 tribal, 2 ancient, 3 medieval (a new world's, everywhere), 4 industrial, 5 modern, 6 beyond, as their culture's row says; `population` (people/km²). Each follows a painted one before it. A culture's key is where it began, plus one | partition, field, field, field |
+| people | `cultures`: who lives where, each with a name, family, mother culture, living (farming, herding or hunting), way of life where one was given it, hearth, age and step of technology (0: nobody, wilderness); `settled_years`: years since people came; `technology`: what the people of each place can do, 1 tribal, 2 ancient, 3 medieval (a new world's, everywhere), 4 industrial, 5 modern, 6 beyond, as their culture's row says; `population` (people/km²). Each follows a painted one before it. A culture's key is where it began, plus one | partition, field, field, field |
 | passes | `passes`: the mountain passes, each with its name, height and climb (m), the two valleys it joins, the most that can be taken over it (`carts`, `pack_beasts`, `on_foot`) and the months snow closes it; edited as JSON, and towns, roads and states follow | table |
 | towns | `settlements`: cities and towns of 2000 people and more, each with a name, people, culture, why it stands there (harbour, river port, a mine, a market, a mountain pass, a crossroads of trade…), up to three goods its country makes most outstandingly, what it sells and buys and from whom, and how many it serves; `roads`: the ways that carry most trade between them, by road, river or sea, how much and of what. Both edited as JSON; roads follow settlements set by hand | table, table |
 | states | `states`: whose each cell is, and each state's name, kind of rule (`kingdom`, `empire`, `city-state`…) and capital; `faiths`: what each place believes, the old ways of a family of cultures or a faith that spread from the town where it began; `landmarks`: forts (whose, and whether at a pass, a river crossing or a road) and holy places (of which faith, at a mountain, a spring or a town, and how many look to each), edited as JSON. Each follows a painted one before it | partition, partition, table |
@@ -165,12 +165,13 @@ the products they read instead):
 | `reefs` | Coral reefs and atolls | class PNG + legend |
 | `tides` | How far the sea rises from low water to high at the springs, in six classes from under 0.5 m to over 6 m | class PNG + legend |
 | `herding` | Where herders graze their beasts in summer, in winter and all year: each half's grazing weighed against the way there, up to 300 km | class PNG + legend |
+| `ways` | Each culture's way of life: thirteen of humans' by its living and its land, and any a file or a hand names (`geoforge_folk::ways`) | class PNG + legend |
 | `mixing` | How many of a place's people live among those of another culture, by who lives within 100 km (`geoforge_folk`) | PNG (share) |
 | `productivity` | How much life the sea holds, 0 (gyre desert) to 1 (upwelling coast) | grayscale PNG + note |
 | `pressure_jan`, `pressure_jul` | Sea-level pressure, hPa; previews blue below the mean to red above, isobars every 4 hPa | 16-bit grayscale PNG + `<view>.json` with the units and range |
 
 Every view has a world file and projection (`.pgw`, `.prj`). The groups `climate_maps`
-(Köppen, pressure, dunes), `oceans`, `resources`, `hazards` and `peoples` (herding) name all of theirs at once
+(Köppen, pressure, dunes), `oceans`, `resources`, `hazards` and `peoples` (herding, mixing, ways) name all of theirs at once
 (`render <dir> hazards`). Legends give each class's share of the area mapped (the land,
 for land maps).
 

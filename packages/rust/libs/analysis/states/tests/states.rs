@@ -44,6 +44,7 @@ fn world(g: &AnyGrid, towns: Towns) -> Products {
         technology: 3.0,
         living: Living::Farming,
         kind: None,
+        way: None,
         namer: "norse".into(),
     };
     let owner = g.cells().map(|c| if land(c) { 1 + u32::from(at(c).lon_deg > 0.0) } else { 0 }).collect();

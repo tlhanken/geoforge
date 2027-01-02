@@ -1,7 +1,7 @@
 schema_version = 1
 
 [crates."geoforge-analysis"]
-rdeps = 16
+rdeps = 17
 
 [crates."geoforge-atmosphere"]
 rdeps = 15
@@ -46,7 +46,7 @@ rdeps = 12
 rdeps = 15
 
 [crates."geoforge-drift"]
-rdeps = 25
+rdeps = 26
 
 [crates."geoforge-elevation"]
 rdeps = 13
@@ -121,7 +121,7 @@ rdeps = 11
 rdeps = 12
 
 [crates."geoforge-physics"]
-rdeps = 33
+rdeps = 34
 
 [crates."geoforge-pipeline"]
 rdeps = 4
@@ -142,7 +142,7 @@ rdeps = 7
 rdeps = 2
 
 [crates."geoforge-silt"]
-rdeps = 17
+rdeps = 18
 
 [crates."geoforge-starfield"]
 rdeps = 11
@@ -160,13 +160,13 @@ rdeps = 12
 rdeps = 1
 
 [crates."geoforge-surface-common"]
-rdeps = 37
+rdeps = 38
 
 [crates."geoforge-systems"]
 rdeps = 9
 
 [crates."geoforge-tectonics"]
-rdeps = 24
+rdeps = 25
 
 [crates."geoforge-tides"]
 rdeps = 5

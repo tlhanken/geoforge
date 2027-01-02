@@ -12,6 +12,9 @@ use serde::{Deserialize, Serialize};
 /// The most letters of a name.
 pub const LONGEST_NAME: usize = 60;
 
+/// The way of life a people's land tells.
+pub const OF_ITS_LAND: &str = "As its land makes it";
+
 /// What a people is like, as far as it is said.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct Folk {
@@ -22,6 +25,9 @@ pub struct Folk {
     pub namer: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub living: Option<Living>,
+    /// Its way of life, by name; with [`OF_ITS_LAND`] its land tells it again.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub way: Option<String>,
     /// What it can do, from 1 to 6.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub technology: Option<f64>,
@@ -30,6 +36,7 @@ pub struct Folk {
 impl Folk {
     pub(crate) fn check(&self) -> Result<(), String> {
         named(self.name.as_deref())?;
+        named(self.way.as_deref())?;
         if self.technology.is_some_and(|t| !(1.0..=6.0).contains(&t)) {
             return Err("what a people can do lies between 1 and 6".into());
         }
@@ -105,6 +112,9 @@ fn make(row: &mut Culture, folk: &Folk, seed: u64) {
     }
     if let Some(name) = &folk.name {
         row.name = name.trim().into();
+    }
+    if let Some(way) = &folk.way {
+        row.way = Some(way.trim().to_string()).filter(|w| w != OF_ITS_LAND);
     }
     row.living = folk.living.unwrap_or(row.living);
     row.technology = folk.technology.unwrap_or(row.technology);

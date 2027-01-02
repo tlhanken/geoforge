@@ -242,7 +242,7 @@ fn spread_out(ctx: &RunContext<'_>, g: &Ground<'_>, relief: &Field<f32>, gives: 
         .collect::<Result<_, Error>>()?;
     let names = given.iter().map(|(_, h)| h.and_then(|h| h.name.clone())).collect();
     let starts = given.into_iter().map(|g| g.0).collect::<Vec<_>>();
-    let kinds = starts.iter().map(|s| s.kind.map(|k| p.kinds[k].id.clone())).collect();
+    let kinds = starts.iter().map(|s| s.kind.map(|k| p.kinds[k].clone())).collect();
     let settled = land.settle(&starts);
     let peoples = Peoples { starts, names, kinds, styles, breadth_km: p.breadth_km, lag: if by_hand { 0.0 } else { FRONTIER_LAGS * p.lag } };
     Ok((cultures::cultures(&land, &settled, &peoples, seed), settled.first))

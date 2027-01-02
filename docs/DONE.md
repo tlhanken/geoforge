@@ -5,6 +5,15 @@ change measured and what it left open. Kept for its numbers and reasons; nothing
 scheduled. What comes next is in `TODO.md`, which carries over the open items still wanted.
 "Item N" in the realism notes and proposals means the numbers below.
 
+## 2 January 2027: ways of life
+
+- **Every culture has a way of life**: one of thirteen, such as field lords, hill clans or nomads, told from how it lives and the land most of it lives
+  on (`geoforge_folk::ways`), or any name that a universe's file of peoples or a hand gives it (`way` on the culture's row). A new map, `ways`, and the
+  biome most of a people live in beside it at every place. Nothing is stored, so worlds already made have it.
+- **Against 122 peoples of about 1500**: 62 of the 80 the limits were set on are told right, and 28 of 42 written down afterwards (farmers 11 of 22,
+  herders and hunters 17 of 20). Steep coasts are told as mariners' where hill clans lived.
+- **In made worlds**: seed 42 is field lords (29% of peopled land, 69% of people) and nomads (42%, 1%); seeds 7 and 1066 have all thirteen.
+
 ## 2 January 2027: peoples and kingdoms shape each other
 
 - **Borders settle where peoples meet** (`[params.states] tongues_km`, 200), as they do on rivers and heights. Within 100 km of where a state's reach

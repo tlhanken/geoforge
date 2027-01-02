@@ -4,7 +4,8 @@ name: Folk
 tagline: How peoples, faiths and kingdoms part and mix.
 description: |
   The folk feature tells which halves of a people an old border has made
-  cultures of their own, and who lives among others where peoples meet.
+  cultures of their own, who lives among others where peoples meet, and what
+  way of life each people has.
 ---
 
 # Folk
@@ -17,13 +18,16 @@ Owned by `packages/rust/libs/analysis/folk`.
 
 - Tell the sister cultures that lasting borders make.
 - Tell the shares of cultures and faiths at a place.
+- Tell each culture's way of life and its country.
 
 ## Design documents
 
 - [Sisters](design/sisters.md)
 - [Mixing](design/mixing.md)
+- [Ways of life](design/ways.md)
 
 ## Requirement groups
 
 - `SISTERS`
 - `MIXING`
+- `WAYS`

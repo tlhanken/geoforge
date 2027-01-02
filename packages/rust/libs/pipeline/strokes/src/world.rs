@@ -27,6 +27,8 @@ pub struct Brushes {
     pub new_culture: Option<u32>,
     /// The naming styles there are for one.
     pub namers: Vec<&'static str>,
+    /// The ways of life there are for one, beside any other name.
+    pub ways: Vec<&'static str>,
     /// Where its peoples begin, set by hand or as the world drew them.
     pub homelands: Vec<Homeland>,
     pub homelands_by_hand: bool,
@@ -107,6 +109,7 @@ pub fn brushes(world: &World) -> Result<Brushes> {
         maps,
         new_culture,
         namers: geoforge_names::Style::names().collect(),
+        ways: std::iter::once(crate::OF_ITS_LAND).chain(geoforge_folk::ways::Way::ALL.iter().map(|w| w.info().1)).collect(),
         homelands_by_hand: !by_hand.is_empty(),
         homelands: if by_hand.is_empty() { cultures.as_ref().map(|(made, _)| begun(made)).unwrap_or_default() } else { by_hand },
         towns: world.has_product(ProductId::Settlements),
@@ -377,7 +380,7 @@ fn begun(made: &ProductData) -> Vec<Homeland> {
 
 fn check_homelands(homelands: &[Homeland]) -> Result<()> {
     let sound = |h: &Homeland| {
-        let folk = crate::Folk { name: h.name.clone(), namer: h.namer.clone(), living: None, technology: h.technology };
+        let folk = crate::Folk { name: h.name.clone(), namer: h.namer.clone(), living: None, way: None, technology: h.technology };
         folk.check()?;
         let within = |v: f64, most: f64| (-most..=most).contains(&v);
         if within(h.lat, 90.0) && within(h.lon, 360.0) && (1.0..=1e6).contains(&h.years) { Ok(()) } else { Err("a homeland lies on the globe and began from 1 to a million years ago".to_string()) }

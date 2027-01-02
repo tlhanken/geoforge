@@ -7,6 +7,7 @@
 
 pub mod sisters;
 pub mod told;
+pub mod ways;
 
 use geoforge_core::Error;
 use geoforge_core::grid::{Cell, Grid};
@@ -17,7 +18,7 @@ use geoforge_products::Products;
 use geoforge_products::surface::Culture;
 use rayon::prelude::*;
 use sisters::Sister;
-use std::collections::{BTreeMap, HashSet, VecDeque};
+use std::collections::{BTreeMap, HashSet};
 
 /// The products folk are worked out from.
 pub const READS: [ProductId; 7] = [ProductId::Elevation, ProductId::Relief, ProductId::Rivers, ProductId::Population, ProductId::Cultures, ProductId::States, ProductId::Faiths];
@@ -101,6 +102,18 @@ impl<'a> Folk<'a> {
         Some(self.culture[c as usize]).filter(|k| *k != 0).map(|k| Key(k.into()))
     }
 
+    /// The biome most of culture `k` live in, by name.
+    #[must_use]
+    pub fn country<'b>(&self, p: &'b Products, k: Key) -> Option<&'b str> {
+        let biomes = p.biome()?;
+        let mut live: BTreeMap<u32, f64> = BTreeMap::new();
+        for c in (0..self.grid.len()).filter(|&c| u64::from(self.culture[c]) == k.0) {
+            *live.entry(biomes.owner.values[c]).or_default() += f64::from(self.people[c]);
+        }
+        let most = live.into_iter().max_by(|a, b| a.1.total_cmp(&b.1))?;
+        Some(&biomes.table.get(Key(most.0.into()))?.name)
+    }
+
     /// The cultures of those who live at `c`, its own first and then the most; none where nobody lives.
     #[must_use]
     pub fn cultures_at(&self, c: Cell) -> Vec<Part> {
@@ -131,19 +144,7 @@ impl<'a> Folk<'a> {
             let own = self.culture[*c as usize];
             own != 0 && self.grid.neighbors(*c).iter().any(|b| ![0, own].contains(&self.culture[b as usize]))
         };
-        let mut from: Vec<Option<Cell>> = vec![None; self.grid.len()];
-        let mut next: VecDeque<Cell> = self.grid.cells().filter(meets).collect();
-        next.iter().for_each(|&c| from[c as usize] = Some(c));
-        while let Some(a) = next.pop_front() {
-            let Some(start) = from[a as usize] else { continue };
-            for b in self.grid.neighbors(a).iter() {
-                if from[b as usize].is_none() && self.grid.center(start).angle_to(self.grid.center(b)) * self.radius_km <= FURTHEST_KM {
-                    from[b as usize] = Some(start);
-                    next.push_back(b);
-                }
-            }
-        }
-        from.into_iter().map(|f| f.is_some()).collect()
+        ways::within(self.grid, self.grid.cells().filter(meets), FURTHEST_KM / self.radius_km).into_iter().map(|f| f.is_some()).collect()
     }
 
     /// Who lives at `c`, by whose land each cell is: its own, and those who came from others' near by.
