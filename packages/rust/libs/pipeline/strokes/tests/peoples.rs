@@ -305,10 +305,11 @@ fn animals_are_let_live() {
     use geoforge_products::creatures::{Creature, holds};
     let mut s = Studio::new("animals");
     let of = |p: &Products, id: &str| -> Creature { p.creatures().unwrap().rows.values().find(|c| c.kind.id == id).unwrap().clone() };
-    let widest = s.first.creatures().unwrap().rows.values().max_by_key(|c| c.reach.iter().map(|r| r[1]).sum::<u32>()).unwrap().clone();
+    let pole = s.grid.cells().find(|&c| s.at(c).0 > 85.0).unwrap();
+    let elsewhere = s.first.creatures().unwrap().rows.values().filter(|c| !holds(&c.reach, pole));
+    let widest = elsewhere.max_by_key(|c| c.reach.iter().map(|r| r[1]).sum::<u32>()).unwrap().clone();
     let id = widest.kind.id.clone();
     let has = s.grid.cells().filter(|&c| holds(&widest.reach, c) && s.at(c).0.abs() < 70.0).nth(5).unwrap();
-    let pole = s.grid.cells().find(|&c| s.at(c).0 > 85.0 && !holds(&widest.reach, c)).unwrap();
     let (at_has, at_pole) = (s.at(has), s.at(pole));
     s.paint(Tool::Live { animal: id.clone(), here: false }, 600.0, &[at_has]);
     s.paint(Tool::Live { animal: id.clone(), here: true }, 600.0, &[at_pole]);

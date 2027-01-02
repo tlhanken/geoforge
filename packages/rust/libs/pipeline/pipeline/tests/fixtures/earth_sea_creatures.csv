@@ -1,0 +1,15 @@
+kind,Barents 74 38,Beaufort 73 -142,Baffin 71 -66,Bering 58 -176,NorthSea 57 3,NAtlantic 45 -35,Pacific 0 -140,Weddell -68 -42,Ross -74 -175,SIndian -58 90
+orca,1,-,1,1,1,1,-,1,1,1
+whale,1,1,1,1,-,1,-,1,1,1
+dolphin,-,0,0,-,1,1,1,0,0,0
+walrus,1,1,1,1,0,0,0,0,0,0
+beluga,1,1,1,1,0,0,0,0,0,0
+narwhal,1,-,1,0,0,0,0,0,0,0
+ringed-seal,1,1,1,1,0,0,0,0,0,0
+leopard-seal,0,0,0,0,0,0,0,1,1,1
+polar-cod,1,1,1,1,0,0,0,0,0,0
+cod,1,0,-,1,1,-,0,0,0,0
+penguin,0,0,0,0,0,0,0,1,1,-
+snow-petrel,0,0,0,0,0,0,0,1,1,1
+albatross,0,0,0,1,0,0,-,-,0,1
+tuna,0,0,0,0,-,1,1,0,0,0

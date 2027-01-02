@@ -56,7 +56,7 @@ weight_kg = 50
 coldest_month_c = { from = -60, to = 2 }
 group = "bird"
 id = "penguin"
-lives = { cold_coast = "common" }
+lives = { cold_coast = "common", cold_ocean = "rare" }
 moves = "swims"
 name = "Penguin"
 niche = "diving bird"
@@ -487,3 +487,16 @@ plural = "swallows"
 roams = { how = "migrates", journey_km = 9000, km = 2 }
 weight_kg = 0.02
 winters = { above_c = 12, lives = { savanna = "common", temperate_grassland = "rare", tropical_seasonal_forest = "uncommon", wetland = "uncommon" } }
+
+[[kind]]
+coldest_month_c = { from = -60, to = -1 }
+group = "bird"
+id = "snow-petrel"
+lives = { cold_coast = "uncommon", cold_ocean = "uncommon" }
+moves = "flies"
+name = "Snow petrel"
+niche = "ice bird"
+people_per_km2 = 10
+plural = "snow petrels"
+roams = { how = "wanders", km = 800 }
+weight_kg = 0.3

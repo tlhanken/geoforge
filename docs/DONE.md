@@ -5,6 +5,17 @@ change measured and what it left open. Kept for its numbers and reasons; nothing
 scheduled. What comes next is in `TODO.md`, which carries over the open items still wanted.
 "Item N" in the realism notes and proposals means the numbers below.
 
+## 2 January 2027: animals of the cold seas
+
+- **Every broad sea has animals.** Few kinds bore a sea whose coldest month is under -4 °C, and only lands with too few kinds were given more. Six kinds
+  of the ice come in (beluga, narwhal, ringed seal, leopard seal, polar cod, snow petrel), whales and orcas go as far into the cold as they do on Earth
+  and round the whole of it, and a broad sea with too few kinds gets more, as a land does (`at_least_at_sea`).
+- **In made worlds** the sea without any animal falls from 22%, 6% and 8% to none or next to it (seeds 42, 7 and 1066). Of land's animals only the salmon,
+  which live in both, have moved.
+- **On Earth**, 14 kinds at ten places at sea: 83% of the places they live in are reached, and they keep out of 97% of the others.
+
+![How many kinds live in each part of the sea, before and after](images/cold-seas.png)
+
 ## 2 January 2027: ancestry, apart from culture
 
 - **Newcomers marry those they find** as they spread (`JOIN_KM`, 100, in `geoforge_people::spread`), so a culture can speak as its founders did and
