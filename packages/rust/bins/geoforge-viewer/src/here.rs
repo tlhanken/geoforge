@@ -18,7 +18,7 @@ use rayon::prelude::*;
 use serde::Serialize;
 
 /// The derived maps read at every place.
-pub const READ_AT_PLACES: [View; 4] = [View::Koppen, View::Soil, View::Fertility, View::Timber];
+pub const READ_AT_PLACES: [View; 5] = [View::Koppen, View::Soil, View::Fertility, View::Timber, View::Ways];
 
 /// Work out ahead the maps read at every place of a world.
 pub(crate) fn ready(l: &Loaded) {

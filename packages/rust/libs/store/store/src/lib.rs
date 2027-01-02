@@ -90,6 +90,7 @@ const PEOPLES_TEMPLATE: &str = r##"# Kinds of people of this universe, beside it
 # living = "farming"               # or herding, or hunting
 # relief_m = { from = 500, to = 9000 }   # their own land: mountains
 # feeds = 4                        # people per km2 there, whatever the soil
+# way = "Deep holds"               # their way of life, by any name
 "##;
 /// What a new universe's first one says: how to write one, with an example left off.
 const CREATURES_TEMPLATE: &str = r##"# Animals of this universe, added to Earth's. Every .toml file in this folder is read, by name.

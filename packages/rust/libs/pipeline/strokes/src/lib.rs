@@ -21,7 +21,7 @@ pub mod world;
 
 pub use ground::{GROUNDS, Ground, Slider};
 pub use maps::{SHADES, Shade, shade};
-pub use peoples::{Folk, LONGEST_NAME};
+pub use peoples::{Folk, LONGEST_NAME, OF_ITS_LAND};
 pub use plates::{Arrow, KM_PER_CM_YR, MOST_CM_YR, NewPlate, Plates};
 pub use towns::PEOPLE;
 

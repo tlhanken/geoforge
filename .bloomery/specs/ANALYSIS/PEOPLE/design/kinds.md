@@ -7,7 +7,7 @@ A world's peoples are human, and sound like languages of Earth or like ones draw
 ## Files
 
 A universe's `peoples` folder holds files of other kinds, each with an id, how many homelands a
-world gets, its naming styles, its living and what land is its own: by biome, height and relief. Of
+world gets, its naming styles, its living, its way of life by name, and what land is its own: by biome, height and relief. Of
 two with one id the later file's stands. A file that makes no sense is refused by name.
 
 ## Land of their own

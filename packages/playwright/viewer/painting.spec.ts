@@ -235,6 +235,8 @@ test('peoples and towns are set down, and stand when applied', {
   await page.locator('#making').click();
   await page.locator('#folkname').fill('Moonfolk');
   await page.locator('#folknamer').selectOption('hawaiian');
+  await expect(page.locator('#folkways option[value="Hill clans"]')).toBeAttached();
+  await page.locator('#folkway').fill('Deep holds');
   const city = body.cities.filter((c: any) => Math.abs(c.lat_deg) < 60 && Math.abs(c.lon_deg) < 150)[0];
   const at: [number, number] = [city.lat_deg, city.lon_deg];
   await brush(page, at, [at[0], at[1] + 3]);
@@ -268,6 +270,7 @@ test('peoples and towns are set down, and stand when applied', {
   await expect.poll(async () => (await scene(page, body.address)).job, { timeout: 120_000 }).toBe('done');
   expect(await told('Culture')).toContain('Moonfolk');
   expect(await told('Culture')).toContain('hawaiian names');
+  expect(await told('Way of life')).toBe('Deep holds');
   expect(await told('Town')).toContain('Alltown');
   await expect(page.locator('#unpaint')).toBeEnabled();
   await page.locator('#unpaint').click();

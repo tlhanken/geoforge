@@ -19,6 +19,7 @@ use geoforge_core::grid::{AnyGrid, Cell, Grid};
 use geoforge_core::product::ProductId;
 use geoforge_deposits::Deposit;
 use geoforge_folk::Folk;
+use geoforge_folk::ways::{self, Ways};
 use geoforge_people::herds::{self, Herds};
 use geoforge_products::Products;
 use geoforge_tides::TideRange;
@@ -58,6 +59,8 @@ pub enum View {
     Herding,
     /// The share of a place's people who live among those of another culture.
     Mixing,
+    /// What each people is, by how it lives and where.
+    Ways,
 }
 
 impl View {
@@ -69,13 +72,13 @@ impl View {
         v.extend(Hazard::ALL.map(Self::Hazard));
         v.push(Self::Lightning);
         v.extend([Self::Pressure { july: false }, Self::Pressure { july: true }, Self::Dunes]);
-        v.extend([Self::SeaIce, Self::Reefs, Self::Productivity, Self::Tides, Self::Herding, Self::Mixing]);
+        v.extend([Self::SeaIce, Self::Reefs, Self::Productivity, Self::Tides, Self::Herding, Self::Mixing, Self::Ways]);
         v
     }
 
     /// Views by group name: `appearance` (true colour), `climate_maps` (Köppen, pressure, dunes),
     /// `oceans` (sea ice, reefs, productivity, tides), `resources` (deposits, soils, fertility,
-    /// timber), `hazards` or `peoples` (herding, mixing).
+    /// timber), `hazards` or `peoples` (herding, mixing, ways).
     #[must_use]
     pub fn group(name: &str) -> Option<Vec<Self>> {
         match name {
@@ -84,7 +87,7 @@ impl View {
             "oceans" => Some(vec![Self::SeaIce, Self::Reefs, Self::Productivity, Self::Tides]),
             "resources" => Some(Self::all().into_iter().filter(|v| matches!(v, Self::Soil | Self::Fertility | Self::Timber | Self::Deposit(_))).collect()),
             "hazards" => Some(Self::all().into_iter().filter(|v| matches!(v, Self::Hazard(_) | Self::Lightning)).collect()),
-            "peoples" => Some(vec![Self::Herding, Self::Mixing]),
+            "peoples" => Some(vec![Self::Herding, Self::Mixing, Self::Ways]),
             _ => None,
         }
     }
@@ -109,6 +112,7 @@ impl View {
             Self::Tides => "tides",
             Self::Herding => "herding",
             Self::Mixing => "mixing",
+            Self::Ways => "ways",
         }
     }
 
@@ -130,6 +134,7 @@ impl View {
             Self::Tides => &[ProductId::Elevation],
             Self::Herding => &herds::READS,
             Self::Mixing => &geoforge_folk::READS,
+            Self::Ways => &ways::READS,
             _ => &ground::READS,
         }
     }
@@ -277,6 +282,12 @@ pub fn compute(view: View, s: &Source) -> Option<Map> {
         View::Pressure { july } => Map::Quantity(Quantity { cells: geoforge_analysis::pressure::seasonal(s.products, s.grid, s.body, july)?, units: "hPa", contour: 4.0 }),
         View::Herding => Map::Classes(tally(s.grid, &Herds::of(s.products, s.ground()?).ok()?.over(s.ground()?), herds::class, &herds::CLASSES)),
         View::Mixing => chances(Folk::of(s.products, s.grid, s.body.exterior.radius_km).ok()?.mixed(), "share of those who live there who are of another culture than most".into()),
+        View::Ways => {
+            let folk = Folk::of(s.products, s.grid, s.body.exterior.radius_km).ok()?;
+            let ways = Ways::of(s.products, s.ground()?, &folk)?;
+            let told = |w: usize| (ways.all()[w].code.as_str(), ways.all()[w].name.as_str(), ways.all()[w].color);
+            Map::Classes(tally(s.grid, &ways.over(&folk, s.grid), told, &(0..ways.all().len()).collect::<Vec<_>>()))
+        }
         View::SeaIce | View::Reefs | View::Productivity | View::Tides => of_the_sea(view, s).filter(|_| sea)?,
     })
 }
@@ -298,7 +309,7 @@ fn of_the_sea(view: View, s: &Source) -> Option<Map> {
 }
 
 /// Index cells into a legend of the classes present (in `order`), with area shares.
-fn tally<T: Copy + PartialEq>(grid: &AnyGrid, cells: &[Option<T>], info: impl Fn(T) -> (&'static str, &'static str, [u8; 3]), order: &[T]) -> Classes {
+fn tally<'n, T: Copy + PartialEq>(grid: &AnyGrid, cells: &[Option<T>], info: impl Fn(T) -> (&'n str, &'n str, [u8; 3]), order: &[T]) -> Classes {
     let mut area = vec![0.0; order.len()];
     let index: Vec<Option<usize>> = cells.iter().map(|c| c.map(|v| order.iter().position(|&o| o == v).expect("every class is in the order"))).collect();
     for (c, k) in index.iter().enumerate() {

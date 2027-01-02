@@ -1,0 +1,123 @@
+place,lat,lon,living,way,list
+Ile-de-France,48.8,2.4,farming,field_lords,set
+Castile,41.3,-4.5,farming,field_lords,set
+Thrace,42,25.5,farming,field_lords,set
+Poland,52,19.5,farming,field_lords,set
+Hungary,47,20,farming,field_lords,set
+Deccan,17.5,76.5,farming,field_lords,set
+Malwa,23.5,76,farming,field_lords,set
+Beauce and Anjou,47.5,0.5,farming,field_lords,set
+Nile delta,30.8,31,farming,river,set
+Upper Egypt,26.5,32,farming,river,set
+Mesopotamia,32.5,45,farming,river,set
+Ganges,25.8,83,farming,river,set
+Punjab,31,73.5,farming,river,set
+Lower Yangtze,31,117.5,farming,river,set
+North China plain,35.5,115,farming,river,set
+Cambodia,11.8,105,farming,river,set
+Inner Niger,14.5,-4.2,farming,river,set
+Muscovy,56,38,farming,woodland,set
+Lithuania,55,25,farming,woodland,set
+Saxony,51.5,10.5,farming,woodland,set
+Iroquoia,43,-76.5,farming,woodland,set
+Middle Mississippi,38,-88.5,farming,woodland,set
+Scottish Highlands,57.3,-4.8,farming,hill_clans,set
+Albania,42,20.2,farming,hill_clans,set
+Svaneti and Ossetia,42.8,43.5,farming,hill_clans,set
+Kurdistan,37,43.5,farming,hill_clans,set
+High Atlas,31.5,-7,farming,hill_clans,set
+Swiss Alps,46.6,8.5,farming,hill_clans,set
+Pashtun hills,33.5,69.5,farming,hill_clans,set
+Nagaland,26,94.5,farming,hill_clans,set
+Peten,17,-90,farming,jungle_gardeners,set
+Middle Congo,0,20,farming,jungle_gardeners,set
+Upper Amazon,-4,-69,farming,jungle_gardeners,set
+Inner Borneo,1,114.5,farming,jungle_gardeners,set
+New Guinea highlands,-5.8,144,farming,jungle_gardeners,set
+Mongolia,46.5,104,herding,nomads,set
+Kazakh steppe,48.5,68,herding,nomads,set
+Pontic steppe,47.5,38,herding,nomads,set
+Lapland,68,24,herding,nomads,set
+Yamal,68,71,herding,nomads,set
+Changtang,32.5,88,herding,highland_herders,set
+Kyrgyz Tian Shan,41.5,75.5,herding,highland_herders,set
+Altiplano,-17.5,-69,farming,highland_herders,set
+Amdo,34.5,99.5,herding,highland_herders,set
+Masai steppe,-3,36.5,herding,savanna_cattle,set
+Dinka,7.5,29.5,herding,savanna_cattle,set
+Fulani of Futa and Masina,14,-11,herding,savanna_cattle,set
+Tswana,-25.5,26,farming,savanna_cattle,set
+Natal,-28.5,30.5,farming,savanna_cattle,set
+Ankole,-0.5,30.7,farming,savanna_cattle,set
+Norway's fjords,61,6.5,farming,mariners,set
+Denmark,55.8,10,farming,mariners,set
+Portugal,39.5,-8.5,farming,mariners,set
+Swahili coast,-6,39,farming,mariners,set
+Fujian,25.5,118.8,farming,mariners,set
+Peloponnese and Attica,37.5,22.8,farming,mariners,set
+Malacca,2.5,102.3,farming,mariners,set
+Visayas,11,123.5,farming,island_voyagers,set
+Moluccas,-3.3,128.8,farming,island_voyagers,set
+Hispaniola,18.9,-71.2,farming,island_voyagers,set
+Luzon,16,121,farming,island_voyagers,set
+Haida and Tlingit,55.5,-131.5,hunting,fishers,set
+Yamana,-54.8,-68.5,hunting,fishers,set
+Ainu,43.2,142.8,hunting,fishers,set
+Kamchatka,55,159,hunting,fishers,set
+West Greenland,67,-52.5,hunting,fishers,set
+Chumash,34.5,-119.5,hunting,fishers,set
+Nejd,25.5,44.5,herding,desert,set
+Tuareg of Air,18,7.5,herding,desert,set
+Western Sahara,23,-13.5,herding,desert,set
+Northern Somalia,9,48,herding,desert,set
+Karakum,39,59.5,herding,desert,set
+Siwa and Fezzan,27,14,farming,desert,set
+Central Australia,-24,133.5,hunting,hunters,set
+Western plains,42,-103,hunting,hunters,set
+Northern Ontario,52,-90,hunting,hunters,set
+Patagonia,-45,-69.5,hunting,hunters,set
+Kalahari,-23,22,hunting,hunters,set
+Great Basin,40,-116.5,hunting,hunters,set
+Inner Alaska,65,-153,hunting,hunters,set
+Andalusia,37.5,-5,farming,field_lords,aside
+Champagne and Burgundy,47.8,4.5,farming,field_lords,aside
+Wallachia,44.5,26,farming,field_lords,aside
+Gujarat,23,72.5,farming,field_lords,aside
+Bengal,23.8,90,farming,river,aside
+Lower Burma,17.5,95.5,farming,river,aside
+Chao Phraya plain,15,100.4,farming,river,aside
+Dongola,19,30.5,farming,river,aside
+Novgorod,58.5,31.5,farming,woodland,aside
+Central Finland,62,25,farming,woodland,aside
+Cherokee country,35.3,-84,farming,woodland,aside
+Montenegro and Herzegovina,43,18.5,farming,hill_clans,aside
+Kabylia,36.5,4.5,farming,hill_clans,aside
+Yemen highlands,15,44.3,farming,hill_clans,aside
+Garhwal,30.5,79,farming,hill_clans,aside
+Upper Xingu,-12,-53,farming,jungle_gardeners,aside
+Gabon,-0.5,12,farming,jungle_gardeners,aside
+Orinoco headwaters,3,-65,farming,jungle_gardeners,aside
+Dzungaria,45.5,85,herding,nomads,aside
+Crimean steppe,46,34.5,herding,nomads,aside
+Nenets west of the Urals,67.5,55,herding,nomads,aside
+Pamirs,38.3,73.5,herding,highland_herders,aside
+Ladakh,34,78,herding,highland_herders,aside
+Turkana,3.5,35.5,herding,savanna_cattle,aside
+Herero,-20.5,17,herding,savanna_cattle,aside
+Fulani of Adamawa,9,12.5,herding,savanna_cattle,aside
+Holland and Zeeland,52.2,4.6,farming,mariners,aside
+Galicia,42.8,-8.5,farming,mariners,aside
+Malabar,10.5,76.2,farming,mariners,aside
+Genoa,44.4,9,farming,mariners,aside
+Panay and Negros,10.5,122.8,farming,island_voyagers,aside
+Puerto Rico,18.2,-66.4,farming,island_voyagers,aside
+Nootka and Kwakiutl,50,-126.5,hunting,fishers,aside
+Chilote and Chono,-44,-73,hunting,fishers,aside
+Aleuts,54.5,-163.5,hunting,fishers,aside
+Empty Quarter's edge,21,52,herding,desert,aside
+Beja,20,35.5,herding,desert,aside
+Mzab and Touat,30,1.5,farming,desert,aside
+Western Australia's goldfields,-29,122,hunting,hunters,aside
+Chaco,-23,-61,hunting,hunters,aside
+Hudson Bay lowlands,54,-96,hunting,hunters,aside
+Evenks,62,105,hunting,hunters,aside

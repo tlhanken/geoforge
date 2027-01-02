@@ -6,7 +6,8 @@ use geoforge_core::grid::{AnyGrid, Cell, Grid, GridSpec};
 use geoforge_core::key::Key;
 use geoforge_core::shapes::{Field, Network, Partition, Table};
 use geoforge_folk::Folk;
-use geoforge_products::surface::{Culture, Faith, Living, State};
+use geoforge_folk::ways::{Land, Way};
+use geoforge_products::surface::{BiomeClass, Culture, Faith, Living, State};
 use geoforge_products::{ProductData, Products};
 
 const KM: f64 = 6371.0;
@@ -37,6 +38,7 @@ fn world(g: &AnyGrid, rule: &str, relief: f32) -> Products {
         technology: 3.0,
         living: Living::Farming,
         kind: Some("dwarf".into()),
+        way: None,
         namer: "norse".into(),
     };
     let state = |name: &str| State { name: name.into(), color: [9; 3], rule: rule.into(), capital: None };
@@ -128,6 +130,64 @@ fn who_lives_at_a_place_is_told() {
     assert!(*who == "Who lives there" && shares.contains("%, East "), "{shares}");
     let faiths = told(11.75);
     assert!(faiths.iter().any(|(of, said)| *of == "What they believe" && said.starts_with("Old ") && said.contains("%, New ")), "{faiths:?}");
+}
+
+/// The country a people lives in is where most of them are, not most of its land.
+#[test]
+#[cfg_attr(any(), bloomery("ANALYSIS-FOLK-WAYS-003"))]
+fn a_peoples_country_is_told() {
+    let g = grid();
+    let mut p = world(&g, "duchy", 0.0);
+    let west = |c: Cell| g.center(c).to_lat_lon().lon_deg < -10.0;
+    let biome = |name: &str| BiomeClass { slug: name.to_lowercase(), name: name.into(), color: [0; 3], tags: Vec::new() };
+    let owner = Field::from_values(g.spec(), g.cells().map(|c| 1 + u32::from(west(c))).collect());
+    p.insert(ProductData::Biome(Partition { owner, table: Table { rows: [(Key(1), biome("Savanna")), (Key(2), biome("Wetland"))].into() } }));
+    let mut people = p.population().unwrap().clone();
+    g.cells().filter(|&c| west(c)).for_each(|c| people.values[c as usize] *= 20.0);
+    p.insert(ProductData::Population(people));
+    let folk = Folk::of(&p, &g, KM).unwrap();
+    let told = geoforge_folk::told::told(&folk, &p, cell(&g, -5.0));
+    assert_eq!(told[0], ("Its people live", "West, mostly in wetland".to_string()));
+}
+
+/// What tells each way of life from the next.
+#[test]
+#[cfg_attr(any(), bloomery("ANALYSIS-FOLK-WAYS-001"))]
+fn a_land_tells_its_peoples_way() {
+    let plain = Land { people_km2: 20.0, temperature_c: 11.0, rain_mm: 700.0, height_m: 150.0, relief_m: 60.0, ..Land::default() };
+    let wooded = |biome: &str| [(biome.to_string(), 1.0)].into();
+    let empty = Land { people_km2: 1.0, biomes: wooded("temperate_deciduous_forest"), ..plain.clone() };
+    let hot = Land { temperature_c: 25.0, rain_mm: 900.0, biomes: wooded("savanna"), ..empty.clone() };
+    let arid = Land { rain_mm: 80.0, biomes: wooded("hot_desert"), ..hot.clone() };
+    let high = Land { height_m: 3500.0, ..empty.clone() };
+    let coast = Land { by_sea: 0.6, ..plain.clone() };
+    let valley = Land { by_river: 0.9, ..plain.clone() };
+    use Living::{Farming, Herding, Hunting};
+    for (land, living, way) in [
+        (plain.clone(), Farming, Way::FieldLords),
+        (valley.clone(), Farming, Way::River),
+        (Land { by_river: 0.9, by_sea: 0.6, ..arid.clone() }, Farming, Way::River),
+        (Land { by_river: 0.9, ..coast.clone() }, Farming, Way::Mariners),
+        (coast.clone(), Farming, Way::Mariners),
+        (empty.clone(), Farming, Way::Woodland),
+        (Land { relief_m: 800.0, ..plain.clone() }, Farming, Way::HillClans),
+        (Land { relief_m: 200.0, temperature_c: 3.0, ..plain.clone() }, Farming, Way::HillClans),
+        (Land { biomes: wooded("tropical_rainforest"), ..hot.clone() }, Farming, Way::JungleGardeners),
+        (hot.clone(), Farming, Way::SavannaCattle),
+        (arid.clone(), Farming, Way::Desert),
+        (high.clone(), Farming, Way::HighlandHerders),
+        (high.clone(), Herding, Way::HighlandHerders),
+        (empty.clone(), Herding, Way::Nomads),
+        (hot.clone(), Herding, Way::SavannaCattle),
+        (arid, Herding, Way::Desert),
+        (Land { on_islands: 0.9, ..coast.clone() }, Farming, Way::IslandVoyagers),
+        (coast, Hunting, Way::Fishers),
+        (empty, Hunting, Way::Hunters),
+    ] {
+        assert_eq!(land.way(living), way, "{living:?} on {land:?}");
+    }
+    assert!(Way::ALL.iter().all(|w| Way::named(w.info().0) == Some(*w) && Way::named(w.info().1) == Some(*w)), "each is known by its code and its name");
+    assert_eq!(Way::named("Deep holds"), None);
 }
 
 /// A few of the ruling people live among those they rule, more than of any other as near.

@@ -1,0 +1,29 @@
+group = "WAYS"
+
+[[requirements]]
+id = "ANALYSIS-FOLK-WAYS-001"
+title = "A people's way of life from its land"
+manual = false
+design = "design/ways.md#from-its-land"
+ears = { type = "ubiquitous", system = "geoforge-folk", action = "tell each culture's way of life, one of thirteen, from its living and the land its people live on" }
+
+[[requirements]]
+id = "ANALYSIS-FOLK-WAYS-002"
+title = "A way of life given by name"
+manual = false
+design = "design/ways.md#by-name"
+ears = { type = "state", state = "a culture's row names its way of life", system = "geoforge-folk", action = "tell that one" }
+
+[[requirements]]
+id = "ANALYSIS-FOLK-WAYS-003"
+title = "The country a people lives in"
+manual = false
+design = "design/ways.md#its-country"
+ears = { type = "event", trigger = "a place is asked about", system = "geoforge-folk", action = "name the biome where most of its culture's people live" }
+
+[[requirements]]
+id = "ANALYSIS-FOLK-WAYS-004"
+title = "Earth's peoples by their land"
+manual = false
+design = "design/ways.md#against-earth"
+ears = { type = "event", trigger = "Earth's ground and livings are given", system = "geoforge-folk", action = "tell the ways of life of its peoples of about 1500, its misses recorded as gaps" }

@@ -151,12 +151,13 @@ fn peoples_are_painted() {
     let mut s = Studio::new("cultures");
     let there = s.at(s.crowded());
     let key = paint::brushes(&s.world).unwrap().new_culture;
-    let folk = Folk { name: Some("Moonfolk".into()), namer: Some("hawaiian".into()), living: None, technology: Some(4.0) };
+    let folk = Folk { name: Some("Moonfolk".into()), namer: Some("hawaiian".into()), living: None, way: Some("Deep holds".into()), technology: Some(4.0) };
     s.paint(Tool::Culture { culture: key, folk }, 1500.0, &[there]);
     let p = s.made();
     let cell = s.grid.locate(UnitVec3::from_lat_lon(there.0, there.1));
     let row = p.cultures().unwrap().row_at(cell).unwrap();
     assert_eq!((row.name.as_str(), row.family.as_str(), row.technology, p.technology().unwrap().values[cell as usize]), ("Moonfolk", "Moonfolk", 4.0, 4.0));
+    assert_eq!(row.way.as_deref(), Some("Deep holds"));
     let z = &p.elevation().unwrap().values;
     assert!(s.grid.cells().filter(|&c| p.cultures().unwrap().owner.values[c as usize] == key.unwrap()).all(|c| z[c as usize] > 0.0), "none at sea");
     let own: Vec<Settlement> = near(&p.towns(), there, 700.0);
@@ -166,10 +167,14 @@ fn peoples_are_painted() {
 
     s.paint(Tool::Erase, 2000.0, &[there]);
     let was = s.first.cultures().unwrap().row_at(cell).unwrap().clone();
-    s.paint(Tool::People { family: true, folk: Folk { namer: Some("norse".into()), living: Some(Living::Herding), ..Folk::default() } }, 100.0, &[there]);
+    s.paint(
+        Tool::People { family: true, folk: Folk { namer: Some("norse".into()), living: Some(Living::Herding), way: Some(geoforge_strokes::OF_ITS_LAND.into()), ..Folk::default() } },
+        100.0,
+        &[there],
+    );
     let p = s.made();
     let kin: Vec<_> = p.cultures().unwrap().table.rows.iter().filter(|(k, _)| s.first.cultures().unwrap().table.get(**k).is_some_and(|r| r.family == was.family)).map(|(_, r)| r).collect();
-    assert!(!kin.is_empty() && kin.iter().all(|r| r.living == Living::Herding && r.namer.starts_with("name norse")), "{:?}", kin.iter().map(|r| &r.name).collect::<Vec<_>>());
+    assert!(!kin.is_empty() && kin.iter().all(|r| r.living == Living::Herding && r.way.is_none() && r.namer.starts_with("name norse")), "{:?}", kin.iter().map(|r| &r.name).collect::<Vec<_>>());
     assert!(p.cultures().unwrap().owner == s.first.cultures().unwrap().owner, "their land is as it was");
     paint::unpaint(&mut s.world).unwrap();
     assert!(s.made() == s.first);

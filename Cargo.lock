@@ -522,6 +522,7 @@ version = "0.2.0"
 name = "geoforge-folk"
 version = "0.2.0"
 dependencies = [
+ "geoforge-analysis",
  "geoforge-core",
  "geoforge-names",
  "geoforge-products",
@@ -973,6 +974,7 @@ dependencies = [
  "geoforge-body",
  "geoforge-core",
  "geoforge-files",
+ "geoforge-folk",
  "geoforge-marks",
  "geoforge-names",
  "geoforge-people",

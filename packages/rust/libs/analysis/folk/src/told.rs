@@ -8,15 +8,16 @@ use geoforge_products::Products;
 /// Fewer than this share of a place's people are not told of.
 const FEW: f64 = 0.01;
 
-/// Those who live at `c` beside its own culture and faith, and the people its own were once one with:
-/// what each line is of, and what it says. None where there is nobody else.
+/// Those who live at `c` beside its own culture and faith, the people its own were once one with, and
+/// what country most of its own live in: what each line is of, and what it says.
 #[must_use]
 pub fn told(folk: &Folk, p: &Products, c: Cell) -> Vec<(&'static str, String)> {
     let sister = folk.sisters().iter().find(|s| folk.culture_of(c) == Some(s.key));
     let parted = sister.and_then(|s| Some(format!("{}, who were one with the {}", s.row.name, folk.culture(s.of)?.name)));
     let people = shares(&folk.cultures_at(c), |k| Some(&folk.culture(k)?.name));
     let faiths = shares(&folk.faiths_at(c), |k| Some(&p.faiths()?.table.get(k)?.name));
-    [("Parted by a border", parted), ("Who lives there", people), ("What they believe", faiths)].into_iter().filter_map(|(of, said)| Some((of, said?))).collect()
+    let country = folk.culture_of(c).and_then(|k| Some(format!("{}, mostly in {}", folk.culture(k)?.name, folk.country(p, k)?.to_lowercase())));
+    [("Its people live", country), ("Parted by a border", parted), ("Who lives there", people), ("What they believe", faiths)].into_iter().filter_map(|(of, said)| Some((of, said?))).collect()
 }
 
 fn shares<'a>(parts: &[Part], called: impl Fn(Key) -> Option<&'a String>) -> Option<String> {

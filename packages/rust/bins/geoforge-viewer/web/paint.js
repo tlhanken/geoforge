@@ -8,7 +8,7 @@ import { THREE, $, api, canvas, controls, drawn, esc, ndc, panel, q, redraw, sta
 import { animalMap, isAnimals, picked } from '/animals.js';
 import { pickButton, wirePicker } from '/picker.js';
 import { mapUrl, onGlobe, onMap, RAD } from '/geo.js';
-import { canMark, isLine, isMark, markButtons, markMap, markPanel, markStroke, number, onto, pick, picks, reset, select, text } from '/marks.js';
+import { canMark, isLine, isMark, markButtons, markMap, markPanel, markStroke, number, onto, pick, picks, reset, select, suggested, text } from '/marks.js';
 import { drawPins, homelands, isPinned, letGo, livings, namers, pinButtons, pinPanel, press, release } from '/pins.js';
 import { apart, arrowAt, ask, cross, drawArrows, place, plates, vec } from '/plates.js';
 
@@ -41,7 +41,7 @@ let making = false;
 let changing = false;
 // The animal let live or taken away, and which of the two.
 const beast = { id: null, here: true };
-const folk = { name: '', namer: '', living: '', technology: '', family: false };
+const folk = { name: '', namer: '', living: '', way: '', technology: '', family: false };
 // The map shown before a tool brought its own, and the pictures of maps of regions, by map.
 let before = null;
 const owners = {};
@@ -213,7 +213,7 @@ const shadeOf = (s) => shades(s).find((m) => m.map === shade) || shades(s)[0];
 const amount = (s, what) => amounts[what][shade] ?? (what === 'by' ? shadeOf(s).by : Math.max(shadeOf(s).low, Math.min(shadeOf(s).high, 0)));
 const beastOf = (s) => (brushes(s).animals.find(([id]) => id === beast.id) || brushes(s).animals[0])[0];
 // What is said of a people, what is not left out.
-const said = () => Object.fromEntries(Object.entries({ name: folk.name.trim(), namer: folk.namer, living: folk.living, technology: +folk.technology }).filter(([, v]) => v));
+const said = () => Object.fromEntries(Object.entries({ name: folk.name.trim(), namer: folk.namer, living: folk.living, way: folk.way.trim(), technology: +folk.technology }).filter(([, v]) => v));
 // The key the next people painted takes, past those painted and not applied.
 const nextPeople = (s) => Math.max(brushes(s).new_culture, ...painting(s).strokes.map((x) => (x.culture || 0) + 1));
 
@@ -373,7 +373,7 @@ export function paintPanel(s) {
   } else if (tool === 'people') {
     settings = `<div class="note">${changing ? 'Press on a people to make it so. What is left as it is stays.' : making ? 'Brush where the new people lives.' : 'Brush from a people\'s land to give it more.'}</div>` +
       `<div class="row"><button id="making" class="${making ? 'on' : ''}" ${busy ? 'disabled' : ''}>New people</button><button id="changing" class="${changing ? 'on' : ''}" ${busy ? 'disabled' : ''}>Change a people</button></div>` +
-      (making || changing ? text('folkname', 'Name', folk.name, making ? 'drawn in its style' : 'as it is, or in its new style') + namers('folknamer', folk.namer, offer, making ? 'drawn' : 'as they are') + livings('folkliving', folk.living, making ? 'Farmers' : 'as it is') + number('folktechnology', 'Technology', folk.technology, 1, 6, 0.1) : '') +
+      (making || changing ? text('folkname', 'Name', folk.name, making ? 'drawn in its style' : 'as it is, or in its new style') + namers('folknamer', folk.namer, offer, making ? 'drawn' : 'as they are') + livings('folkliving', folk.living, making ? 'Farmers' : 'as it is') + suggested('folkway', 'Way of life', folk.way, making ? 'as its land makes it' : 'as it is', offer.ways) + number('folktechnology', 'Technology', folk.technology, 1, 6, 0.1) : '') +
       (changing ? `<label class="check"><input id="folkfamily" type="checkbox" ${folk.family ? 'checked' : ''}> and all its family, in kindred styles</label>` : '');
   } else if (tool === 'animal') {
     settings = `<div class="field">Animal ${pickButton('beast', offer.animals.find(([id]) => id === beastOf(s))[1], 'Find an animal')}</div><div class="row"><button data-here="1" class="${beast.here ? 'on' : ''}">Lives here</button><button data-here="" class="${beast.here ? '' : 'on'}">Does not</button></div>` +
@@ -399,7 +399,7 @@ export function paintButtons(s, redrawn, watch) {
   for (const b of $('tools').querySelectorAll('button')) b.onclick = () => choose(s, b.dataset.tool, redrawn);
   if ($('making')) $('making').onclick = () => { making = !making; changing = false; panel(s); };
   if ($('changing')) $('changing').onclick = () => { changing = !changing; making = false; panel(s); };
-  for (const k of ['name', 'namer', 'living', 'technology']) if ($(`folk${k}`)) $(`folk${k}`).oninput = (e) => { folk[k] = e.target.value; };
+  for (const k of ['name', 'namer', 'living', 'way', 'technology']) if ($(`folk${k}`)) $(`folk${k}`).oninput = (e) => { folk[k] = e.target.value; };
   if ($('folkfamily')) $('folkfamily').onchange = (e) => { folk.family = e.target.checked; };
   if ($('beast')) wirePicker('beast', { items: brushes(s).animals.map(([id, name]) => ({ id, name })), value: beastOf(s), chosen: (id) => { beast.id = id; choose(s, tool, redrawn); } });
   for (const b of $('paint').querySelectorAll('[data-here]')) b.onclick = () => { beast.here = !!b.dataset.here; panel(s); };

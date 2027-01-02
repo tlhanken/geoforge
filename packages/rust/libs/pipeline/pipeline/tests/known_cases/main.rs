@@ -20,5 +20,6 @@ mod earth_states;
 mod earth_tectonics;
 mod earth_tides;
 mod earth_towns;
+mod earth_ways;
 mod known;
 mod planets;

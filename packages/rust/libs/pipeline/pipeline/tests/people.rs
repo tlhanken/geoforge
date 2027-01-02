@@ -12,6 +12,8 @@ use geoforge_core::key::Key;
 use geoforge_core::product::{LayerId, ProductId};
 use geoforge_core::seed::Seed;
 use geoforge_core::shapes::Field;
+use geoforge_folk::Folk;
+use geoforge_folk::ways::{Way, Ways};
 use geoforge_people::homelands::Homeland;
 use geoforge_people::kinds;
 use geoforge_people::{People, PeopleParams};
@@ -147,6 +149,7 @@ fn peoples_part_into_families_of_cultures() {
 #[test]
 #[cfg_attr(any(), bloomery("ANALYSIS-PEOPLE-KINDS-001"))]
 #[cfg_attr(any(), bloomery("ANALYSIS-PEOPLE-KINDS-002"))]
+#[cfg_attr(any(), bloomery("ANALYSIS-FOLK-WAYS-002"))]
 fn another_kind_keeps_to_its_own_land() {
     let grid = GridSpec::Equirect { width: 2 * WIDTH, height: WIDTH }.build().unwrap();
     let body = Archetype::Earth.context(Key(1), "Earth");
@@ -169,6 +172,20 @@ fn another_kind_keeps_to_its_own_land() {
     let held = |c: u32| cultures.row_at(c).is_some_and(|r| r.kind.is_some());
     let share = |there: bool| grid.cells().filter(|&c| high(c) == there && held(c)).count() as f64 / grid.cells().filter(|&c| high(c) == there).count() as f64;
     assert!(share(true) > 0.5 && share(false) < 0.05, "{} of their own land, {} of the rest", share(true), share(false));
+
+    // Theirs is the way of life their file gives them; the humans' land tells theirs.
+    let mut named = p.clone();
+    named.extend(run(&format!("{dwarves}way = \"Deep holds\""), vec![]).unwrap());
+    let ground = Ground::read(&named, &grid, &body).unwrap();
+    let folk = Folk::of(&named, &grid, 6371.0).unwrap();
+    let ways = Ways::of(&named, &ground, &folk).unwrap();
+    for (key, row) in named.cultures().unwrap().table.iter() {
+        let Some((way, _)) = ways.way(key) else { continue };
+        assert!((way.code == "deep_holds" && way.name == "Deep holds") == row.kind.is_some(), "{} are {}", row.name, way.name);
+    }
+    assert_eq!(ways.all().len(), Way::ALL.len() + 1);
+    let over = ways.over(&folk, &grid);
+    assert!(grid.cells().all(|c| over[c as usize].is_some() == named.cultures().unwrap().row_at(c).is_some()));
 
     let home = |kind: &str| Homeland { name: None, lat: 40.0, lon: -120.0, years: 9000.0, technology: None, kind: Some(kind.into()), living: Living::Farming, namer: None };
     let set = run(dwarves, vec![home("dwarf")]).unwrap();

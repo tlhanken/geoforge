@@ -1,4 +1,5 @@
 [dependencies]
+geoforge-analysis = { workspace = true }
 geoforge-core = { workspace = true }
 geoforge-names = { workspace = true }
 geoforge-products = { workspace = true }
