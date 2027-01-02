@@ -11,7 +11,9 @@ use geoforge_core::grid::{Grid, GridSpec};
 use geoforge_core::key::Key;
 use geoforge_core::product::{LayerId, ProductId};
 use geoforge_core::seed::Seed;
+use geoforge_core::shapes::Field;
 use geoforge_people::homelands::Homeland;
+use geoforge_people::kinds;
 use geoforge_people::{People, PeopleParams};
 use geoforge_pipeline::{self as pipe, GenerateOptions, NewWorld};
 use geoforge_products::surface::Living;
@@ -104,7 +106,7 @@ fn peoples_part_into_families_of_cultures() {
     let body = Archetype::Earth.context(Key(1), "Earth");
     let mut p = even_land(&grid);
     let ctx = RunContext { root_seed: Seed(5), body: &body, grid: &grid };
-    let home = |name: &str, lat, lon, years| Homeland { name: Some(name.into()), lat, lon, years, technology: None, living: Living::Farming, namer: None };
+    let home = |name: &str, lat, lon, years| Homeland { name: Some(name.into()), lat, lon, years, technology: None, kind: None, living: Living::Farming, namer: None };
     let params = PeopleParams { peoples: vec![home("Ost", 40.0, 60.0, 9000.0), home("Vael", 40.0, -60.0, 7000.0)], breadth_km: 1500.0, luck: 0.0, ..PeopleParams::default() };
     let made = People::run(&ctx, &p, &params).unwrap();
     assert_eq!(made, People::run(&ctx, &p, &params).unwrap(), "the same each time");
@@ -139,4 +141,38 @@ fn peoples_part_into_families_of_cultures() {
     let hearths: Vec<UnitVec3> = drawn.cultures().unwrap().table.rows.values().filter(|c| c.mother.is_none()).map(|c| c.hearth).collect();
     assert_eq!(hearths.len(), 5);
     assert!(hearths.iter().enumerate().all(|(i, a)| hearths[..i].iter().all(|b| a.angle_to(*b) * 6371.0 > 2000.0)));
+}
+
+/// A plain with highlands in the west, and dwarves whose land those are.
+#[test]
+#[cfg_attr(any(), bloomery("ANALYSIS-PEOPLE-KINDS-001"))]
+#[cfg_attr(any(), bloomery("ANALYSIS-PEOPLE-KINDS-002"))]
+fn another_kind_keeps_to_its_own_land() {
+    let grid = GridSpec::Equirect { width: 2 * WIDTH, height: WIDTH }.build().unwrap();
+    let body = Archetype::Earth.context(Key(1), "Earth");
+    let mut p = even_land(&grid);
+    let high = |c: u32| grid.center(c).to_lat_lon().lon_deg < -90.0;
+    p.insert(ProductData::Relief(Field::from_values(grid.spec(), grid.cells().map(|c| if high(c) { 800.0 } else { 20.0 }).collect())));
+    let ctx = RunContext { root_seed: Seed(5), body: &body, grid: &grid };
+    let run = |text: &str, peoples: Vec<Homeland>| {
+        let kinds = kinds::read(&[("own.toml".into(), text.into())])?;
+        People::run(&ctx, &p, &PeopleParams { kinds, peoples, luck: 0.0, ..PeopleParams::default() })
+    };
+    let dwarves = "[[people]]\nid = \"dwarf\"\nhomelands = 2\nnamers = [\"delver\"]\nfeeds = 60\nrelief_m = { from = 500, to = 9000 }\n";
+    let (humans, both) = (run("", vec![]).unwrap(), run(dwarves, vec![]).unwrap());
+    assert!(humans.cultures().unwrap().table.rows.values().all(|r| r.kind.is_none()), "none but humans unless a file says so");
+
+    let cultures = both.cultures().unwrap();
+    let theirs: Vec<_> = cultures.table.rows.values().filter(|r| r.kind.as_deref() == Some("dwarf")).collect();
+    assert!(theirs.len() > 2 && theirs.iter().any(|r| r.mother.is_some()), "its daughters are of its kind");
+    assert!(theirs.iter().filter(|r| r.mother.is_none()).all(|r| high(grid.locate(r.hearth)) && r.namer.starts_with("name delver")));
+    let held = |c: u32| cultures.row_at(c).is_some_and(|r| r.kind.is_some());
+    let share = |there: bool| grid.cells().filter(|&c| high(c) == there && held(c)).count() as f64 / grid.cells().filter(|&c| high(c) == there).count() as f64;
+    assert!(share(true) > 0.5 && share(false) < 0.05, "{} of their own land, {} of the rest", share(true), share(false));
+
+    let home = |kind: &str| Homeland { name: None, lat: 40.0, lon: -120.0, years: 9000.0, technology: None, kind: Some(kind.into()), living: Living::Farming, namer: None };
+    let set = run(dwarves, vec![home("dwarf")]).unwrap();
+    assert!(set.cultures().unwrap().table.rows.values().all(|r| r.kind.as_deref() == Some("dwarf")));
+    assert!(run(dwarves, vec![home("elf")]).unwrap_err().to_string().contains("elf"));
+    assert!(run(&format!("{dwarves}lives = [\"moors\"]"), vec![]).unwrap_err().to_string().contains("no such biome"));
 }

@@ -59,7 +59,18 @@ fn world(g: &AnyGrid) -> Products {
     let of = |v: f32| Field::from_values(g.spec(), g.cells().map(|c| if peopled(c) { v } else { 0.0 }).collect());
     p.insert(ProductData::Population(of(20.0)));
     p.insert(ProductData::Technology(Field::filled(g.spec(), 3.0)));
-    let folk = Culture { name: "Folk".into(), family: "Folk".into(), color: [9; 3], mother: None, hearth: g.center(0), years: 5000.0, technology: 3.0, living: Living::Farming, namer: "norse".into() };
+    let folk = Culture {
+        name: "Folk".into(),
+        family: "Folk".into(),
+        color: [9; 3],
+        mother: None,
+        hearth: g.center(0),
+        years: 5000.0,
+        technology: 3.0,
+        living: Living::Farming,
+        kind: None,
+        namer: "norse".into(),
+    };
     let owner = Field::from_values(g.spec(), g.cells().map(|c| u32::from(peopled(c))).collect());
     p.insert(ProductData::Cultures(Partition { owner, table: Table { rows: [(Key(1), folk)].into() } }));
     let mut rivers: Network<RiverNode, RiverReach> = Network::default();

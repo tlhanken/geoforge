@@ -45,6 +45,7 @@ pub fn peoples() -> &'static Products {
         let peoples = csv("earth_homelands.csv")
             .iter()
             .map(|r| Homeland {
+                kind: None,
                 name: Some(r[0].clone()),
                 lat: number(&r[1]),
                 lon: number(&r[2]),

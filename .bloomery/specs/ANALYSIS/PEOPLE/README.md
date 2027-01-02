@@ -20,6 +20,7 @@ Owned by `packages/rust/libs/analysis/people`.
 - Name the steps of technology and what each lets people do.
 - Work out the people each place feeds.
 - Draw how full each place is.
+- Let a universe's files add peoples of other kinds than humans.
 - Send herders to summer and winter grazing.
 
 ## Design documents
@@ -28,6 +29,7 @@ Owned by `packages/rust/libs/analysis/people`.
 - [Technology](design/technology.md)
 - [Population](design/population.md)
 - [Herds](design/herds.md)
+- [Kinds of people](design/kinds.md)
 
 ## Requirement groups
 

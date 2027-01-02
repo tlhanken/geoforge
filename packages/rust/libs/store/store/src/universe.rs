@@ -36,9 +36,11 @@ impl UniverseDir {
         if !root.join(EXOTICS).exists() {
             geoforge_files::write_whole(&root.join(EXOTICS), EXOTICS_TEMPLATE)?;
         }
-        if !root.join(CREATURES).exists() {
-            std::fs::create_dir_all(root.join(CREATURES))?;
-            geoforge_files::write_whole(&root.join(CREATURES).join("own.toml"), CREATURES_TEMPLATE)?;
+        for (folder, template) in [(CREATURES, CREATURES_TEMPLATE), (PEOPLES, PEOPLES_TEMPLATE)] {
+            if !root.join(folder).exists() {
+                std::fs::create_dir_all(root.join(folder))?;
+                geoforge_files::write_whole(&root.join(folder).join("own.toml"), template)?;
+            }
         }
         Ok(u)
     }

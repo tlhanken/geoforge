@@ -8,6 +8,7 @@ geoforge-products = { workspace = true }
 geoforge-surface-common = { workspace = true }
 rayon = { workspace = true }
 serde = { workspace = true }
+toml = { workspace = true }
 
 [package]
 description = "Geoforge: people: what they can do, and how many live where"

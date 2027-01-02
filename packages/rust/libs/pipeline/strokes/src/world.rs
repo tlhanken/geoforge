@@ -361,7 +361,16 @@ fn begun(made: &ProductData) -> Vec<Homeland> {
     first
         .map(|r| {
             let at = r.hearth.to_lat_lon();
-            Homeland { name: Some(r.name.clone()), lat: at.lat_deg, lon: at.lon_deg, years: r.years, technology: Some(r.technology), living: r.living, namer: Some(r.namer.clone()) }
+            Homeland {
+                name: Some(r.name.clone()),
+                lat: at.lat_deg,
+                lon: at.lon_deg,
+                years: r.years,
+                technology: Some(r.technology),
+                kind: r.kind.clone(),
+                living: r.living,
+                namer: Some(r.namer.clone()),
+            }
         })
         .collect()
 }

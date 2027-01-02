@@ -12,12 +12,12 @@ fn style(text: &str, seed: Seed) -> Result<Style, Error> {
     Style::of(text, seed.0).map_err(|e| Error::Invalid(format!("a naming style: {e}")))
 }
 
-/// `count` styles dealt from `among`; from every one there is but the plain, if it is empty.
+/// `count` styles dealt from `among`; from Earth's and the invented, if it is empty.
 ///
 /// # Errors
 /// If one of `among` is not a style.
 pub fn dealt(among: &[String], count: usize, seed: Seed) -> Result<Vec<Style>, Error> {
-    let all: Vec<String> = if among.is_empty() { Style::names().skip(1).chain([INVENTED]).map(str::to_owned).collect() } else { among.to_vec() };
+    let all: Vec<String> = if among.is_empty() { Style::earths().chain([INVENTED]).map(str::to_owned).collect() } else { among.to_vec() };
     // Each round of dealing in an order of its own; who gets one a second time is that people's cousin.
     let round = |k: usize| {
         let mut order: Vec<usize> = (0..all.len()).collect();
@@ -44,11 +44,14 @@ mod tests {
 
     #[test]
     #[cfg_attr(any(), bloomery("ANALYSIS-PEOPLE-CULTURES-009"))]
+    #[cfg_attr(any(), bloomery("ANALYSIS-PEOPLE-KINDS-001"))]
     fn peoples_sound_unlike_each_other() {
         let names = |styles: &[Style]| styles.iter().map(|s| s.name.clone()).collect::<Vec<_>>();
         let of = |among: &[&str], count, seed| dealt(&among.iter().map(|s| (*s).to_string()).collect::<Vec<_>>(), count, Seed(seed)).unwrap();
         let all = names(&of(&[], 13, 1));
         assert!(all.iter().enumerate().all(|(i, n)| !all[..i].contains(n) && n != "plain"), "{all:?}");
+        let everyone = names(&of(&[], 30, 1));
+        assert!(["silvan", "delver", "harsh", "hissing"].iter().all(|n| !everyone.iter().any(|e| e == n)), "humans sound like Earth's or like nobody: {everyone:?}");
         assert!(all == names(&of(&[], 13, 1)) && all != names(&of(&[], 13, 2)));
         // A world's own few, all used before any comes again, and then as cousins.
         let few = of(&["norse", "name own; starts k; vowels a o; shifts a>e"], 4, 3);

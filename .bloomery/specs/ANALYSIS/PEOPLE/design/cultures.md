@@ -46,8 +46,8 @@ one joins its mother.
 ## Names
 
 Each people has a naming style of `geoforge-names`, and its cultures the daughters of it. Styles are
-dealt so that no two peoples sound alike while there are styles left: from all there are, or from
-those a world names; or a homeland set by hand has its own. A culture's row holds its style as
+dealt so that no two peoples sound alike while there are styles left: from Earth's and invented ones, or
+from those a world names; or a homeland set by hand has its own. A culture's row holds its style as
 text, so any culture's can be changed.
 
 ## Painting

@@ -47,3 +47,10 @@ title = "Animals come from a folder"
 manual = false
 design = "design/directories.md#animals"
 ears = { type = "event", trigger = "a universe is made", system = "geoforge-store", action = "give it a folder of animals with a commented example that lists none, and read every file in it by name" }
+
+[[requirements]]
+id = "STORE-WORLD-PRODUCTS-006"
+title = "Kinds of people come from a folder"
+manual = false
+design = "design/directories.md#peoples"
+ears = { type = "event", trigger = "a universe is made", system = "geoforge-store", action = "give it a folder of peoples with a commented example that lists none, and read every file in it by name" }

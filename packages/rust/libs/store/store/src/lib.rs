@@ -77,6 +77,20 @@ pub const UNIVERSE: &str = "universe.json";
 pub const EXOTICS: &str = "exotics.toml";
 /// In a universe directory (or that of a world on its own): files of animals added to Earth's.
 pub const CREATURES: &str = "creatures";
+/// In a universe directory (or that of a world on its own): files of kinds of people beside humans.
+pub const PEOPLES: &str = "peoples";
+/// What a new universe's first one says: how to write one, with an example left off.
+const PEOPLES_TEMPLATE: &str = r##"# Kinds of people of this universe, beside its humans. Every .toml file in this folder is read,
+# by name. docs/PEOPLES.md tells every line. Remove the '#' marks to try this one, and generate.
+#
+# [[people]]
+# id = "dwarf"
+# homelands = 2                    # how many a world gets
+# namers = ["delver"]              # how their names sound: `geoforge names` shows every style
+# living = "farming"               # or herding, or hunting
+# relief_m = { from = 500, to = 9000 }   # their own land: mountains
+# feeds = 4                        # people per km2 there, whatever the soil
+"##;
 /// What a new universe's first one says: how to write one, with an example left off.
 const CREATURES_TEMPLATE: &str = r##"# Animals of this universe, added to Earth's. Every .toml file in this folder is read, by name.
 # A kind with the id of one there is changes only what it says; `like` starts a new one as another
@@ -208,19 +222,19 @@ impl World {
         Ok(w)
     }
 
-    /// The files of animals added to this world's, by name, with what they say.
+    /// The files of `folder` ([`CREATURES`] or [`PEOPLES`]) that add to this world, by name, with what they say.
     ///
     /// # Errors
     /// On unreadable files.
-    pub fn creature_files(&self) -> Result<Vec<(String, String)>> {
-        let dir = self.universe.as_ref().unwrap_or(&self.root).join(CREATURES);
+    pub fn added_files(&self, folder: &str) -> Result<Vec<(String, String)>> {
+        let dir = self.universe.as_ref().unwrap_or(&self.root).join(folder);
         if !dir.is_dir() {
             return Ok(Vec::new());
         }
         let mut files: Vec<PathBuf> = std::fs::read_dir(&dir)?.map(|e| e.map(|e| e.path())).collect::<std::io::Result<_>>()?;
         files.retain(|f| f.extension().is_some_and(|e| e == "toml"));
         files.sort();
-        files.iter().map(|f| Ok((format!("{CREATURES}/{}", f.file_name().unwrap_or_default().to_string_lossy()), std::fs::read_to_string(f)?))).collect()
+        files.iter().map(|f| Ok((format!("{folder}/{}", f.file_name().unwrap_or_default().to_string_lossy()), std::fs::read_to_string(f)?))).collect()
     }
 
     /// The world at `root`; at a universe directory, its focus body's.

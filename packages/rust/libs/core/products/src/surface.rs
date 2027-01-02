@@ -380,6 +380,9 @@ pub struct Culture {
     pub technology: f64,
     #[serde(default)]
     pub living: Living,
+    /// The kind of people they are, by the id a universe's file gives it; `None` for humans.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
     /// How its names sound: a naming style of `geoforge-names`, its name or its text.
     #[serde(default)]
     pub namer: String,

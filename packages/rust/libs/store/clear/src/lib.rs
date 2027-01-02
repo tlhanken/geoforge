@@ -1,7 +1,7 @@
 //! Clearing a universe's or world's directory away: what geoforge made there, and nothing of
 //! yours unless told to.
 
-use geoforge_store::{CONSTELLATIONS, CREATURES, EXOTICS, GALAXY_MODEL, Manifest, STAR_EDITS, UNIVERSE};
+use geoforge_store::{CONSTELLATIONS, CREATURES, EXOTICS, GALAXY_MODEL, Manifest, PEOPLES, STAR_EDITS, UNIVERSE};
 use std::path::{Path, PathBuf};
 
 /// Why a directory was not cleared.
@@ -18,7 +18,7 @@ pub enum ClearError {
 pub type Result<T> = std::result::Result<T, ClearError>;
 
 /// Everything geoforge keeps in a universe's or world's directory.
-const KEPT: [&str; 15] = [UNIVERSE, EXOTICS, CREATURES, "world.toml", "system.json", CONSTELLATIONS, ".lock", "galaxies", "galaxy", "bodies", "cache", "edit", "renders", "report", "compare"];
+const KEPT: [&str; 16] = [UNIVERSE, EXOTICS, CREATURES, PEOPLES, "world.toml", "system.json", CONSTELLATIONS, ".lock", "galaxies", "galaxy", "bodies", "cache", "edit", "renders", "report", "compare"];
 /// Folders of what is made (or drawn from it), where nothing is yours.
 const MADE: [&str; 5] = ["products", "cache", "renders", "report", "compare"];
 /// The documents that hold only what you wrote or changed.
@@ -32,7 +32,7 @@ pub fn holds_world(root: &Path) -> bool {
 
 /// What of the directory `root` is your own work, as paths under it: edits and what is
 /// exported for editing, calendars, constellations, star and galaxy edits, fictional
-/// materials, added animals, and manifests whose settings are not the ones the world was made with.
+/// materials, added animals and peoples, and manifests whose settings are not the ones the world was made with.
 ///
 /// # Errors
 /// On IO errors.
@@ -57,14 +57,17 @@ fn look(dir: &Path, found: &mut Vec<PathBuf>) -> Result<()> {
             } else if !MADE.contains(&name.as_str()) {
                 look(&path, found)?;
             }
-        } else if YOURS.contains(&name.as_str()) || ((name == EXOTICS || dir.ends_with(CREATURES)) && lists_something(&path)) || (name == "world.toml" && settings_changed(&path)) {
+        } else if YOURS.contains(&name.as_str())
+            || ((name == EXOTICS || dir.ends_with(CREATURES) || dir.ends_with(PEOPLES)) && lists_something(&path))
+            || (name == "world.toml" && settings_changed(&path))
+        {
             found.push(path);
         }
     }
     Ok(())
 }
 
-/// Whether a list of fictional materials, or of animals, says more than the comments it began with.
+/// Whether a list of fictional materials, of animals or of peoples, says more than the comments it began with.
 fn lists_something(path: &Path) -> bool {
     match std::fs::read_to_string(path) {
         Ok(text) => text.lines().map(str::trim).any(|l| !l.is_empty() && !l.starts_with('#')),

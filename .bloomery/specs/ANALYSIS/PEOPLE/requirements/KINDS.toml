@@ -1,0 +1,22 @@
+group = "KINDS"
+
+[[requirements]]
+id = "ANALYSIS-PEOPLE-KINDS-001"
+title = "Peoples are human by default"
+manual = false
+design = "design/kinds.md#humans"
+ears = { type = "ubiquitous", system = "geoforge-people", action = "make only human peoples, named in Earth's styles or invented ones, where no file adds others" }
+
+[[requirements]]
+id = "ANALYSIS-PEOPLE-KINDS-002"
+title = "Another kind has land of its own"
+manual = false
+design = "design/kinds.md#land-of-their-own"
+ears = { type = "optional", feature = "a universe adds a kind of people", system = "geoforge-people", action = "begin it on its own land, feed it better there than elsewhere, and keep its kind on its cultures" }
+
+[[requirements]]
+id = "ANALYSIS-PEOPLE-KINDS-003"
+title = "Files of peoples are checked"
+manual = false
+design = "design/kinds.md#files"
+ears = { type = "event", trigger = "a file of peoples is read", system = "geoforge-people", action = "take its kinds, or name the file and its fault" }
